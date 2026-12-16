@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.2.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.3.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -27,7 +27,7 @@ const EVOS = [
   {a:'moon',   b:'ice',     name:'氷月玉',   col:'#a8c8ff', desc:'強く追いかけて凍らせる'},
   {a:'pierce', b:'poison',  name:'毒針玉',   col:'#b070f0', desc:'つきぬけて猛毒。倒すと毒が広がる'},
 ];
-const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'}];
+const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';
 const STATS = {
   atk:  {name:'こうげき',     img:'fx_fire',   v:[.10,.16,.24,.36], t:v=>`玉の威力 +${pct(v)}`},
@@ -53,6 +53,19 @@ const ARTS = {
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘のあと HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1 の玉でも合成できる'},
 };
+// カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
+const CURSES = {
+  heart: {name:'こわれた心',   good:'玉の威力 +70%',                 bad:'最大HP -30'},
+  chain: {name:'重い鎖',       good:'いっしょに飛ぶ小玉 +5',         bad:'移動の速さ -18%'},
+  eye:   {name:'見つめる目',   good:'会心の確率 +30%',               bad:'受けるダメージ +25%'},
+  crown: {name:'いばらの冠',   good:'玉の威力 +45%・玉の速さ +15%',  bad:'戦闘のはじめに HP -6'},
+  flame: {name:'黒い炎',       good:'すべての玉が燃やす・威力 +25%', bad:'HPの回復量が半分になる'},
+  star:  {name:'堕ちた星',     good:'持っている玉すべて Lv+1',       bad:'敵のHP +20%'},
+  blood: {name:'血のしずく',   good:'敵を倒すたび HP +1',            bad:'最大HP -20'},
+  mirror:{name:'ゆがんだ鏡',   good:'玉がはねる回数 +6・玉の速さ +25%', bad:'敵の弾の速さ +25%'},
+};
+// 高難易度の強さ（ふつうを1としたときの倍率）
+const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65};
 // 敵: shot=撃つ rush=近づく
 const COURSES = [
   {id:'forest', name:'森',   lv:1, dim:'rgba(16,30,10,.52)',  bg:'#1c2a12', base:'#3a3018', bul:'#a8f05a', hp:1.00, dmg:1.00, shot:{name:'どんぐり魔法使い',pat:'single',cd:2.4}, rush:{name:'落ち葉魔法使い',pat:'chase',spd:1.75}},
@@ -61,6 +74,7 @@ const COURSES = [
   {id:'glacier',name:'氷河', lv:4, dim:'rgba(10,40,98,.56)', bg:'#16304a', base:'#2a5070', bul:'#a8ecff', hp:1.36, dmg:1.22, shot:{name:'雪の魔法使い',pat:'slow',cd:2.4},     rush:{name:'つららフード',pat:'slide',spd:2.3}},
   {id:'volcano',name:'火山', lv:5, dim:'rgba(18,4,2,.64)',   bg:'#200c08', base:'#24120e', bul:'#ff7a3a', hp:1.50, dmg:1.32, shot:{name:'マグマ魔法使い',pat:'burst',cd:2.9},   rush:{name:'黒曜の槍',pat:'boom',spd:2.1}},
   {id:'space',  name:'宇宙', lv:6, dim:'rgba(4,4,26,.30)',   bg:'#0c0c22', base:'#1a1a38', bul:'#ff9af0', hp:1.64, dmg:1.40, shot:{name:'惑星魔法使い',pat:'home',cd:2.8},     rush:{name:'星くずフード',pat:'warp',spd:1.9}},
+  {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(10,18,74,.50)', bg:'#10142c', base:'#1c2440', bul:'#e6b8ff', hp:1.80, dmg:1.48, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
 ];
 const ELITES = [
   {id:'knight', name:'石頭の騎士',     pats:['charge','fan3'], hp:1.1, shield:1},
@@ -79,6 +93,7 @@ const BOSSES = {
   glacier:[{name:'氷の女王', pats:['ring','rain','fan5']}, {name:'雪だるま大王', pats:['bouncers','slam','summon']}],
   volcano:[{name:'溶岩の角魔王', pats:['slam','rain','fan5']}, {name:'灰と炎の魔法使い', pats:['spiral','lob','home3']}],
   space:  [{name:'土星の魔女', pats:['ring','beam','home3']}, {name:'ブラックホールの使者', pats:['pull','spiral','warpfan']}],
+  mirror: [{name:'？？？', circle:true, pats:['fan5','clones','prism','ring','warpfan']}],
 };
 const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', boss:'ボス'};
 // 実績: 3段階。段階ごとに per が足される
@@ -110,6 +125,6 @@ const EVENTS = [
   {id:'tea', npc:'npc_granny', name:'お茶の時間', text:'「あら、いいところに。一杯どう？」', ops:[
     {t:'お茶をもらう', s:'HPを3割回復', go:'tea'}, {t:'毛布をもらう', s:'受けるダメージ -6%', go:'blanket'}, {t:'立ち去る', go:'leave'}]},
 ];
-const API = {TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
