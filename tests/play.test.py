@@ -34,6 +34,21 @@ with sync_playwright() as p:
     # 永続強化の入り切り
     ok(g.evaluate("()=>{const {UI,C}=__g;UI.meta.c.kill=500;const a=Object.keys(UI.perm()).length&&UI.perm().spd;UI.set.perm=false;const b=UI.perm().spd;UI.set.perm=true;return [a,b===undefined]}") == [.06, True], '永続強化は設定で切れる')
     c.close()
+    # タイトル: どの大きさでも絵とボタンが画面の中・絵とボタンとロゴが重ならない
+    for w, h in ((320, 568), (360, 640), (375, 667), (390, 664), (390, 844), (412, 915), (430, 740), (768, 1024), (844, 390), (667, 375), (1280, 800)):
+        for run in (False, True):
+            c, g = ctx(w, h, w < 800)
+            if run: g.evaluate("localStorage.setItem('mahoudama.run',JSON.stringify(Object.assign(C.newRun('forest',3),{phase:'map'})))"); g.reload()
+            r = g.evaluate('''()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),s=document.querySelector('#screen'),k=q('.kv img'),b=q('.title .btn'),l=q('.logo'),inn=r=>r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,land=innerWidth>=innerHeight;
+              const W=k.width,H=k.height,z=Math.max(W/1500,H/1000),cx=land?x=>W/2+(x-750)*z:x=>x*W/1500,R=cx(1085),L=cx(390);
+              return {x:s.scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth,y:s.scrollHeight<=innerHeight,inn:inn(k)&&inn(l)&&[...document.querySelectorAll('.title .btn')].every(e=>inn(e.getBoundingClientRect())&&e.scrollWidth<=e.clientWidth+1),free:land?b.left>=R&&L>=0:b.top>=k.top+k.height*.86&&l.bottom<=k.top+k.height*.3}}''')
+            ok(all(r.values()), f'タイトル {w}x{h} {"つづきあり" if run else "はじめて"} {r}'); c.close()
+    # コースの開放
+    c, g = ctx(390, 844, True); g.evaluate("localStorage.setItem('mahoudama.meta',JSON.stringify({c:{},tut:true}))"); g.reload(); g.tap('#nw')
+    st = lambda: g.evaluate("[...document.querySelectorAll('.course')].map(e=>e.disabled?e.querySelector('.lab b').textContent:e.dataset.c)")
+    ok(st() == ['forest'] + ['？'] * 5, f'はじめは森だけ・ほかは？ {st()}'); g.locator('.course').nth(1).dispatch_event('click'); g.touchscreen.tap(290, 200); ok(g.locator('.course').count() == 6 and g.evaluate('__g.UI.run') is None, '？は押しても始まらない')
+    g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__playRun('forest',{seed:4})"); ok('「洞窟」が開いた' in g.locator('#screen').inner_text(), '森をクリアすると洞窟が開いたと出る')
+    g.reload(); g.tap('#nw'); ok(st() == ['forest', 'cave'] + ['？'] * 4, f'開放は読みこみ直しても残る {st()}'); c.close()
     # PC
     c, g = ctx(1280, 800, False); g.evaluate(MAKE, ['space', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'"); g.evaluate('__g.Battle.B.god=true;0'); y0 = g.evaluate('__g.Battle.B.p.y'); g.keyboard.down('KeyW'); g.wait_for_timeout(400); g.keyboard.up('KeyW'); ok(g.evaluate('__g.Battle.B.p.y') < y0 - .3, 'WASDで動く'); g.mouse.move(1200, 400); g.wait_for_timeout(120); ok(abs(g.evaluate('__g.Battle.B.aim')) < .9, 'マウスでねらう'); g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); g.mouse.down(); g.wait_for_timeout(200); ok(g.evaluate('__g.Battle.B.balls.length') > 0, 'クリックで撃つ'); g.mouse.up(); g.keyboard.press('KeyE'); ok(g.evaluate('__g.Battle.B.bombs.length') == 1, 'Eで爆弾'); c.close()
     # 1コース通し（無敵の自動プレイ）を全コース

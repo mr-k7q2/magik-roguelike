@@ -60,6 +60,8 @@ function choices(run){ // いま選べるノード
 }
 
 // ---- 実績と永続強化
+// コースは順番に開く。いちばん先までクリアしたコースの、ひとつ次まで遊べる（クリア回数は meta に保存される）
+const opened = meta => Math.min(D.COURSES.length, D.COURSES.reduce((n, c, i) => meta.c['w_' + c.id] ? i + 2 : n, 1));
 const tier = (m, a) => a.need.filter(n => (m.c[a.k] || 0) >= n).length;
 function permanent(meta, on){ const b = {}; if (on) for (const a of D.ACH) b[a.bon] = (b[a.bon] || 0) + a.per * tier(meta, a); return b; }
 function count(meta, k, n = 1){ // 数を足して、新しく届いた段階を返す
@@ -156,6 +158,6 @@ const price = c => [38, 60, 92, 140][c.r] + (c.k === 'art' ? 15 : 0);
 const heal = (run, n, perm) => { const b = run.hp; run.hp = Math.min(derive(run, perm).maxHp, Math.round(run.hp + n)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave};
+const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
