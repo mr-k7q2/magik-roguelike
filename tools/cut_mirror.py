@@ -38,11 +38,23 @@ def one(sheet, name, box, side, mode='soft', flip=False, q=86, K=K):
     cv2.imwrite(f'{DST}/{name}.webp', o, [cv2.IMWRITE_WEBP_QUALITY, q])
 C, M, U = 'mirror-characters', 'mirror-materials', 'curse'
 one(C, 'en_mirror_rush', (462,292,808,782), 320); one('mirror-fix', 'en_mirror_shot', (232,300,780,1015), 320, K=1); one('mirror-fix', 'boss_mirror_0', (925,155,1600,1010), 480, K=1)
-one(M, 'mirror_wall', (936,48,1156,368), 260, 'solid'); one(M, 'mirror_brk', (1156,66,1382,392), 260, 'solid'); one(M, 'map_mirror', (24,42,604,496), 600, 'solid')
-one(M, 'card_mirror', (719,381,1077,895), 560, 'card'); one(M, 'mirror_city', (722,382,1072,679), 460, 'key'); one(M, 'mirror_shard', (424,560,517,712), 200, 'solid')
+one(M, 'mirror_wall', (936,48,1156,368), 260, 'solid'); one(M, 'mirror_brk', (1156,66,1382,392), 260, 'solid')
+one(M, 'mirror_shard', (424,560,517,712), 200, 'solid')
 one(U, 'frame_curse', (66,160,486,785), 460, 'solid')
 for i, n in enumerate(['heart','chain','eye','crown','flame','star','blood','mirror']):
     x, y = [540,745,950,1152][i%4], [268,482][i//4]; one(U, 'cu_'+n, (x,y,x+190,y+(210 if i < 4 else 232)), 150, 'solid')
 A = cv2.imread(f'{SRC}/{M}.webp')
 for n, q in (('mirror_floor', [(648,112),(862,90),(905,290),(686,322)]), ('mirror_floor2', [(58,598),(312,544),(382,794),(112,848)])):   # 床は上面をまっすぐに直す
     S = 192; w = cv2.warpPerspective(A, cv2.getPerspectiveTransform(np.float32(q)*np.float32(K), np.float32([[0,0],[S,0],[S,S],[0,S]])), (S,S), flags=cv2.INTER_AREA); cv2.imwrite(f'{DST}/{n}.webp', w, [cv2.IMWRITE_WEBP_QUALITY, 88])
+# 白い宮殿: アリーナの奥の景色・マップの背景・コースカードの絵
+W = cv2.imread(f'{SRC}/white-palace.webp'); sv = lambda n, im, q=84: cv2.imwrite(f'{DST}/{n}.webp', im, [cv2.IMWRITE_WEBP_QUALITY, q])
+sv('mirror_palace', cv2.resize(W, (1200,800), interpolation=cv2.INTER_AREA)); sv('map_mirror', cv2.resize(W, (1080,720), interpolation=cv2.INTER_AREA))
+g = cv2.createCLAHE(3.0, (6,6)).apply(cv2.cvtColor(cv2.resize(W, (900,600), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)).astype(np.float32); lo, hi = np.percentile(g, 3), np.percentile(g, 97); t = (np.clip((g-lo)/(hi-lo), 0, 1)**1.25)[..., None]
+sv('mirror_floorscape', (np.float32([122,66,34])*(1-t) + np.float32([226,196,164])*t).astype(np.uint8))       # 床に映る宮殿（白い絵のままだと床で見えないので、青の濃淡にする）
+c = cv2.imread(f'{DST}/card_space.webp', -1); x0, y0, x1, y1, S = 37, 25, 386, 372, 4                       # ほかのコースと同じ粘土の枠。窓の中だけ宮殿に入れかえる
+pw, ph = x1-x0, y1-y0; H0, W0 = W.shape[:2]; cw = int(H0*pw/ph); ox = min(W0-cw, 560); pic = cv2.resize(W[:, ox:ox+cw], (pw, ph), interpolation=cv2.INTER_AREA).astype(np.float32)
+m = np.zeros((ph*S, pw*S), np.uint8); r = 33*S; cv2.rectangle(m, (r,0), (pw*S-r,ph*S), 255, -1); cv2.rectangle(m, (0,r), (pw*S,ph*S-r), 255, -1)
+for p in ((r,r),(pw*S-r,r),(r,ph*S-r),(pw*S-r,ph*S-r)): cv2.circle(m, p, r, 255, -1)
+m = cv2.resize(m, (pw, ph), interpolation=cv2.INTER_AREA).astype(np.float32)/255; sh = np.clip(cv2.GaussianBlur(np.pad(m, 12), (0,0), 5)[12-4:12-4+ph, 12-2:12-2+pw], 0, 1)
+pic = np.clip((pic-128)*1.18+112, 0, 255)*(.5 + .5*np.clip(sh*1.35-.35, 0, 1))[..., None]                      # 少しくっきりさせて、くぼみの影を付ける
+c[y0:y1, x0:x1, :3] = (pic*m[..., None] + c[y0:y1, x0:x1, :3]*(1-m[..., None])).astype(np.uint8); sv('card_mirror', c, 88)

@@ -61,10 +61,10 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     const total = Math.round((3.6 + row * .95 + R() * 1.2) * (hard ? hard.count : 1)), per = (row < 2 ? 4 : 5) + (hard ? 2 : 0); let left = total;
     while (left > 0){ const n = Math.min(per, left); B.waves.push(Array.from({length: n}, (_, i) => (i + (R() < .5 ? 1 : 0)) % 2 ? 'rush' : 'shot')); left -= n; }
     if (row === 0) B.waves = [hard ? ['shot', 'rush', 'shot', 'rush', 'shot'] : ['shot', 'rush', 'shot']];
-  } else if (kind === 'elite') B.waves = [[{big: D.ELITES[Math.floor(R() * D.ELITES.length)], img: null}]];
-  else { const i = Math.floor(R() * D.BOSSES[co.id].length); B.waves = [[{big: D.BOSSES[co.id][i], img: `boss_${co.id}_${i}`, boss: true}]]; }
+  } else if (kind === 'elite') { const i = Math.floor(R() * D.ELITES.length); B.waves = [[{big: D.ELITES[o.big >= 0 ? o.big % D.ELITES.length : i], img: null}]]; }
+  else { const n = D.BOSSES[co.id].length, i0 = Math.floor(R() * n), i = o.big >= 0 ? o.big % n : i0; B.waves = [[{big: D.BOSSES[co.id][i], img: `boss_${co.id}_${i}`, boss: true}]]; }
   if (kind === 'elite') B.dmg *= .82; B.sc = sc; B.total = B.waves.flat().length;
-  const names = [...FX, ...(co.mirror ? ['mirror_floor2', 'mirror_city', 'mirror_shard'] : []), co.id + '_floor', co.id + '_wall', co.id + '_brk', `en_${co.id}_shot`, `en_${co.id}_rush`, ...B.slots.map(s => s.s.img)];
+  const names = [...FX, ...(co.mirror ? ['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), co.id + '_floor', co.id + '_wall', co.id + '_brk', `en_${co.id}_shot`, `en_${co.id}_rush`, ...B.slots.map(s => s.s.img)];
   const big = typeof B.waves[0][0] === 'object' && B.waves[0][0].big; if (big) { B.waves[0][0].img = B.waves[0][0].img || 'el_' + big.id; names.push(B.waves[0][0].img); B.title = big.name; }
   const me = B; return load(names).then(() => { if (B !== me) return; B.ready = true; document.body.classList.add('inbattle'); layout(); spawnWave(); hud(); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); });
 }
@@ -79,7 +79,7 @@ function addEnemy(s, x, y, minion){
   } else {
     const d = co[s], shot = s === 'shot'; Object.assign(e, {k: s, d, img: `en_${co.id}_${s}`, r: .42, br: .33, h: 1.6, hp: (shot ? 26 : 32) * B.sc * (minion ? .6 : 1), spd: shot ? 1.15 : d.spd, touch: 9});
   }
-  if (B.hard) e.spd *= B.hard.spd; e.max = e.hp; B.en.push(e); if (e.big) B.boss = e; return e;
+  if (B.hard) e.spd *= B.hard.spd; e.max = e.hp; B.en.push(e); if (B.o.onSeen) B.o.onSeen(e.img); if (e.big) B.boss = e; return e;
 }
 let uid = 0;
 
@@ -289,18 +289,23 @@ function layout(){
   const x0 = Math.floor(-OX / T) - 1, x1 = Math.ceil((W - OX) / T), y0 = Math.floor(-OY / T) - 1, y1 = Math.ceil((H - OY) / T);
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++){ const h = C.hash(i, j, B.row); x.save(); x.translate(OX + i * T + T / 2, OY + j * T + T / 2); x.rotate(h % 4 * Math.PI / 2); if (h & 8) x.scale(-1, 1); x.drawImage(im, -T * .51, -T * .51, T * 1.02, T * 1.02); x.restore(); }
   if (B.co.mirror) folds(x);
-  x.fillStyle = B.co.dim; x.fillRect(0, 0, W, H); if (B.co.mirror) facets(x); x.fillStyle = 'rgba(0,0,0,.42)'; x.beginPath(); x.rect(0, 0, W, H); x.rect(OX + T * .5, OY + T * .5, (CO - 1) * T, (RO - 1) * T); x.fill('evenodd');
-  const q = x.createRadialGradient(W / 2, OY + RO * T * .55, T * 2, W / 2, OY + RO * T * .55, RO * T * .7); q.addColorStop(0, 'rgba(255,220,170,.12)'); q.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = q; x.fillRect(0, 0, W, H); floorCv = c;
+  x.fillStyle = B.co.dim; x.fillRect(0, 0, W, H); if (B.co.mirror) { facets(x); palace(x, 0, 0, W, H, 1, true); } x.fillStyle = B.co.mirror ? 'rgba(40,84,160,.16)' : 'rgba(0,0,0,.42)'; x.beginPath(); x.rect(0, 0, W, H); x.rect(OX + T * .5, OY + T * .5, (CO - 1) * T, (RO - 1) * T); x.fill('evenodd');
+  const q = x.createRadialGradient(W / 2, OY + RO * T * .55, T * 2, W / 2, OY + RO * T * .55, RO * T * .7); q.addColorStop(0, 'rgba(255,220,170,.12)'); q.addColorStop(1, B.co.mirror ? 'rgba(20,40,90,.10)' : 'rgba(0,0,0,.28)'); x.fillStyle = q; x.fillRect(0, 0, W, H); floorCv = c;
 }
-// 鏡の大迷宮: 床を折り目で区切り、向きと大きさのちがう床を映す。奥には上下さかさまの街。床だけなので遊びには影響しない
+// 鏡の大迷宮: 床を折り目で区切り、向きと大きさのちがう床を映す。奥には上下さかさまの白い宮殿。床だけなので遊びには影響しない
 const FOLD = [[[.34, 0], [1, 0], [1, .34]], [[0, .30], [.62, .46], [.5, .62], [0, .52]], [[0, .74], [.58, 1], [0, 1]], [[1, .55], [1, .86], [.66, .68]]];
 const facet = (x, q) => { x.beginPath(); q.forEach(([a, b], j) => x[j ? 'lineTo' : 'moveTo'](OX + a * CO * T, OY + b * RO * T)); x.closePath(); };
 function facets(x){ FOLD.forEach((q, i) => { facet(x, q); const g0 = x.createLinearGradient(OX + q[0][0] * CO * T, OY + q[0][1] * RO * T, OX + q[2][0] * CO * T, OY + q[2][1] * RO * T), c = ['150,200,255', '190,130,255', '130,230,255', '255,170,230'][i]; g0.addColorStop(0, `rgba(${c},.34)`); g0.addColorStop(1, `rgba(${c},.05)`); x.fillStyle = g0; x.fill(); x.strokeStyle = 'rgba(225,240,255,.5)'; x.lineWidth = T * .05; x.lineJoin = 'round'; x.stroke(); }); }
+// 白い宮殿の景色。上半分と下半分が水面のように向かい合う。out のときは床の外側だけ（宮殿が正しい向きで上、下はさかさ）、床の中は逆向き
+function palace(x, l, t, w, h, a, out){
+  const im = out ? IMG.mirror_palace : IMG.mirror_floorscape, wide = out && w > h, z = wide ? Math.max(w / im.width, h / im.height) : Math.max(w / im.width, h / 2 / im.height), iw = im.width * z, ih = im.height * z; x.save(); x.globalAlpha = a;
+  x.beginPath(); x.rect(l, t, w, h); if (out) x.rect(OX + T * .5, OY + T * .5, (CO - 1) * T, (RO - 1) * T); x.clip('evenodd');
+  if (wide) { x.drawImage(im, l + (w - iw) / 2, t + (h - ih) * .4, iw, ih); x.restore(); return; }
+  for (const k of [0, 1]) { x.save(); x.beginPath(); x.rect(l, t + k * h / 2, w, h / 2 + .5); x.clip(); x.translate(l + w / 2, t + h / 2); if (k) x.scale(1, -1); if (out) x.drawImage(im, -iw / 2, -ih, iw, ih); else { x.translate(0, -h / 2); x.scale(1, -1); x.drawImage(im, -iw / 2, -ih, iw, ih); } x.restore(); } x.restore();
+}
 function folds(x){
-  const f2 = IMG.mirror_floor2, city = IMG.mirror_city, ax = OX, ay = OY, aw = CO * T, ah = RO * T, P = FOLD;
-  const cw = aw * 1.02, ch = cw * city.height / city.width; x.save(); x.globalAlpha = .46; // 上はさかさまの街、下はそのままの街
-  x.save(); x.translate(W / 2, ay + T * .3); x.scale(1, -1); x.drawImage(city, -cw / 2, -ch, cw, ch); x.restore(); x.drawImage(city, W / 2 - cw / 2, ay + ah - ch - T * .3, cw, ch);
-  if (W > H) for (const s of [-1, 1]) for (let i = 0; i < 2; i++){ x.save(); x.translate(W / 2 + s * aw * .5, H * (.25 + i * .5)); x.rotate(s * Math.PI / 2); x.scale(i ? -1 : 1, 1); const w = H * .56, h = w * city.height / city.width; x.drawImage(city, -w / 2, -h, w, h); x.restore(); } x.restore();
+  const f2 = IMG.mirror_floor2, ax = OX, ay = OY, aw = CO * T, ah = RO * T, P = FOLD;
+  palace(x, ax, ay, aw, ah, .82, false);
   P.forEach((q, i) => { x.save(); x.beginPath(); q.forEach(([a, b], j) => x[j ? 'lineTo' : 'moveTo'](ax + a * aw, ay + b * ah)); x.closePath(); x.save(); x.clip(); x.translate(ax + aw / 2, ay + ah / 2); x.rotate([.6, -.42, .95, -.8][i]); x.scale(i % 2 ? 1.35 : -1.1, i % 2 ? -1.35 : 1.1); for (let a = -14; a < 14; a++) for (let b = -14; b < 14; b++) x.drawImage(f2, a * T, b * T, T * 1.02, T * 1.02); x.restore(); x.fillStyle = ['rgba(255,255,255,.14)', 'rgba(20,30,80,.28)', 'rgba(170,140,255,.16)', 'rgba(255,255,255,.12)'][i]; x.fill(); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = T * .07; x.stroke(); x.restore(); });
 }
 function reflect(im, x, y, h, face, a = .3){ const w = h * im.width / im.height; g.save(); g.globalAlpha = a; g.translate(X(x), Y(y + .36)); g.scale(-face, -.72); g.drawImage(im, -w / 2 * T, -h * T, w * T, h * T); g.restore(); } // 足もとの床に、さかさまに映る
@@ -326,7 +331,7 @@ function draw(){
   for (const e of B.en) shadow(e.x, e.y + .28, e.r * 1.05, .4); for (const b of B.balls) shadow(b.x, b.y + .08, b.s.r * .8, .28);
   // 奥から順に: 岩・キャラ・爆弾
   const act = []; for (const e of B.en) act.push({y: e.y, e}); act.push({y: p.y, p}); for (const b of B.bombs) act.push({y: b.y, b}); act.sort((a, b) => a.y - b.y); let ai = 0;
-  const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = mir ? tint(B.co.id + '_wall', 'rgba(20,34,110,.30)') : wi;
+  const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = mir ? tint(B.co.id + '_wall', 'rgba(40,70,150,.12)') : wi;
   for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = v === WALL ? wt : bi; g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1; const w = T * (mir ? 1.1 : 1.24), h = T * (mir ? 1.42 : v === WALL ? 1.2 : 1.06), k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = C.hash(x, y) & 1; g.save(); g.translate(X(x + .5), Y(y + 1.06)); g.scale(flip ? -1 : 1, 1 - j); g.drawImage(im, -w / 2, -h, w, h); g.restore(); if (mir && v === WALL) glint(x, y); } }
   while (ai < act.length) actor(act[ai++]);
   // 玉
@@ -392,5 +397,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); 
 addEventListener('keydown', e => { if (!B) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys[e.code] = true; if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) bomb(); if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(); }); addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mv = null; mouse.down = false; if (aimPt) aimPt.hold = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden && B && B.state === 'play' && !paused) UI.pause(); }); addEventListener('resize', layout);
 $('btnBomb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); bomb(); });
-window.Battle = {start, stop, bomb, load, IMG, get paused(){ return paused; }, set paused(v){ paused = v; mv = null; mouse.down = false; last = performance.now(); }, get active(){ return !!B && !!B.ready && !B.done; }, get B(){ return B; }, tick, draw, arena, PAT, damage, hud};
+// 確認用: いまの戦闘をすぐ終わらせる
+function force(win){ if (!B || B.done) return; if (B.state === 'intro') { B.state = 'play'; B.st = 1; } if (!win) { B.god = false; B.p.inv = 0; B.p.shield = false; B.run.revived = true; return damage(99999); } B.wave = B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9); }
+window.Battle = {force, start, stop, bomb, load, IMG, get paused(){ return paused; }, set paused(v){ paused = v; mv = null; mouse.down = false; last = performance.now(); }, get active(){ return !!B && !!B.ready && !B.done; }, get B(){ return B; }, tick, draw, arena, PAT, damage, hud};
 })();

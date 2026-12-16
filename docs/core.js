@@ -135,11 +135,12 @@ function statCard(run, R, r, used){ const c = Object.keys(D.STATS).filter(s => !
 function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];
   for (let i = 0; i < n; i++){
-    const r = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(); let c = null;
-    if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54) c = artCard(run, R, used);
+    const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
+    if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used);
     out.push(c || statCard(run, R, r, used));
   }
-  if (opt.curse && run.hard && R() < opt.curse) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); if (c.length) out[n - 1] = {k: 'curse', c: pick(R, c), r: 4}; }
+  if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
+  if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); if (c.length) out[n - 1] = {k: 'curse', c: pick(R, c), r: 4}; }
   return out;
 }
 function cardInfo(run, c){
