@@ -1,0 +1,50 @@
+"""手元のサーバー(docs を 8765 番)に対して: 実際のタッチとキーの操作・保存と再開・手動/自動・横はみ出しなし・1コース通し"""
+import json, sys, os
+from playwright.sync_api import sync_playwright
+URL = 'http://localhost:8765/?debug'; HERE = os.path.dirname(os.path.abspath(__file__)); bad = []
+def ok(c, m): print('OK' if c else 'NG', m); bad.append(m) if not c else None
+MAKE = """([c,t,god])=>{const {UI,C}=__g,r=C.newRun(c,7);r.phase='map';r.balls=[C.mk('fire',2),C.mk('ice',2)];const n=r.map.flat().find(n=>n.type===t);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];r.gold=123;r.hp=55;UI.run=r;UI.enter(n.id)}"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=swiftshader', '--disable-background-networking']); err = []
+    def ctx(w, h, touch): c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(URL); return c, g
+    c, g = ctx(390, 844, True); cdp = c.new_cdp_session(g)
+    def touch(t, pts): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
+    ready = lambda: g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
+    # ふつうに始める
+    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); g.tap('.card >> nth=1'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
+    g.evaluate(MAKE, ['forest', 'battle', 1]); ready(); g.evaluate('__g.Battle.B.god=true;0')
+    # ドラッグで移動
+    x0 = g.evaluate('__g.Battle.B.p.x'); touch('touchStart', [(0, 200, 700)]); [touch('touchMove', [(0, 200 + i * 8, 700)]) or g.wait_for_timeout(30) for i in range(1, 8)]; g.wait_for_timeout(350); x1 = g.evaluate('__g.Battle.B.p.x'); ok(x1 > x0 + .5, f'ドラッグで動く {x0:.1f}→{x1:.1f}')
+    a0 = g.evaluate('__g.Battle.B.aim'); ok(abs(a0 + 1.5708) < .01, 'ドラッグではねらいは変わらない')
+    # 動きながら2本目の指でねらう
+    touch('touchStart', [(0, 256, 700), (1, 40, 300)]); g.wait_for_timeout(120); a1 = g.evaluate('__g.Battle.B.aim'); ok(abs(a1 - a0) > .2, '動きながら別の指でねらえる'); touch('touchEnd', []); g.wait_for_timeout(100)
+    ok(g.evaluate('__g.Battle.B.balls.length') > 0, '自動で撃つ')
+    # 手動: 撃たずに待ち、タップで撃つ
+    g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); ok(g.evaluate('__g.Battle.B.balls.length') == 0, '手動ではかってに撃たない')
+    g.touchscreen.tap(330, 250); g.wait_for_timeout(350); ok(g.evaluate('__g.Battle.B.balls.length') > 0 and g.evaluate('__g.Battle.B.aim') > -1.5, '手動はタップした方向へ撃つ'); g.evaluate("__g.UI.set.auto=true;0")
+    n = g.evaluate('__g.Battle.B.bombs_left'); g.locator('#btnBomb').dispatch_event('pointerdown'); ok(g.evaluate('__g.Battle.B.bombs_left') == n - 1, '爆弾を置ける')
+    g.tap('#btnPause'); t = g.evaluate('__g.Battle.B.t'); g.wait_for_timeout(300); ok(g.evaluate('__g.Battle.B.t') == t, '一時停止で止まる')
+    # 途中でやめて再開
+    g.evaluate("__g.Battle.B.hp=9;0"); node = g.evaluate('__g.UI.run.node'); g.reload(); g.wait_for_selector('#go'); g.tap('#go'); can = g.evaluate("[...document.querySelectorAll('.nd.can')].map(e=>e.dataset.n)"); ok(can == [node], f'読みこみ直すと同じマスから {can}'); ok(g.evaluate('[__g.UI.run.hp,__g.UI.run.gold]') == [55, 123], 'HPとお金は入る前のまま')
+    g.locator('.nd.can').dispatch_event('click'); ready(); g.tap('#btnPause'); g.tap('#c'); ok(g.locator('.nd.can').count() == 1, 'ポーズからマップへ戻れる')
+    # 報酬も読みこみ直しで変わらない
+    g.add_script_tag(path=HERE + '/bot.js'); g.locator('.nd.can').dispatch_event('click'); ready(); g.evaluate("()=>{const B=__g.Battle.B;B.manual=true;B.god=true;B.bot=__bot;let k=0;while(!B.done&&k++<20000)__g.Battle.tick(1/60)}"); cards = g.locator('.cards').inner_text(); gold = g.evaluate('__g.UI.run.gold'); g.reload(); g.tap('#go'); ok(g.locator('.cards').inner_text() == cards and g.evaluate('__g.UI.run.gold') == gold, '報酬カードは読みこみ直しても同じ')
+    for t in ('rest', 'chest', 'shop', 'event'):
+        g.evaluate(MAKE, ['cave', t, 1]); s0 = g.locator('#screen').inner_text(); ov = g.evaluate('document.documentElement.scrollWidth>innerWidth||document.querySelector("#screen").scrollWidth>innerWidth'); g.reload(); g.tap('#go'); ok(not ov and g.locator('#screen').inner_text() == s0, f'{t}: 横はみ出しなし・再開しても同じ中身')
+    # 永続強化の入り切り
+    ok(g.evaluate("()=>{const {UI,C}=__g;UI.meta.c.kill=500;const a=Object.keys(UI.perm()).length&&UI.perm().spd;UI.set.perm=false;const b=UI.perm().spd;UI.set.perm=true;return [a,b===undefined]}") == [.06, True], '永続強化は設定で切れる')
+    c.close()
+    # PC
+    c, g = ctx(1280, 800, False); g.evaluate(MAKE, ['space', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'"); g.evaluate('__g.Battle.B.god=true;0'); y0 = g.evaluate('__g.Battle.B.p.y'); g.keyboard.down('KeyW'); g.wait_for_timeout(400); g.keyboard.up('KeyW'); ok(g.evaluate('__g.Battle.B.p.y') < y0 - .3, 'WASDで動く'); g.mouse.move(1200, 400); g.wait_for_timeout(120); ok(abs(g.evaluate('__g.Battle.B.aim')) < .9, 'マウスでねらう'); g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); g.mouse.down(); g.wait_for_timeout(200); ok(g.evaluate('__g.Battle.B.balls.length') > 0, 'クリックで撃つ'); g.mouse.up(); g.keyboard.press('KeyE'); ok(g.evaluate('__g.Battle.B.bombs.length') == 1, 'Eで爆弾'); c.close()
+    # 1コース通し（無敵の自動プレイ）を全コース
+    for co in ('forest', 'cave', 'desert', 'glacier', 'volcano', 'space'):
+        for god in ((False, True) if co == 'forest' else (True,)):
+            c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js')
+            if god: g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}")
+            r = None
+            for s in (2, 3, 5, 6, 8) if not god else (4,):
+                r = g.evaluate("([c,s])=>__playRun(c,{seed:s})", [co, s])
+                if r['win']: break
+            ok(r['win'] and (not r.get('stuck')), f"{co}: 入口からボスまで通しでクリア（{'無敵' if god else 'ふつうの強さ'}・{len(r['log'])}マス・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); ok(g.evaluate("localStorage.getItem('mahoudama.run')") is None and g.evaluate(f"__g.UI.meta.c.w_{co}") >= 1, f'{co}: クリアが記録される'); c.close()
+    ok(not err, f'画面のエラーなし {err[:3]}'); b.close()
+print('失敗', len(bad), bad); sys.exit(bool(bad))

@@ -1,0 +1,29 @@
+// ブラウザの中で動く自動プレイヤー。人間なみに雑な動き（弾と敵から離れ、いちばん近い敵をねらう）
+window.__bot = (B, mv) => {
+  const p = B.p; let t = null, d = 99; for (const e of B.en) { const q = Math.hypot(e.x - p.x, e.y - p.y); if (q < d) { d = q; t = e; } }
+  if (t && (!B._a || B.t > B._a)) { B._a = B.t + .25; B.aim = Math.atan2(t.y - p.y, t.x - p.x) + (Math.random() - .5) * .25; }
+  let x = 0, y = 0; const away = (a, b, r, w) => { const l = Math.hypot(p.x - a, p.y - b) || .01; if (l < r) { x += (p.x - a) / l * w * (r - l); y += (p.y - b) / l * w * (r - l); } };
+  for (const e of B.en) away(e.x, e.y, e.big ? 4 : 3, 1); for (const b of B.eb) away(b.x + b.vx * .25, b.y + b.vy * .25, 1.5, 2.2); for (const h of B.hz) if (!h.mine) away(h.x, h.y, h.r + .7, 3);
+  x += (5.5 - p.x) * .12; y += (11 - p.y) * .1; const l = Math.hypot(x, y); if (l > .25) mv([x / l, y / l]);
+  if (B.bombs_left && d < 1.9 && !B.bombs.length) window.__g.Battle.bomb();
+};
+// ランをまるごと遊ぶ。戻り値はマスごとの記録
+window.__playRun = async (course, o = {}) => {
+  const {UI, Battle, C} = window.__g, log = [], $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e && !e.disabled;
+  const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; UI.run = run; UI.map();
+  for (let g = 0; g < 400; g++) {
+    if (!document.querySelector('#modal').hidden) { const b = $('#modal #fu') || $('#modal #ok') || $('#modal #mClose'); b.click(); await wait(0); continue; }
+    if (Battle.B && !Battle.B.ready) { await wait(20); continue; }
+    if (Battle.B) {
+      const B = Battle.B; B.manual = true; B.bot = window.__bot; const t0 = B.hp, n = UI.run.node, ty = B.kind; let k = 0; while (Battle.B === B && !B.done && k++ < 60 * 240) Battle.tick(1 / 60);
+      log.push({n, ty, name: B.title, t: Math.round(B.t), hp: t0 + '→' + B.hp, balls: B.slots.map(s => s.s.img).join(), stuck: k >= 60 * 240, spot: B.en.map(e => [e.x.toFixed(1), e.y.toFixed(1)]).join(' ')}); if (k >= 60 * 240) return {log, win: false, stuck: true}; await wait(0); continue;
+    }
+    if ($('.end')) return {log, win: !!$('.end').src.match(/clear/), html: $('#screen').innerText.slice(0, 200)};
+    const r = UI.run; if (r) for (let i = 0; i < r.balls.length; i++) for (let j = i + 1; j < r.balls.length; j++) if (r.balls[i] && r.balls[j] && C.canFuse(r, r.balls[i], r.balls[j]) && r.phase === 'map') C.fuse(r, i, j);
+    const nd = [...document.querySelectorAll('.nd.can')]; if (nd.length) { const low = r.hp < 35, want = low ? ['rest', 'event', 'shop', 'chest', 'battle', 'elite'] : ['chest', 'elite', 'shop', 'event', 'battle', 'rest'], ty = e => C.node(r, e.dataset.n).type; nd.sort((a, b) => want.indexOf(ty(a)) - want.indexOf(ty(b))); const t = ty(nd[0]); if (!['battle', 'elite', 'boss'].includes(t)) log.push({n: nd[0].dataset.n, ty: t}); nd[0].click(); for (let q = 0; q < 200 && ['battle', 'elite', 'boss'].includes(t) && !(Battle.B && Battle.B.ready); q++) await wait(20); await wait(10); continue; }
+    const cards = [...document.querySelectorAll('.card')].filter(vis); if (cards.length && !$('#screen .npc[src*=merchant]')) { const s = cards.find(c => /進化玉|Lv\d → /.test(c.innerText)) || cards[0]; s.click(); await wait(0); continue; } if (cards.length) { cards[0].click(); await wait(0); continue; }
+    const ev = [...document.querySelectorAll('.cards .btn')].filter(vis); if (ev.length) { ev[0].click(); await wait(0); continue; }
+    if ($('#a') && $('#b') && r) { (r.hp < C.derive(r, UI.perm()).maxHp * .7 || !vis($('#b')) ? $('#a') : $('#b')).click(); await wait(0); const m = $('#modal .ball:not(:disabled)'); if (m) m.click(); await wait(0); continue; }
+    if ($('#nx')) { $('#nx').click(); await wait(0); continue; } await wait(20);
+  } return {log, win: false, stuck: true, html: $('#screen').innerText.slice(0, 200)};
+};
