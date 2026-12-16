@@ -13,7 +13,8 @@ function on(sel, f, root = document){ root.querySelectorAll(sel).forEach((e, i) 
 function open(html){ modal.innerHTML = `<div class="box">${html}</div>`; modal.hidden = false; } function close(){ modal.hidden = true; modal.innerHTML = ''; }
 const head = (t, id = 'mClose') => `<div class="top"><h1>${t}</h1><button class="round" id="${id}" aria-label="閉じる">${img('bt_close')}</button></div>`;
 function say(t){ const d = document.createElement('div'); d.className = 'say1'; d.textContent = t; $('toasts').append(d); setTimeout(() => d.remove(), 2000); }
-function ach(k, n = 1){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; $('toasts').append(d); setTimeout(() => d.remove(), 3400); }
+function ach(k, n = 1){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
+const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $('toasts').append(d); setTimeout(() => { d.remove(); toastQ.shift(); nextToast(); }, 2600); } // 実績は1枚ずつ順に出す
 
 // ---------- タイトル ----------
 function title(){

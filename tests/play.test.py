@@ -21,7 +21,7 @@ with sync_playwright() as p:
     ok(g.evaluate('__g.Battle.B.balls.length') > 0, '自動で撃つ')
     # 手動: 撃たずに待ち、タップで撃つ
     g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); ok(g.evaluate('__g.Battle.B.balls.length') == 0, '手動ではかってに撃たない')
-    g.touchscreen.tap(330, 250); g.wait_for_timeout(350); ok(g.evaluate('__g.Battle.B.balls.length') > 0 and g.evaluate('__g.Battle.B.aim') > -1.5, '手動はタップした方向へ撃つ'); g.evaluate("__g.UI.set.auto=true;0")
+    g.evaluate('__g.Battle.B.p.x=5.5;0'); g.touchscreen.tap(330, 400); g.wait_for_timeout(350); a2 = g.evaluate('__g.Battle.B.aim'); ok(g.evaluate('__g.Battle.B.balls.length') > 0 and -1.35 < a2 < -.3, f'手動はタップした方向へ撃つ {a2:.2f}'); g.evaluate("__g.UI.set.auto=true;0")
     n = g.evaluate('__g.Battle.B.bombs_left'); g.locator('#btnBomb').dispatch_event('pointerdown'); ok(g.evaluate('__g.Battle.B.bombs_left') == n - 1, '爆弾を置ける')
     g.tap('#btnPause'); t = g.evaluate('__g.Battle.B.t'); g.wait_for_timeout(300); ok(g.evaluate('__g.Battle.B.t') == t, '一時停止で止まる')
     # 途中でやめて再開
