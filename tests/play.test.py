@@ -50,6 +50,15 @@ with sync_playwright() as p:
     ok(st() == ['forest'] + ['？'] * 5, f'はじめは森だけ・ほかは？ {st()}'); g.locator('.course').nth(1).dispatch_event('click'); g.touchscreen.tap(290, 200); ok(g.locator('.course').count() == 6 and g.evaluate('__g.UI.run') is None, '？は押しても始まらない')
     g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__playRun('forest',{seed:4})"); ok('「洞窟」が開いた' in g.locator('#screen').inner_text(), '森をクリアすると洞窟が開いたと出る')
     g.reload(); g.tap('#nw'); ok(st() == ['forest', 'cave'] + ['？'] * 4, f'開放は読みこみ直しても残る {st()}'); c.close()
+    # 鏡の大迷宮と高難易度
+    c, g = ctx(390, 844, True); OPEN = "s=>localStorage.setItem('mahoudama.meta',JSON.stringify({c:Object.fromEntries(s.map(k=>['w_'+k,1])),tut:true}))"; five = ['forest', 'cave', 'desert', 'glacier', 'volcano']
+    g.evaluate(OPEN, five); g.reload(); g.tap('#nw'); ok(g.locator('.course').count() == 6 and g.locator('.diff').count() == 0, '宇宙クリア前: 鏡の大迷宮も高難易度も出ない')
+    g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__playRun('space',{seed:4})"); tx = g.locator('#screen').inner_text(); ok('鏡の大迷宮' in tx and '高難易度' in tx, '宇宙をクリアすると両方が開いたと出る')
+    g.reload(); g.tap('#nw'); ok(st() == five + ['space', 'mirror'] and g.locator('.diff').count() == 1, '読みこみ直しても開いたまま'); g.tap('.diff button >> nth=1'); g.wait_for_timeout(400); g.reload(); g.tap('#nw'); ok(g.locator('#screen.hard').count() == 1, '高難易度の切り替えも保存される')
+    g.tap('.course >> nth=2'); ok(g.evaluate('[__g.UI.run.hard,__g.UI.run.course]') == [True, 'desert'], '高難易度で始まる'); g.reload(); ok('高難易度' in g.locator('#go').inner_text(), 'つづきからにも高難易度と出る')
+    g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7,true);r.balls=[C.mk('fire',2)];r.phase='reward';r.node=r.map[0][0].id;r.reward={gold:9,h:0,cards:[{k:'stat',s:'atk',r:0},{k:'evo',e:3,r:3},{k:'curse',c:'chain',r:4}]};UI.run=r;UI.resume()}"); g.wait_for_timeout(1300)
+    ok(g.evaluate("(()=>{const c=document.querySelector('.card.curse'),g=c.querySelector('.good'),b=c.querySelector('.bad'),w=[...document.querySelectorAll('.card')].map(x=>x.getBoundingClientRect());return g.textContent.includes('小玉 +5')&&b.textContent.includes('-18%')&&b.getBoundingClientRect().bottom<=innerHeight&&w.every(q=>Math.abs(q.width-w[0].width)<2&&q.height>110)})()"), 'カースは効果と代償が両方見える')
+    g.tap('.card.curse', force=True); g.wait_for_selector('.mapwrap'); ok(g.evaluate("JSON.parse(localStorage.getItem('mahoudama.run')).curses") == ['chain'], 'カースは保存される'); g.locator('[data-bag]').dispatch_event('click'); ok('移動の速さ -18%' in g.locator('#modal').inner_text(), 'もちもので代償を見返せる'); c.close()
     # 演出: 選んだ中身は先に保存・連打しても1回だけ・短い・出しっぱなしにならない
     c, g = ctx(390, 844, True); RW = "()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.balls=[C.mk('fire',2)];r.phase='reward';r.node=r.map[0][0].id;r.reward={gold:9,h:0,cards:[{k:'stat',s:'atk',r:0},{k:'stat',s:'crit',r:2},{k:'evo',e:3,r:3}]};UI.run=r;UI.resume()}"
     g.evaluate(RW); g.wait_for_timeout(1200); t = g.evaluate('''()=>new Promise(ok=>{const e=document.querySelectorAll('.card'),t=performance.now();e[2].click();e[2].click();e[0].click();document.querySelector('#sk').click();const s=JSON.parse(localStorage.getItem('mahoudama.run'));const q=()=>document.querySelector('.mapwrap')?ok([Math.round(performance.now()-t),s.phase,s.balls.length,s.balls[0].e,s.stats.atk,__g.UI.run.gold,s.path.length]):setTimeout(q,10);q()})''')
@@ -65,7 +74,7 @@ with sync_playwright() as p:
     # PC
     c, g = ctx(1280, 800, False); g.evaluate(MAKE, ['space', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'"); g.evaluate('__g.Battle.B.god=true;0'); y0 = g.evaluate('__g.Battle.B.p.y'); g.keyboard.down('KeyW'); g.wait_for_timeout(400); g.keyboard.up('KeyW'); ok(g.evaluate('__g.Battle.B.p.y') < y0 - .3, 'WASDで動く'); g.mouse.move(1200, 400); g.wait_for_timeout(120); ok(abs(g.evaluate('__g.Battle.B.aim')) < .9, 'マウスでねらう'); g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); g.mouse.down(); g.wait_for_timeout(200); ok(g.evaluate('__g.Battle.B.balls.length') > 0, 'クリックで撃つ'); g.mouse.up(); g.keyboard.press('KeyE'); ok(g.evaluate('__g.Battle.B.bombs.length') == 1, 'Eで爆弾'); c.close()
     # 1コース通し（無敵の自動プレイ）を全コース
-    for co in ('forest', 'cave', 'desert', 'glacier', 'volcano', 'space'):
+    for co in ('forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror'):
         for god in ((False, True) if co == 'forest' else (True,)):
             c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js')
             if god: g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}")
@@ -74,5 +83,7 @@ with sync_playwright() as p:
                 r = g.evaluate("([c,s])=>__playRun(c,{seed:s})", [co, s])
                 if r['win']: break
             ok(r['win'] and (not r.get('stuck')), f"{co}: 入口からボスまで通しでクリア（{'無敵' if god else 'ふつうの強さ'}・{len(r['log'])}マス・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); ok(g.evaluate("localStorage.getItem('mahoudama.run')") is None and g.evaluate(f"__g.UI.meta.c.w_{co}") >= 1, f'{co}: クリアが記録される'); c.close()
+    for co in ('forest', 'mirror'):
+        c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); r = g.evaluate("c=>__playRun(c,{seed:4,hard:true})", co); ok(r['win'] and g.evaluate(f"__g.UI.meta.c.h_{co}") == 1 and (r.get('cu') or 0) > 0, f"{co} 高難易度: 通しでクリア（無敵・カースに {r.get('cu')} 回出会う・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); c.close()
     ok(not err, f'画面のエラーなし {err[:3]}'); b.close()
 print('失敗', len(bad), bad); sys.exit(bool(bad))

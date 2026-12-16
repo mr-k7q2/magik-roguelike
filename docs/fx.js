@@ -2,7 +2,7 @@
 // 画面全体の演出（光・粒子・紙吹雪）。操作は受け取らず、動く物がなくなれば描画も止まる
 window.FX = (() => {
 const cv = document.getElementById('fx'), g = cv.getContext('2d'), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
-const CONF = ['#ff5a5a', '#ffb52e', '#ffe45a', '#7ed957', '#5ac8ff', '#a77bff', '#ff8ad0', '#ffffff'], RC = [['#fff1d0', '#e0b98a'], ['#8ec5ff', '#ffffff', '#4a90ff'], ['#d08bff', '#ffffff', '#8a44ff'], ['#ffd84a', '#fff6c8', '#ff9a2e', '#ffffff']], IM = {};
+const CONF = ['#ff5a5a', '#ffb52e', '#ffe45a', '#7ed957', '#5ac8ff', '#a77bff', '#ff8ad0', '#ffffff'], RC = [['#fff1d0', '#e0b98a'], ['#8ec5ff', '#ffffff', '#4a90ff'], ['#d08bff', '#ffffff', '#8a44ff'], ['#ffd84a', '#fff6c8', '#ff9a2e', '#ffffff'], ['#a8d83a', '#1c1a1a', '#5d7d1c', '#8a1c2a']], IM = {};
 const star = new Path2D(); for (let i = 0; i < 10; i++){ const r = i % 2 ? .46 : 1, a = -Math.PI / 2 + i * Math.PI / 5; star.lineTo(Math.cos(a) * r, Math.sin(a) * r); } star.closePath();
 let P = [], L = [], soft = false, raf = 0, last = 0, W = 0, H = 0, timers = [];
 function size(){ const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); } size(); addEventListener('resize', size);
@@ -19,10 +19,11 @@ const pillar = (x, c, w = 70, l = .8, d = 0) => light({k: 'pillar', x, c, w, l, 
 function quake(){ const e = document.querySelector('#screen'); if (soft || !UI.set.shake) return; e.classList.remove('quake'); void e.offsetWidth; e.classList.add('quake'); }
 const mid = e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, q.width, q.height]; };
 // レアリティが高いほど強い
-function reveal(e, r){ const [x, y] = mid(e), c = RC[r]; burst(x, y, {n: [7, 18, 34, 70][r], c, v: [180, 290, 400, 620][r], s: [5, 7, 9, 12][r]}); if (r) ring(x, y, c[0], 70 + r * 60);
+function reveal(e, r){ const [x, y] = mid(e), c = RC[r]; burst(x, y, {n: [7, 18, 34, 70, 54][r], c, v: [180, 290, 400, 620, 460][r], s: [5, 7, 9, 12, 10][r]}); if (r) ring(x, y, c[0], 70 + r * 60);
+  if (r === 4) { flash('#0c1204', .62, .45); for (let i = 0; i < 3; i++) pillar(x + (i - 1) * 90, '#6f9a1c', 80, .9, i * .06); rays(x, y, '#9ad02a', 300, 1.1); ring(x, y, '#8a1c2a', 260, .6); quake(); }
   if (r === 2) { flash('#c890ff', .26, .25); rays(x, y, c[0], 240, .7); pillar(x, c[0], 90, .55); } if (r === 3) { flash('#fff3c0', .7, .42); rays(x, y, '#ffe27a', Math.max(W, H) * .8, 1.3); for (let i = 0; i < 5; i++) pillar(W * (.1 + i * .2), i % 2 ? '#ffb52e' : '#fff0a0', W * .17, 1.1, i * .05); confetti(150, {rain: .7}); quake(); } }
 function loop(now){
-  const dt = Math.min(.04, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  const dt = Math.max(0, Math.min(.04, (now - last) / 1000)); /* 最初の1コマは時刻が前後することがある */ last = now; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   for (const o of L){ if (o.d > 0) { o.d -= dt; continue; } o.t += dt; const k = Math.min(1, o.t / o.l), fade = o.a * (k < .18 ? k / .18 : 1 - (k - .18) / .82);
     if (o.k === 'flash') { g.globalCompositeOperation = 'source-over'; g.globalAlpha = o.a * (1 - k) * (1 - k); g.fillStyle = o.c; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; }
     else if (o.k === 'pillar') { const w = o.w * (.3 + .7 * Math.min(1, k * 5)) * (1 - k * .5), q = g.createLinearGradient(o.x - w, 0, o.x + w, 0); q.addColorStop(0, o.c + '00'); q.addColorStop(.38, o.c + '88'); q.addColorStop(.5, '#ffffff'); q.addColorStop(.62, o.c + '88'); q.addColorStop(1, o.c + '00'); g.globalAlpha = fade * .75; g.fillStyle = q; g.fillRect(o.x - w, 0, w * 2, H); }

@@ -148,4 +148,4 @@ def main():
                     if s2[q,4] < 260 and s2[q,0] > 0 and s2[q,1] > 0: a[c2==q] = 1; keep[c2==q] = 1
             a = a * cv2.dilate(keep, np.ones((3,3))); a = cv2.GaussianBlur(a.astype(np.float32), (0,0), .7)
             finish(sub, a, nm, side)
-main()
+if __name__ == "__main__": main()

@@ -62,20 +62,22 @@ function choices(run){ // いま選べるノード
 // ---- 実績と永続強化
 // コースは順番に開く。いちばん先までクリアしたコースの、ひとつ次まで遊べる（クリア回数は meta に保存される）
 const opened = meta => Math.min(D.COURSES.length, D.COURSES.reduce((n, c, i) => meta.c['w_' + c.id] ? i + 2 : n, 1));
+const hardOpen = meta => !!meta.c.w_space; // 宇宙をクリアすると、全コースで高難易度を選べる
 const tier = (m, a) => a.need.filter(n => (m.c[a.k] || 0) >= n).length;
 function permanent(meta, on){ const b = {}; if (on) for (const a of D.ACH) b[a.bon] = (b[a.bon] || 0) + a.per * tier(meta, a); return b; }
 function count(meta, k, n = 1){ // 数を足して、新しく届いた段階を返す
-  const a = D.ACH.find(x => x.k === k), before = tier(meta, a); meta.c[k] = (meta.c[k] || 0) + n; const now = tier(meta, a);
+  const a = D.ACH.find(x => x.k === k); if (!a) { meta.c[k] = (meta.c[k] || 0) + n; return null; } const before = tier(meta, a); meta.c[k] = (meta.c[k] || 0) + n; const now = tier(meta, a);
   return now > before ? {a, tier: now} : null;
 }
 
 // ---- 能力
 function derive(run, perm = {}){
-  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0;
+  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, cu = k => (run.curses || []).includes(k) ? 1 : 0;
   return {
-    maxHp: Math.max(20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0)), atk: 1 + s.atk + p('atk'), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0)),
-    bspd: 1 + s.bspd + p('bspd'), crit: .05 + s.crit + p('crit'), small: 2 + s.small, bounce: 7 + s.bounce, def: Math.min(.6, s.def), regen: s.regen + (has('potion') ? 6 : 0),
-    bombs: 2 + s.bomb, bpow: 1 + p('bpow'), gold: has('coin') ? 1.5 : 1, luck: p('luck') + (has('book') ? .5 : 0), ebul: has('glass') ? .8 : 1, shield: has('shield'),
+    maxHp: Math.max(20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) - 30 * cu('heart') - 20 * cu('blood')), atk: 1 + s.atk + p('atk') + .7 * cu('heart') + .45 * cu('crown') + .25 * cu('flame'), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - .18 * cu('chain')),
+    bspd: 1 + s.bspd + p('bspd') + .15 * cu('crown') + .25 * cu('mirror'), crit: .05 + s.crit + p('crit') + .3 * cu('eye'), small: 2 + s.small + 5 * cu('chain'), bounce: 7 + s.bounce + 6 * cu('mirror'), def: Math.min(.6, s.def) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
+    bombs: 2 + s.bomb, bpow: 1 + p('bpow'), gold: has('coin') ? 1.5 : 1, luck: p('luck') + (has('book') ? .5 : 0), ebul: (has('glass') ? .8 : 1) * (cu('mirror') ? 1.25 : 1), shield: has('shield'),
+    burn: cu('flame'), heal: cu('flame') ? .5 : 1, ehp: cu('star') ? 1.2 : 1, leech: cu('blood'), thorn: cu('crown') * 6,
   };
 }
 // ---- 玉
@@ -98,6 +100,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     if (x.e === 0) o.pool = true; if (x.e === 1) { o.freeze += .15; o.split += .5; o.shard = true; } if (x.e === 2) { o.spd *= 1.4; o.chain += 2; } if (x.e === 3) { o.burn *= 2; o.poison *= 2; }
     if (x.e === 4) { o.grow *= 1.6; o.sure = 3; } if (x.e === 5) { o.boom *= 1.65; o.dmg *= 1.15; } if (x.e === 6) { o.home *= 2.2; o.freeze += .15; } if (x.e === 7) { o.poison *= 1.8; o.spread = true; }
   }
+  if (P.burn) o.burn += 5 * P.atk;
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => (e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a));
@@ -107,8 +110,8 @@ function fused(x, y){ const e = evoOf(x.b, y.b), lv = Math.max(x.lv, y.lv); retu
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; return z; }
 
 // ---- ラン
-function newRun(cid, seed){
-  return {v: 1, course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+function newRun(cid, seed, hard = false){
+  return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0){
   const w = [58, 28 * (1 + luck), 11 * (1 + luck * 1.6 + boost), 3 * (1 + luck * 2 + boost)]; for (let i = 0; i < min; i++) w[i] = 0;
@@ -136,9 +139,11 @@ function cards(run, R, n, opt = {}){
     if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54) c = artCard(run, R, used);
     out.push(c || statCard(run, R, r, used));
   }
+  if (opt.curse && run.hard && R() < opt.curse) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); if (c.length) out[n - 1] = {k: 'curse', c: pick(R, c), r: 4}; }
   return out;
 }
 function cardInfo(run, c){
+  if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: 'cu_' + c.c, name: q.name, tag: 'のろいの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
   if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + '玉', tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `あたらしい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
@@ -151,13 +156,14 @@ function apply(run, c, perm){
   if (c.k === 'up') run.balls[c.i].lv = Math.min(MAXLV, run.balls[c.i].lv + c.n);
   if (c.k === 'evo'){ const E = D.EVOS[c.e], o = own(E.a) || own(E.b), z = {b: E.a, c: E.b, e: c.e, lv: o ? Math.max(2, o.lv) : 2}; if (o) run.balls[run.balls.indexOf(o)] = z; else if (run.balls.length < SLOTS) run.balls.push(z); }
   if (c.k === 'art' && !run.arts.includes(c.a)) run.arts.push(c.a);
+  if (c.k === 'curse' && !(run.curses = run.curses || []).includes(c.c)) { run.curses.push(c.c); if (c.c === 'star') run.balls.forEach(b => b.lv = Math.min(MAXLV, b.lv + 1)); }
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
   const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); return run;
 }
 const price = c => [38, 60, 92, 140][c.r] + (c.k === 'art' ? 15 : 0);
-const heal = (run, n, perm) => { const b = run.hp; run.hp = Math.min(derive(run, perm).maxHp, Math.round(run.hp + n)); return run.hp - b; };
+const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave};
+const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
