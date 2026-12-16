@@ -20,7 +20,7 @@ for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
 }
 { const m = {c: {}}; ok(C.count(m, 'fuse').tier === 1 && C.count(m, 'fuse') === null, '実績の段階'); ok(C.permanent(m, true).crit === .02 && !C.permanent(m, false).crit, '永続強化の入り切り'); }
 { const o = c => C.opened({c}); ok(o({}) === 1, 'はじめは森だけ'); D.COURSES.forEach((_, i) => ok(o(Object.fromEntries(D.COURSES.slice(0, i + 1).map(c => ['w_' + c.id, 1]))) === Math.min(6, i + 2), '順に開く ' + i)); ok(D.COURSES.map(c => c.id).join() === 'forest,cave,desert,glacier,volcano,space', 'コースの順'); }
-{ const h = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8'); ok((h.match(/\?v=[\d.]+/g) || []).length === 5 && h.match(/\?v=[\d.]+/g).every(v => v === '?v=' + D.VERSION), 'index.html の版の番号がそろっている'); }
+{ const h = fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8'); ok((h.match(/\?v=[\d.]+/g) || []).length === 6 && h.match(/\?v=[\d.]+/g).every(v => v === '?v=' + D.VERSION), 'index.html の版の番号がそろっている'); }
 for (const c of D.COURSES) for (const k of ['floor','wall','brk']) ok(has(c.id + '_' + k), c.id + k);
 for (const c of D.COURSES) { ok(has(`en_${c.id}_shot`) && has(`en_${c.id}_rush`) && has(`boss_${c.id}_0`) && has(`boss_${c.id}_1`) && has('card_' + c.id) && has('map_' + c.id), c.id); }
 D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(has('md_' + i), 'md')); D.EVENTS.forEach(x => ok(!x.npc || has(x.npc), x.id));

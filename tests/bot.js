@@ -10,7 +10,7 @@ window.__bot = (B, mv) => {
 // ランをまるごと遊ぶ。戻り値はマスごとの記録
 window.__playRun = async (course, o = {}) => {
   const {UI, Battle, C} = window.__g, log = [], $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e && !e.disabled;
-  const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; UI.run = run; UI.map();
+  UI.set.instant = true; const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; UI.run = run; UI.map();
   for (let g = 0; g < 400; g++) {
     if (!document.querySelector('#modal').hidden) { const b = $('#modal #fu') || $('#modal #ok') || $('#modal #mClose'); b.click(); await wait(0); continue; }
     if (Battle.B && !Battle.B.ready) { await wait(20); continue; }

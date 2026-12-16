@@ -11,7 +11,7 @@
 ## 中身（ビルド不要。`docs/` をそのまま公開する）
 - `docs/data.js` … 数字と言葉（玉・進化・カード・敵・ボス・実績・イベント）。調整はまずここ
 - `docs/core.js` … 決まりごと（マップ作り・報酬・合成・能力の計算）。画面には触らない
-- `docs/battle.js` … 戦闘　`docs/ui.js` … 画面と保存（端末の localStorage、`mahoudama.*`）
+- `docs/battle.js` … 戦闘　`docs/fx.js` … 画面全体の演出（光・粒子・紙吹雪。設定「演出をひかえめに」で減る）　`docs/ui.js` … 画面と保存（端末の localStorage、`mahoudama.*`）
 - `tools/` … 素材シートからの切り出し（`cut.py` → `pack.py`、境目は `seps.py`）。確認用に `contact.py`
 - `tests/` … `bot.js` は自動プレイヤー
 

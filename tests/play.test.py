@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def touch(t, pts): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
     ready = lambda: g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
     # ふつうに始める
-    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); g.tap('.card >> nth=1'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
+    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); g.tap('.card >> nth=1'); g.wait_for_selector('.mapwrap'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
     g.evaluate(MAKE, ['forest', 'battle', 1]); ready(); g.evaluate('__g.Battle.B.god=true;0')
     # ドラッグで移動
     x0 = g.evaluate('__g.Battle.B.p.x'); touch('touchStart', [(0, 200, 700)]); [touch('touchMove', [(0, 200 + i * 8, 700)]) or g.wait_for_timeout(30) for i in range(1, 8)]; g.wait_for_timeout(350); x1 = g.evaluate('__g.Battle.B.p.x'); ok(x1 > x0 + .5, f'ドラッグで動く {x0:.1f}→{x1:.1f}')
@@ -50,6 +50,18 @@ with sync_playwright() as p:
     ok(st() == ['forest'] + ['？'] * 5, f'はじめは森だけ・ほかは？ {st()}'); g.locator('.course').nth(1).dispatch_event('click'); g.touchscreen.tap(290, 200); ok(g.locator('.course').count() == 6 and g.evaluate('__g.UI.run') is None, '？は押しても始まらない')
     g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__playRun('forest',{seed:4})"); ok('「洞窟」が開いた' in g.locator('#screen').inner_text(), '森をクリアすると洞窟が開いたと出る')
     g.reload(); g.tap('#nw'); ok(st() == ['forest', 'cave'] + ['？'] * 4, f'開放は読みこみ直しても残る {st()}'); c.close()
+    # 演出: 選んだ中身は先に保存・連打しても1回だけ・短い・出しっぱなしにならない
+    c, g = ctx(390, 844, True); RW = "()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.balls=[C.mk('fire',2)];r.phase='reward';r.node=r.map[0][0].id;r.reward={gold:9,h:0,cards:[{k:'stat',s:'atk',r:0},{k:'stat',s:'crit',r:2},{k:'evo',e:3,r:3}]};UI.run=r;UI.resume()}"
+    g.evaluate(RW); g.wait_for_timeout(1200); t = g.evaluate('''()=>new Promise(ok=>{const e=document.querySelectorAll('.card'),t=performance.now();e[2].click();e[2].click();e[0].click();document.querySelector('#sk').click();const s=JSON.parse(localStorage.getItem('mahoudama.run'));const q=()=>document.querySelector('.mapwrap')?ok([Math.round(performance.now()-t),s.phase,s.balls.length,s.balls[0].e,s.stats.atk,__g.UI.run.gold,s.path.length]):setTimeout(q,10);q()})''')
+    ok(t[0] < 900 and t[1:] == ['map', 1, 3, 0, 30, 1], f'カード: 連打しても1枚・保存が先・{t[0]}ミリ秒でマップへ'); g.wait_for_function('FX.n===0', timeout=8000); ok(True, '粒子は出終わると消える')
+    END = "()=>{const {UI,C}=__g;UI.meta.c={};const r=C.newRun('forest',7);r.balls=[C.mk('fire',2),C.mk('ice',3)];r.phase='map';r.path=r.map.slice(0,9).map(x=>x[0].id);r.pos=r.path[8];r.got=[['kill',1],['fuse',1],['chest',1]];UI.run=r;UI.enter('boss')}"
+    for w, h in ((390, 844), (390, 664), (320, 568), (844, 390)):
+        for win in (True, False):
+            g.set_viewport_size({'width': w, 'height': h}); g.evaluate(END); g.wait_for_function('__g.Battle.B&&__g.Battle.B.ready'); g.evaluate("w=>{const B=__g.Battle.B;B.hp=w?50:0;__g.Battle.B.o.onEnd({win:w,hp:50,coins:0,kills:5,bombK:0,nodmg:w,big:true,boss:true,time:60,name:'テスト'})}", win); g.wait_for_timeout(120)
+            r = g.evaluate("()=>{const s=document.querySelector('#screen'),b=document.querySelector('#a').getBoundingClientRect();return {x:s.scrollWidth<=innerWidth,b:b.top>=0&&b.bottom<=innerHeight&&document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('#a')!==null,m:document.querySelectorAll('.gmd').length,s:document.querySelectorAll('.slam').length}}"); ok(r['x'] and r['b'] and r['s'] == 3 and r['m'] == (5 if win else 3), f"{'クリア' if win else 'ゲームオーバー'} {w}x{h}: 出てすぐボタンを押せる・はみ出しなし {r}")
+    g.set_viewport_size({'width': 390, 'height': 844}); g.tap('#a'); ok(g.locator('.course').count() == 6, '演出の途中でも次へ進める')
+    g.evaluate('document.querySelector("#bk").click()'); g.wait_for_timeout(50); g.locator('#se').dispatch_event('click'); g.locator('.sw2[data-k=soft]').dispatch_event('click'); g.reload(); ok(g.evaluate("[FX.soft,document.body.classList.contains('soft')]") == [True, True], '「演出をひかえめに」は保存される')
+    g.evaluate(RW); g.wait_for_timeout(700); ok(g.evaluate('FX.n') < 95, 'ひかえめでは粒子が少ない'); c.close()
     # PC
     c, g = ctx(1280, 800, False); g.evaluate(MAKE, ['space', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'"); g.evaluate('__g.Battle.B.god=true;0'); y0 = g.evaluate('__g.Battle.B.p.y'); g.keyboard.down('KeyW'); g.wait_for_timeout(400); g.keyboard.up('KeyW'); ok(g.evaluate('__g.Battle.B.p.y') < y0 - .3, 'WASDで動く'); g.mouse.move(1200, 400); g.wait_for_timeout(120); ok(abs(g.evaluate('__g.Battle.B.aim')) < .9, 'マウスでねらう'); g.evaluate("__g.UI.set.auto=false;__g.Battle.B.balls.forEach(b=>b.ret=true);__g.Battle.B.q=[];0"); g.wait_for_timeout(1200); g.mouse.down(); g.wait_for_timeout(200); ok(g.evaluate('__g.Battle.B.balls.length') > 0, 'クリックで撃つ'); g.mouse.up(); g.keyboard.press('KeyE'); ok(g.evaluate('__g.Battle.B.bombs.length') == 1, 'Eで爆弾'); c.close()
     # 1コース通し（無敵の自動プレイ）を全コース
