@@ -2,12 +2,18 @@
 // 画面（タイトル・マップ・報酬・お店など）と保存
 const UI = (() => {
 const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), url = n => `assets/${n}.webp`, img = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`;
-const K = {run: 'mahoudama.run', meta: 'mahoudama.meta', set: 'mahoudama.set'};
+// ?dev=1 で開いたときだけ開発者モード。保存場所を丸ごと分けるので、ふつうのセーブには触らない
+const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.', K = {run: KP + 'run', meta: KP + 'meta', set: KP + 'set', dev: 'mahoudama.dev.opt'};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let run = read(K.run, null), meta = Object.assign({c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
+let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
 if (run && run.v !== 1) run = null;
-const save = () => write(K.run, run), saveMeta = () => write(K.meta, meta), perm = () => C.permanent(meta, set.perm), P = () => C.derive(run, perm());
+const dev = Object.assign({god: true, pow: false, rar: -1, el: -1, bo: -1, dex: true, co: 'mirror', hard: false}, DEV ? read(K.dev, {}) : {god: false, dex: false}), saveDev = () => write(K.dev, dev);
+const save = () => { write(K.run, run); if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]); }, saveMeta = () => write(K.meta, meta), perm = () => C.permanent(meta, set.perm), P = () => C.derive(run, perm());
 const luck = () => P().luck, R = salt => C.rng(C.hash(run.seed, run.node, salt));
+// 図鑑に載ったもの（z）と、まだ図鑑で見ていないもの（zn）。meta と一緒に保存される
+function seen(keys){ meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(); }
+for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]); // 図鑑ができる前にクリアしたコースの敵は、会ったことにする
+if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]);
 let busy = false; FX.soft = !!set.soft;
 function page(html, cls = 'page'){ FX.stop(); busy = false; scr.classList.remove('busy', 'hard'); scr.innerHTML = `<div class="${cls}">${html}</div>`; scr.scrollTop = 0; }
 function on(sel, f, root = document){ root.querySelectorAll(sel).forEach((e, i) => e.addEventListener('click', () => f(e, i))); }
@@ -15,7 +21,8 @@ function open(html){ modal.innerHTML = `<div class="box">${html}</div>`; modal.h
 const head = (t, id = 'mClose') => `<div class="top"><h1>${t}</h1><button class="round" id="${id}" aria-label="閉じる">${img('bt_close')}</button></div>`;
 function say(t){ const d = document.createElement('div'); d.className = 'say1'; d.textContent = t; $('toasts').append(d); setTimeout(() => d.remove(), 2000); }
 // 実績。got に残しておき、クリア・ゲームオーバー画面でまとめて見せる（quiet のときは上からの知らせは出さない）
-function ach(k, n = 1, quiet){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; if (run) (run.got = run.got || []).push([k, r.tier]); if (quiet) return; const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}${img('md_' + D.ACH.indexOf(r.a), 'tm')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
+function ach(k, n = 1, quiet){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; if (run) (run.got = run.got || []).push([k, r.tier]); if (!quiet) toast(r); }
+function toast(r){ const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}${img('md_' + D.ACH.indexOf(r.a), 'tm')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
 const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $('toasts').append(d); setTimeout(() => { if (d.isConnected) FX.burst(innerWidth / 2 - 90, 62, {n: 14, v: 260}); }, 260); setTimeout(() => { d.remove(); toastQ.shift(); nextToast(); }, 2200); } // 1枚ずつ順に出す
 // カードを選んだ: 中身はもう保存ずみ。弾けて、行き先へ吸い込まれてから次へ（約0.45秒）
 function pick(el, r, go){
@@ -31,9 +38,9 @@ addEventListener('pointerup', e => { const b = e.target.closest && e.target.clos
 function title(){
   page(`<div class="art"><div class="sky"><h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1></div><picture class="kv"><source media="(orientation:portrait)" srcset="${url('keyvisual_tall')}">${img('keyvisual')}</picture></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
-    <div class="row"><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">あそびかた</button></div><p class="ver">v${D.VERSION}</p></div>`, 'title');
+    <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title');
   if (run) $('go').onclick = resume; $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) tutorial(courses); else courses(); };
-  $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
+  $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('かくにん')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
 function resume(){ if (run.phase === 'start') return startBall(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
@@ -60,7 +67,7 @@ const ballBtn = () => `<button class="btn ${fusable() ? 'gold' : ''}" id="bb">�
 function map(){
   const co = C.course(run.course), can = C.choices(run), H = 96, top = 110, N = C.ROWS, total = top + N * H + 70, x = n => n.type === 'boss' ? 50 : 11 + n.c * 19.5 + (C.hash(run.seed, n.id) % 5 - 2) * .6, y = n => n.type === 'boss' ? top - 20 : top + (N - n.r) * H - 10 + (C.hash(run.seed, n.id, 'y') % 21 - 10), all = run.map.flat(), id = Object.fromEntries(all.map(n => [n.id, n])), cur = run.pos ? id[run.pos] : null, went = [...run.path];
   let reach = new Set(), q = [...can]; while (q.length) { const i = q.pop(); if (!reach.has(i)) { reach.add(i); q.push(...id[i].next); } }
-  const lines = all.flatMap(n => n.next.map(i => { const m = id[i], done = went.includes(n.id) && went[went.indexOf(n.id) + 1] === i, go = cur === n && can.includes(i); return `<line x1="${x(n)}%" y1="${y(n)}" x2="${x(m)}%" y2="${y(m)}" stroke="${done ? '#ffd34a' : go ? '#fff8d8' : '#fff3dc'}" stroke-opacity="${done || go ? 1 : reach.has(n.id) ? .8 : .3}" stroke-width="${done || go ? 6 : 4}" stroke-dasharray="${done ? '' : '2 10'}" stroke-linecap="round"/>`; })).join('');
+  const lines = all.flatMap(n => n.next.map(i => { const m = id[i], done = went.includes(n.id) && went[went.indexOf(n.id) + 1] === i, go = cur === n && can.includes(i); return `<line x1="${x(n)}%" y1="${y(n)}" x2="${x(m)}%" y2="${y(m)}" stroke="${co.mirror ? done ? '#f0a020' : go ? '#2a4a9a' : '#4a6aa8' : done ? '#ffd34a' : go ? '#fff8d8' : '#fff3dc'}" stroke-opacity="${done || go ? 1 : reach.has(n.id) ? .8 : .3}" stroke-width="${done || go ? 6 : 4}" stroke-dasharray="${done ? '' : '2 10'}" stroke-linecap="round"/>`; })).join('');
   const isles = []; for (let k = 0, s = 246; k * s < total; k++) isles.push(`<img class="isle" src="assets/map_${co.id}.webp" alt="" style="top:calc(${k} * min(66vw, 370px));${k % 2 ? `transform:scale${co.mirror ? 'Y' : 'X'}(-1)` : ''}">`);
   page(`<div class="maphead"><div class="top"><h1>${co.name.length > 3 ? co.name : co.name + 'のマップ'}</h1>${ballBtn()}<button class="round" id="hm" aria-label="タイトルへ">${img('bt_home')}</button><button class="round" id="se" aria-label="設定">${img('bt_gear')}</button></div>${chips()}</div>
    <div class="mapscroll ${co.id}"><div class="board" style="height:${total}px;overflow:hidden">${isles.join('')}<svg aria-hidden="true">${lines}</svg>${all.map(n => `<button class="nd ${n.type === 'boss' ? 'boss' : ''} ${can.includes(n.id) ? 'can' : 'off'} ${went.includes(n.id) ? 'was' : ''} ${!reach.has(n.id) && !went.includes(n.id) ? 'gone' : ''}" data-n="${n.id}" style="left:${x(n)}%;top:${y(n)}px" aria-label="${D.NODES[n.type]}" ${can.includes(n.id) ? '' : 'disabled'}>${img('node_' + n.type)}</button>`).join('')}${cur ? `<span class="me" style="left:${x(cur)}%;top:${y(cur) + 20}px">${img('hero')}</span>` : ''}</div></div>
@@ -74,7 +81,8 @@ function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: f
 // ---------- 戦闘 ----------
 function fight(){
   const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join(''); page('<p class="say" style="margin:auto">じゅんびちゅう…</p>');
-  Battle.start({run, node: n, P: P(), seed: C.hash(run.seed, run.node, 'arena'), set, onEnd: ended}).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読みこめませんでした。通信をたしかめて、もう一度ためしてください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
+  const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
+  Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: C.hash(run.seed, run.node, 'arena'), set, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読みこめませんでした。通信をたしかめて、もう一度ためしてください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 function ended(r){
   Battle.stop(); run.time += r.time; run.kills += r.kills; const end = !r.win || r.boss; if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
@@ -83,7 +91,7 @@ function ended(r){
   const n = C.node(run, run.node), p = P();
   if (r.boss) { const o = C.opened(meta), ho = C.hardOpen(meta); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); const s = run; run = null; save(); return cleared(s, r, C.opened(meta) > o ? D.COURSES[o] : null, C.hardOpen(meta) && !ho); }
   const rr = R('reward'), gold = Math.round((10 + n.r * 1.5 + rr() * 8 + r.coins + (n.type === 'elite' ? 35 : 0)) * p.gold * (run.hard ? D.HARD.gold : 1)), h = p.regen ? C.heal(run, p.regen, perm()) : 0; run.gold += gold;
-  run.phase = 'reward'; run.reward = {gold, h, elite: n.type === 'elite', nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + (run.hard ? D.HARD.luck : 0), min: n.type === 'elite' ? 1 : 0, boost: n.type === 'elite' ? 1 : 0, curse: n.type === 'elite' ? D.HARD.curseElite : D.HARD.curse})}; if (n.type === 'elite') { const a = C.artCard(run, rr, new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a))); if (a) run.reward.art = a.a; } save(); reward(true);
+  run.phase = 'reward'; run.reward = {gold, h, elite: n.type === 'elite', nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + (run.hard ? D.HARD.luck : 0), min: n.type === 'elite' ? 1 : 0, boost: n.type === 'elite' ? 1 : 0, curse: n.type === 'elite' ? D.HARD.curseElite : D.HARD.curse, force: DEV ? dev.rar : -1})}; if (n.type === 'elite') { const a = C.artCard(run, rr, new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a))); if (a) run.reward.art = a.a; } save(); reward(true);
 }
 function reward(show){
   const w = run.reward, lose = w.art && !run.arts.includes(w.art); if (lose) { C.apply(run, {k: 'art', a: w.art, r: 1}, perm()); save(); }
@@ -160,10 +168,64 @@ function over(s, r){
   $('a').onclick = courses; $('b').onclick = title; boom(false);
 }
 function cleared(s, r, nw, nh){
-  page(`<div class="plate">${img('ui_clear')}<b>${C.course(s.course).name} クリア！</b></div><div class="party"><i class="sun"></i>${img('sc_clear', 'end')}${img('hero_cheer', 'hop')}</div><p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を 倒した！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">あたらしいコース<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh">全コースで <b>高難易度</b> が選べる！</p>' : ''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
+  page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div><div class="party"><i class="sun"></i>${img('sc_clear', 'end')}${img('hero_cheer', 'hop')}</div><p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を 倒した！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">あたらしいコース<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh">全コースで <b>高難易度</b> が選べる！</p>' : ''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
   $('a').onclick = courses; $('b').onclick = title; FX.at(120, () => { FX.flash('#fff6d0', .6, .4); FX.confetti(230, {rain: 2.2}); for (let i = 0; i < 3; i++) FX.pillar(innerWidth * (.2 + i * .3), '#ffe27a', innerWidth * .16, 1, i * .07); }); FX.at(420, () => { const [x, y] = FX.mid(scr.querySelector('.hop')); FX.burst(x, y, {n: 50, v: 560, s: 11}); FX.ring(x, y, '#ffe27a', 220); }); FX.at(1700, () => FX.confetti(90, {rain: 1.4})); boom(true);
   if (nw) FX.at(1150, () => { const [x, y] = FX.mid(scr.querySelector('.uc')); FX.flash('#e8f4ff', .45, .3); FX.rays(x, y, '#ffe9a8', 240, 1); FX.burst(x, y, {n: 44, v: 480, c: ['#ffe27a', '#fff', '#9fdcff'], s: 9}); FX.ring(x, y, '#fff3c8', 170); });
 }
+
+// ---------- 図鑑 ----------
+// 1件 = {k:鍵, im:絵, n:名前, t:説明(HTML), ok:開いたか}
+function dexTabs(){
+  const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], place = c => `<small>${c.name}に出る</small>`, el = k => D.BALLS[k].name + '玉', it = (k, im, n, t, o) => ({k, im, n, t, ok: o === undefined ? has(k) : all || o});
+  const fu = D.ELS.flatMap(a => D.ELS.filter(b => b !== a && C.evoOf(a, b) < 0).map(b => { const x = {b: a, c: b, e: null, lv: 1}; return it(`f_${a}_${b}`, `f_${a}_${b}`, C.ballName(x), `${C.ballDesc(x)}<small>${el(a)}（形）＋ ${el(b)}（色）</small>`); }));
+  return [
+    ['敵', [['', D.COURSES.flatMap(c => ['shot', 'rush'].map(k => it(`en_${c.id}_${k}`, `en_${c.id}_${k}`, c[k].name, D.NOTE[`en_${c.id}_${k}`] + place(c))))]]],
+    ['中ボス', [['', D.ELITES.map(e => it('el_' + e.id, 'el_' + e.id, e.name, D.NOTE['el_' + e.id] + '<small>どのコースにも出る</small>'))]]],
+    ['ボス', [['', D.COURSES.flatMap(c => D.BOSSES[c.id].map((b, i) => it(`boss_${c.id}_${i}`, `boss_${c.id}_${i}`, b.name, D.NOTE[`boss_${c.id}_${i}`] + place(c))))]]],
+    ['玉', [['基本', D.ELS.map(b => it('b_' + b, 'b_' + b, el(b), D.BALLS[b].desc))], ['進化', D.EVOS.map((e, i) => it('evo_' + i, 'evo_' + i, e.name, `${e.desc}<small>${el(e.a)} ＋ ${el(e.b)}${e.ordered ? '（この順番）' : ''}</small>`))], ['合成', fu]]],
+    ['アーティファクト', [['', Object.entries(D.ARTS).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}</small>`))]]],
+    ['カース', [['', Object.entries(D.CURSES).map(([k, c]) => it('cu_' + k, 'cu_' + k, c.name, `<span class="gb good">${c.good}</span><span class="gb bad">${c.bad}</span>`))]]],
+    ['実績', [['', D.ACH.map((a, i) => { const t = C.tier(meta, a); return it('md_' + i, 'md_' + i, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>いま ${'★'.repeat(t) || '★なし'}</small>`, t > 0); })]]],
+  ];
+}
+function dex(i){
+  const T = dexTabs(), flat = t => t[1].flatMap(g => g[1]), num = l => l.filter(x => x.ok).length, every = T.flatMap(flat), zn = new Set(meta.zn || []), fresh = t => flat(t).some(x => zn.has(x.k));
+  page(`<div class="top"><h1>図鑑</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><div class="dexbar"><span class="meter"><i style="width:${num(every) / every.length * 100}%"></i></span><b>${num(every)} / ${every.length}</b></div>
+    <div class="tabs" role="tablist">${T.map((t, k) => `<button role="tab" aria-selected="${k === i}">${t[0]}<small>${num(flat(t))}/${flat(t).length}</small>${fresh(t) && k !== i ? '<i></i>' : ''}</button>`).join('')}</div>
+    ${T[i][1].map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${num(l)}/${l.length}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy"><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : '<button class="dx no" disabled aria-label="まだ見つけていない"><span>？</span><b>？？？</b></button>').join('')}</div>`).join('')}`);
+  $('bk').onclick = title; on('.tabs button', (e, k) => { dex(k); }); const l = flat(T[i]); if (l.some(x => zn.has(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
+  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); open(`${head(x.n)}<div class="dxbig ${x.k.startsWith('cu_') ? 'cu' : ''}">${img(x.im)}</div><div class="dxt">${x.t}</div>`); $('mClose').onclick = close; });
+}
+
+// ---------- 開発者モード ----------
+function devRun(){ // 確認に使う冒険がなければ作る
+  if (run && run.phase !== 'start' && !(run.phase === 'map' && C.choices(run)[0] === 'boss')) { if (run.phase !== 'map') { run.phase = 'map'; run.node = null; run.reward = null; run.st = {}; } return; }
+  run = C.newRun(dev.co, (Math.random() * 2 ** 31) | 0, dev.hard); run.balls = [C.mk('fire', 3), C.mk('ice', 2)]; run.gold = 300; run.phase = 'map'; run.hp = P().maxHp; save();
+}
+function devMenu(){
+  const inB = Battle.active; if (inB) Battle.paused = true; const sel = (id, v, o) => `<select id="${id}">${o.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`, sw = (k, t) => `<button class="sw2" role="switch" data-d="${k}" aria-checked="${dev[k]}" aria-label="${t}"></button>`, bt = (a, t) => `<button class="btn" data-a="${a}">${t}</button>`, bco = run ? run.course : dev.co;
+  open(`${head('開発者メニュー')}<div class="dv"><h2>戦闘</h2><label>無敵${sw('god', '無敵')}</label><label>威力10倍（次の戦闘から）${sw('pow', '威力10倍')}</label>${inB ? `<div class="row grow">${bt('win', 'すぐ勝つ')}${bt('lose', 'すぐ負ける')}</div>` : ''}
+    <h2>報酬</h2><label>レアリティ${sel('dRar', dev.rar, [[-1, 'おまかせ'], ...D.RAR.map((q, i) => [i, q.name])])}</label>
+    ${inB ? '' : `<div class="row grow">${bt('reward', '報酬画面を出す')}</div><h2>冒険</h2><label>コース${sel('dCo', dev.co, D.COURSES.map(c => [c.id, c.name]))}</label><label>高難易度${sw('hard', '高難易度')}</label><div class="row grow">${bt('new', 'このコースで新しく始める')}</div>
+    <h2>マスへ飛ぶ${run ? `（いま: ${C.course(run.course).name}${run.hard ? '・高難易度' : ''}）` : ''}</h2><div class="row jump">${Object.entries(D.NODES).map(([k, t]) => bt('go:' + k, t)).join('')}</div><label>エリート${sel('dEl', dev.el, [[-1, 'おまかせ'], ...D.ELITES.map((e, i) => [i, e.name])])}</label><label>ボス${sel('dBo', dev.bo < D.BOSSES[bco].length ? dev.bo : -1, [[-1, 'おまかせ'], ...D.BOSSES[bco].map((b, i) => [i, b.name])])}</label>
+    <h2>もちもの</h2><div class="row grow">${bt('gold', 'お金+500')}${bt('heal', '全回復')}${bt('lv', '玉ぜんぶLv+1')}</div><label>玉${sel('dBall', '', [...D.ELS.map(b => ['b:' + b, D.BALLS[b].name + '玉']), ...D.EVOS.map((e, i) => ['e:' + i, e.name])])}${bt('ball', '追加')}</label><label>アーティファクト${sel('dArt', '', Object.entries(D.ARTS).map(([k, a]) => [k, a.name]))}${bt('art', '追加')}</label><label>カース${sel('dCu', '', Object.entries(D.CURSES).map(([k, a]) => [k, a.name]))}${bt('curse', '追加')}</label>
+    <h2>画面</h2><div class="row grow">${bt('clear', 'クリア')}${bt('over', 'ゲームオーバー')}${bt('toast', '実績の知らせ')}</div><label>図鑑を全開放${sw('dex', '図鑑を全開放')}</label><h2>セーブ</h2><div class="row grow">${bt('reset', '開発者用のセーブを消す')}</div>`}</div>`);
+  const end = () => { close(); if (inB) Battle.paused = false; }, again = t => { save(); if (t) say(t); const sc = modal.firstChild.scrollTop; if (scr.querySelector('.mapwrap')) map(); devMenu(); modal.firstChild.scrollTop = sc; }; $('mClose').onclick = end;
+  on('.sw2[data-d]', e => { const k = e.dataset.d; dev[k] = !dev[k]; e.setAttribute('aria-checked', dev[k]); saveDev(); if (k === 'god' && Battle.B) Battle.B.god = dev.god; devLabel(); });
+  for (const [id, k, f] of [['dRar', 'rar', Number], ['dCo', 'co', String], ['dEl', 'el', Number], ['dBo', 'bo', Number]]) if ($(id)) $(id).onchange = e => { dev[k] = f(e.target.value); saveDev(); };
+  on('#modal [data-a]', e => { const [a, v] = e.dataset.a.split(':'), pm = perm();
+    if (a === 'win' || a === 'lose') { end(); return Battle.force(a === 'win'); }
+    if (a === 'new') { run = null; devRun(); close(); return map(); } if (a === 'reset') return confirmBox('開発者用のセーブだけを消します（ふつうのセーブは消えません）', '消す', () => { Object.values(K).forEach(k => write(k, null)); location.reload(); });
+    if (a === 'toast') { close(); const i = Math.floor(Math.random() * D.ACH.length); return toast({a: D.ACH[i], tier: 1}); } devRun();
+    if (a === 'go') { const all = run.map.flat(), n = all.find(q => q.type === v); run.path = []; let q = n; while ((q = all.find(p => p.next.includes(q.id)))) run.path.unshift(q.id); run.pos = run.path[run.path.length - 1] || null; close(); return enter(n.id); }
+    if (a === 'reward') { run.node = C.choices(run)[0]; run.phase = 'reward'; run.reward = {gold: 30, h: 0, nodmg: true, cards: C.cards(run, C.rng((Math.random() * 2 ** 31) | 0), 3, {luck: P().luck, min: 0, curse: D.HARD.curse, force: dev.rar})}; save(); close(); return reward(true); }
+    if (a === 'clear' || a === 'over') { const t = run; t.got = t.got && t.got.length ? t.got : [['kill', 1], ['fuse', 2], ['w_' + t.course, 1]].filter(g => D.ACH.some(x => x.k === g[0])); run = null; save(); close(); const i = D.COURSES.findIndex(c => c.id === t.course), b = D.BOSSES[t.course][0].name; return a === 'clear' ? cleared(t, {name: b}, D.COURSES[i + 1], t.course === 'space') : over(t, {name: b}); }
+    if (a === 'gold') run.gold += 500; if (a === 'heal') run.hp = P().maxHp; if (a === 'lv') run.balls.forEach(b => b.lv = Math.min(C.MAXLV, b.lv + 1));
+    if (a === 'ball') { const [t, k] = $('dBall').value.split(':'), b = t === 'b' ? C.mk(k, 2) : {b: D.EVOS[k].a, c: D.EVOS[k].b, e: +k, lv: 2}; if (run.balls.length >= C.SLOTS) run.balls.shift(); run.balls.push(b); return again(`${C.ballName(b)}を入れた`); }
+    if (a === 'art') { C.apply(run, {k: 'art', a: $('dArt').value, r: 1}, pm); return again('追加した'); } if (a === 'curse') { C.apply(run, {k: 'curse', c: $('dCu').value, r: 4}, pm); return again('追加した'); } again('変えた'); });
+}
+const devLabel = () => { $('devBtn').textContent = dev.god ? 'DEV 無敵' : 'DEV'; };
+if (DEV) { const b = document.createElement('button'); b.id = 'devBtn'; document.body.append(b); b.onclick = devMenu; devLabel(); document.title += '［開発者］'; }
 
 // ---------- 実績・設定・あそびかた ----------
 function achievements(){
@@ -181,6 +243,6 @@ function tutorial(then){
 }
 function pause(){ if (!Battle.active) return; Battle.paused = true; open(`${head('ひとやすみ')}<button class="btn main" id="a">つづける</button><button class="btn" id="b">設定</button><button class="btn" id="c">マップにもどる<small>このマスの最初からやりなおせる</small></button>`); $('mClose').onclick = $('a').onclick = () => { close(); Battle.paused = false; }; $('b').onclick = settings; $('c').onclick = () => { close(); Battle.stop(); run = read(K.run, run); map(); }; }
 $('btnPause').onclick = pause; title();
-return {pause, title, map, get run(){ return run; }, set run(v){ run = v; save(); }, get meta(){ return meta; }, get set(){ return set; }, perm, enter, resume};
+return {pause, title, map, get run(){ return run; }, set run(v){ run = v; save(); }, get meta(){ return meta; }, get set(){ return set; }, get dev(){ return DEV; }, perm, dex, enter, resume};
 })();
 if (/[?&]debug/.test(location.search)) window.__g = {UI, Battle, C, D};

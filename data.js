@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.3.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.4.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -74,7 +74,7 @@ const COURSES = [
   {id:'glacier',name:'氷河', lv:4, dim:'rgba(10,40,98,.56)', bg:'#16304a', base:'#2a5070', bul:'#a8ecff', hp:1.36, dmg:1.22, shot:{name:'雪の魔法使い',pat:'slow',cd:2.4},     rush:{name:'つららフード',pat:'slide',spd:2.3}},
   {id:'volcano',name:'火山', lv:5, dim:'rgba(18,4,2,.64)',   bg:'#200c08', base:'#24120e', bul:'#ff7a3a', hp:1.50, dmg:1.32, shot:{name:'マグマ魔法使い',pat:'burst',cd:2.9},   rush:{name:'黒曜の槍',pat:'boom',spd:2.1}},
   {id:'space',  name:'宇宙', lv:6, dim:'rgba(4,4,26,.30)',   bg:'#0c0c22', base:'#1a1a38', bul:'#ff9af0', hp:1.64, dmg:1.40, shot:{name:'惑星魔法使い',pat:'home',cd:2.8},     rush:{name:'星くずフード',pat:'warp',spd:1.9}},
-  {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(10,18,74,.50)', bg:'#10142c', base:'#1c2440', bul:'#e6b8ff', hp:1.80, dmg:1.48, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
+  {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(22,50,118,.16)', bg:'#9fb8d8', base:'#7f97bd', bul:'#e6b8ff', hp:1.80, dmg:1.48, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
 ];
 const ELITES = [
   {id:'knight', name:'石頭の騎士',     pats:['charge','fan3'], hp:1.1, shield:1},
@@ -125,6 +125,22 @@ const EVENTS = [
   {id:'tea', npc:'npc_granny', name:'お茶の時間', text:'「あら、いいところに。一杯どう？」', ops:[
     {t:'お茶をもらう', s:'HPを3割回復', go:'tea'}, {t:'毛布をもらう', s:'受けるダメージ -6%', go:'blanket'}, {t:'立ち去る', go:'leave'}]},
 ];
-const API = {CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+// 図鑑の説明（絵の名前 → 文）
+const NOTE = {
+  en_forest_shot:'どんぐりの杖で、まっすぐな弾を1発ずつ撃つ。', en_forest_rush:'落ち葉をまとって、まっすぐ近づいてくる。',
+  en_cave_shot:'壁ではね返る水晶の弾を撃つ。', en_cave_rush:'赤い線を見せたあと、いっきに突進する。',
+  en_desert_shot:'3方向に広がる弾を撃つ。', en_desert_rush:'左右にゆれながら、すばやく近づく。',
+  en_glacier_shot:'当たると足がおそくなる雪の弾を撃つ。', en_glacier_rush:'氷の上をすべるように近づく。急には曲がれない。',
+  en_volcano_shot:'弾を3発つづけて撃つ。', en_volcano_rush:'倒すと、その場で爆発する。はなれて倒そう。',
+  en_space_shot:'こちらを追いかける弾を撃つ。', en_space_rush:'輪が出た場所へワープしてくる。',
+  en_mirror_shot:'左右の鏡うつしに、2つの弾を同時に撃つ。', en_mirror_rush:'ひび割れた鏡のすがた。すぐそばへワープしてくる。',
+  el_knight:'正面からの玉は、盾で半分ほど防ぐ。後ろをねらおう。', el_puppet:'糸をあやつって、仲間を呼び出す。', el_seer:'輪の弾と、追いかける弾で行き先をふさぐ。', el_gear:'歯車のように、ぐるぐると弾をまき続ける。',
+  el_hammer:'高くとび上がって、鉄槌をふり下ろす。赤い輪から逃げよう。', el_shade:'姿がうすい。ワープしては弾を広げてくる。', el_mirror:'壁ではね返る弾と、ワープを使う。', el_bomber:'赤い輪の場所へ、爆弾を投げこむ。',
+  boss_forest_0:'森でいちばん古い木。根の魔法で足もとをねらう。', boss_forest_1:'胞子の床を広げ、はねる弾と仲間で追いつめる。', boss_cave_0:'水晶を降らせ、はね返る弾で洞窟をうめる。', boss_cave_1:'ワープと突進をくり返す、夜の伯爵。',
+  boss_desert_0:'太い光線を放つ、黄金の王。', boss_desert_1:'うずまく弾と突進で、砂あらしを起こす。', boss_glacier_0:'輪のように広がる氷の弾で、足をおそくする。', boss_glacier_1:'はねる雪玉を投げ、空からふってくる。',
+  boss_volcano_0:'とび上がって大地をゆらし、火の雨を降らせる。', boss_volcano_1:'灰のうずと、追いかける炎をあやつる。', boss_space_0:'星の輪と光線を使う、土星の主。', boss_space_1:'まわりのものを、すべて引きよせる。',
+  boss_mirror_0:'白い宮殿の奥で待つ、黄色いローブのだれか。名前も顔も、だれも知らない。',
+};
+const API = {NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
