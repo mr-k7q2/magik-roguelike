@@ -35,13 +35,14 @@ with sync_playwright() as p:
     ok(g.evaluate("()=>{const {UI,C}=__g;UI.meta.c.kill=500;const a=Object.keys(UI.perm()).length&&UI.perm().spd;UI.set.perm=false;const b=UI.perm().spd;UI.set.perm=true;return [a,b===undefined]}") == [.06, True], '永続強化は設定で切れる')
     c.close()
     # タイトル: どの大きさでも絵とボタンが画面の中・絵とボタンとロゴが重ならない
-    for w, h in ((320, 568), (360, 640), (375, 667), (390, 664), (390, 844), (412, 915), (430, 740), (768, 1024), (844, 390), (667, 375), (1280, 800)):
+    for w, h in ((320, 568), (360, 560), (360, 640), (375, 553), (375, 667), (390, 664), (390, 844), (360, 800), (412, 915), (430, 740), (768, 1024), (844, 390), (667, 375), (1280, 800)):
         for run in (False, True):
             c, g = ctx(w, h, w < 800)
             if run: g.evaluate("localStorage.setItem('mahoudama.run',JSON.stringify(Object.assign(C.newRun('forest',3),{phase:'map'})))"); g.reload()
-            r = g.evaluate('''()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),s=document.querySelector('#screen'),k=q('.kv img'),b=q('.title .btn'),l=q('.logo'),inn=r=>r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,land=innerWidth>=innerHeight;
-              const W=k.width,H=k.height,z=Math.max(W/1500,H/1000),cx=land?x=>W/2+(x-750)*z:x=>x*W/1500,R=cx(1085),L=cx(390);
-              return {x:s.scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth,y:s.scrollHeight<=innerHeight,inn:inn(k)&&inn(l)&&[...document.querySelectorAll('.title .btn')].every(e=>inn(e.getBoundingClientRect())&&e.scrollWidth<=e.clientWidth+1),free:land?b.left>=R&&L>=0:b.top>=k.top+k.height*.86&&l.bottom<=k.top+k.height*.3}}''')
+            g.wait_for_function("document.querySelector('.kv img').complete")
+            r = g.evaluate('''()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),s=document.querySelector('#screen'),im=document.querySelector('.kv img'),k=q('.kv img'),b=q('.title .btn'),l=q('.logo'),inn=r=>r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,land=innerWidth>innerHeight;
+              const z=Math.max(k.width/1500,k.height/1000),X=land?x=>k.left+k.width/2+(x-750)*z:x=>k.left+k.width*x/720,Y=y=>k.top+k.height*y/1280,[L,R]=land?[390,1085]:[95,627];
+              return {art:im.currentSrc.includes('tall')===!land,x:s.scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth,y:s.scrollHeight<=innerHeight,inn:inn(l)&&[...document.querySelectorAll('.title .btn')].every(e=>inn(e.getBoundingClientRect())&&e.scrollWidth<=e.clientWidth+1),hero:X(L)>=0&&X(R)<=innerWidth,free:land?b.left>=X(R):b.top>=Y(1046)&&l.bottom<=Y(402)+2,fill:k.left<=.5&&k.right>=innerWidth-.5,logo:parseFloat(getComputedStyle(document.querySelector('.logo')).fontSize)>=24}}''')
             ok(all(r.values()), f'タイトル {w}x{h} {"つづきあり" if run else "はじめて"} {r}'); c.close()
     # コースの開放
     c, g = ctx(390, 844, True); g.evaluate("localStorage.setItem('mahoudama.meta',JSON.stringify({c:{},tut:true}))"); g.reload(); g.tap('#nw')

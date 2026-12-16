@@ -1,7 +1,7 @@
 'use strict';
 // 画面（タイトル・マップ・報酬・お店など）と保存
 const UI = (() => {
-const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), img = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`;
+const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), url = n => `assets/${n}.webp`, img = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`;
 const K = {run: 'mahoudama.run', meta: 'mahoudama.meta', set: 'mahoudama.set'};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let run = read(K.run, null), meta = Object.assign({c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, shake: true}, read(K.set, {}));
@@ -18,8 +18,8 @@ const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $(
 
 // ---------- タイトル ----------
 function title(){
-  page(`<div class="sky"><h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1></div><div class="kv">${img('keyvisual')}</div><div class="menu">
-    ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}
+  page(`<div class="art"><div class="sky"><h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1></div><picture class="kv"><source media="(orientation:portrait)" srcset="${url('keyvisual_tall')}">${img('keyvisual')}</picture></div><div class="menu"><div class="go">
+    ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
     <div class="row"><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">あそびかた</button></div><p class="ver">v${D.VERSION}</p></div>`, 'title');
   if (run) $('go').onclick = resume; $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) tutorial(courses); else courses(); };
   $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
