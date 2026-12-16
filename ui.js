@@ -18,7 +18,7 @@ const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $(
 
 // ---------- タイトル ----------
 function title(){
-  page(`<h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1><div class="menu">
+  page(`<div class="sky"><h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1></div><div class="kv">${img('keyvisual')}</div><div class="menu">
     ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}
     <div class="row"><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">あそびかた</button></div><p class="ver">v${D.VERSION}</p></div>`, 'title');
   if (run) $('go').onclick = resume; $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) tutorial(courses); else courses(); };
@@ -27,8 +27,9 @@ function title(){
 function confirmBox(t, yes, f){ open(`${head('かくにん')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
 function resume(){ if (run.phase === 'start') return startBall(); if (run.phase === 'reward') return reward(); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
 function courses(){
-  page(`<div class="top"><h1>コースをえらぶ</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><div class="courses">${D.COURSES.map(c => `<button class="course" data-c="${c.id}">${img('card_' + c.id, 'c')}<span class="lab"><b>${c.name}</b><span>むずかしさ ${c.lv}</span></span>${meta.c['w_' + c.id] ? img('ic_trophy', 'win') : ''}</button>`).join('')}</div>`);
-  $('bk').onclick = title; on('.course', e => { run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; save(); startBall(); });
+  const n = C.opened(meta);
+  page(`<div class="top"><h1>コースをえらぶ</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><div class="courses">${D.COURSES.map((c, i) => i < n ? `<button class="course" data-c="${c.id}">${img('card_' + c.id, 'c')}<span class="lab"><b>${c.name}</b><span>むずかしさ ${c.lv}</span></span>${meta.c['w_' + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="まだ遊べないコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}をクリアで開く</span>` : ''}</span></button>`).join('')}</div>`);
+  $('bk').onclick = title; on('.course:not(.lock)', e => { run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; save(); startBall(); });
 }
 function startBall(){
   const r = C.rng(C.hash(run.seed, 'start')), pool = ['moon', 'fire', 'ice', 'thunder', 'split', 'bomb', 'poison', 'star', 'rainbow', 'pierce'], cs = []; while (cs.length < 3) cs.push({k: 'ball', b: pool.splice(Math.floor(r() * pool.length), 1)[0], n: 1, r: 0});
@@ -68,7 +69,7 @@ function ended(r){
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
   run.hp = r.hp; if (r.nodmg) ach('nodmg'); if (r.big) ach('big');
   const n = C.node(run, run.node), p = P();
-  if (r.boss) { ach('w_' + run.course); const s = run; run = null; save(); return cleared(s, r); }
+  if (r.boss) { const o = C.opened(meta); ach('w_' + run.course); const s = run; run = null; save(); return cleared(s, r, C.opened(meta) > o ? D.COURSES[o] : null); }
   const rr = R('reward'), gold = Math.round((10 + n.r * 1.5 + rr() * 8 + r.coins + (n.type === 'elite' ? 35 : 0)) * p.gold), h = p.regen ? C.heal(run, p.regen, perm()) : 0; run.gold += gold;
   run.phase = 'reward'; run.reward = {gold, h, elite: n.type === 'elite', nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck, min: n.type === 'elite' ? 1 : 0, boost: n.type === 'elite' ? 1 : 0})}; if (n.type === 'elite') { const a = C.artCard(run, rr, new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a))); if (a) run.reward.art = a.a; } save(); reward();
 }
@@ -135,7 +136,7 @@ function balls(back, sel = []){
 // ---------- おわり ----------
 const result = s => { run = s; const h = `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join('')}</div><div class="row"><span class="chip">${s.path.length + 1}マス目</span><span class="chip">倒した敵 ${s.kills}</span><span class="chip">戦った時間 ${Math.floor(s.time / 60)}分${Math.floor(s.time % 60)}秒</span></div>`; run = null; return h; };
 function over(s, r){ page(`<div class="plate">${img('ui_clear')}<b>ゲームオーバー</b></div>${img('sc_over', 'end')}${r.name ? `<p class="say">${r.name}に やられた…</p>` : ''}${result(s)}<p class="say">実績でたまった強さは 次の冒険にも残るよ</p><div class="row"><button class="btn main" id="a">もう一度</button><button class="btn" id="b">タイトルへ</button></div>`); $('a').onclick = courses; $('b').onclick = title; }
-function cleared(s, r){ page(`<div class="plate">${img('ui_clear')}<b>${C.course(s.course).name} クリア！</b></div>${img('sc_clear', 'end')}<p class="say">${r.name}を 倒した！</p>${result(s)}<div class="row"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`); $('a').onclick = courses; $('b').onclick = title; }
+function cleared(s, r, nw){ page(`<div class="plate">${img('ui_clear')}<b>${C.course(s.course).name} クリア！</b></div>${img('sc_clear', 'end')}<p class="say">${r.name}を 倒した！</p>${nw ? `<p class="say new">あたらしいコース「${nw.name}」が開いた！</p>` : ''}${result(s)}<div class="row"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`); $('a').onclick = courses; $('b').onclick = title; }
 
 // ---------- 実績・設定・あそびかた ----------
 function achievements(){
