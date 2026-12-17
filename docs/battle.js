@@ -4,7 +4,7 @@
 const CO = 11, RO = 17, TAU = Math.PI * 2, LIFT = .34, FLOOR = 0, WALL = 1, BRK = 2;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = C.clamp, hyp = Math.hypot;
 const IMG = {}, cv = document.getElementById('cv'), g = cv.getContext('2d');
-function load(names){ return Promise.all([...new Set(names)].map(n => IMG[n] || new Promise((ok, ng) => { const im = new Image(); im.onload = () => { IMG[n] = im; ok(im); }; im.onerror = () => ng(new Error('素材が読めない: ' + n)); im.src = `assets/${n}.webp`; }))); }
+function load(names){ return Promise.all([...new Set(names)].map(n => IMG[n] || new Promise((ok, ng) => { let k = 0; const go = () => { const im = new Image(); im.onload = () => { IMG[n] = im; ok(im); }; im.onerror = () => { if (++k > 3) ng(new Error('素材が読めない: ' + n)); else setTimeout(go, 500 * 2 ** k); }; im.src = `assets/${n}.webp${k ? '?r=' + k : ''}`; }; go(); }))); }
 const FX = ['hero','hero_hurt','hero_down','hero_cheer','fx_smoke','fx_fire','fx_ice','fx_thunder','fx_heal','fx_poison','fx_star','fx_dark','ic_bomb','ic_coin','b_moon','ui_hit'];
 let B = null, W = 0, H = 0, DPR = 1, T = 32, OX = 0, OY = 0, floorCv = null, raf = 0, last = 0, set = {auto: true, shake: true};
 const keys = {}, mouse = {x: 0, y: 0, on: false, down: false}; let mv = null, aimPt = null;
