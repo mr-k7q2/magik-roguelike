@@ -2,6 +2,14 @@
 // 画面（タイトル・マップ・報酬・お店など）と保存
 const UI = (() => {
 const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), url = n => `assets/${n}.webp`, img = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`;
+// 電波が弱くて絵が届かなかったときは、間をあけて取り直す（1・2・4・8秒後と、通信がもどったとき）
+const again = im => { if (!im.isConnected) return; const s = im.getAttribute('src').split('?')[0]; im.dataset.r = +(im.dataset.r || 0) + 1; im.src = `${s}?r=${im.dataset.r}`; };
+document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG' || !/^assets\//.test(im.getAttribute('src') || '')) return; im.dataset.bad = 1; const n = +(im.dataset.r || 0); if (n < 4) setTimeout(() => again(im), 1000 * 2 ** n); }, true);
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') delete e.target.dataset.bad; }, true);
+addEventListener('online', () => document.querySelectorAll('img[data-bad]').forEach(im => { im.dataset.r = 0; again(im); }));
+// つぎの画面で使う絵を、先に1枚ずつ取っておく
+const ahead = async () => { for (const n of ['bt_back', 'bt_home', 'bt_gear', 'bt_close', ...D.COURSES.slice(0, Math.max(1, C.opened(meta))).map(c => 'card_' + c.id), ...Object.keys(D.NODES).map(k => 'node_' + k)]) await new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = url(n); }); };
+addEventListener('load', () => setTimeout(ahead, 600));
 // ?dev=1 で開いたときだけ開発者モード。保存場所を丸ごと分けるので、ふつうのセーブには触らない
 const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.', K = {run: KP + 'run', meta: KP + 'meta', set: KP + 'set', dev: 'mahoudama.dev.opt'};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -71,7 +79,7 @@ function map(){
   const lines = all.flatMap(n => n.next.map(i => { const m = id[i], done = went.includes(n.id) && went[went.indexOf(n.id) + 1] === i, go = cur === n && can.includes(i); return `<line x1="${x(n)}%" y1="${y(n)}" x2="${x(m)}%" y2="${y(m)}" stroke="${co.mirror ? done ? '#f0a020' : go ? '#2a4a9a' : '#4a6aa8' : done ? '#ffd34a' : go ? '#fff8d8' : '#fff3dc'}" stroke-opacity="${done || go ? 1 : reach.has(n.id) ? .8 : .3}" stroke-width="${done || go ? 6 : 4}" stroke-dasharray="${done ? '' : '2 10'}" stroke-linecap="round"/>`; })).join('');
   const isles = []; for (let k = 0, s = 246; k * s < total; k++) isles.push(`<img class="isle" src="assets/map_${co.id}.webp" alt="" style="top:calc(${k} * min(66vw, 370px));${k % 2 ? `transform:scale${co.mirror ? 'Y' : 'X'}(-1)` : ''}">`);
   page(`<div class="maphead"><div class="top"><h1>${co.name.length > 3 ? co.name : co.name + 'のマップ'}</h1>${ballBtn()}<button class="round" id="hm" aria-label="タイトルへ">${img('bt_home')}</button><button class="round" id="se" aria-label="設定">${img('bt_gear')}</button></div>${chips()}</div>
-   <div class="mapscroll ${co.id}"><div class="board" style="height:${total}px;overflow:hidden">${isles.join('')}<svg aria-hidden="true">${lines}</svg>${all.map(n => `<button class="nd ${n.type === 'boss' ? 'boss' : ''} ${can.includes(n.id) ? 'can' : 'off'} ${went.includes(n.id) ? 'was' : ''} ${!reach.has(n.id) && !went.includes(n.id) ? 'gone' : ''}" data-n="${n.id}" style="left:${x(n)}%;top:${y(n)}px" aria-label="${D.NODES[n.type]}" ${can.includes(n.id) ? '' : 'disabled'}>${img('node_' + n.type)}</button>`).join('')}${cur ? `<span class="me" style="left:${x(cur)}%;top:${y(cur) + 20}px">${img('hero')}</span>` : ''}</div></div>
+   <div class="mapscroll ${co.id}"><div class="board" style="height:${total}px;overflow:hidden">${isles.join('')}<svg aria-hidden="true">${lines}</svg>${all.map(n => `<button class="nd ${n.type === 'boss' ? 'boss' : ''} ${can.includes(n.id) ? 'can' : 'off'} ${went.includes(n.id) ? 'was' : ''} ${!reach.has(n.id) && !went.includes(n.id) ? 'gone' : ''}" data-n="${n.id}" style="left:${x(n)}%;top:${y(n)}px" aria-label="${D.NODES[n.type]}" ${can.includes(n.id) ? '' : 'disabled'}><i>${D.NODES[n.type]}</i>${img('node_' + n.type)}</button>`).join('')}${cur ? `<span class="me" style="left:${x(cur)}%;top:${y(cur) + 20}px">${img('hero')}</span>` : ''}</div></div>
    <div class="legend">${Object.entries(D.NODES).map(([k, v]) => `<span>${img('node_' + k)}${v}</span>`).join('')}</div>`, 'mapwrap');
   scr.firstChild.style.setProperty('--mb', co.bg); const sc = scr.querySelector('.mapscroll'), t = y(id[can[0]]); sc.scrollTop = t - sc.clientHeight * .6;
   $('hm').onclick = title; $('se').onclick = settings; $('bb').onclick = () => balls(map); on('.nd.can', e => enter(e.dataset.n));
