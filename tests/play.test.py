@@ -52,9 +52,9 @@ with sync_playwright() as p:
     g.reload(); g.tap('#nw'); ok(st() == ['forest', 'cave'] + ['？'] * 4, f'開放は読みこみ直しても残る {st()}'); c.close()
     # 鏡の大迷宮と高難易度
     c, g = ctx(390, 844, True); OPEN = "s=>localStorage.setItem('mahoudama.meta',JSON.stringify({c:Object.fromEntries(s.map(k=>['w_'+k,1])),tut:true}))"; five = ['forest', 'cave', 'desert', 'glacier', 'volcano']
-    g.evaluate(OPEN, five); g.reload(); g.tap('#nw'); ok(g.locator('.course').count() == 6 and g.locator('.diff button:disabled .lk').count() == 1, '宇宙クリア前: 鏡の大迷宮は出ず、高難易度には鍵がかかっている'); g.locator('.diff button >> nth=1').dispatch_event('click'); g.wait_for_timeout(200); ok(g.locator('#screen.hard').count() == 0, '鍵つきの高難易度は押しても変わらない')
+    g.evaluate(OPEN, five); g.reload(); g.tap('#nw'); ok(g.locator('.course').count() == 6 and g.locator('.diff').count() == 0 and '高難' not in g.locator('#screen').inner_text(), '宇宙クリア前: 鏡の大迷宮も高難易度も出ない')
     g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__playRun('space',{seed:4})"); tx = g.locator('#screen').inner_text(); ok('鏡の大迷宮' in tx and '高難易度' in tx, '宇宙をクリアすると両方が開いたと出る')
-    g.reload(); g.tap('#nw'); ok(st() == five + ['space', 'mirror'] and g.locator('.diff button:disabled').count() == 0 and g.locator('.lk').count() == 0, '読みこみ直しても開いたまま'); g.tap('.diff button >> nth=1'); g.wait_for_timeout(400); g.reload(); g.tap('#nw'); ok(g.locator('#screen.hard').count() == 1, '高難易度の切り替えも保存される')
+    g.reload(); g.tap('#nw'); ok(st() == five + ['space', 'mirror'] and g.locator('.diff').count() == 1, '読みこみ直しても開いたまま'); g.tap('.diff button >> nth=1'); g.wait_for_timeout(400); g.reload(); g.tap('#nw'); ok(g.locator('#screen.hard').count() == 1, '高難易度の切り替えも保存される')
     g.tap('.course >> nth=2'); ok(g.evaluate('[__g.UI.run.hard,__g.UI.run.course]') == [True, 'desert'], '高難易度で始まる'); g.reload(); ok('高難易度' in g.locator('#go').inner_text(), 'つづきからにも高難易度と出る')
     g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7,true);r.balls=[C.mk('fire',2)];r.phase='reward';r.node=r.map[0][0].id;r.reward={gold:9,h:0,cards:[{k:'stat',s:'atk',r:0},{k:'evo',e:3,r:3},{k:'curse',c:'chain',r:4}]};UI.run=r;UI.resume()}"); g.wait_for_timeout(1300)
     ok(g.evaluate("(()=>{const c=document.querySelector('.card.curse'),g=c.querySelector('.good'),b=c.querySelector('.bad'),w=[...document.querySelectorAll('.card')].map(x=>x.getBoundingClientRect());return g.textContent.includes('小玉 +5')&&b.textContent.includes('-18%')&&b.getBoundingClientRect().bottom<=innerHeight&&w.every(q=>Math.abs(q.width-w[0].width)<2&&q.height>110)})()"), 'カースは効果と代償が両方見える')
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     g.tap('.tabs button >> nth=3'); ok(cnt() == [2, 94], '図鑑: 持った玉が開く'); ov = []
     for k in range(7): g.tap(f'.tabs button >> nth={k}'); ov.append(g.evaluate("document.querySelector('#screen').scrollWidth<=innerWidth"))
     ok(all(ov), '図鑑: 横はみ出しなし'); before = g.evaluate("JSON.stringify(['run','meta','set'].map(k=>localStorage.getItem('mahoudama.'+k)))")
-    d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff button:disabled').count() == 0, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
+    d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
     for k in range(7): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
     ok(n == [159, 159], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
