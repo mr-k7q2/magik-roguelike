@@ -79,7 +79,8 @@ function addEnemy(s, x, y, minion){
   } else {
     const d = co[s], shot = s === 'shot'; Object.assign(e, {k: s, d, img: `en_${co.id}_${s}`, r: .42, br: .33, h: 1.6, hp: (shot ? 26 : 32) * B.sc * (minion ? .6 : 1), spd: shot ? 1.15 : d.spd, touch: 9});
   }
-  if (B.hard) e.spd *= B.hard.spd; e.max = e.hp; B.en.push(e); if (B.o.onSeen) B.o.onSeen(e.img); if (e.big) B.boss = e; return e;
+  // fast: コースごとの敵の身のこなし（動き・ワープ）
+  e.fast = co.fast || 1; e.spd *= e.fast; if (B.hard) e.spd *= B.hard.spd; e.max = e.hp; B.en.push(e); if (B.o.onSeen) B.o.onSeen(e.img); if (e.big) B.boss = e; return e;
 }
 let uid = 0;
 
@@ -175,7 +176,7 @@ function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
   if (m === 'slow') { shoot(e.x, e.y, a, 2.7, {slow: 1, r: .17}); shoot(e.x, e.y, a + rnd(-.5, .5), 3.3, {slow: 1}); } if (m === 'burst') e.burst = {n: 3, t: 0}; if (m === 'twin') { shoot(e.x, e.y, a, 3.3, {l: 6}); shoot(e.x, e.y, Math.PI - a, 3.3, {bn: 1, l: 6}); } if (m === 'home') shoot(e.x, e.y, a, 2.6, {home: 1.3, r: .16, l: 5}); }
 function newGoal(e){ // 撃ちやすい場所へ動く
   let b = null, bs = -1e9; for (let i = 0; i < 14; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (solid(x, y)) continue; const d = hyp(x - B.p.x, y - B.p.y), s = -Math.abs(d - (e.big ? 5 : 5.5)) - hyp(x - e.x, y - e.y) * .35 + (los(x, y, B.p.x, B.p.y) ? 2 : 0) + rnd(1.5); if (s > bs) { bs = s; b = [x, y]; } }
-  e.goal = b; e.gT = rnd(1.8, 3.4); e.gf = b ? flow(b[0], b[1]) : null;
+  e.goal = b; e.gT = rnd(1.8, 3.4) / e.fast; e.gf = b ? flow(b[0], b[1]) : null;
 }
 function stepEnemy(e, dt){
   const p = B.p; e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.kk > 0) e.kk = Math.max(0, e.kk - dt * 6.5);
@@ -192,12 +193,12 @@ function stepEnemy(e, dt){
   } else {
     const m = e.d.pat;
     if (e.act){ // 突進・ワープ
-      const a = e.act; a.t += dt; if (a.t < a.w) { mx = my = 0; } else if (a.k === 'dash') { if (a.t < a.w + .5) { move(e, Math.cos(a.a) * 7.5 * k * dt, Math.sin(a.a) * 7.5 * k * dt, e.br); } else { e.act = null; e.cd = rnd(2, 3.2); } } else if (a.k === 'warp') { fx('fx_dark', e.x, e.y, .9, .35); e.x = a.x; e.y = a.y; fx('fx_dark', e.x, e.y, .9, .35); e.act = null; e.cd = rnd(2.6, 4); }
+      const a = e.act; a.t += dt; if (a.t < a.w) { mx = my = 0; } else if (a.k === 'dash') { if (a.t < a.w + .5) { move(e, Math.cos(a.a) * 7.5 * k * dt, Math.sin(a.a) * 7.5 * k * dt, e.br); } else { e.act = null; e.cd = rnd(2, 3.2); } } else if (a.k === 'warp') { fx('fx_dark', e.x, e.y, .9, .35); e.x = a.x; e.y = a.y; fx('fx_dark', e.x, e.y, .9, .35); e.act = null; e.cd = rnd(2.6, 4) / e.fast; }
     } else {
       const v = d < 1.2 ? [(p.x - e.x) / (d || 1), (p.y - e.y) / (d || 1)] : step(B.flow, e.x, e.y); if (v) [mx, my] = v;
       if (m === 'zigzag') { const w = Math.sin(e.t * 5) * .9, x = mx - my * w, y = my + mx * w, l = hyp(x, y) || 1; mx = x / l; my = y / l; } if (m === 'slide') { e.sx = (e.sx || 0) + (mx - (e.sx || 0)) * dt * 1.6; e.sy = (e.sy || 0) + (my - (e.sy || 0)) * dt * 1.6; mx = e.sx; my = e.sy; }
       if (m === 'dash' && e.cd <= 0 && d < 4.5 && los(e.x, e.y, p.x, p.y)) e.act = {k: 'dash', t: 0, w: .5, a: toP(e)};
-      if (m === 'warp' && e.cd <= 0 && d > 2.5) { for (let i = 0; i < 12; i++){ const a = rnd(TAU), x = p.x + Math.cos(a) * 2.4, y = p.y + Math.sin(a) * 2.4; if (!solid(x, y)) { e.act = {k: 'warp', t: 0, w: .6, x, y}; break; } } }
+      if (m === 'warp' && e.cd <= 0 && d > 2.5) { for (let i = 0; i < 12; i++){ const a = rnd(TAU), x = p.x + Math.cos(a) * 2.4, y = p.y + Math.sin(a) * 2.4; if (!solid(x, y)) { e.act = {k: 'warp', t: 0, w: Math.max(.45, .6 / e.fast), x, y}; break; } } }
     }
   }
   for (const q of B.en) if (q !== e) { const x = e.x - q.x, y = e.y - q.y, l = hyp(x, y); if (l < e.r + q.r && l > .001) { mx += x / l * .7; my += y / l * .7; } }

@@ -2,7 +2,7 @@
 // ランの決まりごと（マップ作り・報酬・合成・能力の計算）。画面には触らない
 (function (root) {
 const D = typeof module !== 'undefined' ? require('./data.js') : root.D;
-const MAXLV = 6, SLOTS = 4, ROWS = 9, COLS = 5;
+const MAXLV = 6, SLOTS = 6, ROWS = 9, COLS = 5;
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function hash(...p){ let h = 2166136261; for (const c of p.join('|')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -117,8 +117,9 @@ function rollRar(R, luck, min = 0, boost = 0){
   const w = [58, 28 * (1 + luck), 11 * (1 + luck * 1.6 + boost), 3 * (1 + luck * 2 + boost)]; for (let i = 0; i < min; i++) w[i] = 0;
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
-function ballCard(run, R, r, used){
+function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
   const own = x => run.balls.find(q => q.b === x && q.c === null && q.e === null), full = run.balls.length >= SLOTS;
+  if (fresh){ const c = full ? [] : D.ELS.filter(b => !used.has(b) && !own(b)); if (!c.length) return null; const b = pick(R, c); used.add(b); return {k: 'ball', b, n: Math.min(2, r) + 1, r: Math.min(2, r)}; }
   if (r === 3){ // レジェンド: 進化玉
     const c = D.EVOS.map((e, i) => i).filter(i => !run.balls.some(q => q.e === i) && (!full || own(D.EVOS[i].a) || own(D.EVOS[i].b)) && !used.has('e' + i));
     if (!c.length) return null; const e = pick(R, c); used.add('e' + e); return {k: 'evo', e, r: 3};
@@ -136,7 +137,8 @@ function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];
   for (let i = 0; i < n; i++){
     const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
-    if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used);
+    if (i === 1 && !fo && run.balls.length < SLOTS && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
+    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used);
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
