@@ -63,5 +63,5 @@
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (SFX.on) ac.resume(); });
   // 音の見本を1本のwavにする（確認用）。list = [[名前, 秒, {n}], ...]
   async function render(list){ const L = list.reduce((s, x) => Math.max(s, x[1] + 1.4), 0), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(1, Math.ceil(44100 * L), 44100), o = a.createGain(); o.gain.value = .8; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; o.connect(c); c.connect(a.destination); for (const [k, t, p] of list) S[k](a, o, t, p || {}); return (await a.startRendering()).getChannelData(0); }
-  window.SFX = {on: true, n: 0, play, render, names: Object.keys(S)};
+  window.SFX = {on: true, n: 0, play, render, ctx, names: Object.keys(S)};
 })();

@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.2';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.3';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -27,6 +27,7 @@ const EVOS = [
   {a:'moon',   b:'ice',     name:'氷月玉',   col:'#a8c8ff', desc:'強く追いかけて凍らせる'},
   {a:'pierce', b:'poison',  name:'毒針玉',   col:'#b070f0', desc:'つきぬけて猛毒。倒すと毒が広がる'},
 ];
+EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
 const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';
 const STATS = {
@@ -52,6 +53,8 @@ const ARTS = {
   charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'倒れても1回だけ HP40% で復活'},
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘のあと HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1 の玉でも合成できる'},
+  pouch: {name:'拡張のポーチ', img:'node_chest', r:2, desc:'玉の枠 +1（仮の絵）'},
+  bag:   {name:'旅人の大かばん', img:'node_shop', r:3, desc:'玉の枠 +1（仮の絵）'},
 };
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
 const CURSES = {

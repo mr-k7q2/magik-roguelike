@@ -2,7 +2,7 @@
 // ランの決まりごと（マップ作り・報酬・合成・能力の計算）。画面には触らない
 (function (root) {
 const D = typeof module !== 'undefined' ? require('./data.js') : root.D;
-const MAXLV = 6, SLOTS = 6, ROWS = 9, COLS = 5;
+const MAXLV = 6, SLOTS = 6, MAXSLOTS = 10, MAXEL = 4, ROWS = 9, COLS = 5;
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function hash(...p){ let h = 2166136261; for (const c of p.join('|')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -81,32 +81,39 @@ function derive(run, perm = {}){
   };
 }
 // ---- 玉
-const mk = (b, lv = 1) => ({b, c: null, e: null, lv: clamp(lv, 1, MAXLV)});
+// 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
+const slots = run => clamp(SLOTS + (run.room || 0) + ['pouch', 'bag'].filter(a => run.arts.includes(a)).length, SLOTS, MAXSLOTS); // 枠: はじめ6、最大10
+const els = x => x.e !== null && x.e !== undefined && D.EVOS[x.e].els ? D.EVOS[x.e].els.slice() : [x.b, x.c, ...(x.x || [])].filter(Boolean);
+const mk = (b, lv = 1) => ({b, c: null, x: [], e: null, lv: clamp(lv, 1, MAXLV)});
+const MULT = [1, 2.3, 3.6, 5]; // 属性の数ごとの強さ。玉を並べるより、重ねたほうが強い
 const ballImg = x => x.e !== null ? 'evo_' + x.e : x.c ? `f_${x.b}_${x.c}` : 'b_' + x.b;
-const ballName = x => x.e !== null ? D.EVOS[x.e].name : x.c ? `${D.BALLS[x.c].name}の${D.BALLS[x.b].name}玉` : D.BALLS[x.b].name + '玉';
-const ballDesc = x => x.e !== null ? D.EVOS[x.e].desc : x.c ? `${D.BALLS[x.b].desc}／${D.BALLS[x.c].desc}` : D.BALLS[x.b].desc;
+const ballDots = x => x.e !== null ? [] : (x.x || []).map(k => D.BALLS[k].col); // 3つめ・4つめの属性は、絵のまわりの点で見せる
+const ballName = x => { if (x.e !== null) return D.EVOS[x.e].name; const l = els(x); return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}玉` : D.BALLS[x.b].name + '玉'; };
+const ballDesc = x => x.e !== null ? D.EVOS[x.e].desc : els(x).map(k => D.BALLS[k].desc).join('／');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
-  const L = x.lv, o = {img: ballImg(x), col: ballCol(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
+  const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
     burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: x.e};
   const add = el => {
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;
     if (el === 'poison') o.poison += (1.5 + .7 * L) * P.atk; if (el === 'star') o.crit += .2 + .05 * L; if (el === 'rainbow') o.grow += .13 + .03 * L; if (el === 'moon') o.home += 1.6 + .35 * L;
   };
-  add(x.b); if (x.c) { add(x.c); o.dmg *= 1.4; o.r = .23; }
+  l.forEach(add); o.dmg *= MULT[l.length - 1]; o.r = [.2, .23, .25, .27][l.length - 1];
   if (x.e !== null){
-    const E = D.EVOS[x.e]; if (!x.c) { add(E.b); o.dmg *= 1.4; } o.dmg *= 1.35; o.r = .27;
+    o.dmg *= 1.35; o.r = .27;
     if (x.e === 0) o.pool = true; if (x.e === 1) { o.freeze += .15; o.split += .5; o.shard = true; } if (x.e === 2) { o.spd *= 1.4; o.chain += 2; } if (x.e === 3) { o.burn *= 2; o.poison *= 2; }
     if (x.e === 4) { o.grow *= 1.6; o.sure = 3; } if (x.e === 5) { o.boom *= 1.65; o.dmg *= 1.15; } if (x.e === 6) { o.home *= 2.2; o.freeze += .15; } if (x.e === 7) { o.poison *= 1.8; o.spread = true; }
   }
   if (P.burn) o.burn += 5 * P.atk;
   return o;
 }
-const evoOf = (a, b) => D.EVOS.findIndex(e => (e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a));
-const canMat = (run, x) => x.c === null && x.e === null && x.lv >= (run.arts.includes('scroll') ? 1 : 2);
-const canFuse = (run, x, y) => x !== y && canMat(run, x) && canMat(run, y) && x.b !== y.b;
-function fused(x, y){ const e = evoOf(x.b, y.b), lv = Math.max(x.lv, y.lv); return {b: x.b, c: y.b, e: e >= 0 ? e : null, lv}; }
+const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
+const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
+const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(x).length < MAXEL;
+function fusedEls(x, y){ const a = els(x), b = els(y); return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
+const canFuse = (run, x, y) => x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
+function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv), e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; return z; }
 
 // ---- ラン
@@ -118,10 +125,10 @@ function rollRar(R, luck, min = 0, boost = 0){
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
-  const own = x => run.balls.find(q => q.b === x && q.c === null && q.e === null), full = run.balls.length >= SLOTS;
+  const own = x => run.balls.find(q => q.b === x && q.c === null && q.e === null), full = run.balls.length >= slots(run);
   if (fresh){ const c = full ? [] : D.ELS.filter(b => !used.has(b) && !own(b)); if (!c.length) return null; const b = pick(R, c); used.add(b); return {k: 'ball', b, n: Math.min(2, r) + 1, r: Math.min(2, r)}; }
   if (r === 3){ // レジェンド: 進化玉
-    const c = D.EVOS.map((e, i) => i).filter(i => !run.balls.some(q => q.e === i) && (!full || own(D.EVOS[i].a) || own(D.EVOS[i].b)) && !used.has('e' + i));
+    const c = D.EVOS.map((e, i) => i).filter(i => D.EVOS[i].els.length === 2 && !run.balls.some(q => q.e === i) && (!full || own(D.EVOS[i].a) || own(D.EVOS[i].b)) && !used.has('e' + i));
     if (!c.length) return null; const e = pick(R, c); used.add('e' + e); return {k: 'evo', e, r: 3};
   }
   const opts = D.ELS.filter(b => !used.has(b) && (own(b) ? own(b).lv < MAXLV : !full));
@@ -137,7 +144,7 @@ function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];
   for (let i = 0; i < n; i++){
     const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
-    if (i === 1 && !fo && run.balls.length < SLOTS && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
+    if (i === 1 && !fo && run.balls.length < slots(run) && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
     if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used);
     out.push(c || statCard(run, R, r, used));
   }
@@ -155,9 +162,9 @@ function cardInfo(run, c){
 }
 function apply(run, c, perm){
   const own = b => run.balls.find(q => q.b === b && q.c === null && q.e === null), before = derive(run, perm).maxHp;
-  if (c.k === 'ball'){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < SLOTS) run.balls.push(mk(c.b, c.n)); }
+  if (c.k === 'ball'){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) run.balls.push(mk(c.b, c.n)); }
   if (c.k === 'up') run.balls[c.i].lv = Math.min(MAXLV, run.balls[c.i].lv + c.n);
-  if (c.k === 'evo'){ const E = D.EVOS[c.e], o = own(E.a) || own(E.b), z = {b: E.a, c: E.b, e: c.e, lv: o ? Math.max(2, o.lv) : 2}; if (o) run.balls[run.balls.indexOf(o)] = z; else if (run.balls.length < SLOTS) run.balls.push(z); }
+  if (c.k === 'evo'){ const E = D.EVOS[c.e], o = own(E.a) || own(E.b), z = {b: E.a, c: E.b, x: [], e: c.e, lv: o ? Math.max(2, o.lv) : 2}; if (o) run.balls[run.balls.indexOf(o)] = z; else if (run.balls.length < slots(run)) run.balls.push(z); }
   if (c.k === 'art' && !run.arts.includes(c.a)) run.arts.push(c.a);
   if (c.k === 'curse' && !(run.curses = run.curses || []).includes(c.c)) { run.curses.push(c.c); if (c.c === 'star') run.balls.forEach(b => b.lv = Math.min(MAXLV, b.lv + 1)); }
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
@@ -166,8 +173,8 @@ function apply(run, c, perm){
 const price = c => [38, 60, 92, 140][c.r] + (c.k === 'art' ? 15 : 0);
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
-function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
+function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

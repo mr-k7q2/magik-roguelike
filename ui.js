@@ -13,7 +13,7 @@ addEventListener('load', () => setTimeout(ahead, 600));
 // ?dev=1 で開いたときだけ開発者モード。保存場所を丸ごと分けるので、ふつうのセーブには触らない
 const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.', K = {run: KP + 'run', meta: KP + 'meta', set: KP + 'set', dev: 'mahoudama.dev.opt'};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, sound: true, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
+let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, sound: true, music: true, mvol: .6, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
 if (run && run.v !== 1) run = null;
 const dev = Object.assign({god: true, pow: false, rar: -1, el: -1, bo: -1, dex: true, co: 'mirror', hard: false}, DEV ? read(K.dev, {}) : {god: false, dex: false}), saveDev = () => write(K.dev, dev);
 const save = () => { write(K.run, run); if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]); }, saveMeta = () => write(K.meta, meta), perm = () => C.permanent(meta, set.perm), P = () => C.derive(run, perm());
@@ -22,7 +22,7 @@ const luck = () => P().luck, R = salt => C.rng(C.hash(run.seed, run.node, salt))
 function seen(keys){ meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(); }
 for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]); // 図鑑ができる前にクリアしたコースの敵は、会ったことにする
 if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]);
-SFX.on = set.sound !== false;
+SFX.on = set.sound !== false; MUS.on = set.music !== false; MUS.vol(set.mvol ?? .6);
 let busy = false; FX.soft = !!set.soft;
 function page(html, cls = 'page'){ FX.stop(); busy = false; scr.classList.remove('busy', 'hard'); scr.innerHTML = `<div class="${cls}">${html}</div>`; scr.scrollTop = 0; }
 function on(sel, f, root = document){ root.querySelectorAll(sel).forEach((e, i) => e.addEventListener('click', () => f(e, i))); }
@@ -89,12 +89,13 @@ function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: f
 
 // ---------- 戦闘 ----------
 function fight(){
-  const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join(''); page('<p class="say" style="margin:auto">じゅんびちゅう…</p>');
+  const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join(''); $('tray').style.setProperty('--n', Math.max(6, run.balls.length)); page('<p class="say" style="margin:auto">じゅんびちゅう…</p>');
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
-  Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: (run.layer || 1) > 1 ? C.hash(run.seed, run.node, 'arena', run.layer) : C.hash(run.seed, run.node, 'arena'), set, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読みこめませんでした。通信をたしかめて、もう一度ためしてください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
+  music(); Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: (run.layer || 1) > 1 ? C.hash(run.seed, run.node, 'arena', run.layer) : C.hash(run.seed, run.node, 'arena'), set, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読みこめませんでした。通信をたしかめて、もう一度ためしてください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
+const music = () => { if (run && run.course === 'forest') MUS.play('forest_battle'); else MUS.stop(); }; // 曲はいまは森の戦闘だけ
 function ended(r){
-  Battle.stop(); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
+  Battle.stop(); MUS.stop(); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
   run.hp = r.hp; if (r.nodmg) ach('nodmg', 1, end); if (r.big) ach('big', 1, end);
   const n = C.node(run, run.node), p = P();
@@ -160,14 +161,15 @@ function event(){
 }
 
 // ---------- 玉と合成 ----------
-const ballTile = (b, dis, o = {}) => `<button class="ball ${o.sel ? 'sel' : ''}" ${dis ? 'disabled' : ''}><span class="lv">Lv${b.lv}</span>${o.sel ? `<span class="mk">${o.sel}</span>` : ''}${img(C.ballImg(b))}<b>${C.ballName(b)}</b><small>${C.ballDesc(b)}</small></button>`;
+const dots = b => { const d = C.ballDots(b); return d.length ? `<i class="dots">${d.map(c => `<s style="background:${c}"></s>`).join('')}</i>` : ''; }; // 3つめ・4つめの属性
+const ballTile = (b, dis, o = {}) => `<button class="ball ${o.sel ? 'sel' : ''}" ${dis ? 'disabled' : ''}><span class="lv">Lv${b.lv}</span>${o.sel ? `<span class="mk">${o.sel}</span>` : ''}<span class="bim">${img(C.ballImg(b))}${dots(b)}</span><b>${C.ballName(b)}</b><small>${C.ballDesc(b)}</small></button>`;
 function balls(back, sel = []){
-  const need = run.arts.includes('scroll') ? 1 : 2, [i, j] = sel, z = j !== undefined ? C.fused(run.balls[i], run.balls[j]) : null;
-  open(`${head('玉と合成')}<div class="balls">${run.balls.map((b, k) => ballTile(b, false, {sel: k === i ? '形' : k === j ? '色' : ''})).join('')}${Array.from({length: C.SLOTS - run.balls.length}, () => '<span class="ball none">あき</span>').join('')}</div>
-   <div class="mix">${i === undefined ? `<span class="say">Lv${need}以上の玉を 2つ選ぶと合成できる<br><small>1つめが形、2つめが色になる</small></span>` : `${img(C.ballImg(run.balls[i]))}<b>＋</b>${j === undefined ? '<span class="say">もうひとつ選ぶ</span>' : `${img(C.ballImg(run.balls[j]))}<b>→</b><span class="out">${img(C.ballImg(z))}${C.ballName(z)} Lv${z.lv}${z.e !== null ? '<br><b style="font-size:13px;color:#b87a10">レジェンド進化！</b>' : ''}</span>`}`}</div>
+  const need = run.arts.includes('scroll') ? 1 : 2, [i, j] = sel, bad = j !== undefined && !C.canFuse(run, run.balls[i], run.balls[j]), z = j !== undefined && !bad ? C.fused(run.balls[i], run.balls[j]) : null;
+  open(`${head('玉と合成')}<div class="balls">${run.balls.map((b, k) => ballTile(b, false, {sel: k === i ? '形' : k === j ? '色' : ''})).join('')}${Array.from({length: C.slots(run) - run.balls.length}, () => '<span class="ball none">あき</span>').join('')}</div>
+   <div class="mix">${i === undefined ? `<span class="say">Lv${need}以上の玉を 2つ選ぶと合成できる<br><small>合成した玉も、また合成できる（属性は${C.MAXEL}つまで）<br>枠 ${run.balls.length} / ${C.slots(run)}</small></span>` : `${img(C.ballImg(run.balls[i]))}<b>＋</b>${j === undefined ? '<span class="say">もうひとつ選ぶ</span>' : bad ? `${img(C.ballImg(run.balls[j]))}<span class="say">${C.fusedEls(run.balls[i], run.balls[j]) ? 'この組み合わせは 合成できない' : '同じ属性があるか、属性が' + C.MAXEL + 'つをこえる'}</span>` : `${img(C.ballImg(run.balls[j]))}<b>→</b><span class="out"><span class="bim">${img(C.ballImg(z))}${dots(z)}</span>${C.ballName(z)} Lv${z.lv}</span>`}`}</div>
    ${z ? `<p class="say" style="font-size:14px">${C.ballDesc(z)}</p><button class="btn main" id="fu">合成する</button>` : ''}`);
   $('mClose').onclick = () => { close(); back(); };
-  on('#modal button.ball', (e, k) => { if (sel.includes(k)) return balls(back, sel.filter(x => x !== k)); const b = run.balls[k]; if (!C.canMat(run, b)) return say(b.c || b.e !== null ? 'この玉は もう合成ずみ' : `Lv${need}から合成できる`); balls(back, sel.length === 2 ? [k] : [...sel, k]); });
+  on('#modal button.ball', (e, k) => { if (sel.includes(k)) return balls(back, sel.filter(x => x !== k)); const b = run.balls[k]; if (!C.canMat(run, b)) return say(C.els(b).length >= C.MAXEL ? `属性は ${C.MAXEL}つまで` : `Lv${need}から合成できる`); balls(back, sel.length === 2 ? [k] : [...sel, k]); });
   if (z) $('fu').onclick = () => { const ma = {...run.balls[i]}, mb = {...run.balls[j]}, q = C.fuse(run, i, j); save(); SFX.play('fuse'); ach('fuse'); const lg = q.e !== null; open(`${head(lg ? '進化した！' : '合成できた！')}<div class="forge"><i></i>${img(C.ballImg(ma), 'm1')}${img(C.ballImg(mb), 'm2')}${img(C.ballImg(q), 'mz')}</div><p class="say"><b style="font-size:22px">${C.ballName(q)} Lv${q.lv}</b><br>${C.ballDesc(q)}</p><button class="btn main" id="ok">OK</button>`); FX.at(300, () => { const f = document.querySelector('.forge'); if (!f) return; const [x, y] = FX.mid(f); { FX.flash('#fff', .6, .3); FX.rays(x, y, '#ffe9a8', 260, .9); FX.burst(x, y, {n: 44, c: [C.ballCol(q), '#fff', '#ffe27a'], v: 520, s: 10}); FX.ring(x, y, C.ballCol(q), 210); } }); $('mClose').onclick = $('ok').onclick = () => { close(); back(); }; };
 }
 
@@ -176,7 +178,7 @@ function balls(back, sel = []){
 const slam = (big, label, i) => `<div class="slam" style="--d:${i}ms"><span>${label}</span><b>${big}</b></div>`;
 const results = (s, t0) => `<div class="slams">${slam(`${(s.past || 0) + s.path.length + 1}<small>/${(C.ROWS + 1) * D.LAYERS.length}マス</small>`, '到達', t0)}${slam(`${s.kills}<small>人</small>`, '倒した敵', t0 + 170)}${slam(`${Math.floor(s.time / 60)}<small>分</small>${Math.floor(s.time % 60)}<small>秒</small>`, '戦った時間', t0 + 340)}${s.combo ? slam(`${s.combo}<small>HIT</small>`, '最大コンボ', t0 + 510) : ''}</div>`;
 const medals = (s, t0) => { const m = new Map(); (s.got || []).forEach(([k, t]) => m.set(k, t)); return m.size ? `<p class="say gott">手に入れた実績</p><div class="gots">${[...m].map(([k, t], i) => { const a = D.ACH.findIndex(x => x.k === k); return `<div class="gmd" style="--d:${t0 + Math.min(i, 8) * 160}ms">${img('md_' + a)}<b>${'★'.repeat(t)}</b><span>${D.ACH[a].name}</span><small>${D.ACH[a].t(D.ACH[a].per * t)}</small></div>`; }).join('')}</div>` : ''; };
-const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join('')}</div>`;
+const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
   scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
 function over(s, r){ SFX.play('lose');
@@ -208,7 +210,7 @@ function dex(i){
   const T = dexTabs(), flat = t => t[1].flatMap(g => g[1]), num = l => l.filter(x => x.ok).length, every = T.flatMap(flat), zn = new Set(meta.zn || []), fresh = t => flat(t).some(x => zn.has(x.k));
   page(`<div class="top"><h1>図鑑</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><div class="dexbar"><span class="meter"><i style="width:${num(every) / every.length * 100}%"></i></span><b>${num(every)} / ${every.length}</b></div>
     <div class="tabs" role="tablist">${T.map((t, k) => `<button role="tab" aria-selected="${k === i}">${t[0]}<small>${num(flat(t))}/${flat(t).length}</small>${fresh(t) && k !== i ? '<i></i>' : ''}</button>`).join('')}</div>
-    ${T[i][1].map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${num(l)}/${l.length}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy"><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : '<button class="dx no" disabled aria-label="まだ見つけていない"><span>？</span><b>？？？</b></button>').join('')}</div>`).join('')}`);
+    ${T[i][1].map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${num(l)}/${l.length}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy"><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : (/^(f_|evo_)/.test(x.im) ? `<button class="dx no sil" disabled aria-label="まだ作っていない"><img src="${url(x.im)}" alt="" loading="lazy"><b>？？？</b></button>` : '<button class="dx no" disabled aria-label="まだ見つけていない"><span>？</span><b>？？？</b></button>')).join('')}</div>`).join('')}`);
   $('bk').onclick = title; on('.tabs button', (e, k) => { dex(k); }); const l = flat(T[i]); if (l.some(x => zn.has(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
   on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); open(`${head(x.n)}<div class="dxbig ${x.k.startsWith('cu_') ? 'cu' : ''}">${img(x.im)}</div><div class="dxt">${x.t}</div>`); $('mClose').onclick = close; });
 }
@@ -237,7 +239,7 @@ function devMenu(){
     if (a === 'reward') { run.node = C.choices(run)[0]; run.phase = 'reward'; run.reward = {gold: 30, h: 0, nodmg: true, cards: C.cards(run, C.rng((Math.random() * 2 ** 31) | 0), 3, {luck: P().luck, min: 0, curse: D.HARD.curse, force: dev.rar})}; save(); close(); return reward(true); }
     if (a === 'clear' || a === 'over') { const t = run; t.got = t.got && t.got.length ? t.got : [['kill', 1], ['fuse', 2], ['w_' + t.course, 1]].filter(g => D.ACH.some(x => x.k === g[0])); run = null; save(); close(); const i = D.COURSES.findIndex(c => c.id === t.course), b = D.BL[t.course][0][0].name; return a === 'clear' ? cleared(t, {name: b}, D.COURSES[i + 1], t.course === 'space') : over(t, {name: b}); }
     if (a === 'gold') run.gold += 500; if (a === 'heal') run.hp = P().maxHp; if (a === 'lv') run.balls.forEach(b => b.lv = Math.min(C.MAXLV, b.lv + 1));
-    if (a === 'ball') { const [t, k] = $('dBall').value.split(':'), b = t === 'b' ? C.mk(k, 2) : {b: D.EVOS[k].a, c: D.EVOS[k].b, e: +k, lv: 2}; if (run.balls.length >= C.SLOTS) run.balls.shift(); run.balls.push(b); return again(`${C.ballName(b)}を入れた`); }
+    if (a === 'ball') { const [t, k] = $('dBall').value.split(':'), b = t === 'b' ? C.mk(k, 2) : {b: D.EVOS[k].a, c: D.EVOS[k].b, x: [], e: +k, lv: 2}; if (run.balls.length >= C.SLOTS) run.balls.shift(); run.balls.push(b); return again(`${C.ballName(b)}を入れた`); }
     if (a === 'art') { C.apply(run, {k: 'art', a: $('dArt').value, r: 1}, pm); return again('追加した'); } if (a === 'curse') { C.apply(run, {k: 'curse', c: $('dCu').value, r: 4}, pm); return again('追加した'); } again('変えた'); });
 }
 const devLabel = () => { $('devBtn').textContent = dev.god ? 'DEV 無敵' : 'DEV'; };
@@ -249,9 +251,9 @@ function achievements(){
 }
 function settings(){
   const sw = (k, t, s) => `<div class="set"><div>${t}<small>${s}</small></div><button class="sw2" role="switch" data-k="${k}" aria-checked="${set[k]}" aria-label="${t}"></button></div>`;
-  open(`${head('設定')}<div class="set"><div>発射<small>${set.auto ? 'かってに撃ち続ける。タップでねらいを変える' : 'タップするたびに、その方向へ撃つ'}</small></div><div class="seg"><button data-a="1" aria-pressed="${set.auto}">自動</button><button data-a="0" aria-pressed="${!set.auto}">手動</button></div></div>${sw('sound', '効果音', 'ボタンや戦闘の音を鳴らす')}${sw('perm', '永続強化', '実績の強さを使う')}${sw('shake', '画面のゆれ', '爆発や被弾でゆれる')}${sw('soft', '演出をひかえめに', '光・粒子・ゆれ・スローを減らす')}${run && !Battle.active ? '<button class="btn" id="qt">この冒険をあきらめる</button>' : ''}`);
+  open(`${head('設定')}<div class="set"><div>発射<small>${set.auto ? 'かってに撃ち続ける。タップでねらいを変える' : 'タップするたびに、その方向へ撃つ'}</small></div><div class="seg"><button data-a="1" aria-pressed="${set.auto}">自動</button><button data-a="0" aria-pressed="${!set.auto}">手動</button></div></div>${sw('sound', '効果音', 'ボタンや戦闘の音を鳴らす')}${sw('music', '曲', '戦闘で曲を流す（いまは森のコースだけ）')}<div class="set"><div>曲の音量<small>${Math.round((set.mvol ?? .6) * 100)}</small></div><input type="range" id="mv" min="0" max="1" step=".05" value="${set.mvol ?? .6}" aria-label="曲の音量"></div>${Battle.active ? '' : `<button class="btn" id="mt">${MUS.cur ? '試聴を止める' : '森の戦闘曲を試しに聴く'}</button>`}${sw('perm', '永続強化', '実績の強さを使う')}${sw('shake', '画面のゆれ', '爆発や被弾でゆれる')}${sw('soft', '演出をひかえめに', '光・粒子・ゆれ・スローを減らす')}${run && !Battle.active ? '<button class="btn" id="qt">この冒険をあきらめる</button>' : ''}`);
   const inB = Battle.active; $('mClose').onclick = () => { close(); if (inB) pause(); }; on('.seg button', e => { set.auto = e.dataset.a === '1'; write(K.set, set); settings(); });
-  on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; SFX.on = set.sound !== false; if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); if ($('qt')) $('qt').onclick = () => confirmBox('いまの冒険を終わりにしますか？', 'あきらめる', () => { run = null; save(); title(); });
+  on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; SFX.on = set.sound !== false; MUS.on = set.music !== false; if (!MUS.on) MUS.stop(); else if (inB) music(); if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); $('mv').oninput = e => { set.mvol = +e.target.value; MUS.vol(set.mvol); e.target.previousElementSibling.querySelector('small').textContent = Math.round(set.mvol * 100); }; $('mv').onchange = () => write(K.set, set); if ($('mt')) $('mt').onclick = () => { if (MUS.cur) MUS.stop(); else { MUS.on = true; MUS.play('forest_battle'); } settings(); }; if ($('qt')) $('qt').onclick = () => confirmBox('いまの冒険を終わりにしますか？', 'あきらめる', () => { run = null; save(); title(); });
 }
 function tutorial(then){
   const T = [['tu_move', 'ドラッグで うごく', 'パソコンは WASD'], ['tu_fire', 'タップした方へ 玉を撃つ', '玉は壁や敵ではねて、手もとに戻る。パソコンはマウス'], ['tu_fuse', '玉と玉を 合成', 'Lv2以上の玉 2つで、新しい玉になる'], ['tu_map', '道をえらんで ボスをめざす', 'とちゅうでやめても、そのマスから再開できる']]; let i = 0;
