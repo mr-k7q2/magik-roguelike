@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.1';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -139,6 +139,61 @@ const NOTE = {
   boss_forest_0:'森でいちばん古い木。根の魔法で足もとをねらう。', boss_forest_1:'胞子の床を広げ、はねる弾と仲間で追いつめる。', boss_cave_0:'水晶を降らせ、はね返る弾で洞窟をうめる。', boss_cave_1:'ワープと突進をくり返す、夜の伯爵。',
   boss_desert_0:'太い光線を放つ、黄金の王。', boss_desert_1:'うずまく弾と突進で、砂あらしを起こす。', boss_glacier_0:'輪のように広がる氷の弾で、足をおそくする。', boss_glacier_1:'はねる雪玉を投げ、空からふってくる。',
   boss_volcano_0:'とび上がって大地をゆらし、火の雨を降らせる。', boss_volcano_1:'灰のうずと、追いかける炎をあやつる。', boss_space_0:'星の輪と光線を使う、土星の主。', boss_space_1:'まわりのものを、すべて引きよせる。',
+  en_forest_boar:"大きな牙で、まっすぐ突っこんでくる。",
+  en_forest_flower:"大きな口から、種の弾を吐き出す。",
+  en_forest_imp:"葉っぱの帽子をかぶった小さな悪魔。群れでやってくる。",
+  en_forest_treant:"根っこで歩く大木。とてもかたく、ゆっくり近づく。",
+  en_cave_bats:"暗やみから、群れで飛んでくる。",
+  en_cave_slime:"倒すと、ぷるんと2つに分かれる。",
+  en_cave_mimic:"宝箱のふりをして、床に罠をしかける。",
+  en_cave_lizard:"槍をかまえて、いっきに突っこんでくる。",
+  en_desert_scorpion:"砂の上を、すばやく突っこんでくる。",
+  en_desert_cactus:"トゲを飛ばしてくる。",
+  en_desert_mummy:"包帯の兵隊。何体もまとめて起き上がる。",
+  en_desert_worm:"砂の中の巨大な虫。体力がとても多い。",
+  en_glacier_wolf:"雪をけって、まっすぐ突っこんでくる。",
+  en_glacier_fairy:"冷たい弾で、足をおそくする。",
+  en_glacier_yeti:"大きくてかたい。ゆっくり追いかけてくる。",
+  en_glacier_golem:"氷の盾で、正面からの玉を防ぐ。横か後ろをねらおう。",
+  en_volcano_salamander:"炎をまとって突っこんでくる。",
+  en_volcano_slime:"倒すと、2つに分かれて飛びちる。",
+  en_volcano_imp:"すばしっこい小鬼。群れでおそってくる。",
+  en_volcano_hound:"炎の犬。速くて、しつこい。",
+  en_space_jelly:"壁の上をふわふわ飛んで近づいてくる。",
+  en_space_golem:"隕石のかたまり。とてもかたい。",
+  en_space_alien:"追いかけてくる光線の弾を撃つ。",
+  en_space_beast:"星でできた獣。いっきに飛びかかってくる。",
+  en_mirror_fairy:"鏡の中から、光の弾を撃つ。",
+  en_mirror_hand:"鏡の面で、正面からの玉をはね返す。横か後ろをねらおう。",
+  en_mirror_shadow:"本物そっくりの影。群れでせまってくる。",
+  en_mirror_clown:"床にいたずらの罠をしかける。赤い輪から離れよう。",
+  boss_forest_2_0:"花びらの弾をまき、つるの仲間を呼ぶ。",
+  boss_forest_3_0:"森の奥にすむ、古い悪魔。消えては現れ、闇の雨を降らせる。",
+  boss_forest_3_1:"森のすべてを知る王。本を読みながら、正確に追いつめる。",
+  boss_cave_1_1:"宝石の力で、はねる弾と追いかける弾を使い分ける。",
+  boss_cave_2_0:"水晶の生えたゴーレム。とび上がって地面をゆらす。",
+  boss_cave_2_1:"光るスライムたちの母。子どもを呼び、はねる弾をばらまく。",
+  boss_cave_3_1:"目は見えないが、音で居場所をさぐる竜。光線を吐く。",
+  boss_desert_1_0:"星の動きを読み、光の輪と星の雨を降らせる。",
+  boss_desert_1_1:"蛇をあやつる魔女。うずまく弾で囲んでくる。",
+  boss_desert_2_1:"砂漠の主のような大サソリ。毒の弾を投げ、突進する。",
+  boss_desert_3_1:"墓所を守る番人。ミイラ兵を呼びおこす。",
+  boss_glacier_1_1:"長いひげの老魔導士。吹雪の弾を降らせる。",
+  boss_glacier_2_1:"氷の妖精たちの女王。舞うように弾を広げる。",
+  boss_glacier_3_0:"雪男たちの長老。大きな体で地面をゆらす。",
+  boss_glacier_3_1:"氷河の奥で眠っていた竜。凍える光線を吐く。",
+  boss_volcano_1_1:"火山で魔法の道具を打つ鍛冶屋。熱い鉄を投げる。",
+  boss_volcano_2_0:"炎の翼の鳥。火の粉をうずまきに広げる。",
+  boss_volcano_2_1:"溶岩の中を泳ぐ大トカゲ。重い突進をくり返す。",
+  boss_volcano_3_1:"小鬼たちの親分。子分を呼んで、どっしりと戦う。",
+  boss_space_1_1:"天文台の博士。星の軌道を計算して弾を撃つ。",
+  boss_space_2_0:"星の海を泳ぐクジラ。まわりのものを吸いこむ。",
+  boss_space_2_1:"隕石ゴーレムたちの王。隕石の雨を降らせる。",
+  boss_space_3_1:"空飛ぶ円盤の船長。光線と部下で攻めてくる。",
+  boss_mirror_1_0:"いつも二人いっしょの魔女。鏡のように動きを合わせる。",
+  boss_mirror_1_1:"仮面の奇術師。消えては現れ、光を三つに分ける。",
+  boss_mirror_2_0:"ガラスの羽の蝶。光の粉をうずまきにまく。",
+  boss_mirror_2_1:"三面鏡が動き出したもの。光を何本にも分ける。",
   boss_mirror_0:'白い宮殿の奥で待つ、黄色いローブのだれか。名前も顔も、だれも知らない。',
 };
 // 層: 1コースは3つの層。深い層ほど敵が強く、種類が増え、景色が禍々しくなる。ボスは各層に2体の候補
@@ -154,6 +209,26 @@ const DEEP = {
   mirror: [{tint:'rgba(255,236,190,.16)', vein:'rgba(255,214,120,', veins:6, wall:'rgba(255,230,160,.22)', aura:'#ffe27a', wisp:0, motes:12, pulse:''},
            {tint:'rgba(255,246,215,.28)', vein:'rgba(255,240,170,', veins:12, wall:'rgba(255,240,190,.36)', aura:'#fff2a0', wisp:0, motes:24, pulse:'shine'}],
 };
-const API = {DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+// 2・3層の雑魚: id, 名前, 出る層, 役割（shot撃つ・rush突っこむ・swarm群れ・tank かたい大型・split分裂・trap罠・shield盾持ち・fly飛ぶ）
+const EXTRA = {
+  forest: [{"id": "boar", "name": "牙イノシシ", "layer": 2, "role": "rush"}, {"id": "flower", "name": "人食い花", "layer": 2, "role": "shot"}, {"id": "imp", "name": "森の小悪魔", "layer": 3, "role": "swarm"}, {"id": "treant", "name": "歩く大木", "layer": 3, "role": "tank"}],
+  cave: [{"id": "bats", "name": "コウモリの群れ", "layer": 2, "role": "swarm"}, {"id": "slime", "name": "光るスライム", "layer": 2, "role": "split"}, {"id": "mimic", "name": "宝箱ミミック", "layer": 3, "role": "trap"}, {"id": "lizard", "name": "地底のトカゲ人", "layer": 3, "role": "rush"}],
+  desert: [{"id": "scorpion", "name": "サソリ", "layer": 2, "role": "rush"}, {"id": "cactus", "name": "サボテンの精", "layer": 2, "role": "shot"}, {"id": "mummy", "name": "ミイラ兵", "layer": 3, "role": "swarm"}, {"id": "worm", "name": "砂のワーム", "layer": 3, "role": "tank"}],
+  glacier: [{"id": "wolf", "name": "雪オオカミ", "layer": 2, "role": "rush"}, {"id": "fairy", "name": "氷の妖精", "layer": 2, "role": "shot"}, {"id": "yeti", "name": "雪男", "layer": 3, "role": "tank"}, {"id": "golem", "name": "つららのゴーレム", "layer": 3, "role": "shield"}],
+  volcano: [{"id": "salamander", "name": "火トカゲ", "layer": 2, "role": "rush"}, {"id": "slime", "name": "溶岩スライム", "layer": 2, "role": "split"}, {"id": "imp", "name": "小鬼インプ", "layer": 3, "role": "swarm"}, {"id": "hound", "name": "炎の魔犬", "layer": 3, "role": "rush"}],
+  space: [{"id": "jelly", "name": "星くずクラゲ", "layer": 2, "role": "fly"}, {"id": "golem", "name": "隕石ゴーレム", "layer": 2, "role": "tank"}, {"id": "alien", "name": "宇宙人", "layer": 3, "role": "shot"}, {"id": "beast", "name": "星座の獣", "layer": 3, "role": "rush"}],
+  mirror: [{"id": "fairy", "name": "鏡の妖精", "layer": 2, "role": "shot"}, {"id": "hand", "name": "動く手鏡", "layer": 2, "role": "shield"}, {"id": "shadow", "name": "影の分身", "layer": 3, "role": "swarm"}, {"id": "clown", "name": "仮面の道化", "layer": 3, "role": "trap"}],
+};
+// ボス: コースごとに [1層, 2層, 3層] の候補。'B0'/'B1' は BOSSES の今のボス
+const BL = {
+  forest: [[{...BOSSES.forest[0], img:'boss_forest_0'}, {...BOSSES.forest[1], img:'boss_forest_1'}], [{"name": "大きな花の精", "pats": ["ring", "summon", "spiral"], "img": "boss_forest_2_0"}], [{"name": "古い森の悪魔", "pats": ["warpfan", "rain", "summon"], "img": "boss_forest_3_0"}, {"name": "知恵のあるフクロウの王", "pats": ["home3", "ring", "beam"], "img": "boss_forest_3_1"}]],
+  cave: [[{...BOSSES.cave[0], img:'boss_cave_0'}, {"name": "宝石商の魔導士", "pats": ["fan5", "bouncers", "home3"], "img": "boss_cave_1_1"}], [{"name": "鉱石のゴーレム", "pats": ["slam", "charge", "rain"], "img": "boss_cave_2_0"}, {"name": "光るスライムの母", "pats": ["lob", "summon", "bouncers"], "img": "boss_cave_2_1"}], [{...BOSSES.cave[1], img:'boss_cave_1'}, {"name": "地底の盲目竜", "pats": ["beam", "charge", "spiral"], "img": "boss_cave_3_1"}]],
+  desert: [[{"name": "星読みの賢者", "pats": ["ring", "home3", "rain"], "img": "boss_desert_1_0"}, {"name": "蛇使いの魔女", "pats": ["spiral", "summon", "fan5"], "img": "boss_desert_1_1"}], [{...BOSSES.desert[1], img:'boss_desert_1'}, {"name": "大サソリ", "pats": ["charge", "fan5", "lob"], "img": "boss_desert_2_1"}], [{...BOSSES.desert[0], img:'boss_desert_0'}, {"name": "ミイラの番人", "pats": ["slam", "summon", "ring"], "img": "boss_desert_3_1"}]],
+  glacier: [[{...BOSSES.glacier[0], img:'boss_glacier_0'}, {"name": "吹雪の老魔導士", "pats": ["rain", "ring", "fan5"], "img": "boss_glacier_1_1"}], [{...BOSSES.glacier[1], img:'boss_glacier_1'}, {"name": "雪の妖精の女王", "pats": ["spiral", "home3", "warpfan"], "img": "boss_glacier_2_1"}], [{"name": "雪男の長老", "pats": ["slam", "bouncers", "charge"], "img": "boss_glacier_3_0"}, {"name": "氷の竜", "pats": ["beam", "rain", "spiral"], "img": "boss_glacier_3_1"}]],
+  volcano: [[{...BOSSES.volcano[1], img:'boss_volcano_1'}, {"name": "鍛冶屋の魔法使い", "pats": ["lob", "fan5", "slam"], "img": "boss_volcano_1_1"}], [{"name": "火の鳥", "pats": ["spiral", "rain", "warpfan"], "img": "boss_volcano_2_0"}, {"name": "溶岩の大トカゲ", "pats": ["charge", "lob", "ring"], "img": "boss_volcano_2_1"}], [{...BOSSES.volcano[0], img:'boss_volcano_0'}, {"name": "小鬼の親分", "pats": ["summon", "slam", "fan5"], "img": "boss_volcano_3_1"}]],
+  space: [[{...BOSSES.space[0], img:'boss_space_0'}, {"name": "天文台の博士", "pats": ["home3", "ring", "bouncers"], "img": "boss_space_1_1"}], [{"name": "星くずのクジラ", "pats": ["pull", "ring", "rain"], "img": "boss_space_2_0"}, {"name": "隕石のゴーレム王", "pats": ["slam", "rain", "charge"], "img": "boss_space_2_1"}], [{...BOSSES.space[1], img:'boss_space_1'}, {"name": "宇宙人の船長", "pats": ["beam", "summon", "home3"], "img": "boss_space_3_1"}]],
+  mirror: [[{"name": "双子の魔女", "pats": ["clones", "fan5", "warpfan"], "img": "boss_mirror_1_0"}, {"name": "仮面の奇術師", "pats": ["warpfan", "prism", "home3"], "img": "boss_mirror_1_1"}], [{"name": "ガラスの蝶", "pats": ["spiral", "ring", "home3"], "img": "boss_mirror_2_0"}, {"name": "動く大鏡", "pats": ["prism", "bouncers", "ring"], "img": "boss_mirror_2_1"}], [{...BOSSES.mirror[0], img:'boss_mirror_0'}]],
+};
+const API = {EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
