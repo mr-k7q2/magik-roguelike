@@ -114,7 +114,7 @@ function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0){
-  const w = [58, 28 * (1 + luck), 11 * (1 + luck * 1.6 + boost), 3 * (1 + luck * 2 + boost)]; for (let i = 0; i < min; i++) w[i] = 0;
+  const w = [64, 27 * (1 + luck), 5.5 * (1 + luck * 1.6 + boost), 1.4 * (1 + luck * 2 + boost)]; // エピックとレジェンドは前の約半分 for (let i = 0; i < min; i++) w[i] = 0;
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
