@@ -88,11 +88,11 @@ let uid = 0;
 function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !B.q.includes(s)) B.q.push(s); }
 function launch(s){
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); s.ready = false;
-  B.balls.push({s: s.s, slot: s, x: p.x, y: p.y, vx: Math.cos(a) * s.s.spd, vy: Math.sin(a) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: 1, n: 0, tr: [], rot: rnd(TAU), small: s.small}); p.cast = .16; p.face = Math.cos(a) > 0 ? 1 : -1;
+  B.balls.push({s: s.s, slot: s, x: p.x, y: p.y, vx: Math.cos(a) * s.s.spd, vy: Math.sin(a) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: 1, n: 0, tr: [], rot: rnd(TAU), small: s.small}); p.cast = .16; p.face = Math.cos(a) > 0 ? 1 : -1; if (!s.small && B.fx.length < 240) B.fx.push({k: 'pop', x: p.x + Math.cos(a) * .45, y: p.y + Math.sin(a) * .45, t: 0, l: .09, r: .34, col: s.s.col}); // 杖の先が光る
 }
 function shard(x, y, a, k, s){ if (B.balls.length > 70) return; B.balls.push({s: {...B.small[0].s, dmg: s.dmg * .38, freeze: s.shard ? .22 : 0, ice: s.shard ? .5 : 0, col: s.col, bounce: 3}, slot: null, x, y, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, bn: 3, t: 0, ret: false, k, n: 0, tr: [], rot: 0, small: true, ig: .12}); }
 function stepBall(b, dt){
-  const p = B.p, s = b.s; b.t += dt; b.rot += dt * 7; if (b.ig) b.ig = Math.max(0, b.ig - dt);
+  const p = B.p, s = b.s; b.t += dt; b.rot += dt * 7; if (b.sq > 0) b.sq = Math.max(0, b.sq - dt * 9); if (b.ig) b.ig = Math.max(0, b.ig - dt);
   if (!b.slot && (b.bn < 0 || b.t > 3)) { b.dead = true; return; }
   if (!b.ret && b.slot && (b.bn < 0 || b.t > 6.5)) b.ret = true;
   const d = hyp(p.x - b.x, p.y - b.y);
@@ -119,13 +119,13 @@ function stepBall(b, dt){
   trail(b);
 }
 function trail(b){ b.tr.push(b.x, b.y); if (b.tr.length > (b.small ? 8 : 14)) b.tr.splice(0, 2); }
-function bounced(b){ b.bn--; b.n++; if (b.s.grow) b.k = Math.min(b.s.evo === 4 ? 3.4 : 2.6, b.k + b.s.grow); if (b.n < 12) B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .2, col: b.s.col, r: .3}); const v = hyp(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-.03, .03); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; }
+function bounced(b){ b.sq = Math.max(b.sq || 0, .7); b.bn--; b.n++; if (b.s.grow) b.k = Math.min(b.s.evo === 4 ? 3.4 : 2.6, b.k + b.s.grow); if (b.n < 12) B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .2, col: b.s.col, r: .3}); const v = hyp(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-.03, .03); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; }
 const spark = (x, y, n, col, v = 5) => { if (B.fx.length > 240) return; n = Math.ceil(n * (set.soft ? .4 : 1)); for (let i = 0; i < n; i++){ const a = rnd(TAU), q = v * rnd(.4, 1); B.fx.push({k: 'spark', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, l: rnd(.16, .34), col}); } };
 const later = (t, f) => B.later.push({t: B.t + t, f}), glare = (c, a, l) => { if (!set.soft) B.glare = {c, a, l, t: 0}; };
 function strike(b, e){
   const s = b.s; let crit = Math.random() < s.crit; if (s.sure && b.n >= s.sure) crit = true;
   let d = s.dmg * b.k * (crit ? 2 : 1) * rnd(.92, 1.08);
-  { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
+  { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; e.sq = e.big ? .5 : 1; b.sq = 1; if (B.fx.length < 240) B.fx.push({k: 'pop', x: (b.x + e.x) / 2, y: (b.y + e.y) / 2, t: 0, l: crit ? .16 : .11, r: (b.small ? .32 : .5) * (crit ? 1.5 : 1), col: crit ? '#fff2a0' : '#fff'}); if (crit && !set.soft && !(B.hs > B.t)) { B.stop = .045; B.hs = B.t + .2; B.shake = Math.max(B.shake, .1); } spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
   hurt(e, d, {crit, b});
   if (s.burn) { e.burn = Math.max(e.burn, s.burn); e.burnT = 3; } if (s.poison) { e.poi = Math.min(5, e.poi + 1); e.poiD = Math.max(e.poiD, s.poison * .6); e.poiT = 5; if (s.spread) e.spread = true; }
   if (s.ice && Math.random() < s.ice) { e.slow = 1.8; e.slowK = e.big ? .75 : .5; } if (s.freeze && Math.random() < s.freeze * (e.big ? .35 : 1)) { e.frz = e.big ? .45 : 1; fx('fx_ice', e.x, e.y, .9, .5); }
@@ -136,7 +136,7 @@ function strike(b, e){
 }
 function hurt(e, d, o = {}){
   if (e.dead) return; const K = B.boss === e && e.big.shield && o.b && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0 && e.act === null ? .55 : 1; d *= K;
-  e.hp -= d; if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot && B.txt.length < 40) B.txt.push({x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1});
+  e.hp -= d; if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (e.hp <= 0) die(e, o);
 }
 function die(e, o){
@@ -179,7 +179,7 @@ function newGoal(e){ // 撃ちやすい場所へ動く
   e.goal = b; e.gT = rnd(1.8, 3.4) / e.fast; e.gf = b ? flow(b[0], b[1]) : null;
 }
 function stepEnemy(e, dt){
-  const p = B.p; e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.kk > 0) e.kk = Math.max(0, e.kk - dt * 6.5);
+  const p = B.p; e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.kk > 0) e.kk = Math.max(0, e.kk - dt * 6.5); if (e.sq > 0) e.sq = Math.max(0, e.sq - dt * 5.5);
   if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burn * dt, {dot: true}); } if (e.poiT > 0 && !e.dead) { e.poiT -= dt; hurt(e, e.poiD * e.poi * dt, {dot: true}); if (e.poiT <= 0) e.poi = 0; } if (e.dead) return;
   e.slow = Math.max(0, e.slow - dt); if (e.frz > 0) { e.frz -= dt; return; }
   const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * (e.slow > 0 ? .75 : 1);
@@ -240,7 +240,7 @@ function stepBig(e, dt, k, d){
 function damage(n, src){
   const p = B.p; if (p.inv > 0 || B.state !== 'play' || B.god) return;
   if (p.shield) { p.shield = false; p.inv = 1; B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: 'ガード', w: 1}); hud(); return; }
-  n = Math.max(1, Math.round(n * B.dmg * (1 - B.P.def))); B.hp -= n; B.hit = true; p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .25); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
+  n = Math.max(1, Math.round(n * B.dmg * (1 - B.P.def))); B.hp -= n; B.hit = true; p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
   if (B.hp <= 0){ if (B.run.arts.includes('charm') && !B.run.revived) { B.run.revived = true; B.hp = Math.round(B.P.maxHp * .4); p.inv = 2.5; fx('fx_heal', p.x, p.y - .5, 1.8, .9); B.eb = []; B.txt.push({x: p.x, y: p.y - 1.7, t: 0, v: 'ふっかつ！', w: 1}); } else { B.hp = 0; B.state = 'lose'; B.st = 0; } } hud();
 }
 
@@ -336,14 +336,15 @@ function draw(){
   for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = v === WALL ? wt : bi; g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1; const w = T * (mir ? 1.1 : 1.24), h = T * (mir ? 1.42 : v === WALL ? 1.2 : 1.06), k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = C.hash(x, y) & 1; g.save(); g.translate(X(x + .5), Y(y + 1.06)); g.scale(flip ? -1 : 1, 1 - j); g.drawImage(im, -w / 2, -h, w, h); g.restore(); if (mir && v === WALL) glint(x, y); } }
   while (ai < act.length) actor(act[ai++]);
   // 玉
-  for (const b of B.balls){ const s = b.s, y = b.y - LIFT; for (let i = 0; i < b.tr.length; i += 2){ const k = i / b.tr.length; g.globalAlpha = k * .4; g.fillStyle = s.col; g.beginPath(); g.arc(X(b.tr[i]), Y(b.tr[i + 1] - LIFT), s.r * T * (.35 + k * .55), 0, TAU); g.fill(); } g.globalAlpha = 1; glow(s.col, b.x, y, s.r * 2.5, .55); const im = IMG[s.img], z = s.r * 2.95 * T * (1 + (b.k - 1) * .16) / Math.max(im.width, im.height); g.save(); g.translate(X(b.x), Y(y)); g.rotate(s.pierce ? Math.atan2(b.vy, b.vx) + Math.PI / 2 : b.rot); g.drawImage(im, -im.width * z / 2, -im.height * z / 2, im.width * z, im.height * z); g.restore(); }
-  for (const b of B.eb){ const y = b.y - LIFT * .6, r = b.r * T; glow(B.co.bul, b.x, y, b.r * 2.9, .7); g.fillStyle = '#3a0f28'; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.3, 0, TAU); g.fill(); g.fillStyle = B.co.bul; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.02, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(b.x) - r * .25, Y(y) - r * .25, r * .48, 0, TAU); g.fill(); }
+  for (const b of B.balls){ const s = b.s, y = b.y - LIFT; for (let i = 0; i < b.tr.length; i += 2){ const k = i / b.tr.length; g.globalAlpha = k * .4; g.fillStyle = s.col; g.beginPath(); g.arc(X(b.tr[i]), Y(b.tr[i + 1] - LIFT), s.r * T * (.35 + k * .55), 0, TAU); g.fill(); } g.globalAlpha = 1; glow(s.col, b.x, y, s.r * 2.5, .55); const im = IMG[s.img], z = s.r * 2.95 * T * (1 + (b.k - 1) * .16) / Math.max(im.width, im.height); const va = Math.atan2(b.vy, b.vx), sp = b.ret ? 0 : Math.min(.22, hyp(b.vx, b.vy) * .011), q = (b.sq || 0) * .32; g.save(); g.translate(X(b.x), Y(y)); g.rotate(va); g.scale(1 + sp - q, 1 - sp * .6 + q * .8); g.rotate((s.pierce ? Math.PI / 2 : b.rot - va)); g.drawImage(im, -im.width * z / 2, -im.height * z / 2, im.width * z, im.height * z); g.restore(); }
+  for (const b of B.eb){ const y = b.y - LIFT * .6, r = b.r * T; glow(B.co.bul, b.x, y, b.r * 2.9, .7); g.fillStyle = '#fff'; g.globalAlpha = .75 + .25 * Math.sin(B.t * 14 + b.x * 3); g.beginPath(); g.arc(X(b.x), Y(y), r * 1.55, 0, TAU); g.fill(); g.globalAlpha = 1; g.fillStyle = '#3a0f28'; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.3, 0, TAU); g.fill(); g.fillStyle = B.co.bul; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.02, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(b.x) - r * .25, Y(y) - r * .25, r * .48, 0, TAU); g.fill(); }
   for (const f of B.fx) part(f); g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const t of B.txt){ // 数字は跳ねて出る。大きいダメージほど大きく、赤く
-    const k = t.t / .75, pw = t.d ? clamp(Math.log2(Math.max(1, t.d / 7)) / 4.2, 0, 1) : 0, x = t.x + (t.vx || 0) * t.t, y = t.y - (t.vx === undefined ? k * .7 : t.t * 3.4 - t.t * t.t * 4.6), z = t.t < .07 ? .4 + t.t / .07 : Math.max(1, 1.4 - (t.t - .07) * 4), s = (t.me || t.w ? .58 : (t.s ? .32 : .42) + pw * .4 + (t.c ? .16 : 0)) * (set.soft ? Math.min(1, z) * .85 : z); g.globalAlpha = 1 - k * k * k;
+    const k = t.t / .75, pw = t.d ? clamp(Math.log2(Math.max(1, t.d / 7)) / 4.2, 0, 1) : 0, x = t.x + (t.vx || 0) * t.t, y = t.y - (t.vx === undefined ? k * .7 : t.t * 3.4 - t.t * t.t * 4.6), z = t.t < .07 ? .4 + t.t / .07 : Math.max(1, 1.4 - (t.t - .07) * 4), s = (t.me || t.w ? .62 : (t.s ? .36 : .5) + pw * .4 + (t.c ? .2 : 0) + Math.min(.12, ((t.n || 1) - 1) * .03)) * (set.soft ? Math.min(1, z) * .85 : z); g.globalAlpha = 1 - k * k * k;
     if (t.c || pw > .72) { const im = IMG.ui_hit, w = T * s * 3; g.drawImage(im, X(x) - w / 2, Y(y) - w * .31, w, w * im.height / im.width); }
     g.font = `900 ${Math.round(T * s)}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif`; g.lineWidth = T * (.1 + s * .09); g.strokeStyle = t.c ? '#fff4dc' : '#2b1a12'; g.strokeText(t.v, X(x), Y(y)); g.fillStyle = t.me ? '#ff6a5a' : t.w ? '#ffe27a' : t.c ? '#c8321e' : t.g ? '#b8c8d8' : pw > .6 ? '#ff9a3a' : pw > .34 ? '#ffe27a' : '#fff'; g.fillText(t.v, X(x), Y(y)); } g.globalAlpha = 1;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (B.ouch !== undefined && B.t - B.ouch < .45){ const k = 1 - (B.t - B.ouch) / .45, v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, 'rgba(255,40,30,0)'); v.addColorStop(1, `rgba(255,40,30,${(set.soft ? .3 : .55) * k * k})`); g.fillStyle = v; g.fillRect(0, 0, W, H); } // 当たったら画面のふちが赤く光る
   if (B.glare){ const q = B.glare, k = 1 - q.t / q.l; g.globalAlpha = q.a * k * k; g.fillStyle = q.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
   if (mv && mv.drag && B.state === 'play'){ g.strokeStyle = 'rgba(253,243,225,.4)'; g.lineWidth = 3; g.beginPath(); g.arc(mv.sx, mv.sy, 38, 0, TAU); g.stroke(); const dx = mv.x - mv.sx, dy = mv.y - mv.sy, d = hyp(dx, dy) || 1, k = Math.min(1, 38 / d); g.fillStyle = 'rgba(253,243,225,.45)'; g.beginPath(); g.arc(mv.sx + dx * k, mv.sy + dy * k, 14, 0, TAU); g.fill(); }
@@ -371,7 +372,7 @@ function actor(a){
   if (a.p){ const p = a.p, lose = B.state === 'lose'; if (lose) { const im = IMG.hero_down, w = 1.7; g.drawImage(im, X(p.x - w / 2), Y(p.y + .4) - w * T * im.height / im.width, w * T, w * T * im.height / im.width); return; } const im = B.state === 'win' ? IMG.hero_cheer : p.hurt > 0 ? IMG.hero_hurt : IMG.hero; rider(im, p.x, p.y, 1.62, p.face, p.lean, B.t, {sq: p.cast > 0 ? .08 : 0, up: B.state === 'win' ? Math.abs(Math.sin(B.st * 8)) * .25 : 0, a: p.inv > 0 && B.state === 'play' && p.hurt <= 0 ? .6 + .4 * Math.sin(B.t * 22) : 1}); if (p.slow > 0) glow('#a8ecff', p.x, p.y, .7, .5); return; }
   if (a.b){ const b = a.b, k = b.t, im = IMG.ic_bomb, s = .85 + .1 * Math.sin(k * k * 30); g.strokeStyle = 'rgba(255,150,80,.55)'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.arc(X(b.x), Y(b.y), 2.3 * T, 0, TAU); g.stroke(); g.setLineDash([]); shadow(b.x, b.y + .2, .35); g.drawImage(im, X(b.x - s / 2), Y(b.y + .3 - s), s * T, s * T * im.height / im.width); return; }
   const e = a.e, air = e.act && PAT[e.act.k] && PAT[e.act.k].air && e.act.t < e.act.w ? Math.sin(Math.min(1, e.act.t / e.act.w) * Math.PI) * 2.4 : 0, wind = e.wind > 0 || (e.act && e.act.t < e.act.w), pop = Math.min(1, e.born / .2); let im = IMG[e.img]; if (e.hit > 0) im = white(e.img); else if (e.frz > 0) im = tint(e.img, 'rgba(120,200,255,.6)'); else if (e.poi > 0) im = tint(e.img, 'rgba(120,220,40,.15)');
-  const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: wind ? .07 * Math.sin(e.t * 30) : 0, up: air, a: e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1});
+  const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: (wind ? .07 * Math.sin(e.t * 30) : 0) + (e.sq > 0 ? Math.sin((1 - e.sq) * Math.PI * 2.2) * e.sq * (set.soft ? .07 : .16) : 0), up: air, a: e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1});
   if (e.burnT > 0 && !e.dead) { const f = IMG.fx_fire, s = .5 + .08 * Math.sin(e.t * 18); g.globalAlpha = .85; g.drawImage(f, X(e.x - s / 2), Y(e.y - .2 - s / 2), s * T, s * T); g.globalAlpha = 1; }
   if (e.wind > 0) glow(B.co.bul, e.x - e.face * -.5, e.y - .7, .55, .9);
   if (!e.big && e.hp < e.max){ const w = .95, y = e.y - e.h + .22; g.fillStyle = '#2b1a12'; g.beginPath(); g.roundRect(X(e.x - w / 2) - 2, Y(y) - 2, w * T + 4, T * .13 + 4, 5); g.fill(); g.fillStyle = e.k === 'shot' ? '#ffb13a' : '#ff6a5a'; g.beginPath(); g.roundRect(X(e.x - w / 2), Y(y), Math.max(2, w * T * e.hp / e.max), T * .13, 4); g.fill(); }
@@ -380,6 +381,7 @@ function part(f){
   const k = f.t / f.l; if (f.k === 'img'){ const im = IMG[f.img], s = f.s * (.6 + .4 * Math.min(1, k * 4)); g.globalAlpha = 1 - Math.max(0, (k - .5) * 2); g.drawImage(im, X(f.x - s / 2), Y(f.y - s / 2), s * T, s * T * im.height / im.width); }
   else if (f.k === 'spark'){ const q = f.t * (1 - k * .45), x = f.x + f.vx * q, y = f.y + f.vy * q, l = .05 * (1 - k); g.globalAlpha = 1 - k * k; g.strokeStyle = f.col; g.lineWidth = T * .075 * (1 - k * .6); g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x - f.vx * l), Y(y - f.vy * l)); g.stroke(); }
   else if (f.k === 'corpse'){ const s = set.soft ? 0 : .06; rider(k > .25 ? white(f.img) : IMG[f.img], f.x + rnd(-s, s), f.y, f.h * (1 + k * .22), f.face, rnd(-s, s), 0); glow('#fff0b0', f.x, f.y - f.h * .35, f.h * (.4 + k * .8), k * .8); }
+  else if (f.k === 'pop'){ const r = f.r * T * (.5 + k * .9); g.globalAlpha = 1 - k; g.fillStyle = f.col; g.beginPath(); g.arc(X(f.x), Y(f.y - LIFT), r * (1 - k) * .7, 0, TAU); g.fill(); g.strokeStyle = f.col; g.lineWidth = T * .07 * (1 - k); g.beginPath(); for (let i = 0; i < 4; i++){ const a = i * Math.PI / 2 + .4; g.moveTo(X(f.x) + Math.cos(a) * r * .5, Y(f.y - LIFT) + Math.sin(a) * r * .5); g.lineTo(X(f.x) + Math.cos(a) * r * 1.25, Y(f.y - LIFT) + Math.sin(a) * r * 1.25); } g.stroke(); }
   else if (f.k === 'ring'){ g.globalAlpha = 1 - k; g.strokeStyle = f.col; g.lineWidth = 3; g.beginPath(); g.arc(X(f.x), Y(f.y - LIFT), f.r * T * (.4 + k), 0, TAU); g.stroke(); }
   else if (f.k === 'bolt'){ g.globalAlpha = 1 - k * .7; for (const [w, c] of [[.2, '#ffb800'], [.08, '#fffbe0']]){ g.strokeStyle = c; g.lineWidth = w * T; g.beginPath(); g.moveTo(X(f.x), Y(f.y - .4)); for (let i = 1; i < 6; i++) g.lineTo(X(f.x + (f.x2 - f.x) * i / 6 + Math.sin(f.sd + i * 9) * .22), Y(f.y - .4 + (f.y2 - f.y) * i / 6 + Math.cos(f.sd + i * 7) * .22)); g.lineTo(X(f.x2), Y(f.y2 - .4)); g.stroke(); } }
   else if (f.k === 'boom'){ const im = IMG.fx_fire, s = f.r * 2 * Math.min(1, .4 + k * 2.4); g.globalAlpha = 1 - Math.max(0, (k - .35) / .65); glow('#ffb050', f.x, f.y, f.r * 1.2, g.globalAlpha * .7); g.globalAlpha = 1 - Math.max(0, (k - .35) / .65); g.save(); g.translate(X(f.x), Y(f.y)); g.rotate(k * 1.6); g.drawImage(im, -s / 2 * T, -s / 2 * T, s * T, s * T); g.restore(); }
