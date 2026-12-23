@@ -10,8 +10,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const course = id => D.COURSES.find(c => c.id === id);
 
 // ---- 枝分かれマップ: rows[0] が入口、rows[ROWS] がボス。node = {id,r,c,type,next[]}
-function makeMap(seed){
-  const R = rng(hash(seed, 'map')), at = Array.from({length: ROWS}, () => Array(COLS).fill(null)), edges = Array.from({length: ROWS}, () => []);
+function makeMap(seed, layer = 1){
+  const R = rng(layer > 1 ? hash(seed, 'map', layer) : hash(seed, 'map')), at = Array.from({length: ROWS}, () => Array(COLS).fill(null)), edges = Array.from({length: ROWS}, () => []);
   const get = (r, c) => at[r][c] || (at[r][c] = {id: r + '-' + c, r, c, type: 'battle', next: []});
   const starts = [];
   for (let p = 0; p < 5; p++){
@@ -37,14 +37,14 @@ function makeMap(seed){
   rows[0].forEach(n => { n.type = 'battle'; n.done = n.fixed = true; });
   rows[4].forEach(n => { n.type = 'chest'; n.done = n.fixed = true; });
   rows[ROWS - 1].forEach(n => { n.type = 'rest'; n.done = n.fixed = true; });
-  const W = [['battle', 44], ['event', 21], ['elite', 14], ['rest', 9], ['shop', 12]];
+  const W = [['battle', 34], ['event', 25], ['elite', 12], ['rest', 10], ['shop', 11], ['chest', 8]]; // すぐ終わるマス（イベント・休憩・宝箱）を多めに
   for (const n of rows.flat()) if (!n.done){
     const c = W.filter(([t]) => ok(n, t)); let x = R() * c.reduce((s, w) => s + w[1], 0);
     for (const [t, w] of c) if ((x -= w) <= 0) { n.type = t; break; } n.done = true;
   }
   // どのマップにもショップ・エリート・イベントが必ずあるようにする
   for (const [t, min] of [['shop', 1], ['elite', 2], ['event', 2]]){
-    const free = rows.flat().filter(n => !n.fixed && n.type === 'battle' && n.r > 1);
+    const free = rows.flat().filter(n => !n.fixed && n.type === 'battle' && n.r > 1); free.push(...rows.flat().filter(n => !n.fixed && n.r > 1 && ['event', 'chest'].includes(n.type) && n.type !== t && rows.flat().filter(q => q.type === n.type).length > 1)); // 戦闘マスが足りなければ、余っているイベント・宝箱からも
     while (rows.flat().filter(n => n.type === t).length < min && free.length){ const n = free.splice(Math.floor(R() * free.length), 1)[0]; if (ok(n, t)) n.type = t; }
   }
   rows[ROWS - 1].forEach(n => n.next = ['boss']);
@@ -111,7 +111,7 @@ function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse
 
 // ---- ラン
 function newRun(cid, seed, hard = false){
-  return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+  return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0){
   const w = [58, 28 * (1 + luck), 11 * (1 + luck * 1.6 + boost), 3 * (1 + luck * 2 + boost)]; for (let i = 0; i < min; i++) w[i] = 0;
@@ -166,7 +166,8 @@ function apply(run, c, perm){
 const price = c => [38, 60, 92, 140][c.r] + (c.k === 'art' ? 15 : 0);
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
+function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave};
+const API = {MAXLV, SLOTS, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
