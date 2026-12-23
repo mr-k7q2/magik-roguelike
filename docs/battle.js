@@ -153,7 +153,7 @@ function strike(b, e){
 }
 // コンボ: 玉が敵に当たり続けている間ふえる。2.2秒あくと切れる。10・25・50・100回で大きく祝う
 const CB = [10, 25, 50, 100];
-function combo(){ B.cb++; B.cbT = B.t; B.cbShow = B.t; B.cbMax = Math.max(B.cbMax, B.cb); if (CB.includes(B.cb)) { const big = CB.indexOf(B.cb); B.cbBig = {t: B.t, n: B.cb}; se(B.cb >= 25 ? 'jackpot' : 'combo', {n: B.cb}); if (B.cb >= 25) { glare('#ffe27a', .32, .45); for (let i = 0; i < 12; i++) B.fx.push({k: 'coin', x: rnd(2, CO - 2), y: rnd(1.5, 3), vx: rnd(-2, 2), vy: rnd(-3, -1), t: 0, l: 1, s: .36}); } if (!set.soft) { B.shake = Math.max(B.shake, .12 + big * .06); for (let i = 0; i < 10 + big * 8; i++) B.fx.push({k: 'star', x: rnd(1, CO - 1), y: rnd(1, 4), vx: rnd(-2, 2), vy: rnd(-1, 2), t: 0, l: rnd(.6, 1), s: rnd(.25, .5)}); } } }
+function combo(){ B.cb++; if (window.MUS) MUS.heat(B.cb); B.cbT = B.t; B.cbShow = B.t; B.cbMax = Math.max(B.cbMax, B.cb); if (CB.includes(B.cb)) { const big = CB.indexOf(B.cb); B.cbBig = {t: B.t, n: B.cb}; se(B.cb >= 25 ? 'jackpot' : 'combo', {n: B.cb}); if (B.cb >= 25) { glare('#ffe27a', .32, .45); for (let i = 0; i < 12; i++) B.fx.push({k: 'coin', x: rnd(2, CO - 2), y: rnd(1.5, 3), vx: rnd(-2, 2), vy: rnd(-3, -1), t: 0, l: 1, s: .36}); } if (!set.soft) { B.shake = Math.max(B.shake, .12 + big * .06); for (let i = 0; i < 10 + big * 8; i++) B.fx.push({k: 'star', x: rnd(1, CO - 1), y: rnd(1, 4), vx: rnd(-2, 2), vy: rnd(-1, 2), t: 0, l: rnd(.6, 1), s: rnd(.25, .5)}); } } }
 const cbCol = n => n >= 25 ? `hsl(${(B.t * 360) % 360},95%,62%)` : n >= 25 ? '#ff8a3a' : n >= 10 ? '#ffe27a' : '#fff';
 function hurt(e, d, o = {}){
   if (e.dead) return; const K = (B.boss === e && e.big.shield || e.shieldF) && o.b && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0 && e.act === null ? .55 : 1; d *= K;
@@ -287,7 +287,7 @@ function tick(dt){
   if (B.stop > 0) { B.stop -= dt; return; }
   if (B.state === 'play') grow(dt);
   for (const a of B.amb) ambStep(a, dt);
-  if (B.cb && B.t - B.cbT > 2.2) { B.cbEnd = {t: B.t, n: B.cb}; B.cb = 0; }
+  if (B.cb && B.t - B.cbT > 2.2) { B.cbEnd = {t: B.t, n: B.cb}; B.cb = 0; if (window.MUS) MUS.heat(0); }
   const p = B.p;
   if (B.state === 'intro') { if (B.st > introT()) { B.state = 'play'; B.st = 0; } }
   if (B.state === 'lose' || B.state === 'win'){ for (const b of B.balls) { b.ret = true; if (b.slot) stepBall(b, dt); else b.dead = true; } B.balls = B.balls.filter(b => !b.dead); if (B.st > (B.state === 'win' ? B.title ? 1.7 : .95 : 1.35) && !B.done) { B.done = true; finish(B.state === 'win'); } return; }

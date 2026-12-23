@@ -87,6 +87,12 @@ with sync_playwright() as p:
     # 効果音: 戦闘で鳴り、設定で止まる
     c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(2500)
     n1 = g.evaluate("SFX.n"); ok(n1 > 3, f'効果音: 戦闘で鳴る {n1}'); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('#se'); g.locator('.sw2[data-k=sound]').dispatch_event('click'); g.reload(); ok(g.evaluate("SFX.on") is False, '効果音: 設定で切れて、読みこみ直しても切れたまま'); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(1500); ok(g.evaluate("SFX.n") == 0, '効果音: 切ると鳴らない'); c.close()
+    # 曲: 場面ごとに切りかわり、コンボで層が増え、設定で止まる
+    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); ok(g.evaluate("MUS.cur") == 'title' and len(g.evaluate("MUS.songs")) == 18, f'曲: タイトルの曲 {g.evaluate("MUS.cur")}')
+    for co, t, want in (('cave', 'battle', 'battle_cave'), ('mirror', 'boss', 'boss_mirror')):
+        g.evaluate(MAKE, [co, t, 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); ok(g.evaluate("MUS.cur") == want, f'曲: {want} {g.evaluate("MUS.cur")}'); g.evaluate("__g.Battle.stop()")
+    g.evaluate("MUS.heat(30)"); ok(g.evaluate("MUS.level()") == 2, '曲: コンボ25からハードキックの層'); g.evaluate("MUS.heat(0)")
+    g.reload(); g.tap('#se'); g.locator('.sw2[data-k=music]').dispatch_event('click'); g.reload(); g.wait_for_timeout(300); ok(g.evaluate("MUS.on") is False and not g.evaluate("MUS.playing()"), '曲: 設定で切れて、読みこみ直しても切れたまま'); c.close()
     # 鏡の大迷宮の敵は、ほかのコースより速く動く
     c, g = ctx(390, 844, True); sp = {}
     for co in ('space', 'mirror'): g.evaluate(MAKE, [co, 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.en.length>=3", timeout=20000); sp[co] = g.evaluate("Math.min(...__g.Battle.B.en.map(e=>e.spd))"); g.evaluate("__g.Battle.stop()")
