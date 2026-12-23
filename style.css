@@ -106,3 +106,4 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .dx.sil img{filter:brightness(0);opacity:.28}
 #tray{--s:min(50px,calc((100vw - 112px)/var(--n,6) - 6px))}#tray .slot{width:var(--s);height:var(--s)}#tray .slot img{max-width:calc(var(--s) * .7)}
 .set input[type=range]{width:46%;accent-color:#e8892a}
+.set select{font:inherit;font-size:14px;padding:8px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);max-width:52%}
