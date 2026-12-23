@@ -93,7 +93,7 @@ function fight(){
   Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: C.hash(run.seed, run.node, 'arena'), set, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読みこめませんでした。通信をたしかめて、もう一度ためしてください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 function ended(r){
-  Battle.stop(); run.time += r.time; run.kills += r.kills; const end = !r.win || r.boss; if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
+  Battle.stop(); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
   run.hp = r.hp; if (r.nodmg) ach('nodmg', 1, end); if (r.big) ach('big', 1, end);
   const n = C.node(run, run.node), p = P();
@@ -166,7 +166,7 @@ function balls(back, sel = []){
 // ---------- おわり ----------
 // 結果を順にドンと出す。ボタンは最初から押せる
 const slam = (big, label, i) => `<div class="slam" style="--d:${i}ms"><span>${label}</span><b>${big}</b></div>`;
-const results = (s, t0) => `<div class="slams">${slam(`${s.path.length + 1}<small>/${C.ROWS + 1}マス</small>`, '到達', t0)}${slam(`${s.kills}<small>人</small>`, '倒した敵', t0 + 170)}${slam(`${Math.floor(s.time / 60)}<small>分</small>${Math.floor(s.time % 60)}<small>秒</small>`, '戦った時間', t0 + 340)}</div>`;
+const results = (s, t0) => `<div class="slams">${slam(`${s.path.length + 1}<small>/${C.ROWS + 1}マス</small>`, '到達', t0)}${slam(`${s.kills}<small>人</small>`, '倒した敵', t0 + 170)}${slam(`${Math.floor(s.time / 60)}<small>分</small>${Math.floor(s.time % 60)}<small>秒</small>`, '戦った時間', t0 + 340)}${s.combo ? slam(`${s.combo}<small>HIT</small>`, '最大コンボ', t0 + 510) : ''}</div>`;
 const medals = (s, t0) => { const m = new Map(); (s.got || []).forEach(([k, t]) => m.set(k, t)); return m.size ? `<p class="say gott">手に入れた実績</p><div class="gots">${[...m].map(([k, t], i) => { const a = D.ACH.findIndex(x => x.k === k); return `<div class="gmd" style="--d:${t0 + Math.min(i, 8) * 160}ms">${img('md_' + a)}<b>${'★'.repeat(t)}</b><span>${D.ACH[a].name}</span><small>${D.ACH[a].t(D.ACH[a].per * t)}</small></div>`; }).join('')}</div>` : ''; };
 const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
