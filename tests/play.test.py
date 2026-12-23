@@ -80,6 +80,9 @@ with sync_playwright() as p:
     ok(g.evaluate("(()=>{const q=[...document.querySelectorAll('.course')].map(e=>e.getBoundingClientRect());return q.length===6&&q.every(b=>b.height>200)&&q.every((a,i)=>q.every((b,j)=>i===j||a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))})()"), '絵が届かなくても、コースのカードが重ならない')
     cut[0] = False; g.wait_for_function("[...document.querySelectorAll('#screen img')].every(i=>i.naturalWidth>0)", timeout=12000); ok(True, '通信がもどると、絵を自動で取り直す')
     g.evaluate(MAKE, ['forest', 'battle', 1]); cut[0] = True; g.reload(); g.tap('#go'); g.locator('.nd.can').first.dispatch_event('click'); g.wait_for_timeout(1200); ok(not g.evaluate("!!(__g.Battle.B&&__g.Battle.B.ready)"), '（戦闘の絵が切れている状態）'); cut[0] = False; g.wait_for_function("__g.Battle.B&&__g.Battle.B.ready", timeout=12000); ok(True, '戦闘の絵も、途中で切れたら取り直して始まる'); c.close()
+    # 効果音: 戦闘で鳴り、設定で止まる
+    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(2500)
+    n1 = g.evaluate("SFX.n"); ok(n1 > 3, f'効果音: 戦闘で鳴る {n1}'); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('#se'); g.locator('.sw2[data-k=sound]').dispatch_event('click'); g.reload(); ok(g.evaluate("SFX.on") is False, '効果音: 設定で切れて、読みこみ直しても切れたまま'); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(1500); ok(g.evaluate("SFX.n") == 0, '効果音: 切ると鳴らない'); c.close()
     # 鏡の大迷宮の敵は、ほかのコースより速く動く
     c, g = ctx(390, 844, True); sp = {}
     for co in ('space', 'mirror'): g.evaluate(MAKE, [co, 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.en.length>=3", timeout=20000); sp[co] = g.evaluate("Math.min(...__g.Battle.B.en.map(e=>e.spd))"); g.evaluate("__g.Battle.stop()")

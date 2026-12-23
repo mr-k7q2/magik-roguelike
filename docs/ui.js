@@ -13,7 +13,7 @@ addEventListener('load', () => setTimeout(ahead, 600));
 // ?dev=1 で開いたときだけ開発者モード。保存場所を丸ごと分けるので、ふつうのセーブには触らない
 const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.', K = {run: KP + 'run', meta: KP + 'meta', set: KP + 'set', dev: 'mahoudama.dev.opt'};
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
+let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, sound: true, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
 if (run && run.v !== 1) run = null;
 const dev = Object.assign({god: true, pow: false, rar: -1, el: -1, bo: -1, dex: true, co: 'mirror', hard: false}, DEV ? read(K.dev, {}) : {god: false, dex: false}), saveDev = () => write(K.dev, dev);
 const save = () => { write(K.run, run); if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]); }, saveMeta = () => write(K.meta, meta), perm = () => C.permanent(meta, set.perm), P = () => C.derive(run, perm());
@@ -22,6 +22,7 @@ const luck = () => P().luck, R = salt => C.rng(C.hash(run.seed, run.node, salt))
 function seen(keys){ meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(); }
 for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]); // 図鑑ができる前にクリアしたコースの敵は、会ったことにする
 if (run) seen([...run.balls.map(C.ballImg), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c)]);
+SFX.on = set.sound !== false;
 let busy = false; FX.soft = !!set.soft;
 function page(html, cls = 'page'){ FX.stop(); busy = false; scr.classList.remove('busy', 'hard'); scr.innerHTML = `<div class="${cls}">${html}</div>`; scr.scrollTop = 0; }
 function on(sel, f, root = document){ root.querySelectorAll(sel).forEach((e, i) => e.addEventListener('click', () => f(e, i))); }
@@ -30,7 +31,7 @@ const head = (t, id = 'mClose') => `<div class="top"><h1>${t}</h1><button class=
 function say(t){ const d = document.createElement('div'); d.className = 'say1'; d.textContent = t; $('toasts').append(d); setTimeout(() => d.remove(), 2000); }
 // 実績。got に残しておき、クリア・ゲームオーバー画面でまとめて見せる（quiet のときは上からの知らせは出さない）
 function ach(k, n = 1, quiet){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; if (run) (run.got = run.got || []).push([k, r.tier]); if (!quiet) toast(r); }
-function toast(r){ const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}${img('md_' + D.ACH.indexOf(r.a), 'tm')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
+function toast(r){ SFX.play('ach'); const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}${img('md_' + D.ACH.indexOf(r.a), 'tm')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
 const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $('toasts').append(d); setTimeout(() => { if (d.isConnected) FX.burst(innerWidth / 2 - 90, 62, {n: 14, v: 260}); }, 260); setTimeout(() => { d.remove(); toastQ.shift(); nextToast(); }, 2200); } // 1枚ずつ順に出す
 // カードを選んだ: 中身はもう保存ずみ。弾けて、行き先へ吸い込まれてから次へ（約0.45秒）
 function pick(el, r, go){
@@ -39,8 +40,8 @@ function pick(el, r, go){
   setTimeout(() => { FX.burst(Math.max(20, Math.min(innerWidth - 20, tx)), Math.max(20, Math.min(innerHeight - 20, ty)), {n: 10, c: FX.RC[r], v: 220, s: 6}); go(); }, FX.soft ? 240 : 450);
 }
 // カードを順に登場させる
-const deal = (rs, from = 120) => { scr.querySelectorAll('.cards .card').forEach((e, i) => { const t = from + i * 130; e.classList.add('in', 'r' + rs[i]); e.style.setProperty('--d', t + 'ms'); FX.at(t + 190, () => FX.reveal(e.querySelector('.frame') || e, rs[i])); }); };
-addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) { b.classList.remove('boing'); void b.offsetWidth; b.classList.add('boing'); } });
+const deal = (rs, from = 120) => { scr.querySelectorAll('.cards .card').forEach((e, i) => { const t = from + i * 130; e.classList.add('in', 'r' + rs[i]); e.style.setProperty('--d', t + 'ms'); FX.at(t + 190, () => { FX.reveal(e.querySelector('.frame') || e, rs[i]); SFX.play('reveal', {n: i + rs[i]}); }); }); };
+addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) { if (b.classList.contains('card')) SFX.play('pick', {n: +((b.className.match(/\br(\d)\b/) || [])[1] || 0)}); else if (!b.closest('#cv')) SFX.play('click'); b.classList.remove('boing'); void b.offsetWidth; b.classList.add('boing'); } });
 
 // ---------- タイトル ----------
 function title(){
@@ -116,13 +117,13 @@ function done(text, pic, how){ if (run.phase === 'node') C.leave(run); save(); p
 function rest(){
   const p = P(), n = Math.round(p.maxHp * .4), up = run.balls.some(b => b.lv < C.MAXLV);
   page(`<div class="top"><h1>休憩</h1></div>${scene('sc_rest', 'npc_granny')}<p class="say">「あったまって いきなさいな」</p><div class="row grow"><button class="btn main" id="a">休む<small>HP +${n}</small></button><button class="btn gold" id="b" ${up ? '' : 'disabled'}>玉をみがく<small>玉ひとつ Lv+1</small></button></div><div class="row">${ballBtn()}</div>${chips()}`);
-  $('a').onclick = () => { const h = C.heal(run, n, perm()); done(`ぐっすり休んだ。HP +${h}`, ['sc_rest', 'hero_heal'], 'heal'); }; $('bb').onclick = () => balls(rest);
-  $('b').onclick = () => { open(`${head('どの玉をみがく？')}<div class="balls">${run.balls.map(b => ballTile(b, b.lv >= C.MAXLV)).join('')}</div>`); $('mClose').onclick = close; on('#modal .ball', (e, i) => { const b = run.balls[i]; b.lv++; close(); done(`${C.ballName(b)}が Lv${b.lv} になった！`, ['sc_rest', 'hero_cheer']); }); };
+  $('a').onclick = () => { const h = C.heal(run, n, perm()); SFX.play('heal'); done(`ぐっすり休んだ。HP +${h}`, ['sc_rest', 'hero_heal'], 'heal'); }; $('bb').onclick = () => balls(rest);
+  $('b').onclick = () => { open(`${head('どの玉をみがく？')}<div class="balls">${run.balls.map(b => ballTile(b, b.lv >= C.MAXLV)).join('')}</div>`); $('mClose').onclick = close; on('#modal .ball', (e, i) => { const b = run.balls[i]; b.lv++; SFX.play('fuse'); close(); done(`${C.ballName(b)}が Lv${b.lv} になった！`, ['sc_rest', 'hero_cheer']); }); };
 }
 function chest(){
   const fresh = !run.st.cs; if (fresh) { const r = R('chest'), u = new Set(), cs = []; for (let i = 0; i < 3; i++) { const c = C.artCard(run, r, u) || {k: 'stat', s: ['atk', 'hp', 'small'][i], r: 2}; cs.push(c); } run.st = {cs, left: run.arts.includes('key') ? 2 : 1}; ach('chest'); save(); }
   const s = run.st; page(`<div class="top"><h1>宝箱</h1></div><div class="scene">${img('sc_event', 'bg')}${img('npc_keeper', 'npc l')}<img src="assets/node_chest.webp" alt="" class="npc box1" style="height:62%;bottom:12%"></div><p class="say">「どれでも ${s.left === 2 ? 'ふたつ' : 'ひとつ'}、開けていいよ」</p><div class="cards">${s.cs.map(c => card(c)).join('')}</div>${chips()}`);
-  if (fresh) { const b = scr.querySelector('.box1'); b.classList.add('opening'); FX.at(360, () => { const [x, y] = FX.mid(b); FX.flash('#fff2b8', .6, .4); FX.rays(x, y, '#ffe27a', 320, 1.1); FX.pillar(x, '#ffe27a', 90, .9); FX.burst(x, y, {n: 46, up: 1, v: 620, s: 9}); FX.coins(x, y, 12); }); deal(s.cs.map(c => c.r), 460); }
+  if (fresh) { const b = scr.querySelector('.box1'); b.classList.add('opening'); FX.at(360, () => { SFX.play('chest'); const [x, y] = FX.mid(b); FX.flash('#fff2b8', .6, .4); FX.rays(x, y, '#ffe27a', 320, 1.1); FX.pillar(x, '#ffe27a', 90, .9); FX.burst(x, y, {n: 46, up: 1, v: 620, s: 9}); FX.coins(x, y, 12); }); deal(s.cs.map(c => c.r), 460); }
   on('.card', (e, i) => { if (busy) return; const c = s.cs.splice(i, 1)[0], nm = C.cardInfo(run, c).name; C.apply(run, c, perm()); const more = --s.left > 0; if (more) save(); else { C.leave(run); save(); } pick(e, c.r, () => more ? chest() : done(`${nm}を手に入れた！`)); });
 }
 function shop(){
@@ -160,7 +161,7 @@ function balls(back, sel = []){
    ${z ? `<p class="say" style="font-size:14px">${C.ballDesc(z)}</p><button class="btn main" id="fu">合成する</button>` : ''}`);
   $('mClose').onclick = () => { close(); back(); };
   on('#modal button.ball', (e, k) => { if (sel.includes(k)) return balls(back, sel.filter(x => x !== k)); const b = run.balls[k]; if (!C.canMat(run, b)) return say(b.c || b.e !== null ? 'この玉は もう合成ずみ' : `Lv${need}から合成できる`); balls(back, sel.length === 2 ? [k] : [...sel, k]); });
-  if (z) $('fu').onclick = () => { const ma = {...run.balls[i]}, mb = {...run.balls[j]}, q = C.fuse(run, i, j); save(); ach('fuse'); const lg = q.e !== null; open(`${head(lg ? 'レジェンド進化！' : '合成できた！')}<div class="forge ${lg ? 'lg' : ''}"><i></i>${img(C.ballImg(ma), 'm1')}${img(C.ballImg(mb), 'm2')}${img(C.ballImg(q), 'mz')}</div><p class="say"><b style="font-size:22px">${C.ballName(q)} Lv${q.lv}</b><br>${C.ballDesc(q)}</p><button class="btn main" id="ok">OK</button>`); FX.at(300, () => { const f = document.querySelector('.forge'); if (!f) return; const [x, y] = FX.mid(f); if (lg) FX.reveal(f, 3); else { FX.flash('#fff', .6, .3); FX.rays(x, y, '#ffe9a8', 260, .9); FX.burst(x, y, {n: 44, c: [C.ballCol(q), '#fff', '#ffe27a'], v: 520, s: 10}); FX.ring(x, y, C.ballCol(q), 210); } }); $('mClose').onclick = $('ok').onclick = () => { close(); back(); }; };
+  if (z) $('fu').onclick = () => { const ma = {...run.balls[i]}, mb = {...run.balls[j]}, q = C.fuse(run, i, j); save(); SFX.play('fuse'); ach('fuse'); const lg = q.e !== null; open(`${head(lg ? 'レジェンド進化！' : '合成できた！')}<div class="forge ${lg ? 'lg' : ''}"><i></i>${img(C.ballImg(ma), 'm1')}${img(C.ballImg(mb), 'm2')}${img(C.ballImg(q), 'mz')}</div><p class="say"><b style="font-size:22px">${C.ballName(q)} Lv${q.lv}</b><br>${C.ballDesc(q)}</p><button class="btn main" id="ok">OK</button>`); FX.at(300, () => { const f = document.querySelector('.forge'); if (!f) return; const [x, y] = FX.mid(f); if (lg) FX.reveal(f, 3); else { FX.flash('#fff', .6, .3); FX.rays(x, y, '#ffe9a8', 260, .9); FX.burst(x, y, {n: 44, c: [C.ballCol(q), '#fff', '#ffe27a'], v: 520, s: 10}); FX.ring(x, y, C.ballCol(q), 210); } }); $('mClose').onclick = $('ok').onclick = () => { close(); back(); }; };
 }
 
 // ---------- おわり ----------
@@ -171,11 +172,11 @@ const medals = (s, t0) => { const m = new Map(); (s.got || []).forEach(([k, t]) 
 const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}<em>${b.lv}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
   scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
-function over(s, r){
+function over(s, r){ SFX.play('lose');
   page(`<div class="plate">${img('ui_clear')}<b>ゲームオーバー</b></div>${img('sc_over', 'end lose')}${r.name ? `<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}に やられた…</p>` : ''}${results(s, 300)}${medals(s, 800)}${ballRow(s)}<p class="say" style="font-size:14px">実績でたまった強さは 次の冒険にも残るよ</p><div class="row ends"><button class="btn main" id="a">もう一度</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show fin');
   $('a').onclick = courses; $('b').onclick = title; boom(false);
 }
-function cleared(s, r, nw, nh){
+function cleared(s, r, nw, nh){ SFX.play('clear');
   page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div><div class="party"><i class="sun"></i>${img('sc_clear', 'end')}${img('hero_cheer', 'hop')}</div><p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を 倒した！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">あたらしいコース<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh">全コースで <b>高難易度</b> が選べる！</p>' : ''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
   $('a').onclick = courses; $('b').onclick = title; FX.at(120, () => { FX.flash('#fff6d0', .6, .4); FX.confetti(230, {rain: 2.2}); for (let i = 0; i < 3; i++) FX.pillar(innerWidth * (.2 + i * .3), '#ffe27a', innerWidth * .16, 1, i * .07); }); FX.at(420, () => { const [x, y] = FX.mid(scr.querySelector('.hop')); FX.burst(x, y, {n: 50, v: 560, s: 11}); FX.ring(x, y, '#ffe27a', 220); }); FX.at(1700, () => FX.confetti(90, {rain: 1.4})); boom(true);
   if (nw) FX.at(1150, () => { const [x, y] = FX.mid(scr.querySelector('.uc')); FX.flash('#e8f4ff', .45, .3); FX.rays(x, y, '#ffe9a8', 240, 1); FX.burst(x, y, {n: 44, v: 480, c: ['#ffe27a', '#fff', '#9fdcff'], s: 9}); FX.ring(x, y, '#fff3c8', 170); });
@@ -241,9 +242,9 @@ function achievements(){
 }
 function settings(){
   const sw = (k, t, s) => `<div class="set"><div>${t}<small>${s}</small></div><button class="sw2" role="switch" data-k="${k}" aria-checked="${set[k]}" aria-label="${t}"></button></div>`;
-  open(`${head('設定')}<div class="set"><div>発射<small>${set.auto ? 'かってに撃ち続ける。タップでねらいを変える' : 'タップするたびに、その方向へ撃つ'}</small></div><div class="seg"><button data-a="1" aria-pressed="${set.auto}">自動</button><button data-a="0" aria-pressed="${!set.auto}">手動</button></div></div>${sw('perm', '永続強化', '実績の強さを使う')}${sw('shake', '画面のゆれ', '爆発や被弾でゆれる')}${sw('soft', '演出をひかえめに', '光・粒子・ゆれ・スローを減らす')}${run && !Battle.active ? '<button class="btn" id="qt">この冒険をあきらめる</button>' : ''}`);
+  open(`${head('設定')}<div class="set"><div>発射<small>${set.auto ? 'かってに撃ち続ける。タップでねらいを変える' : 'タップするたびに、その方向へ撃つ'}</small></div><div class="seg"><button data-a="1" aria-pressed="${set.auto}">自動</button><button data-a="0" aria-pressed="${!set.auto}">手動</button></div></div>${sw('sound', '効果音', 'ボタンや戦闘の音を鳴らす')}${sw('perm', '永続強化', '実績の強さを使う')}${sw('shake', '画面のゆれ', '爆発や被弾でゆれる')}${sw('soft', '演出をひかえめに', '光・粒子・ゆれ・スローを減らす')}${run && !Battle.active ? '<button class="btn" id="qt">この冒険をあきらめる</button>' : ''}`);
   const inB = Battle.active; $('mClose').onclick = () => { close(); if (inB) pause(); }; on('.seg button', e => { set.auto = e.dataset.a === '1'; write(K.set, set); settings(); });
-  on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); if ($('qt')) $('qt').onclick = () => confirmBox('いまの冒険を終わりにしますか？', 'あきらめる', () => { run = null; save(); title(); });
+  on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; SFX.on = set.sound !== false; if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); if ($('qt')) $('qt').onclick = () => confirmBox('いまの冒険を終わりにしますか？', 'あきらめる', () => { run = null; save(); title(); });
 }
 function tutorial(then){
   const T = [['tu_move', 'ドラッグで うごく', 'パソコンは WASD'], ['tu_fire', 'タップした方へ 玉を撃つ', '玉は壁や敵ではねて、手もとに戻る。パソコンはマウス'], ['tu_fuse', '玉と玉を 合成', 'Lv2以上の玉 2つで、新しい玉になる'], ['tu_map', '道をえらんで ボスをめざす', 'とちゅうでやめても、そのマスから再開できる']]; let i = 0;

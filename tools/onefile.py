@@ -6,7 +6,7 @@ h, css = rd('index.html'), rd('style.css')
 css = re.sub(r'url\((assets/[^)]+)\)', lambda m: f'url({b64(m[1])})', css)
 h = re.sub(r'<link rel="(icon|manifest)".*\n', '', h).replace(re.search(r'<link rel="stylesheet"[^>]*>', h)[0], f'<style>{css}</style>')
 h = re.sub(r'src="(assets/[^"]+\.webp)"', lambda m: f'src="{b64(m[1])}"', h)
-js = {f: rd(f) for f in ('data.js','core.js','fx.js','battle.js','ui.js')}
+js = {f: rd(f) for f in ('data.js','core.js','fx.js','sfx.js','battle.js','ui.js')}
 for f in js:
     js[f] = js[f].replace('`assets/${n}.webp`', 'ART[n]').replace('assets/${n}.webp', '${ART[n]}').replace('assets/map_${co.id}.webp', "${ART['map_'+co.id]}").replace('assets/${T[i][0]}.webp', '${ART[T[i][0]]}').replace('assets/node_chest.webp', "${ART.node_chest}")
     js[f] = js[f].replace('.npc[src*=merchant]', '.npc'); assert 'assets/' not in js[f], f
