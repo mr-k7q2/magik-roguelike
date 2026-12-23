@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.4.8';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -70,10 +70,10 @@ const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, 
 const COURSES = [
   {id:'forest', name:'森',   lv:1, dim:'rgba(16,30,10,.52)',  bg:'#1c2a12', base:'#3a3018', bul:'#a8f05a', hp:1.00, dmg:1.00, shot:{name:'どんぐり魔法使い',pat:'single',cd:2.4}, rush:{name:'落ち葉魔法使い',pat:'chase',spd:1.75}},
   {id:'cave',   name:'洞窟', lv:2, dim:'rgba(14,10,34,.46)', bg:'#191628', base:'#24223a', bul:'#c58aff', hp:1.14, dmg:1.08, shot:{name:'水晶魔法使い',pat:'bounce',cd:2.5},   rush:{name:'結晶フード',pat:'dash',spd:1.6}},
-  {id:'desert', name:'砂漠', lv:3, dim:'rgba(66,32,4,.40)',  bg:'#3a2410', base:'#6a4420', bul:'#ffb648', hp:1.08, dmg:1.02, shot:{name:'ターバン魔法使い',pat:'fan',cd:2.8},   rush:{name:'三日月の踊り子',pat:'zigzag',spd:2.2}},
+  {id:'desert', name:'砂漠', lv:3, dim:'rgba(66,32,4,.40)',  bg:'#3a2410', base:'#6a4420', bul:'#ffb648', hp:1.0, dmg:.95, shot:{name:'ターバン魔法使い',pat:'fan',cd:2.8},   rush:{name:'三日月の踊り子',pat:'zigzag',spd:2.2}},
   {id:'glacier',name:'氷河', lv:4, dim:'rgba(10,40,98,.56)', bg:'#16304a', base:'#2a5070', bul:'#a8ecff', hp:1.28, dmg:1.18, shot:{name:'雪の魔法使い',pat:'slow',cd:2.4},     rush:{name:'つららフード',pat:'slide',spd:2.3}},
   {id:'volcano',name:'火山', lv:5, dim:'rgba(18,4,2,.64)',   bg:'#200c08', base:'#24120e', bul:'#ff7a3a', hp:1.26, dmg:1.16, shot:{name:'マグマ魔法使い',pat:'burst',cd:2.9},   rush:{name:'黒曜の槍',pat:'boom',spd:2.1}},
-  {id:'space',  name:'宇宙', lv:6, dim:'rgba(4,4,26,.30)',   bg:'#0c0c22', base:'#1a1a38', bul:'#ff9af0', hp:1.28, dmg:1.14, shot:{name:'惑星魔法使い',pat:'home',cd:2.8},     rush:{name:'星くずフード',pat:'warp',spd:1.9}},
+  {id:'space',  name:'宇宙', lv:6, dim:'rgba(4,4,26,.30)',   bg:'#0c0c22', base:'#1a1a38', bul:'#ff9af0', hp:1.2, dmg:1.08, shot:{name:'惑星魔法使い',pat:'home',cd:2.8},     rush:{name:'星くずフード',pat:'warp',spd:1.9}},
   {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(22,50,118,.16)', bg:'#9fb8d8', base:'#7f97bd', bul:'#e6b8ff', hp:1.44, dmg:1.26, fast:1.3, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
 ];
 const ELITES = [
@@ -141,6 +141,19 @@ const NOTE = {
   boss_volcano_0:'とび上がって大地をゆらし、火の雨を降らせる。', boss_volcano_1:'灰のうずと、追いかける炎をあやつる。', boss_space_0:'星の輪と光線を使う、土星の主。', boss_space_1:'まわりのものを、すべて引きよせる。',
   boss_mirror_0:'白い宮殿の奥で待つ、黄色いローブのだれか。名前も顔も、だれも知らない。',
 };
-const API = {NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+// 層: 1コースは3つの層。深い層ほど敵が強く、種類が増え、景色が禍々しくなる。ボスは各層に2体の候補
+const LAYERS = [
+  {name:'第1層', hp:1.00, dmg:1.00, pre:'',          kinds:['shot', 'rush']},
+  {name:'第2層', hp:2.4, dmg:1.38, pre:'怒れる',    kinds:['shot', 'rush', 'brute', 'heavy'], pulse:'', tint:'rgba(70,0,60,.24)',  vein:'rgba(255,60,140,', veins:6,  wall:'rgba(90,10,70,.28)', aura:'#c040a0', wisp:8},
+  {name:'第3層', hp:3.8, dmg:1.7, pre:'禍々しき',  kinds:['shot', 'rush', 'brute', 'heavy', 'dark', 'fiend'], pulse:'blood', tint:'rgba(60,0,10,.40)', vein:'rgba(255,40,40,', veins:14, wall:'rgba(110,0,20,.42)', aura:'#ff2a2a', wisp:16},
+];
+// コースごとの深い層の雰囲気（なければ LAYERS のまま＝禍々しく）。宇宙は混沌に、鏡は燦燦と
+const DEEP = {
+  space:  [{tint:'rgba(30,0,70,.22)', vein:'rainbow', veins:8, wall:'rgba(80,20,140,.25)', aura:'#b060ff', wisp:10, pulse:''},
+           {tint:'rgba(20,0,50,.34)', vein:'rainbow', veins:18, wall:'rgba(120,0,160,.35)', aura:'#ff40ff', wisp:18, pulse:'chaos'}],
+  mirror: [{tint:'rgba(255,236,190,.16)', vein:'rgba(255,214,120,', veins:6, wall:'rgba(255,230,160,.22)', aura:'#ffe27a', wisp:0, motes:12, pulse:''},
+           {tint:'rgba(255,246,215,.28)', vein:'rgba(255,240,170,', veins:12, wall:'rgba(255,240,190,.36)', aura:'#fff2a0', wisp:0, motes:24, pulse:'shine'}],
+};
+const API = {DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

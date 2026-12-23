@@ -11,7 +11,7 @@ window.__bot = (B, mv) => {
 window.__playRun = async (course, o = {}) => {
   const {UI, Battle, C} = window.__g, log = [], $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e && !e.disabled;
   UI.set.instant = true; const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0, !!o.hard); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; UI.run = run; UI.map();
-  for (let g = 0; g < 400; g++) {
+  for (let g = 0; g < 2000; g++) {
     if (!document.querySelector('#modal').hidden) { const b = $('#modal #fu') || $('#modal #ok') || $('#modal #mClose'); b.click(); await wait(0); continue; }
     if (Battle.B && !Battle.B.ready) { await wait(20); continue; }
     if (Battle.B) {
