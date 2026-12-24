@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.5';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.6';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -171,6 +171,8 @@ const NOTE = {
   en_mirror_shadow:"本物そっくりの影。群れでせまってくる。",
   en_mirror_clown:"床にいたずらの罠をしかける。赤い輪から離れよう。",
   boss_forest_2_0:"花びらの弾をまき、つるの仲間を呼ぶ。",
+  boss_forest_1_1:"星の杖で森を守る魔女。ねらって曲がる星と、うずを巻く魔法を撃つ。",
+  boss_forest_2_1:"花の王冠をかぶった女王。つぼみの弾を山なりに投げ、つるの仲間を呼ぶ。",
   boss_forest_3_0:"森の奥にすむ、古い悪魔。消えては現れ、闇の雨を降らせる。",
   boss_forest_3_1:"森のすべてを知る王。本を読みながら、正確に追いつめる。",
   boss_cave_1_1:"宝石の力で、はねる弾と追いかける弾を使い分ける。",
@@ -224,7 +226,7 @@ const EXTRA = {
 };
 // ボス: コースごとに [1層, 2層, 3層] の候補。'B0'/'B1' は BOSSES の今のボス
 const BL = {
-  forest: [[{...BOSSES.forest[0], img:'boss_forest_0'}, {...BOSSES.forest[1], img:'boss_forest_1'}], [{"name": "大きな花の精", "pats": ["ring", "summon", "spiral"], "img": "boss_forest_2_0"}], [{"name": "古い森の悪魔", "pats": ["warpfan", "rain", "summon"], "img": "boss_forest_3_0"}, {"name": "知恵のあるフクロウの王", "pats": ["home3", "ring", "beam"], "img": "boss_forest_3_1"}]],
+  forest: [[{name: '星の杖の魔女', pats: ['home3', 'ring', 'spiral'], img: 'boss_forest_1_1'}, {...BOSSES.forest[0], img:'boss_forest_0'}], [{"name": "大きな花の精", "pats": ["ring", "summon", "spiral"], "img": "boss_forest_2_0"}, {name: '花の女王', pats: ['lob', 'summon', 'ring'], img: 'boss_forest_2_1'}, {...BOSSES.forest[1], img:'boss_forest_1'}], [{"name": "古い森の悪魔", "pats": ["warpfan", "rain", "summon"], "img": "boss_forest_3_0"}, {"name": "知恵のあるフクロウの王", "pats": ["home3", "ring", "beam"], "img": "boss_forest_3_1"}]],
   cave: [[{...BOSSES.cave[0], img:'boss_cave_0'}, {"name": "宝石商の魔導士", "pats": ["fan5", "bouncers", "home3"], "img": "boss_cave_1_1"}], [{"name": "鉱石のゴーレム", "pats": ["slam", "charge", "rain"], "img": "boss_cave_2_0"}, {"name": "光るスライムの母", "pats": ["lob", "summon", "bouncers"], "img": "boss_cave_2_1"}], [{...BOSSES.cave[1], img:'boss_cave_1'}, {"name": "地底の盲目竜", "pats": ["beam", "charge", "spiral"], "img": "boss_cave_3_1"}]],
   desert: [[{"name": "星読みの賢者", "pats": ["ring", "home3", "rain"], "img": "boss_desert_1_0"}, {"name": "蛇使いの魔女", "pats": ["spiral", "summon", "fan5"], "img": "boss_desert_1_1"}], [{...BOSSES.desert[1], img:'boss_desert_1'}, {"name": "大サソリ", "pats": ["charge", "fan5", "lob"], "img": "boss_desert_2_1"}], [{...BOSSES.desert[0], img:'boss_desert_0'}, {"name": "ミイラの番人", "pats": ["slam", "summon", "ring"], "img": "boss_desert_3_1"}]],
   glacier: [[{...BOSSES.glacier[0], img:'boss_glacier_0'}, {"name": "吹雪の老魔導士", "pats": ["rain", "ring", "fan5"], "img": "boss_glacier_1_1"}], [{...BOSSES.glacier[1], img:'boss_glacier_1'}, {"name": "雪の妖精の女王", "pats": ["spiral", "home3", "warpfan"], "img": "boss_glacier_2_1"}], [{"name": "雪男の長老", "pats": ["slam", "bouncers", "charge"], "img": "boss_glacier_3_0"}, {"name": "氷の竜", "pats": ["beam", "rain", "spiral"], "img": "boss_glacier_3_1"}]],
