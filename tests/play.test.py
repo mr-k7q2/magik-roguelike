@@ -93,6 +93,13 @@ with sync_playwright() as p:
         g.evaluate(MAKE, [co, t, 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); ok(g.evaluate("MUS.cur") == want, f'曲: {want} {g.evaluate("MUS.cur")}'); g.evaluate("__g.Battle.stop()")
     g.evaluate("MUS.heat(30)"); ok(g.evaluate("MUS.level()") == 2, '曲: コンボ25からハードキックの層'); g.evaluate("MUS.heat(0)")
     g.reload(); g.tap('#se'); g.locator('.sw2[data-k=music]').dispatch_event('click'); g.reload(); g.wait_for_timeout(300); ok(g.evaluate("MUS.on") is False and not g.evaluate("MUS.playing()"), '曲: 設定で切れて、読みこみ直しても切れたまま'); c.close()
+    # 図鑑のBGM・効果音: 押すと鳴る。集める数には入らない
+    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
+    ok(g.locator('.sn[data-s]').count() == 1 and g.locator('.sn[data-s]').first.get_attribute('data-s') == 'title' and g.locator('.sn.no').count() == 17, f'図鑑: BGMは聴いた曲だけ開く（はじめはタイトルだけ）{g.locator(".sn[data-s]").count()}')
+    g.evaluate(MAKE, ['volcano', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
+    ok(g.locator('.sn[data-s=battle_volcano]').count() == 1, '図鑑: 戦闘で流れた曲が開き、読みこみ直しても残る')
+    g.locator('.sn[data-s=battle_volcano]').click(); g.wait_for_timeout(200); ok(g.evaluate("MUS.cur") == 'battle_volcano', '図鑑: 押すとその曲が鳴る'); g.locator('.heat button[data-h="50"]').click(); ok(g.evaluate("MUS.level()") == 3, '図鑑: コンボの層を選べる')
+    g.locator('.tabs button', has_text='効果音').click(); ok(g.locator('.sn.no').count() > 0, '図鑑: 効果音も鳴ったものだけ開く'); n0 = g.evaluate("SFX.n"); g.locator('.sn[data-e]').first.click(); ok(g.evaluate("SFX.n") > n0, '図鑑: 効果音が鳴る'); g.locator('.tabs button').first.click(); ok(g.locator('.dexbar b').inner_text() == tot, '図鑑: 集める数は変わらない'); c.close()
     # 鏡の大迷宮の敵は、ほかのコースより速く動く
     c, g = ctx(390, 844, True); sp = {}
     for co in ('space', 'mirror'): g.evaluate(MAKE, [co, 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.en.length>=3", timeout=20000); sp[co] = g.evaluate("Math.min(...__g.Battle.B.en.map(e=>e.spd))"); g.evaluate("__g.Battle.stop()")

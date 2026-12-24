@@ -239,7 +239,7 @@
     const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id]; if (!A || !S) return; ac = A;
     if (cur === id && timer) return; stop(true);
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
-    cur = id; MUS.cur = id; const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false;
+    cur = id; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false;
     const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + .15){ done = stepOnce(S, K, c, next, R, heat); next += S.step; } if (done && ac.currentTime > next + 3) stop(true); };
     tick(); timer = setInterval(tick, 25);
   }
