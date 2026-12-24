@@ -210,7 +210,7 @@ function dexTabs(){
   ];
 }
 // 図鑑の「BGM」「効果音」: 押すと鳴る。集める数には入れない
-const BGM_NOTE = {title: '静かなパッドとベルの短いフレーズ', map: 'UKガレージの2ステップ。声のチョップ', battle_forest: '7/8。maj9系、鳥のさえずり、歪んだ808', battle_cave: '5/4。低音と水滴のディレイ、重いリード', battle_desert: 'ドリアン＋フリジアン。すくい上げる808と手太鼓', battle_glacier: '6/8。冷たいベル。ハットが3対2でずれる', battle_volcano: 'ハーフタイム。ハードキック、半音の緊張', battle_space: '拍子の薄いアンビエント。5つ周期のアルペジオ', battle_mirror: 'フレーズが左右で反転して返ってくる', clear: 'fusionの和音のジングル', over: '沈んでいくリード'};
+const BGM_NOTE = {title: 'パッドとベル。静かな始まり', map: 'UKガレージ。ガレージのオルガン、はじくベース、声のチョップ', battle_forest: '7/8。木の鍵盤、息の入った笛、スラップベース、鳥', battle_cave: '5/4。ヴィブラフォン、うなるリースベース、水滴', battle_desert: 'ドリアン＋フリジアン。クラビネット、しゃりしゃりした弦、すくう808', battle_glacier: '6/8。ファミコン風の分散和音、冷たいベル', battle_volcano: 'ハーフタイム。分厚いスーパーソウ、落ちてくるリード、歪んだ808', battle_space: '拍子の薄いアンビエント。テルミンのようにすべる音', battle_mirror: 'ガラスを叩く音とファミコン風のリードが、左右で反転', clear: 'fusionの和音のジングル', over: '沈んでいくリード'};
 const SE_NAME = {shoot: '撃つ', hit: '当たる', crit: '会心', wall: '壁', kill: '倒す', chain: '連鎖', combo: 'コンボ', hurt: 'ダメージ', shield: '盾', bomb: '爆弾', place: '置く', coin: 'お金', heal: '回復', warn: '警告', boss: 'ボス登場', elite: '中ボス登場', win: '勝ち', lose: '負け', clear: 'クリア', hitmax: 'コンボ上限', jackpot: 'コンボの当たり', grow: '壁が生える', fever: 'フィーバー', click: 'ボタン', pick: 'えらぶ', reveal: 'めくる', fuse: '合成', chest: '宝箱', ach: '実績'};
 function sounds(T, i){
   const bgm = i === T.length, tabs = [...T.map(t => t[0]), 'BGM', '効果音'], H = [0, 10, 25, 50], order = ['title', 'map', ...MUS.songs.filter(k => k.startsWith('battle_')), ...MUS.songs.filter(k => k.startsWith('boss_')), 'clear', 'over'], nb = order.filter(k => canHear('bgm_' + k)).length, ne = SFX.names.filter(k => canHear('se_' + k)).length;
