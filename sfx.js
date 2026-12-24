@@ -54,7 +54,7 @@
     ach: (a, o, t) => { arp(a, o, t, [84, 88], .08, .3, {type: 'sine', v: .13}); tone(a, o, t + .16, note(91), .5, {type: 'triangle', v: .1}); },
   };
   const play = (k, p = {}) => {
-    if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; last[k] = now; SFX.n++;
+    if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
     try { S[k](a, out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
   };
   // スマホは、最初に画面にさわったときまで音を出せない。そのときに起こす
