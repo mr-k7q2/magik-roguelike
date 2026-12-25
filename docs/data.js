@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.5.9';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.6.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
 const BALLS = {
@@ -80,14 +80,14 @@ const COURSES = [
   {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(22,50,118,.16)', bg:'#9fb8d8', base:'#7f97bd', bul:'#e6b8ff', hp:1.44, dmg:1.26, fast:1.3, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
 ];
 const ELITES = [
-  {id:'knight', name:'石頭の騎士',     pats:['charge','fan3'], hp:1.1, shield:1},
-  {id:'puppet', name:'人形つかい',     pats:['summon','single3'], hp:.9},
-  {id:'seer',   name:'よみの占星術師', pats:['ring','home3'], hp:.95},
-  {id:'gear',   name:'歯車の発明家',   pats:['spiral','fan3'], hp:1},
-  {id:'hammer', name:'鉄槌の戦士',     pats:['slam','ring'], hp:1.25},
-  {id:'shade',  name:'かげぼうし',     pats:['warpfan','home3'], hp:.85},
-  {id:'mirror', name:'鏡の令嬢',       pats:['bouncers','warpfan'], hp:.9},
-  {id:'bomber', name:'爆弾っ子',       pats:['lob','charge'], hp:1},
+  {id:'knight', name:'石頭の騎士',     pats:['charge','fan3'], hp:1.1, shield:1, gim:'front'},
+  {id:'puppet', name:'人形つかい',     pats:['summon','single3'], hp:.9, gim:'guard'},
+  {id:'seer',   name:'よみの占星術師', pats:['ring','home3'], hp:.95, gim:'reflect'},
+  {id:'gear',   name:'歯車の発明家',   pats:['spiral','fan3'], hp:1, gim:'thorns'},
+  {id:'hammer', name:'鉄槌の戦士',     pats:['slam','ring'], hp:1.25, gim:'armor'},
+  {id:'shade',  name:'かげぼうし',     pats:['warpfan','home3'], hp:.85, gim:'phase'},
+  {id:'mirror', name:'鏡の令嬢',       pats:['bouncers','warpfan'], hp:.9, gim:'reflect'},
+  {id:'bomber', name:'爆弾っ子',       pats:['lob','charge'], hp:1, gim:'trail'},
 ];
 const BOSSES = {
   forest: [{name:'森の古木ドルイド', pats:['rain','ring','summon']}, {name:'キノコの王さま', pats:['lob','bouncers','summon']}],
@@ -234,6 +234,41 @@ const BL = {
   space: [[{...BOSSES.space[0], img:'boss_space_0'}, {"name": "天文台の博士", "pats": ["home3", "ring", "bouncers"], "img": "boss_space_1_1"}], [{"name": "星くずのクジラ", "pats": ["pull", "ring", "rain"], "img": "boss_space_2_0"}, {"name": "隕石のゴーレム王", "pats": ["slam", "rain", "charge"], "img": "boss_space_2_1"}], [{...BOSSES.space[1], img:'boss_space_1'}, {"name": "宇宙人の船長", "pats": ["beam", "summon", "home3"], "img": "boss_space_3_1"}]],
   mirror: [[{"name": "双子の魔女", "pats": ["clones", "fan5", "warpfan"], "img": "boss_mirror_1_0"}, {"name": "仮面の奇術師", "pats": ["warpfan", "prism", "home3"], "img": "boss_mirror_1_1"}], [{"name": "ガラスの蝶", "pats": ["spiral", "ring", "home3"], "img": "boss_mirror_2_0"}, {"name": "動く大鏡", "pats": ["prism", "bouncers", "ring"], "img": "boss_mirror_2_1"}], [{...BOSSES.mirror[0], img:'boss_mirror_0'}]],
 };
-const API = {EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+
+// エリートとボスのギミック（1体に1つ）。ボスはそれに加えて必殺技を持つ
+const GIM = {
+  armor:  {name:'鎧',     desc:'ふだんは攻撃が半分しか効かない。技を出したあとの少しのあいだだけ、すきができる'},
+  split:  {name:'分裂',   desc:'HPが半分になると、2体に分かれる'},
+  regen:  {name:'再生',   desc:'しばらく当てないでいると、HPが回復していく'},
+  reflect:{name:'反射',   desc:'ときどき光るバリアを張る。光っているあいだは玉が効かない'},
+  phase:  {name:'透明',   desc:'ときどき姿を消して、別の場所にあらわれる。消えているあいだは当たらない'},
+  enrage: {name:'怒り',   desc:'HPが半分を切ると、速く激しくなる'},
+  guard:  {name:'護衛',   desc:'まわりを回る盾が玉を止める。こわしても、しばらくすると戻ってくる'},
+  thorns: {name:'トゲ',   desc:'何度か当てると、反撃の弾が飛んでくる'},
+  trail:  {name:'足あと', desc:'歩いたあとに、危ない床が残る'},
+  front:  {name:'前盾',   desc:'正面からの玉は、半分しか効かない'},
+};
+const SPECIAL = {meteor:'空から次々に落ちてくる', cross:'回りながら十字に撃つ', nova:'すき間のある輪を、何重にも放つ', cage:'まわりを囲んで閉じこめる', vortex:'引きよせながら渦を巻いて撃つ', stampede:'何度も突進してくる', flood:'床一面を危なくする（安全な場所は少しだけ）', army:'分身を何体も呼ぶ'};
+// コースのエリート: 雑魚の強い個体。専用の絵が届くまでは、雑魚の絵を大きくして光らせる
+const ELITE_C = {
+  forest: [{id:'c_boar', from:'boar', name:'暴れ牙の大イノシシ', pats:['charge','fan3'], hp:1.1, gim:'armor'}, {id:'c_flower', from:'flower', name:'毒牙の大輪花', pats:['ring','lob'], hp:.95, gim:'thorns'}, {id:'c_imp', from:'imp', name:'小悪魔の頭目', pats:['warpfan','summon'], hp:.9, gim:'phase'}, {id:'c_treant', from:'treant', name:'千年の大木', pats:['slam','rain'], hp:1.2, gim:'regen'}],
+  cave:   [{id:'c_bats', from:'bats', name:'吸血コウモリの長', pats:['charge','home3'], hp:.9, gim:'phase'}, {id:'c_slime', from:'slime', name:'ふくれた光スライム', pats:['lob','bouncers'], hp:1, gim:'split'}, {id:'c_mimic', from:'mimic', name:'金ぴかミミック', pats:['lob','fan3'], hp:1, gim:'thorns'}, {id:'c_lizard', from:'lizard', name:'トカゲ人の槍隊長', pats:['charge','fan3'], hp:1.05, gim:'front'}],
+  desert: [{id:'c_scorpion', from:'scorpion', name:'赤毒のサソリ', pats:['charge','fan3'], hp:1, gim:'enrage'}, {id:'c_cactus', from:'cactus', name:'トゲトゲ大サボテン', pats:['ring','fan3'], hp:1.05, gim:'thorns'}, {id:'c_mummy', from:'mummy', name:'ミイラ兵の隊長', pats:['summon','slam'], hp:1, gim:'regen'}, {id:'c_worm', from:'worm', name:'大口の砂ワーム', pats:['charge','lob'], hp:1.15, gim:'trail'}],
+  glacier:[{id:'c_wolf', from:'wolf', name:'白銀のオオカミ', pats:['charge','home3'], hp:.95, gim:'enrage'}, {id:'c_fairy', from:'fairy', name:'つららの妖精姫', pats:['ring','spiral'], hp:.9, gim:'reflect'}, {id:'c_yeti', from:'yeti', name:'怒れる雪男', pats:['slam','bouncers'], hp:1.2, gim:'armor'}, {id:'c_golem', from:'golem', name:'氷壁のゴーレム', pats:['slam','fan3'], hp:1.15, gim:'guard'}],
+  volcano:[{id:'c_salamander', from:'salamander', name:'炎尾のトカゲ', pats:['charge','lob'], hp:1, gim:'trail'}, {id:'c_slime', from:'slime', name:'煮えたぎるスライム', pats:['lob','ring'], hp:1, gim:'split'}, {id:'c_imp', from:'imp', name:'いたずらインプ団長', pats:['warpfan','summon'], hp:.9, gim:'phase'}, {id:'c_hound', from:'hound', name:'地獄の番犬', pats:['charge','fan3'], hp:1.05, gim:'enrage'}],
+  space:  [{id:'c_jelly', from:'jelly', name:'星雲クラゲ', pats:['spiral','home3'], hp:.9, gim:'phase'}, {id:'c_golem', from:'golem', name:'重力ゴーレム', pats:['pull','slam'], hp:1.2, gim:'armor'}, {id:'c_alien', from:'alien', name:'宇宙人の科学者', pats:['bouncers','home3'], hp:.95, gim:'guard'}, {id:'c_beast', from:'beast', name:'十二星座の獣', pats:['charge','ring'], hp:1.05, gim:'enrage'}],
+  mirror: [{id:'c_fairy', from:'fairy', name:'合わせ鏡の妖精', pats:['ring','home3'], hp:.9, gim:'reflect'}, {id:'c_hand', from:'hand', name:'よろい手鏡', pats:['bouncers','fan3'], hp:1.05, gim:'guard'}, {id:'c_shadow', from:'shadow', name:'影の本体', pats:['clones','warpfan'], hp:.95, gim:'split'}, {id:'c_clown', from:'clown', name:'笑う仮面の道化', pats:['lob','warpfan'], hp:.95, gim:'phase'}],
+};
+for (const [c, l] of Object.entries(ELITE_C)) for (const e of l){ const x = EXTRA[c].find(q => q.id === e.from); e.id = c + '_' + e.from; e.img = `en_${c}_${e.from}`; e.layer = x.layer; e.course = c; e.base = x.name; }
+// ボスのギミックと必殺技 [ギミック, 必殺技の型, 必殺技の名前]
+const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森の古木ドルイド':['regen','flood','根っこの大地'], '大きな花の精':['regen','nova','花ふぶき'], '花の女王':['guard','cage','いばらの檻'], 'キノコの王さま':['thorns','flood','胞子の海'], '古い森の悪魔':['phase','army','悪魔の影武者'], '知恵のあるフクロウの王':['reflect','cross','知恵の十字光'],
+  '水晶の大魔導士':['reflect','cross','水晶の十字'], '宝石商の魔導士':['guard','meteor','宝石の雨'], '鉱石のゴーレム':['armor','stampede','岩なだれ突進'], '光るスライムの母':['regen','flood','スライムの海'], 'コウモリ伯爵':['phase','stampede','夜の急降下'], '地底の盲目竜':['enrage','nova','地鳴りの咆哮'],
+  '星読みの賢者':['reflect','meteor','流星の予言'], '蛇使いの魔女':['thorns','vortex','大蛇のうず'], '砂あらしの主':['trail','vortex','大砂あらし'], '大サソリ':['armor','stampede','毒尾の連撃'], '黄金のファラオ':['guard','cross','太陽の十字'], 'ミイラの番人':['regen','cage','封印の棺'],
+  '氷の女王':['reflect','nova','絶対零度'], '吹雪の老魔導士':['trail','flood','大吹雪'], '雪だるま大王':['armor','meteor','雪玉なだれ'], '雪の妖精の女王':['phase','cross','氷晶の十字'], '雪男の長老':['enrage','stampede','雪崩の突進'], '氷の竜':['armor','vortex','氷河のブレス'],
+  '灰と炎の魔法使い':['trail','meteor','灰の雨'], '鍛冶屋の魔法使い':['armor','cage','鉄の檻'], '火の鳥':['regen','nova','不死鳥の炎'], '溶岩の大トカゲ':['trail','stampede','溶岩の突撃'], '溶岩の角魔王':['enrage','flood','溶岩の海'], '小鬼の親分':['guard','army','子分の総攻撃'],
+  '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
+  '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
+for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
+const API = {GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

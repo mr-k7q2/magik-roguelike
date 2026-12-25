@@ -69,7 +69,7 @@ with sync_playwright() as p:
     d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
     for k in range(7): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
-    ok(n == [218, 218], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
+    ok(n == [246, 246], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
     for t in ('rest', 'chest', 'event', 'shop'): act('go:' + t); ok(d.evaluate("__g.C.node(__g.UI.run,__g.UI.run.node).type") == t, f'開発者モード: {t} へ飛べる')
     d.tap('#devBtn'); d.select_option('#dRar', '4'); d.select_option('#dEl', '6'); act('reward'); d.wait_for_timeout(300); ok(d.locator('.card.curse').count() == 3, '開発者モード: 報酬のレアリティを指定できる')
     act('go:elite'); d.wait_for_function("__g.Battle.B&&__g.Battle.B.ready"); ok(d.evaluate("[__g.Battle.B.title,__g.Battle.B.god]") == ['鏡の令嬢', True], '開発者モード: エリートの指定と無敵'); act('win'); d.wait_for_selector('.cards .card', timeout=20000); ok(d.locator('.card.curse').count() == 3, '開発者モード: 勝つと指定した報酬が出る')
@@ -88,19 +88,31 @@ with sync_playwright() as p:
     c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(2500)
     n1 = g.evaluate("SFX.n"); ok(n1 > 3, f'効果音: 戦闘で鳴る {n1}'); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('#se'); g.locator('.sw2[data-k=sound]').dispatch_event('click'); g.reload(); ok(g.evaluate("SFX.on") is False, '効果音: 設定で切れて、読みこみ直しても切れたまま'); g.evaluate("SFX.n=0"); g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.wait_for_timeout(1500); ok(g.evaluate("SFX.n") == 0, '効果音: 切ると鳴らない'); c.close()
     # 曲: 場面ごとに切りかわり、コンボで層が増え、設定で止まる
-    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); ok(g.evaluate("MUS.cur") == 'title' and len(g.evaluate("MUS.songs")) == 18, f'曲: タイトルの曲 {g.evaluate("MUS.cur")}')
+    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); ok(g.evaluate("MUS.cur") == 'title' and len(g.evaluate("MUS.songs")) == 23, f'曲: タイトルの曲 {g.evaluate("MUS.cur")}')
     for co, t, want in (('cave', 'battle', 'battle_cave'), ('mirror', 'boss', 'boss_mirror')):
         g.evaluate(MAKE, [co, t, 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); ok(g.evaluate("MUS.cur") == want, f'曲: {want} {g.evaluate("MUS.cur")}'); g.evaluate("__g.Battle.stop()")
     g.evaluate("MUS.heat(30)"); ok(g.evaluate("MUS.level()") == 2, '曲: コンボ25からハードキックの層'); g.evaluate("MUS.heat(0)")
     g.reload(); g.tap('#se'); g.locator('.sw2[data-k=music]').dispatch_event('click'); g.reload(); g.wait_for_timeout(300); ok(g.evaluate("MUS.on") is False and not g.evaluate("MUS.playing()"), '曲: 設定で切れて、読みこみ直しても切れたまま'); c.close()
     # 図鑑のBGM・効果音: 押すと鳴る。集める数には入らない
     c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
-    ok(g.locator('.sn[data-s]').count() == 1 and g.locator('.sn[data-s]').first.get_attribute('data-s') == 'title' and g.locator('.sn.no').count() == 17, f'図鑑: BGMは聴いた曲だけ開く（はじめはタイトルだけ）{g.locator(".sn[data-s]").count()}')
+    ok(g.locator('.sn[data-s]').count() == 1 and g.locator('.sn[data-s]').first.get_attribute('data-s') == 'title' and g.locator('.sn.no').count() == 22, f'図鑑: BGMは聴いた曲だけ開く（はじめはタイトルだけ）{g.locator(".sn[data-s]").count()}')
     g.evaluate(MAKE, ['volcano', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
     ok(g.locator('.sn[data-s=battle_volcano]').count() == 1, '図鑑: 戦闘で流れた曲が開き、読みこみ直しても残る')
     g.locator('.sn[data-s=battle_volcano]').click(); g.wait_for_timeout(200); ok(g.evaluate("MUS.cur") == 'battle_volcano', '図鑑: 押すとその曲が鳴る');
     g.locator('.sn[data-s=battle_volcano]').scroll_into_view_if_needed(); g.wait_for_timeout(700); y0 = g.evaluate('document.querySelector("#screen").scrollTop'); ok(y0 > 0, '図鑑: 下までスクロールできる'); tapj = lambda q: g.evaluate(f"document.querySelector('{q}').click()"); tapj('.sn[data-s=battle_volcano]'); g.wait_for_timeout(200); tapj('.sn[data-s=battle_volcano]'); g.wait_for_timeout(200); ok(g.evaluate('document.querySelector("#screen").scrollTop') == y0 and g.locator('.sn.on').count() == 1, '図鑑: 曲を押してもスクロールの位置が動かない'); g.locator('.heat button[data-h="50"]').click(); ok(g.evaluate("MUS.level()") == 3, '図鑑: コンボの層を選べる')
     g.locator('.tabs button', has_text='効果音').click(); ok(g.locator('.sn.no').count() > 0, '図鑑: 効果音も鳴ったものだけ開く'); n0 = g.evaluate("SFX.n"); g.locator('.sn[data-e]').first.click(); ok(g.evaluate("SFX.n") > n0, '図鑑: 効果音が鳴る'); g.locator('.tabs button').first.click(); ok(g.locator('.dexbar b').inner_text() == tot, '図鑑: 集める数は変わらない'); c.close()
+    # エリートとボス: 必殺技8種とギミック10種が、名前を出して動き、エラーにならない
+    c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400)
+    RUNB = """([sp, gim, n]) => { const Bt = __g.Battle; Bt.paused = true; const B = Bt.B, e = B.boss; B.god = true; e.born = 2; e.cd = 0; e.act = null; if (sp) { e.sp = {t: sp, name: 'テスト'}; e.spN = 0; e.hp = e.max * .6; } if (gim) { e.gim = gim; } let used = false, seen = new Set(); for (let i = 0; i < n; i++) { Bt.tick(1 / 60); if (e.act) seen.add(e.act.k); if ((gim === 'split' || gim === 'enrage') && i === 30) Bt.hurt(e, e.hp - e.max * .45); } return {spc: !!B.spc, acts: [...seen], bigs: B.en.filter(q => q.big && !q.dead).length, gd: !!e.gd, bar: e.barC !== undefined, gone: e.phC !== undefined, rage: !!e.rage}; }"""
+    for sp in ['meteor', 'cross', 'nova', 'cage', 'vortex', 'stampede', 'flood', 'army']:
+        g.evaluate("__g.Battle.paused=false"); g.evaluate(MAKE, ['forest', 'boss', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); r = g.evaluate(RUNB, [sp, None, 420])
+        ok(r['spc'] and ('sp_' + sp) in r['acts'], f'必殺技 {sp} が名前を出して動く {r}')
+    for gim in ['armor', 'split', 'regen', 'reflect', 'phase', 'enrage', 'guard', 'thorns', 'trail', 'front']:
+        g.evaluate("__g.Battle.paused=false"); g.evaluate(MAKE, ['cave', 'elite', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.boss", timeout=20000)
+        r = g.evaluate(RUNB, [None, gim, 540])
+        want = {'split': r['bigs'] >= 2, 'guard': r['gd'], 'reflect': r['bar'], 'phase': r['gone'], 'enrage': r['rage']}.get(gim, True)
+        ok(want, f'ギミック {gim} が動く {r}')
+    g.evaluate("__g.Battle.paused=false"); ok(not err, f'エリート・ボスのテストでエラーなし {err[:2]}'); c.close()
     # 鏡の大迷宮の敵は、ほかのコースより速く動く
     c, g = ctx(390, 844, True); sp = {}
     for co in ('space', 'mirror'): g.evaluate(MAKE, [co, 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.en.length>=3", timeout=20000); sp[co] = g.evaluate("Math.min(...__g.Battle.B.en.map(e=>e.spd))"); g.evaluate("__g.Battle.stop()")

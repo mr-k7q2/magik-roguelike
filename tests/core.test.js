@@ -45,4 +45,7 @@ D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(h
   const e = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(!C.canFuse(r, e, C.mk('star', 2)), '進化した玉は上の進化がないと重ねない'); }
 // 曲: メロディが和音の半音上で長くにごらない（緊張がねらいの火山・鏡は0.3秒未満だけ許す）
 { const MC = require('../tools/music_check.js'); for (const id of MC.songs.filter(k => !['clear', 'over'].includes(k))){ const bad = MC.check(id), tense = /volcano|mirror/.test(id); ok(bad.filter(b => !tense || b.d >= .3).length === 0, `曲のにごり ${id} ${bad.length}`); } }
+// エリートとボス: 全員がギミックを持ち、ボスは必殺技を持つ。コースのエリートの絵がある
+{ const all = Object.values(D.BL).flat(2); ok(all.every(b => D.GIM[b.gim] && b.sp && D.SPECIAL[b.sp.t] && b.sp.name), 'ボスは全員ギミックと必殺技を持つ'); ok(D.ELITES.every(e => D.GIM[e.gim]), '全体のエリートはギミックを持つ');
+  const EC = Object.values(D.ELITE_C).flat(); ok(EC.length === 28 && EC.every(e => D.GIM[e.gim] && fs.existsSync(`docs/assets/${e.img}.webp`) && (e.layer === 2 || e.layer === 3)), 'コースのエリート28体にギミックと絵がある'); ok(new Set(EC.map(e => e.id)).size === 28, 'コースのエリートの名前がかぶらない'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
