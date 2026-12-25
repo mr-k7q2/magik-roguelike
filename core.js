@@ -123,17 +123,21 @@ const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(
 function fusedEls(x, y){ const a = els(x), b = els(y); return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
 const canFuse = (run, x, y) => x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, lv}; /* 進化どうし → 極み玉 */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
-function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ return z; }
+function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
 
 // ---- ラン
-/* 消耗品 */
-const potCol = (run, k) => { if (!run.pc) { const R = rng(hash(run.seed || 1, 'potion')), ks = Object.keys(D.POTIONS), c = D.PCOLS.map((_, i) => i); run.pc = {}; for (const q of ks) run.pc[q] = c.splice(Math.floor(R() * c.length), 1)[0]; } return D.PCOLS[run.pc[k]]; };
+/* アイテム（もとは「消耗品」） */
+const isPot = it => it.p === 'mix' || (D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'potion');
+const itemImg = it => D.ITEMS[it.p] && D.ITEMS[it.p].img || (isPot(it) ? 'ic_potion' : it.p === 'pot' ? 'node_shop' : D.ITEMS[it.p] && D.ITEMS[it.p].dark ? 'fx_dark' : D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'map' ? 'ic_scroll' : 'ic_gear'); // 絵が届くまでの仮の絵
+/* アイテムのくじ: 薬は出やすく、不穏な品は出にくい。壺は1つまで */
+function itemPick(run, R){ const ks = Object.keys(D.ITEMS).filter(k => k !== 'mix' && !(k === 'pot' && (run.items || []).some(q => q.p === 'pot'))), w = ks.map(k => D.ITEMS[k].kind === 'potion' ? 2.2 : D.ITEMS[k].dark ? .5 : k === 'pot' ? .8 : 1); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < ks.length - 1) i++; return ks[i]; }
+const potCol = (run, k) => { if (!run.pc) { const R = rng(hash(run.seed || 1, 'potion')), ks = Object.keys(D.POTIONS), c = D.PCOLS.map((_, i) => i); run.pc = {}; for (const q of ks) run.pc[q] = c.splice(Math.floor(R() * c.length), 1)[0]; } if (run.pc[k] === undefined) { const used = new Set(Object.values(run.pc)); run.pc[k] = D.PCOLS.findIndex((_, i) => !used.has(i)); } return D.PCOLS[run.pc[k]] || D.PCOLS[0]; }; // 前の版のセーブ（6色で決めた冒険）でも、増えた薬に残りの色をあてる
 const known = (run, k) => (run.known || []).includes(k);
-function itemName(run, it){ if (it.p === 'pot') return D.POT.name; if (it.p === 'mix') return 'まぜた薬（' + [it.a, it.b].map(k => known(run, k) ? D.POTIONS[k].name.replace('の薬', '') : potCol(run, k)[2]).join('＋') + '）'; return known(run, it.p) ? D.POTIONS[it.p].name : potCol(run, it.p)[0]; }
-function itemDesc(run, it){ if (it.p === 'pot') return D.POT.desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む: ${D.POTIONS[k].drink}／投げる: ${D.POTIONS[k].thr}` : '何の薬か、使うまで分からない'))].join('<br>'); }
-const itemCol = (run, it) => it.p === 'pot' ? '#b07850' : it.p === 'mix' ? potCol(run, it.a)[1] : potCol(run, it.p)[1];
-function identify(run, it){ const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], n = ks.filter(k => !known(run, k)); run.known = [...new Set([...(run.known || []), ...ks])]; return n; }
-function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || a.p === 'pot' || b.p === 'pot' || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
+function itemName(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {name: '？'}).name; if (it.p === 'mix') return 'まぜた薬（' + [it.a, it.b].map(k => known(run, k) ? D.POTIONS[k].name.replace('の薬', '') : potCol(run, k)[2]).join('＋') + '）'; return known(run, it.p) ? D.POTIONS[it.p].name : potCol(run, it.p)[0]; }
+function itemDesc(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {desc: ''}).desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む: ${D.POTIONS[k].drink}／投げる: ${D.POTIONS[k].thr}` : '何の薬か、使うまで分からない'))].join('<br>'); }
+const itemCol = (run, it) => !isPot(it) ? null : it.p === 'mix' ? potCol(run, it.a)[1] : potCol(run, it.p)[1];
+function identify(run, it){ if (!isPot(it)) return []; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], n = ks.filter(k => !known(run, k)); run.known = [...new Set([...(run.known || []), ...ks])]; return n; }
+function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
 function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
@@ -162,7 +166,7 @@ function cards(run, R, n, opt = {}){
   for (let i = 0; i < n; i++){
     const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
     if (i === 1 && !fo && run.balls.length < slots(run) && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
-    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used); else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < D.ITEM_MAX) { used.add('item'); const ks = Object.keys(D.POTIONS); c = {k: 'item', it: R() < .12 && !(run.items || []).some(q => q.p === 'pot') ? {p: 'pot'} : {p: pick(R, ks)}, r}; } /* 消耗品 */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
+    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used); else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < D.ITEM_MAX) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
@@ -175,7 +179,7 @@ function cardInfo(run, c){
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
-  if (c.k === 'item') return {img: c.it.p === 'pot' ? 'node_shop' : 'ic_potion', col: itemCol(run, c.it), name: itemName(run, c.it), tag: '消耗品' + ((run.items || []).length >= D.ITEM_MAX ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
+  if (c.k === 'item') return {img: itemImg(c.it), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= D.ITEM_MAX ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
   if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: 'bo_' + c.t, name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
@@ -196,6 +200,6 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

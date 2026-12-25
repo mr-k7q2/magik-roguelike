@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.9.3';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.10.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -115,7 +115,7 @@ const ARTS = {
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'玉を撃つとき、2割で同じ玉がもう1つ出る'},
   journal:{name:'冒険者の手帳',   img:'ar_journal', r:1, desc:'新しい玉を手に入れるたびにHP +5'},
 };
-// 消耗品（Muse の調査から。2026-12-26 春さんの判断で作る。数値は仮）
+// アイテムの薬（Muse の調査から。2026-12-26 春さんの判断で作る。数値は仮）
 // 薬は、使うまで何の薬か分からない（未鑑定）。色と中身の組み合わせは、冒険ごとに変わる。飲むか投げるかで効き方がちがう
 const POTIONS = {
   heal:    {name:'回復の薬', drink:'HPを3割回復',              thr:'落ちた所に、HPが回復する泉ができる（5秒）'},
@@ -124,9 +124,67 @@ const POTIONS = {
   ice:     {name:'氷の薬',   drink:'8秒、受けるダメージが半分', thr:'落ちた所の敵が、凍る'},
   poison:  {name:'毒の薬',   drink:'HP -12（はずれ）',          thr:'落ちた所に、毒の霧が残る'},
   thunder: {name:'雷の薬',   drink:'10秒、当てるたびに電撃',    thr:'落ちた所から、まわりの敵に雷がとぶ'},
+  fire:    {name:'炎の薬',   drink:'10秒、すべての玉が燃やす',  thr:'落ちた所が、6秒燃えつづける'},
+  magnet:  {name:'磁石の薬', drink:'10秒、玉が敵のほうへ曲がる', thr:'落ちた所へ、まわりの敵を吸いよせる'},
+  mist:    {name:'霧の薬',   drink:'4秒、姿が消えて当たらない', thr:'落ちた所の敵が、6秒弾を撃てない'},
+  giant:   {name:'巨人の薬', drink:'12秒、玉が大きく重くなる',  thr:'落ちた所の敵が縮み、HPが4分の1減る'},
 };
-const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'], ['緑の薬', '#5ac06a', '緑'], ['黄色い薬', '#e0c040', '黄'], ['紫の薬', '#a05ae0', '紫'], ['白い薬', '#d8d8e0', '白']];
-const ITEM_MAX = 3; // 持てる消耗品の数
+// アイテム（2026-12-26 春さんの決定で「消耗品」から改名し、約50種に）。持てるのは3つ。数値は仮
+// kind: potion=薬（使うまで分からない、飲む／投げる） battle=戦闘の道具（押すとすぐ効く） map=マップで使う passive=持っているだけで効く
+// grp: 図鑑の分け方。dark=不穏な品（強いが代償がある）
+const ITEMS = {
+  ...Object.fromEntries(Object.keys(POTIONS).map(k => [k, {kind:'potion', grp:'薬'}])),
+  smoke:   {kind:'battle', grp:'戦闘の道具', name:'けむり玉',     desc:'4秒、敵の弾がねらいを外す'},
+  ward:    {kind:'battle', grp:'戦闘の道具', name:'まもりの札',   desc:'次に受けるダメージを2回防ぐ'},
+  sand:    {kind:'battle', grp:'戦闘の道具', name:'止まり砂',     desc:'2秒、敵と弾が止まる'},
+  shardi:  {kind:'battle', grp:'戦闘の道具', name:'鏡のかけら',   desc:'画面の敵の弾をぜんぶ、玉にして敵へはね返す'},
+  springs: {kind:'battle', grp:'戦闘の道具', name:'ばね靴',       desc:'10秒、ころがりが待ち時間なしで、遠くまで行ける'},
+  whistle: {kind:'battle', grp:'戦闘の道具', name:'呼び笛',       desc:'この戦闘のあいだ、小玉 +4'},
+  barrel:  {kind:'battle', grp:'戦闘の道具', name:'火薬だる',     desc:'足もとに置く。2秒後に、ボムより大きく爆発（ボムは減らない）'},
+  pinseed: {kind:'battle', grp:'戦闘の道具', name:'くす玉の種',   desc:'くす玉を3つ呼ぶ。倒すと小玉になって敵へ飛ぶ'},
+  caltrop: {kind:'battle', grp:'戦闘の道具', name:'まきびし',     desc:'まわりに8秒まく。ふんだ敵はダメージを受けて、おそくなる'},
+  rod:     {kind:'battle', grp:'戦闘の道具', name:'雷のくい',     desc:'足もとに立てる。8秒、近くの敵に雷を落とす'},
+  sprout:  {kind:'battle', grp:'戦闘の道具', name:'花の苗',       desc:'まわりに、敵を撃つ花を3つ咲かせる'},
+  rage:    {kind:'battle', grp:'戦闘の道具', name:'怒りの面',     desc:'HPを10払って、10秒 玉の威力が2倍'},
+  soulb:   {kind:'battle', grp:'戦闘の道具', name:'魂吸いの鈴',   desc:'10秒、敵を倒すたびにHP +3'},
+  chain:   {kind:'battle', grp:'戦闘の道具', name:'重りの鎖',     desc:'ボスやエリートを3秒しばって止める'},
+  seal:    {kind:'battle', grp:'戦闘の道具', name:'封じの呪符',   desc:'8秒、ボスやエリートのギミックが効かなくなる'},
+  scope:   {kind:'battle', grp:'戦闘の道具', name:'ねらいの眼鏡', desc:'10秒、会心の確率 +50%'},
+  quick:   {kind:'battle', grp:'戦闘の道具', name:'つばめの羽',   desc:'10秒、玉がはやく手もとに戻り、たくさん撃てる'},
+  stars:   {kind:'battle', grp:'戦闘の道具', name:'星の砂',       desc:'画面のすべての敵に、星が12こ降る'},
+  decoy:   {kind:'battle', grp:'戦闘の道具', name:'身代わり人形', desc:'足もとに置く。8秒、敵の弾が人形をねらう'},
+  feather: {kind:'passive', grp:'戦闘の道具', name:'よみがえりの羽', desc:'持っているだけで効く。戦闘で倒れたとき、1回だけHP3割で起き上がる（羽はなくなる）'},
+  loupe:   {kind:'map', grp:'探索とお金', name:'鑑定のルーペ', desc:'持っている薬を、ぜんぶ鑑定する'},
+  cat:     {kind:'map', grp:'探索とお金', name:'まねき猫',     desc:'次のショップの品が、ぜんぶ半額'},
+  ckey:    {kind:'map', grp:'探索とお金', name:'宝箱のかぎ',   desc:'その場で小さな宝箱を開ける（アーティファクト1つ）'},
+  amulet:  {kind:'map', grp:'探索とお金', name:'旅のお守り',   desc:'次の戦闘だけ、受けるダメージが半分'},
+  whet2:   {kind:'map', grp:'探索とお金', name:'小さな砥石',   desc:'玉ひとつ Lv+1'},
+  morph:   {kind:'map', grp:'探索とお金', name:'へんげの粉',   desc:'基本の玉ひとつを、まだ持っていない基本の玉に変える（Lvはそのまま）'},
+  reroll:  {kind:'map', grp:'探索とお金', name:'引き直しの札', desc:'次の報酬のカードを、1回引き直せる'},
+  goldbag: {kind:'map', grp:'探索とお金', name:'金貨のふくろ', desc:'その場で 50金にかえる'},
+  oldmap:  {kind:'map', grp:'探索とお金', name:'古い地図',     desc:'次の宝箱の中身が、ひとつ増える'},
+  candle:  {kind:'map', grp:'探索とお金', name:'祈りのろうそく', desc:'カースをひとつ消す'},
+  fruit:   {kind:'map', grp:'探索とお金', name:'命の木の実',   desc:'最大HP +8'},
+  pot:     {kind:'map', grp:'組み合わせ', name:'合成の壺',     desc:'薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる。1回で割れる'},
+  mix:     {kind:'potion', grp:'組み合わせ', name:'まぜた薬', desc:'合成の壺で作る。2つの薬の効き目を、いっしょに出す'},
+  catal:   {kind:'battle', grp:'組み合わせ', name:'属性の触媒',   desc:'10秒、とける・感電などの属性の組み合わせが、いつでも起きて1.5倍になる'},
+  fusec:   {kind:'map',    grp:'組み合わせ', name:'合成の触媒',   desc:'次の合成で、できた玉が Lv+1'},
+  rain:    {kind:'battle', grp:'組み合わせ', name:'雨雲',         desc:'まわりの敵をみんな濡らす（雷の玉で感電する）'},
+  oil:     {kind:'battle', grp:'組み合わせ', name:'油のつぼ',     desc:'まわりの敵に油をかける（炎の玉で引火して爆発する）'},
+  incense: {kind:'battle', grp:'組み合わせ', name:'毒の香',       desc:'10秒、当てるたびに毒が2つ重なる'},
+  twin:    {kind:'battle', grp:'組み合わせ', name:'写し身の札',   desc:'この戦闘のあいだ、いちばん強い玉がもう1つふえる'},
+  fuse:    {kind:'battle', grp:'組み合わせ', name:'ボムの芯',     desc:'この戦闘のあいだ、ボム +2'},
+  // 不穏な品: 灰の世界から流れついた、力と代償の品
+  ashcup:  {kind:'battle', grp:'不穏な品', dark:true, name:'灰の聖杯',   desc:'HPを半分にして、この戦闘のあいだ 玉の威力 +60%'},
+  bonebell:{kind:'battle', grp:'不穏な品', dark:true, name:'骨の鈴',     desc:'鳴らすと、画面の雑魚のHPが半分になる。かわりに、ボスやエリートが怒る'},
+  eyejar:  {kind:'map',    grp:'不穏な品', dark:true, name:'目玉の瓶',   desc:'カースをひとつ受けるかわりに、レジェンドのカードを1枚引く'},
+  hollow:  {kind:'battle', grp:'不穏な品', dark:true, name:'虚ろの仮面', desc:'8秒、敵から見えなくなる（ねらわれない）。終わると、HP -8'},
+  bloodink:{kind:'map',    grp:'不穏な品', dark:true, name:'血のインク', desc:'最大HP -10 で、玉ひとつ Lv+2'},
+  emberh:  {kind:'battle', grp:'不穏な品', dark:true, name:'残り火の心臓', desc:'HPが1割以下のとき使うと、HPが半分まで戻り、5秒当たらない'},
+};
+for (const [k, q] of Object.entries(POTIONS)) Object.assign(ITEMS[k], q);
+const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'], ['緑の薬', '#5ac06a', '緑'], ['黄色い薬', '#e0c040', '黄'], ['紫の薬', '#a05ae0', '紫'], ['白い薬', '#d8d8e0', '白'], ['だいだい色の薬', '#f0903a', '橙'], ['桃色の薬', '#f29ac8', '桃'], ['水色の薬', '#7ad8e8', '水'], ['黒い薬', '#4a4458', '黒']];
+const ITEM_MAX = 3; // 持てるアイテムの数
 // 合成の壺: 薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる（使いきり）
 const POT = {name:'合成の壺', desc:'薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる。1回で割れる'};
 // 爆弾（注文書の8個）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
@@ -360,6 +418,6 @@ const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森�
   '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
   '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
 for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
-const API = {POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
