@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.10.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.11.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -208,7 +208,24 @@ const CURSES = {
   star:  {name:'堕ちた星',     good:'持っている玉すべて Lv+1',       bad:'敵のHP +20%'},
   blood: {name:'血のしずく',   good:'敵を倒すたび HP +1',            bad:'最大HP -20'},
   mirror:{name:'ゆがんだ鏡',   good:'玉がはねる回数 +6・玉の速さ +25%', bad:'敵の弾の速さ +25%'},
+  // 2026-12-26 追加（16種）。灰の世界のしるし。強い力と、それに見合う代償。詰みにならないよう、HPは1で止まり、最大HPは30より下がらない
+  hunger: {grp:'体と回復',   name:'飢えた玉',     good:'敵を倒すたびに HP +2',              bad:'戦闘のはじめに HP -4'},
+  shackle:{grp:'玉',         name:'枷の玉',       good:'玉の威力 +50%',                    bad:'玉の合成ができない（進化のカードはもらえる）'},
+  frenzy: {grp:'玉',         name:'狂える星',     good:'玉の速さ +40%',                    bad:'玉がはねる回数 -3'},
+  ghost:  {grp:'動きと守り', name:'亡霊のしるし', good:'ころがりの待ち時間が半分・無敵が長い', bad:'敵の弾の速さ +15%'},
+  thorn:  {grp:'動きと守り', name:'茨の契約',     good:'ダメージを受けると、近くの敵にその2倍を返す', bad:'アイテムを2つまでしか持てない'},
+  swarm:  {grp:'敵',         name:'群れの呪い',   good:'敵を倒すたびに お金 +1',            bad:'戦闘の敵の数 +30%'},
+  wrath:  {grp:'敵',         name:'怒りの残り火', good:'エリートとボスのお金が2倍',          bad:'エリートとボスが、はじめから怒っている'},
+  hunted: {grp:'敵',         name:'狩られる者',   good:'宝箱をもう1つ開けられる',            bad:'2層目からの戦闘に、盗っ人がかならず2体出る'},
+  lamp:   {grp:'時と闇',     name:'消えかけの灯', good:'玉の威力 +35%',                    bad:'危ない床の予告が短くなる'},
+  sand:   {grp:'時と闇',     name:'砕けた砂時計', good:'玉の威力 +40%',                    bad:'戦闘が90秒をこえると、1秒ごとに HP -1（1で止まる）'},
+  night:  {grp:'時と闇',     name:'長い夜',       good:'会心の確率 +25%',                  bad:'まわりが暗く、遠くが見えにくい'},
+  mask:   {grp:'時と闇',     name:'白い仮面',     good:'エリートのギミックが効かない',        bad:'ボスの必殺技が3回になる'},
+  greed:  {grp:'灰の契約',   name:'欲深き指輪',   good:'もらえるお金 +80%',                bad:'休憩で休めない（玉をみがくことはできる）'},
+  oath:   {grp:'灰の契約',   name:'灰の誓い',     good:'レアなカードが、とても出やすい',      bad:'戦闘のたびに最大HP -2（30より下がらない）'},
+  echo:   {grp:'灰の契約',   name:'反響する爆弾', good:'ボムの威力が2倍',                  bad:'ボムを置いても、敵の弾が消えない'},
 };
+for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
 // 高難易度の強さ（ふつうを1としたときの倍率）
 const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65};
 // 敵: shot=撃つ rush=近づく
