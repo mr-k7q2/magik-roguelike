@@ -155,5 +155,8 @@ with sync_playwright() as p:
     g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=20000); g.wait_for_timeout(300)
     q = lambda: g.evaluate("()=>{const B=__g.Battle.B;return [B.p.x,B.rollN||0]}"); a0 = q(); tp(330, 600); g.wait_for_timeout(450); a1 = q(); tp(330, 600); g.wait_for_timeout(110); tp(332, 602); g.wait_for_timeout(60); inv = g.evaluate("()=>__g.Battle.B.p.inv>0&&!!__g.Battle.B.p.roll"); g.wait_for_timeout(400); a2 = q()
     ok(a1[1] == 0 and a2[1] == 1 and a2[0] - a1[0] > 1.5 and inv, f'ダブルタップで転がる {a0} {a1} {a2} {inv}'); c.close()
+    # 幅320px: マップの見出しが1文字ずつ折れない（2026-12-26 の不具合）
+    c, g = ctx(320, 568, True); g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2),C.mk('bomb',2)];UI.run=r;UI.map()}"); g.wait_for_timeout(400)
+    h = g.evaluate("()=>document.querySelector('.maphead h1').getBoundingClientRect().height"); ok(h < 60 and not g.evaluate("()=>document.documentElement.scrollWidth>innerWidth"), f'幅320でマップの見出しが1行 {h}'); c.close()
     ok(not err, f'画面のエラーなし {err[:3]}'); b.close()
 print('失敗', len(bad), bad); sys.exit(bool(bad))
