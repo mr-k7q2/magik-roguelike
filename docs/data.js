@@ -1,9 +1,11 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.6.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.7.0';
 // 見た目の順（合成シートの色の並びと同じ）
-const ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon'];
+const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
+const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
+const ELS = [...OLD_ELS, ...NEW_ELS];
 const BALLS = {
   moon:   {name:'月',   col:'#f5d9a8', desc:'敵のほうへ曲がる'},
   fire:   {name:'炎',   col:'#ff7a3a', desc:'当てると燃える'},
@@ -15,6 +17,16 @@ const BALLS = {
   poison: {name:'毒',   col:'#9be03a', desc:'重なる毒でじわじわ減る'},
   star:   {name:'星',   col:'#ffc83a', desc:'会心が出やすい'},
   rainbow:{name:'虹',   col:'#ff9ad0', desc:'はねるたびに強くなる'},
+  vamp:   {name:'吸血',   col:'#e0505a', desc:'当てると、ときどきHPが回復'},
+  accel:  {name:'加速',   col:'#ff9a4a', desc:'はね返るたびに速く、強くなる'},
+  laser:  {name:'レーザー', col:'#8ac8ff', desc:'光のようにとても速く、つきぬける'},
+  bug:    {name:'虫',     col:'#8aa850', desc:'当てると小さな虫が出て、敵を追いかける'},
+  rang:   {name:'ブーメラン', col:'#c08ae0', desc:'遠くまで飛び、必ず戻る。戻りでも当たる'},
+  blade:  {name:'刃',     col:'#7a8ac8', desc:'つきぬけて切る。会心なら2回切る'},
+  grav:   {name:'重力',   col:'#9a70c8', desc:'当たった場所へ、まわりの敵を引きよせる'},
+  wind:   {name:'風',     col:'#9ad8c0', desc:'敵を大きくはじき飛ばす'},
+  mirror: {name:'鏡',     col:'#f0d060', desc:'敵の弾に当たると、その弾を消す'},
+  seed:   {name:'種',     col:'#a07850', desc:'当たった場所に花が咲き、近くの敵を撃つ'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
 const EVOS = [
@@ -116,17 +128,24 @@ const ACH = [
 ];
 const EVENTS = [
   {id:'fortune', npc:'npc_fortune', name:'旅の占い師', text:'「カードが きみを 呼んでいるよ」', ops:[
-    {t:'運をためす', s:'半々で 70金 か HP-10', go:'gamble'}, {t:'カードを1枚引く', s:'30金 → レア以上のカード', cost:30, go:'draw'}, {t:'立ち去る', go:'leave'}]},
+    {t:'運をためす', s:'半々で 70金 か HP-10', go:'gamble'}, {t:'カードを1枚引く', s:'30金 → レア以上のカード', cost:30, go:'draw'}, {need:'star', t:'星の玉でカードを照らす', s:'タダで エピック以上のカード', go:'draw2'}, {t:'立ち去る', go:'leave'}]},
   {id:'gear', npc:'npc_gear', name:'歯車の博士', text:'「その玉、ちょっと 改造させてくれないか」', ops:[
-    {t:'改造してもらう', s:'玉ひとつ Lv+1・HP-8', hp:8, go:'tune'}, {t:'部品を買う', s:'40金 → 小玉 +2', cost:40, go:'parts'}, {t:'立ち去る', go:'leave'}]},
+    {t:'改造してもらう', s:'玉ひとつ Lv+1・HP-8', hp:8, go:'tune'}, {t:'部品を買う', s:'40金 → 小玉 +2', cost:40, go:'parts'}, {need:'thunder', t:'雷の玉で機械を動かす', s:'玉ふたつ Lv+1', go:'tune2'}, {t:'立ち去る', go:'leave'}]},
   {id:'mirror', npc:'npc_mirror', name:'鏡の少女', text:'「鏡の中の玉は、すこし ちがう色」', ops:[
-    {t:'鏡をのぞく', s:'玉ひとつが別の種類になり Lv+1', go:'swap'}, {t:'鏡をみがく', s:'HP-12 → 60金', hp:12, go:'polish'}, {t:'立ち去る', go:'leave'}]},
+    {t:'鏡をのぞく', s:'玉ひとつが別の種類になり Lv+1', go:'swap'}, {t:'鏡をみがく', s:'HP-12 → 60金', hp:12, go:'polish'}, {need:'moon', t:'月の玉を鏡にうつす', s:'玉ひとつ Lv+2', go:'tune3'}, {t:'立ち去る', go:'leave'}]},
   {id:'ranger', npc:'npc_ranger', name:'地図の案内人', text:'「いい道を 知ってるぜ。どっちにする？」', ops:[
-    {t:'近道を教わる', s:'HP +20', go:'heal20'}, {t:'宝のありかを聞く', s:'最大HP-8 → アーティファクト', go:'mapart'}, {t:'立ち去る', go:'leave'}]},
+    {t:'近道を教わる', s:'HP +20', go:'heal20'}, {t:'宝のありかを聞く', s:'最大HP-8 → アーティファクト', go:'mapart'}, {need:'fire', t:'炎の玉でたき火をする', s:'HPをぜんぶ回復', go:'fire'}, {t:'立ち去る', go:'leave'}]},
   {id:'stone', npc:null, name:'古い石碑', text:'苔むした石碑が、ぼんやり光っている。', ops:[
-    {t:'祈る', s:'最大HP +10', go:'pray'}, {t:'お金を供える', s:'60金 → アーティファクト', cost:60, go:'offer'}, {t:'立ち去る', go:'leave'}]},
+    {t:'祈る', s:'最大HP +10', go:'pray'}, {t:'お金を供える', s:'60金 → アーティファクト', cost:60, go:'offer'}, {need:'rainbow', t:'虹の玉をかざす', s:'タダで アーティファクト', go:'offer'}, {t:'立ち去る', go:'leave'}]},
   {id:'tea', npc:'npc_granny', name:'お茶の時間', text:'「あら、いいところに。一杯どう？」', ops:[
-    {t:'お茶をもらう', s:'HPを3割回復', go:'tea'}, {t:'毛布をもらう', s:'受けるダメージ -6%', go:'blanket'}, {t:'立ち去る', go:'leave'}]},
+    {t:'お茶をもらう', s:'HPを3割回復', go:'tea'}, {t:'毛布をもらう', s:'受けるダメージ -6%', go:'blanket'}, {need:'ice', t:'氷の玉でお茶を冷やす', s:'最大HP +15', go:'iced'}, {t:'立ち去る', go:'leave'}]},
+  // 代償つき（Muse の調査から）。力をもらうかわりに、何かを差し出す
+  {id:'shrine', npc:null, name:'あやしい祠', text:'古い祠から、低い声がする。「代わりに、何をくれる？」', ops:[
+    {t:'体を差し出す', s:'最大HP-12 → 玉ひとつ Lv+2', go:'shrine_hp'}, {t:'のろいを受ける', s:'カースひとつ → レア以上のアーティファクト', go:'shrine_cu'}, {need:'poison', t:'毒の玉を供える', s:'毒の力で カースをひとつ消す', go:'uncurse'}, {t:'立ち去る', go:'leave'}]},
+  {id:'fountain', npc:null, name:'光る泉', text:'すき通った泉が、ゆらゆら光っている。', ops:[
+    {t:'金貨を投げる', s:'25金 → HPを5割回復', cost:25, go:'coin'}, {t:'泉の水を飲む', s:'半々で 最大HP+8 か HP-10', go:'drink'}, {t:'玉をひとつ沈める', s:'玉ひとつを失う → 140金・最大HP+10', go:'sink'}, {t:'立ち去る', go:'leave'}]},
+  {id:'altar', npc:null, name:'血の祭壇', text:'赤い石の祭壇。ふれると、玉がざわめく。', ops:[
+    {t:'血をささげる', s:'HP-20 → 玉ぜんぶ Lv+1', hp:20, go:'blood'}, {t:'玉をひとつささげる', s:'玉ひとつを失う → アーティファクト2つ', go:'sac'}, {need:'bomb', t:'爆弾の玉で祭壇を壊す', s:'中から 100金と ボム+1', go:'smash'}, {t:'立ち去る', go:'leave'}]},
 ];
 // 図鑑の説明（絵の名前 → 文）
 const NOTE = {
@@ -237,16 +256,16 @@ const BL = {
 
 // エリートとボスのギミック（1体に1つ）。ボスはそれに加えて必殺技を持つ
 const GIM = {
-  armor:  {name:'鎧',     desc:'ふだんは攻撃が半分しか効かない。技を出したあとの少しのあいだだけ、すきができる'},
-  split:  {name:'分裂',   desc:'HPが半分になると、2体に分かれる'},
-  regen:  {name:'再生',   desc:'しばらく当てないでいると、HPが回復していく'},
-  reflect:{name:'反射',   desc:'ときどき光るバリアを張る。光っているあいだは玉が効かない'},
-  phase:  {name:'透明',   desc:'ときどき姿を消して、別の場所にあらわれる。消えているあいだは当たらない'},
-  enrage: {name:'怒り',   desc:'HPが半分を切ると、速く激しくなる'},
-  guard:  {name:'護衛',   desc:'まわりを回る盾が玉を止める。こわしても、しばらくすると戻ってくる'},
-  thorns: {name:'トゲ',   desc:'何度か当てると、反撃の弾が飛んでくる'},
-  trail:  {name:'足あと', desc:'歩いたあとに、危ない床が残る'},
-  front:  {name:'前盾',   desc:'正面からの玉は、半分しか効かない'},
+  armor:  {col:'#c8d0d8', name:'鎧',     desc:'ふだんは攻撃が半分しか効かない。技を出したあとの少しのあいだだけ、すきができる'},
+  split:  {col:'#9be8cc', name:'分裂',   desc:'HPが半分になると、2体に分かれる'},
+  regen:  {col:'#5aff7a', name:'再生',   desc:'しばらく当てないでいると、HPが回復していく'},
+  reflect:{col:'#8ad8ff', name:'反射',   desc:'ときどき光るバリアを張る。光っているあいだは玉が効かない'},
+  phase:  {col:'#b07aff', name:'透明',   desc:'ときどき姿を消して、別の場所にあらわれる。消えているあいだは当たらない'},
+  enrage: {col:'#ff8a3a', name:'怒り',   desc:'HPが半分を切ると、速く激しくなる'},
+  guard:  {col:'#4a8aff', name:'護衛',   desc:'まわりを回る盾が玉を止める。こわしても、しばらくすると戻ってくる'},
+  thorns: {col:'#ff5a8a', name:'トゲ',   desc:'何度か当てると、反撃の弾が飛んでくる'},
+  trail:  {col:'#e0b050', name:'足あと', desc:'歩いたあとに、危ない床が残る'},
+  front:  {col:'#ffe27a', name:'前盾',   desc:'正面からの玉は、半分しか効かない'},
 };
 const SPECIAL = {meteor:'空から次々に落ちてくる', cross:'回りながら十字に撃つ', nova:'すき間のある輪を、何重にも放つ', cage:'まわりを囲んで閉じこめる', vortex:'引きよせながら渦を巻いて撃つ', stampede:'何度も突進してくる', flood:'床一面を危なくする（安全な場所は少しだけ）', army:'分身を何体も呼ぶ'};
 // コースのエリート: 雑魚の強い個体。専用の絵が届くまでは、雑魚の絵を大きくして光らせる
@@ -269,6 +288,6 @@ const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森�
   '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
   '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
 for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
-const API = {GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

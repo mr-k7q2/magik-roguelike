@@ -12,7 +12,7 @@ for (let s = 0; s < 1500; s++){
   for (let r = 0; r < 8; r++) for (const a of m[r]) for (const b of m[r]) if (a.c < b.c) for (const i of a.next) for (const j of b.next) ok(id[i].c <= id[j].c, '道が交差しない ' + s);
 }
 let f = 0, e = 0;
-for (const a of D.ELS) for (const b of D.ELS) if (a !== b){ const run = C.newRun('forest', 1); run.balls = [C.mk(a, 2), C.mk(b, 3)]; const z = C.fuse(run, 0, 1); f++; if (z.e !== null) e++; ok(run.balls.length === 1 && z.lv === 3 && has(C.ballImg(z)) && has(`f_${a}_${b}`), `合成 ${a}+${b}`); const sp = C.spec(z, C.derive(run)); ok(sp.dmg > 10 && Object.values(sp).every(v => typeof v !== 'number' || isFinite(v)), 'spec'); }
+for (const a of D.OLD_ELS) for (const b of D.OLD_ELS) if (a !== b){ const run = C.newRun('forest', 1); run.balls = [C.mk(a, 2), C.mk(b, 3)]; const z = C.fuse(run, 0, 1); f++; if (z.e !== null) e++; ok(run.balls.length === 1 && z.lv === 3 && has(C.ballImg(z)) && has(`f_${a}_${b}`), `合成 ${a}+${b}`); const sp = C.spec(z, C.derive(run)); ok(sp.dmg > 10 && Object.values(sp).every(v => typeof v !== 'number' || isFinite(v)), 'spec'); }
 ok(f === 90 && e === 14, `合成90通り・進化14通り(8種) ${f} ${e}`);
 { const run = C.newRun('forest', 1); run.balls = [C.mk('fire', 1), C.mk('ice', 2)]; ok(!C.fuse(run, 0, 1), 'Lv1は合成不可'); run.arts.push('scroll'); ok(C.fuse(run, 0, 1), '巻物があれば可'); }
 for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
@@ -48,4 +48,24 @@ D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(h
 // エリートとボス: 全員がギミックを持ち、ボスは必殺技を持つ。コースのエリートの絵がある
 { const all = Object.values(D.BL).flat(2); ok(all.every(b => D.GIM[b.gim] && b.sp && D.SPECIAL[b.sp.t] && b.sp.name), 'ボスは全員ギミックと必殺技を持つ'); ok(D.ELITES.every(e => D.GIM[e.gim]), '全体のエリートはギミックを持つ');
   const EC = Object.values(D.ELITE_C).flat(); ok(EC.length === 28 && EC.every(e => D.GIM[e.gim] && fs.existsSync(`docs/assets/${e.img}.webp`) && (e.layer === 2 || e.layer === 3)), 'コースのエリート28体にギミックと絵がある'); ok(new Set(EC.map(e => e.id)).size === 28, 'コースのエリートの名前がかぶらない'); }
+// v0.7.0: 極み玉・ギミックの色・イベントの選択肢
+{ const run = C.newRun('forest', 1); run.balls = [C.mk('fire', 3), C.mk('bomb', 3), C.mk('thunder', 3), C.mk('pierce', 4)];
+  const a = C.fuse(run, 0, 1); ok(a && a.e === 0, '溶岩玉ができる'); const b = C.fuse(run, 1, 2); ok(b && b.e === 2, '雷槍玉ができる');
+  ok(C.canFuse(run, run.balls[0], run.balls[1]), '進化どうしは合成できる'); const u = C.fuse(run, 0, 1);
+  ok(u && u.e === 0 && u.e2 === 2 && C.els(u).length === 4 && C.ballName(u) === '極・溶岩雷槍玉' && C.ultKey(u) === 'u_0_2', '極み玉 ' + JSON.stringify(u));
+  const P = C.derive(run), su = C.spec(u, P); ok(su.ult && su.pool && su.chain >= 3 && su.boom > 0 && su.pierce, '極み玉は2つの進化の力をもつ');
+  ok(!C.canMat(run, u), '極み玉は、もう合成の材料にならない');
+  const r2 = C.newRun('forest', 1); r2.balls = [C.mk('fire', 3), C.mk('bomb', 3), C.mk('poison', 3), C.mk('fire', 3)]; C.fuse(r2, 0, 1); C.fuse(r2, 1, 2); ok(!C.canFuse(r2, r2.balls[0], r2.balls[1]), '同じ属性がある進化どうしは合成できない');
+  const old = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(C.ballName(old) === '溶岩玉' && C.els(old).length === 2, '前の版の玉も読める'); }
+for (const [k, g] of Object.entries(D.GIM)) ok(/^#[0-9a-f]{6}$/.test(g.col || ''), 'ギミックに色 ' + k);
+ok(!D.BALLS.split.col || D.BALLS.split.col === '#9be8cc', '玉の色はそのまま');
+for (const ev of D.EVENTS) { ok(ev.ops.at(-1).go === 'leave' && ev.ops.filter(o => !o.need).length >= 2, '玉がなくても選べる ' + ev.id); for (const o of ev.ops) if (o.need) ok(D.ELS.includes(o.need), '玉の選択肢 ' + o.go); }
+ok(['shrine', 'fountain', 'altar'].every(k => D.EVENTS.some(e => e.id === k)), '祠・泉・祭壇がある');
+// 第2弾の基本の玉10種
+ok(D.ELS.length === 20 && D.NEW_ELS.every(k => D.BALLS[k] && has('b_' + k)), '新しい基本の玉10種と絵');
+{ const run = C.newRun('forest', 1), P = C.derive(run), sp = k => C.spec(C.mk(k, 3), P);
+  ok(sp('vamp').vamp > 0 && sp('accel').accel > 0 && sp('laser').laser && sp('laser').pierce && sp('bug').bug > 0 && sp('rang').rang && sp('blade').blade && sp('grav').grav > 0 && sp('wind').wind > 0 && sp('mirror').mirror && sp('seed').seed > 0, '新しい玉の力');
+  const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
+  const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
+  for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
