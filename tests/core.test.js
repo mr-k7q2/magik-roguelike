@@ -86,4 +86,10 @@ ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).length === 8, 'ア�
   run.items = [{p: 'heal'}, {p: 'heal'}]; ok(!C.mix(run, 0, 1), '壺がないとまぜられない');
   run.items = [1, 2, 3].map(() => ({p: 'ice'})); C.apply(run, {k: 'item', it: {p: 'heal'}, r: 0}); ok(run.items.length === 3, '持てるのは3つまで');
   let n = 0, pot = 0; for (let s = 0; s < 2000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3)) if (c.k === 'item') { n++; if (c.it.p === 'pot') pot++; ok(C.cardInfo(C.newRun('cave', s), c).name, '薬のカード'); } ok(n > 200 && pot > 5, '報酬に消耗品が出る ' + n + ' ' + pot); }
+// 第2弾の進化14個
+ok(D.EVOS.length === 22 && D.EVOS.slice(8).every(e => e.k && e.tmp && e.els.every(k => D.ELS.includes(k))), '進化は22種（第2弾14）');
+{ const run = C.newRun('forest', 1), P = C.derive(run), mkF = (...ks) => { run.balls = ks.map(k => C.mk(k, 3)); while (run.balls.length > 1) if (!C.fuse(run, 0, 1)) return null; return run.balls[0]; };
+  for (const e of D.EVOS.slice(8)) { const z = mkF(...e.els); ok(z && D.EVOS[z.e] === e && C.spec(z, P)[e.k] && C.ballName(z) === e.name && has(C.ballImg(z)), '進化できる ' + e.name + ' ' + JSON.stringify(z)); }
+  run.balls = [C.mk('fire', 3), C.mk('ice', 3), C.mk('thunder', 3)]; C.fuse(run, 0, 1); C.fuse(run, 0, 1); run.balls.push(C.mk('poison', 3)); ok(C.fuse(run, 0, 1) && C.ballName(run.balls[0]) === '創世の玉', '三重奏の玉＋毒 → 創世の玉');
+  const t = mkF('thunder', 'rang'), z = mkF('ice', 'grav'); run.balls = [t, z]; const u = C.fuse(run, 0, 1); ok(u && u.e2 != null, '新しい進化どうしも極み玉になる'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');

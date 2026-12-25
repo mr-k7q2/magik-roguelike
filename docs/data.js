@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.8.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.8.1';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -39,6 +39,23 @@ const EVOS = [
   {a:'moon',   b:'ice',     name:'氷月玉',   col:'#a8c8ff', desc:'強く追いかけて凍らせる'},
   {a:'pierce', b:'poison',  name:'毒針玉',   col:'#b070f0', desc:'つきぬけて猛毒。倒すと毒が広がる'},
 ];
+// 第2弾の進化（注文書の14個）。絵が届くまでは tmp（もとの玉の絵＋点で出す）。k は効き目の名前
+EVOS.push(
+  {a:'thunder', b:'rang',   k:'tour',  tmp:true, name:'巡りの雷玉',   col:'#ffe45a', desc:'当たると次の敵へ飛び、全員に当たってから戻ってくる'},
+  {a:'ice',     b:'grav',   k:'zero',  tmp:true, name:'絶対零度玉',   col:'#bfe8ff', desc:'当たると、まわりの敵をまとめて凍らせて止める'},
+  {a:'vamp',    b:'blade',  k:'fang',  tmp:true, name:'吸血鬼の牙玉', col:'#d0303a', desc:'つきぬけて切り、切るたびにHPが回復'},
+  {a:'laser',   b:'blade',  k:'sword', tmp:true, name:'光の剣玉',     col:'#c8ecff', desc:'太い光の剣で、前をなぎはらう'},
+  {a:'wind',    b:'thunder',k:'storm', tmp:true, name:'嵐の玉',       col:'#8ad0ff', desc:'はじき飛ばした敵に雷が落ちる'},
+  {a:'bug',     b:'poison', k:'queen', tmp:true, name:'虫の女王玉',   col:'#9ad040', desc:'毒の虫の群れを生み出す'},
+  {a:'seed',    b:'rainbow',k:'garden',tmp:true, name:'花園の玉',     col:'#ffa8d8', desc:'はね返った場所すべてに花が咲く'},
+  {a:'accel',   b:'star',   k:'meteor',tmp:true, name:'加速流星玉',   col:'#ffc860', desc:'速くなるほど会心が出やすく、いちばん速いと必ず会心'},
+  {els:['fire','ice','thunder'],           a:'fire', b:'ice',    k:'trio',    tmp:true, name:'三重奏の玉',       col:'#ff9a60', desc:'当たるたびに、炎・氷・雷が順番に出る'},
+  {els:['grav','moon','star'],             a:'grav', b:'moon',   k:'eater',   tmp:true, name:'星喰いの玉',       col:'#5a3a8a', desc:'小さなブラックホールを作り、吸いこんだ敵に大ダメージ'},
+  {els:['mirror','split','rainbow'],       a:'mirror', b:'split',k:'maze',    tmp:true, name:'鏡の迷宮玉',       col:'#f0e0a0', desc:'消した敵の弾を、自分の玉に変える'},
+  {els:['fire','ice','thunder','poison'],  a:'fire', b:'ice',    k:'genesis', tmp:true, name:'創世の玉',         col:'#fff0c0', desc:'当てた敵とまわりに、全部の属性の効果'},
+  {els:['grav','blade','vamp','bomb'],     a:'grav', b:'blade',  k:'end',     tmp:true, name:'終焉の玉',         col:'#801828', desc:'当たるたびにまわりを吸いこみ、切りきざむ'},
+  {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', tmp:true, name:'永遠のブーメラン', col:'#ffd860', desc:'戻らずに、敵から敵へ飛び続ける（10秒）'},
+);
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
 const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';

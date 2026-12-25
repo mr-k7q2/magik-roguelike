@@ -63,13 +63,13 @@ with sync_playwright() as p:
     c, g = ctx(390, 844, True); cnt = lambda: g.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]")
     ok(g.locator('#devBtn').count() == 0, 'ふつうのURLには開発者メニューが出ない'); g.tap('#zu'); ok(cnt() == [0, 44] and '魔法使い' not in g.locator('#screen').inner_text() and g.locator('.dx img').count() == 0, '図鑑: はじめは全部？で、名前も絵も出ない')
     g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.en.length>=3", timeout=20000); g.reload(); g.tap('#zu'); ok(cnt() == [2, 44], f'図鑑: 会った敵だけ開いて、読みこみ直しても残る {cnt()}'); g.tap('.dx >> nth=0'); ok('どんぐり' in g.locator('#modal').inner_text() and '森に出る' in g.locator('#modal').inner_text(), '図鑑: 説明が開く'); g.tap('#mClose')
-    g.tap('.tabs button >> nth=3'); ok(cnt() == [2, 131], '図鑑: 持った玉が開く'); ov = []
+    g.tap('.tabs button >> nth=3'); ok(cnt() == [2, 227], '図鑑: 持った玉が開く'); ov = []
     for k in range(7): g.tap(f'.tabs button >> nth={k}'); ov.append(g.evaluate("document.querySelector('#screen').scrollWidth<=innerWidth"))
     ok(all(ov), '図鑑: 横はみ出しなし'); before = g.evaluate("JSON.stringify(['run','meta','set'].map(k=>localStorage.getItem('mahoudama.'+k)))")
     d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
     for k in range(7): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
-    ok(n == [329, 329], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
+    ok(n == [425, 425], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
     for t in ('rest', 'chest', 'event', 'shop'): act('go:' + t); ok(d.evaluate("__g.C.node(__g.UI.run,__g.UI.run.node).type") == t, f'開発者モード: {t} へ飛べる')
     d.tap('#devBtn'); d.select_option('#dRar', '4'); d.select_option('#dEl', '6'); act('reward'); d.wait_for_timeout(300); ok(d.locator('.card.curse').count() == 3, '開発者モード: 報酬のレアリティを指定できる')
     act('go:elite'); d.wait_for_function("__g.Battle.B&&__g.Battle.B.ready"); ok(d.evaluate("[__g.Battle.B.title,__g.Battle.B.god]") == ['鏡の令嬢', True], '開発者モード: エリートの指定と無敵'); act('win'); d.wait_for_selector('.cards .card', timeout=20000); ok(d.locator('.card.curse').count() == 3, '開発者モード: 勝つと指定した報酬が出る')
