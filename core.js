@@ -176,7 +176,7 @@ function cardInfo(run, c){
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
   if (c.k === 'item') return {img: c.it.p === 'pot' ? 'node_shop' : 'ic_potion', col: itemCol(run, c.it), name: itemName(run, c.it), tag: '消耗品' + ((run.items || []).length >= D.ITEM_MAX ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
-  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: 'ic_bomb', name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
+  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: 'bo_' + c.t, name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
 function apply(run, c, perm){
