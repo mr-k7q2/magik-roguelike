@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.12.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.13.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -381,6 +381,51 @@ const DEEP = {
            {tint:'rgba(255,246,215,.28)', vein:'rgba(255,240,170,', veins:12, wall:'rgba(255,240,190,.36)', aura:'#fff2a0', wisp:0, motes:24, pulse:'shine'}],
 };
 // 2・3層の雑魚: id, 名前, 出る層, 役割（shot撃つ・rush突っこむ・swarm群れ・tank かたい大型・split分裂・trap罠・shield盾持ち・fly飛ぶ）
+const EXTRA_ADD = [];
+// 2026-12-26 雑魚を約4倍に。1コースに 1層目4・2層目6・3層目8 を足す（攻撃の動き role は16種、ROLES に説明）。絵が届くまでは仮の絵（tmp）
+// 3層目は、灰と祈りの世界から来た、不穏な者たち
+const ROLES = {
+  homing:'ゆっくり曲がって追いかける弾を撃つ。動き続ければ当たらない。',
+  fan:'少しためてから、扇のように5つの弾を広げる。すき間に入ろう。',
+  wave:'うねる弾を3つ撃つ。波の谷間をくぐろう。',
+  ring:'光ってためてから、まわりに輪の弾を放つ。光ったら離れよう。',
+  mortar:'足もとに印をつけて、少しあとに降らせる。印が出たら動こう。',
+  kite:'近づくと逃げて、離れると撃つ。壁ぎわに追いこもう。',
+  lancer:'赤い線で向きを見せてから、まっすぐ突く。線の横へよけよう。',
+  feint:'白い線で突くふりをして止まり、すきを見せる（このとき玉が1.5倍効く）。本当の突進は赤い線。',
+  summon:'ときどき小さな手下を呼ぶ。先に倒すと楽になる。',
+  healer:'近くの仲間を回復する。緑の光でつながった仲間より先に倒そう。',
+  aura:'まわりの仲間を守る。近くの敵には、玉が半分しか効かない。',
+  bomber:'近づくと光り、1秒後に爆発する。光ったら離れよう。',
+  burrow:'地面にもぐり、輪の出た所からとび出して弾をまく。もぐっている間は当たらない。',
+  mason:'こちらのまわりに壁を生やして、道をふさぐ。玉で壊せる。',
+  sniper:'長い線でねらってから、速い弾を1発撃つ。線が消える前に横へ。',
+  orbit:'こちらのまわりを回りながら撃つ。回る向きの逆へ動こう。',
+};
+const EXTRA2 = {
+  forest: [[1,'mossling','苔の見習い','fan'],[1,'sporer','胞子まき','mortar'],[1,'acornguard','どんぐり衛兵','kite'],[1,'leafling','木の葉の使い魔','orbit'],
+    [2,'shroomdancer','毒きのこの踊り子','ring'],[2,'vinesprite','つる編みの精','mason'],[2,'sapslug','樹液のなめくじ','wave'],[2,'honeybee','蜜吸い蜂','homing'],[2,'mosstortoise','苔むした亀','aura'],[2,'pollenpipe','花粉の吹き矢','sniper'],
+    [3,'barkwitch','黒い樹皮の呪い師','healer'],[3,'rootcrawler','根の這い手','burrow'],[3,'rotgiant','腐れ葉の巨人','lancer'],[3,'maskdeer','仮面の鹿','feint'],[3,'eyefruit','目玉の果実','bomber'],[3,'oldwarden','古木の墓守','summon'],[3,'ashmoth','灰の羽虫','homing'],[3,'hollowknight','うつろな森の騎士','lancer']],
+  cave: [[1,'gemapprentice','宝石みがきの見習い','fan'],[1,'dripcaller','しずく呼び','mortar'],[1,'lanternmole','ランタンもぐら','kite'],[1,'crystalwisp','水晶のひとだま','orbit'],
+    [2,'glowworm','光る地虫','burrow'],[2,'stalaguard','つららの番兵','mason'],[2,'echobat','こだまコウモリ','wave'],[2,'oreeater','鉱石くい','aura'],[2,'gemspitter','宝石はき','sniper'],[2,'mushkeeper','きのこの番人','healer'],
+    [3,'blindmonk','盲目の祈り手','ring'],[3,'chainminer','鎖の坑夫','lancer'],[3,'deepeye','深淵の目','homing'],[3,'bonelamp','骨のランプ持ち','summon'],[3,'shardwraith','かけらの亡霊','feint'],[3,'cryingstone','泣く石像','mortar'],[3,'tunnelmaw','坑道の口','bomber'],[3,'darkcrystal','黒水晶のかたまり','aura']],
+  desert: [[1,'sandscribe','砂文字の見習い','wave'],[1,'jarmage','つぼの魔法使い','mortar'],[1,'dunehopper','砂丘とび','kite'],[1,'sunwisp','日だまりの精','orbit'],
+    [2,'beetleroller','ふんころがし','lancer'],[2,'mirageimp','かげろうの小鬼','feint'],[2,'thornlizard','とげトカゲ','fan'],[2,'oasisfrog','オアシスがえる','healer'],[2,'sandshark','砂ザメ','burrow'],[2,'brickgolem','れんがゴーレム','mason'],
+    [3,'cursedpriest','呪われた神官','ring'],[3,'tombscarab','墓守のスカラベ','summon'],[3,'ashjackal','灰色ジャッカル','lancer'],[3,'hourglassman','砂時計の男','sniper'],[3,'wrapwitch','包帯の魔女','aura'],[3,'sunkenking','沈んだ王の影','homing'],[3,'saltstatue','塩の像','bomber'],[3,'gravedigger','墓掘り','mortar']],
+  glacier: [[1,'frostscribe','霜の見習い','fan'],[1,'snowtosser','雪玉なげ','mortar'],[1,'pengmage','ペンギンの魔法使い','kite'],[1,'flakewisp','雪のひとだま','orbit'],
+    [2,'iceseal','氷のアザラシ','lancer'],[2,'aurorafish','オーロラ魚','wave'],[2,'snowmole','雪もぐら','burrow'],[2,'icebuilder','氷の大工','mason'],[2,'frostowl','霜のフクロウ','sniper'],[2,'hotspring','湯気の精','healer'],
+    [3,'frozenbride','凍えた花嫁','ring'],[3,'icelancer','氷槍の亡者','lancer'],[3,'mournbell','弔いの鐘つき','summon'],[3,'paleyeti','青白い雪男','feint'],[3,'shiverghost','ふるえる亡霊','homing'],[3,'icecoffin','氷の棺','aura'],[3,'avalanche','なだれの化身','mortar'],[3,'frostbomb','凍った火薬樽','bomber']],
+  volcano: [[1,'emberscribe','火の粉の見習い','fan'],[1,'magmatoss','溶岩なげ','mortar'],[1,'coalkid','石炭っ子','kite'],[1,'flamewisp','火のひとだま','orbit'],
+    [2,'lavaeel','溶岩ウナギ','wave'],[2,'ashmole','灰もぐら','burrow'],[2,'forgeimp','かじ場の小鬼','mason'],[2,'fireant','火アリの兵隊','lancer'],[2,'smokebird','けむり鳥','sniper'],[2,'pumicehealer','軽石の癒し手','healer'],
+    [3,'burnedmonk','焼けた修道士','ring'],[3,'chainedbeast','鎖つきの獣','feint'],[3,'cinderqueen','燃えさしの女王','summon'],[3,'obsidianknight','黒曜石の騎士','lancer'],[3,'magmaheart','溶岩の心臓','bomber'],[3,'ashpriest','灰の司祭','aura'],[3,'brimstone','硫黄のかたまり','mortar'],[3,'hellwatcher','見張りの目','homing']],
+  space: [[1,'starscribe','星読みの見習い','wave'],[1,'cometcaller','ほうき星呼び','mortar'],[1,'moonhopper','月うさぎ','kite'],[1,'satellite','小さな衛星','orbit'],
+    [2,'ufo','円盤','sniper'],[2,'nebulaslug','星雲なめくじ','homing'],[2,'warpimp','ワープ小僧','burrow'],[2,'asteroid','小惑星','lancer'],[2,'robotmedic','おくすりロボ','healer'],[2,'gravitycube','重力キューブ','mason'],
+    [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','目玉の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
+  mirror: [[1,'glassscribe','ガラス文字の見習い','fan'],[1,'prismcaller','プリズム呼び','mortar'],[1,'reflectkid','うつしっ子','kite'],[1,'shardwisp','かけらのひとだま','orbit'],
+    [2,'twinmask','ふたご仮面','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
+    [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],
+};
+for (const [c, l] of Object.entries(EXTRA2)) for (const [layer, id, name, role] of l) EXTRA_ADD.push([c, {id, name, layer, role, tmp: true, nw: true}]);
 const EXTRA = {
   forest: [{"id": "boar", "name": "牙イノシシ", "layer": 2, "role": "rush"}, {"id": "flower", "name": "人食い花", "layer": 2, "role": "shot"}, {"id": "imp", "name": "森の小悪魔", "layer": 3, "role": "swarm"}, {"id": "treant", "name": "歩く大木", "layer": 3, "role": "tank"}],
   cave: [{"id": "bats", "name": "コウモリの群れ", "layer": 2, "role": "swarm"}, {"id": "slime", "name": "光るスライム", "layer": 2, "role": "split"}, {"id": "mimic", "name": "宝箱ミミック", "layer": 3, "role": "trap"}, {"id": "lizard", "name": "地底のトカゲ人", "layer": 3, "role": "rush"}],
@@ -390,6 +435,10 @@ const EXTRA = {
   space: [{"id": "jelly", "name": "星くずクラゲ", "layer": 2, "role": "fly"}, {"id": "golem", "name": "隕石ゴーレム", "layer": 2, "role": "tank"}, {"id": "alien", "name": "宇宙人", "layer": 3, "role": "shot"}, {"id": "beast", "name": "星座の獣", "layer": 3, "role": "rush"}],
   mirror: [{"id": "fairy", "name": "鏡の妖精", "layer": 2, "role": "shot"}, {"id": "hand", "name": "動く手鏡", "layer": 2, "role": "shield"}, {"id": "shadow", "name": "影の分身", "layer": 3, "role": "swarm"}, {"id": "clown", "name": "仮面の道化", "layer": 3, "role": "trap"}],
 };
+for (const [c, q] of EXTRA_ADD) EXTRA[c].push(q); // 新しい雑魚を足す
+// 雑魚の絵の名前。新しい雑魚は絵が届くまで、同じ層の今の雑魚の絵を借りる（tmp）
+for (const [c, l] of Object.entries(EXTRA)) for (const q of l) if (q.nw && !NOTE[`en_${c}_${q.id}`]) NOTE[`en_${c}_${q.id}`] = (q.layer === 3 ? '灰と祈りの世界から来た、不穏な者。' : '') + ROLES[q.role]; // 新しい雑魚の図鑑の説明
+const exImg = (c, q) => { if (!q.tmp) return `en_${c}_${q.id}`; const base = q.layer === 1 ? ['shot', 'rush'] : EXTRA[c].filter(v => !v.tmp && v.layer === q.layer).map(v => v.id); let h = 0; for (const ch of q.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `en_${c}_${base[h % base.length]}`; };
 // ボス: コースごとに [1層, 2層, 3層] の候補。'B0'/'B1' は BOSSES の今のボス
 const BL = {
   forest: [[{name: '星の杖の魔女', pats: ['home3', 'ring', 'spiral'], img: 'boss_forest_1_1'}, {...BOSSES.forest[0], img:'boss_forest_0'}], [{"name": "大きな花の精", "pats": ["ring", "summon", "spiral"], "img": "boss_forest_2_0"}, {name: '花の女王', pats: ['lob', 'summon', 'ring'], img: 'boss_forest_2_1'}, {...BOSSES.forest[1], img:'boss_forest_1'}], [{"name": "古い森の悪魔", "pats": ["warpfan", "rain", "summon"], "img": "boss_forest_3_0"}, {"name": "知恵のあるフクロウの王", "pats": ["home3", "ring", "beam"], "img": "boss_forest_3_1"}]],
@@ -435,6 +484,6 @@ const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森�
   '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
   '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
 for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
-const API = {ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
