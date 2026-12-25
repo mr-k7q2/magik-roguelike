@@ -78,18 +78,25 @@ ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).length === 8, 'ア�
   C.apply(run, {k: 'bomb', t: 'ice', r: 2}); ok(run.bomb === 'ice' && C.derive(run).bombT === 'ice' && C.cardInfo(run, {k: 'bomb', t: 'hole', r: 2}).tag.includes('入れかわる'), '爆弾を取る'); }
 { let nb = 0, low = 0; for (let s = 0; s < 3000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3, {luck: 1})) if (c.k === 'bomb') { nb++; if (c.r < 2) low++; } ok(nb > 20 && low === 0, '爆弾はエピック以上で出る ' + nb); }
 // 消耗品
-{ const run = C.newRun('forest', 5); const cols = Object.keys(D.POTIONS).map(k => C.potCol(run, k)[0]); ok(new Set(cols).size === 6, '薬の色は全部ちがう');
+{ const run = C.newRun('forest', 5); const cols = Object.keys(D.POTIONS).map(k => C.potCol(run, k)[0]); ok(new Set(cols).size === Object.keys(D.POTIONS).length, '薬の色は全部ちがう');
   const r2 = C.newRun('forest', 6); ok(Object.keys(D.POTIONS).some(k => C.potCol(r2, k)[0] !== C.potCol(run, k)[0]), '色と中身は冒険ごとに変わる');
   ok(C.itemName(run, {p: 'heal'}).endsWith('薬') && !C.itemName(run, {p: 'heal'}).includes('回復'), 'はじめは何の薬か分からない');
   ok(C.identify(run, {p: 'heal'}).length === 1 && C.itemName(run, {p: 'heal'}) === '回復の薬' && C.identify(run, {p: 'heal'}).length === 0, '使うと分かる');
   run.items = [{p: 'power'}, {p: 'pot'}, {p: 'ice'}]; ok(!C.mix(run, 0, 1), '壺はまぜる材料にならない'); const z = C.mix(run, 0, 2); ok(z && z.p === 'mix' && run.items.length === 1 && C.itemName(run, z).startsWith('まぜた薬'), '壺で2つまぜると1つになり、壺は割れる');
   run.items = [{p: 'heal'}, {p: 'heal'}]; ok(!C.mix(run, 0, 1), '壺がないとまぜられない');
   run.items = [1, 2, 3].map(() => ({p: 'ice'})); C.apply(run, {k: 'item', it: {p: 'heal'}, r: 0}); ok(run.items.length === 3, '持てるのは3つまで');
-  let n = 0, pot = 0; for (let s = 0; s < 2000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3)) if (c.k === 'item') { n++; if (c.it.p === 'pot') pot++; ok(C.cardInfo(C.newRun('cave', s), c).name, '薬のカード'); } ok(n > 200 && pot > 5, '報酬に消耗品が出る ' + n + ' ' + pot); }
+  let n = 0, pot = 0; for (let s = 0; s < 2000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3)) if (c.k === 'item') { n++; if (c.it.p === 'pot') pot++; ok(C.cardInfo(C.newRun('cave', s), c).name, '薬のカード'); } ok(n > 200 && pot >= 2, '報酬にアイテムが出る ' + n + ' ' + pot); }
 // 第2弾の進化14個
 ok(D.EVOS.length === 22 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo_' + D.EVOS.indexOf(e)) && e.els.every(k => D.ELS.includes(k))), '進化は22種（第2弾14）');
 { const run = C.newRun('forest', 1), P = C.derive(run), mkF = (...ks) => { run.balls = ks.map(k => C.mk(k, 3)); while (run.balls.length > 1) if (!C.fuse(run, 0, 1)) return null; return run.balls[0]; };
   for (const e of D.EVOS.slice(8)) { const z = mkF(...e.els); ok(z && D.EVOS[z.e] === e && C.spec(z, P)[e.k] && C.ballName(z) === e.name && has(C.ballImg(z)), '進化できる ' + e.name + ' ' + JSON.stringify(z)); }
   run.balls = [C.mk('fire', 3), C.mk('ice', 3), C.mk('thunder', 3)]; C.fuse(run, 0, 1); C.fuse(run, 0, 1); run.balls.push(C.mk('poison', 3)); ok(C.fuse(run, 0, 1) && C.ballName(run.balls[0]) === '創世の玉', '三重奏の玉＋毒 → 創世の玉');
   const t = mkF('thunder', 'rang'), z = mkF('ice', 'grav'); run.balls = [t, z]; const u = C.fuse(run, 0, 1); ok(u && u.e2 != null, '新しい進化どうしも極み玉になる'); }
+// アイテム（2026-12-26 消耗品から改名・約50種）
+{ const ks = Object.keys(D.ITEMS); ok(ks.length >= 50 && ks.every(k => D.ITEMS[k].name && ['potion', 'battle', 'map', 'passive'].includes(D.ITEMS[k].kind) && D.ITEMS[k].grp), 'アイテム50種以上・種類と分け方 ' + ks.length);
+  ok(Object.keys(D.POTIONS).every(k => D.ITEMS[k].kind === 'potion' && D.ITEMS[k].drink && D.ITEMS[k].thr) && D.PCOLS.length >= Object.keys(D.POTIONS).length, '薬はみんな飲む・投げるがあり、色が足りる');
+  ok(new Set(ks.map(k => D.ITEMS[k].desc || D.ITEMS[k].drink)).size === ks.length, 'アイテムの効き目が全部ちがう');
+  const r = C.newRun('forest', 3); r.pc = {heal: 0, power: 1, haste: 2, ice: 3, poison: 4, thunder: 5}; ok(new Set(Object.keys(D.POTIONS).map(k => C.potCol(r, k)[0])).size === Object.keys(D.POTIONS).length, '前の版のセーブでも、増えた薬に別の色');
+  let seenK = new Set(); for (let s = 0; s < 3000; s++) seenK.add(C.itemPick(C.newRun('cave', s), C.rng(s))); ok(seenK.size >= ks.length - 1 && !seenK.has('mix'), 'くじで全部出る（まぜた薬は出ない） ' + seenK.size);
+  const r2 = C.newRun('forest', 4); r2.items = [{p: 'smoke'}, {p: 'pot'}, {p: 'heal'}]; ok(!C.mix(r2, 0, 2) && C.itemName(r2, {p: 'smoke'}) === 'けむり玉' && C.itemCol(r2, {p: 'smoke'}) === null, '道具は壺でまぜられない・色はつかない'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');

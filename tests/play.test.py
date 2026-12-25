@@ -69,7 +69,7 @@ with sync_playwright() as p:
     d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
     for k in range(7): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
-    ok(n == [425, 425], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
+    ok(n == [474, 474], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
     for t in ('rest', 'chest', 'event', 'shop'): act('go:' + t); ok(d.evaluate("__g.C.node(__g.UI.run,__g.UI.run.node).type") == t, f'開発者モード: {t} へ飛べる')
     d.tap('#devBtn'); d.select_option('#dRar', '4'); d.select_option('#dEl', '6'); act('reward'); d.wait_for_timeout(300); ok(d.locator('.card.curse').count() == 3, '開発者モード: 報酬のレアリティを指定できる')
     act('go:elite'); d.wait_for_function("__g.Battle.B&&__g.Battle.B.ready"); ok(d.evaluate("[__g.Battle.B.title,__g.Battle.B.god]") == ['鏡の令嬢', True], '開発者モード: エリートの指定と無敵'); act('win'); d.wait_for_selector('.cards .card', timeout=20000); ok(d.locator('.card.curse').count() == 3, '開発者モード: 勝つと指定した報酬が出る')
@@ -155,10 +155,13 @@ with sync_playwright() as p:
     g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=20000); g.wait_for_timeout(300)
     q = lambda: g.evaluate("()=>{const B=__g.Battle.B;return [B.p.x,B.rollN||0]}"); a0 = q(); tp(330, 600); g.wait_for_timeout(450); a1 = q(); tp(330, 600); g.wait_for_timeout(110); tp(332, 602); g.wait_for_timeout(60); inv = g.evaluate("()=>__g.Battle.B.p.inv>0&&!!__g.Battle.B.p.roll"); g.wait_for_timeout(400); a2 = q()
     ok(a1[1] == 0 and a2[1] == 1 and a2[0] - a1[0] > 1.5 and inv, f'ダブルタップで転がる {a0} {a1} {a2} {inv}'); c.close()
-    # 消耗品の窓を開いたまま一時停止しても、メニューの下でゲームが動き出さない（2026-12-26 の不具合）
+    # アイテムの窓を開いたまま一時停止しても、メニューの下でゲームが動き出さない（2026-12-26 の不具合）
     c, g = ctx(390, 844, True); g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2)];r.items=[{p:'heal'}];UI.run=r;const n=r.map.flat().find(n=>n.type==='battle'&&n.r>0);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q.id;r.path=[q.id];UI.enter(n.id)}"); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
     g.evaluate("()=>__g.Battle.itemPop(0)"); g.wait_for_timeout(150); g.evaluate("()=>document.getElementById('btnPause').click()"); g.wait_for_timeout(250); g.evaluate("()=>{const b=document.querySelector('#itemPop [data-a=no]'); b&&b.click()}"); g.wait_for_timeout(150)
-    s2 = g.evaluate("()=>({pop:!document.getElementById('itemPop').hidden, modal:!document.getElementById('modal').hidden, paused:__g.Battle.paused})"); ok(not s2['pop'] and s2['modal'] and s2['paused'], f'消耗品の窓と一時停止 {s2}'); c.close()
+    s2 = g.evaluate("()=>({pop:!document.getElementById('itemPop').hidden, modal:!document.getElementById('modal').hidden, paused:__g.Battle.paused})"); ok(not s2['pop'] and s2['modal'] and s2['paused'], f'アイテムの窓と一時停止 {s2}'); c.close()
+    # よみがえりの羽: 持っているだけで、倒れたとき1回起き上がる。道具は「使う」でなくなる
+    c, g = ctx(390, 844, True); g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2)];r.items=[{p:'feather'},{p:'smoke'}];UI.run=r;const n=r.map.flat().find(n=>n.type==='battle'&&n.r>0);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q.id;r.path=[q.id];UI.enter(n.id)}"); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=20000)
+    f = g.evaluate("()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;const btn=document.querySelectorAll('#items button').length;Bt.useItem(1,'use');const sm=B.run.items.length;B.hp=1;B.p.inv=0;Bt.damage(50,null);return {btn,sm,state:B.state,hp:B.hp,items:B.run.items.length}}"); ok(f['btn'] == 1 and f['sm'] == 1 and f['state'] == 'play' and f['hp'] > 1 and f['items'] == 0, f'羽で起き上がる・道具を使う {f}'); c.close()
     # 幅320px: マップの見出しが1文字ずつ折れない（2026-12-26 の不具合）
     c, g = ctx(320, 568, True); g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2),C.mk('bomb',2)];UI.run=r;UI.map()}"); g.wait_for_timeout(400)
     h = g.evaluate("()=>document.querySelector('.maphead h1').getBoundingClientRect().height"); ok(h < 60 and not g.evaluate("()=>document.documentElement.scrollWidth>innerWidth"), f'幅320でマップの見出しが1行 {h}'); c.close()
