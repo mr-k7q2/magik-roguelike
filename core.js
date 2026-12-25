@@ -83,28 +83,34 @@ function derive(run, perm = {}){
 // ---- 玉
 // 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
 const slots = run => clamp(SLOTS + (run.room || 0) + ['pouch', 'bag'].filter(a => run.arts.includes(a)).length, SLOTS, MAXSLOTS); // 枠: はじめ6、最大10
-const els = x => x.e !== null && x.e !== undefined && D.EVOS[x.e].els ? D.EVOS[x.e].els.slice() : [x.b, x.c, ...(x.x || [])].filter(Boolean);
+const els = x => x.e2 != null ? [...D.EVOS[x.e].els, ...D.EVOS[x.e2].els] : x.e !== null && x.e !== undefined && D.EVOS[x.e].els ? D.EVOS[x.e].els.slice() : [x.b, x.c, ...(x.x || [])].filter(Boolean);
 const mk = (b, lv = 1) => ({b, c: null, x: [], e: null, lv: clamp(lv, 1, MAXLV)});
 const MULT = [1, 2.3, 3.6, 5]; // 属性の数ごとの強さ。玉を並べるより、重ねたほうが強い
-const ballImg = x => x.e !== null ? 'evo_' + x.e : x.c ? `f_${x.b}_${x.c}` : 'b_' + x.b;
-const ballDots = x => x.e !== null ? [] : (x.x || []).map(k => D.BALLS[k].col); // 3つめ・4つめの属性は、絵のまわりの点で見せる
-const ballName = x => { if (x.e !== null) return D.EVOS[x.e].name; const l = els(x); return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}玉` : D.BALLS[x.b].name + '玉'; };
-const ballDesc = x => x.e !== null ? D.EVOS[x.e].desc : els(x).map(k => D.BALLS[k].desc).join('／');
+const ballImg = x => x.e !== null ? 'evo_' + x.e : x.c && D.OLD_ELS.includes(x.b) && D.OLD_ELS.includes(x.c) ? `f_${x.b}_${x.c}` : 'b_' + x.b; // 新しい玉の合成は、もとの玉の絵＋属性の点
+const ballDots = x => x.e2 != null ? [D.EVOS[x.e2].col, D.EVOS[x.e2].col] : x.e !== null ? [] : [...(x.c && ballImg(x) === 'b_' + x.b ? [x.c] : []), ...(x.x || [])].map(k => D.BALLS[k].col); // 3つめ・4つめの属性は、絵のまわりの点で見せる
+/* 極み玉: 進化した玉どうしを合成した、いちばん上の玉。2つの進化の力を両方もつ */
+const ultName = x => '極・' + D.EVOS[x.e].name.replace(/玉$/, '') + D.EVOS[x.e2].name;
+const ultKey = x => 'u_' + Math.min(x.e, x.e2) + '_' + Math.max(x.e, x.e2);
+const ballName = x => { if (x.e2 != null) return ultName(x); if (x.e !== null) return D.EVOS[x.e].name; const l = els(x); return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}玉` : D.BALLS[x.b].name + '玉'; };
+const ballDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc : x.e !== null ? D.EVOS[x.e].desc : els(x).map(k => D.BALLS[k].desc).join('／');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
-    burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: x.e};
+    burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e};
   const add = el => {
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;
     if (el === 'poison') o.poison += (1.5 + .7 * L) * P.atk; if (el === 'star') o.crit += .2 + .05 * L; if (el === 'rainbow') o.grow += .13 + .03 * L; if (el === 'moon') o.home += 1.6 + .35 * L;
+    if (el === 'vamp') o.vamp += .14 + .03 * L; if (el === 'accel') o.accel += .08 + .02 * L; if (el === 'laser') { o.laser = true; o.pierce = true; o.spd *= 1.9; o.dmg *= .85; }
+    if (el === 'bug') o.bug += .3 + .05 * L; if (el === 'rang') o.rang = true; if (el === 'blade') { o.pierce = true; o.blade = true; o.dmg *= 1.1; } if (el === 'grav') o.grav = 1.6 + .15 * L;
+    if (el === 'wind') o.wind = .75 + .08 * L; if (el === 'mirror') o.mirror = true; if (el === 'seed') o.seed += .18 + .03 * L;
   };
   l.forEach(add); o.dmg *= MULT[l.length - 1]; o.r = [.2, .23, .25, .27][l.length - 1];
-  if (x.e !== null){
-    o.dmg *= 1.35; o.r = .27;
-    if (x.e === 0) o.pool = true; if (x.e === 1) { o.freeze += .15; o.split += .5; o.shard = true; } if (x.e === 2) { o.spd *= 1.4; o.chain += 2; } if (x.e === 3) { o.burn *= 2; o.poison *= 2; }
-    if (x.e === 4) { o.grow *= 1.6; o.sure = 3; } if (x.e === 5) { o.boom *= 1.65; o.dmg *= 1.15; } if (x.e === 6) { o.home *= 2.2; o.freeze += .15; } if (x.e === 7) { o.poison *= 1.8; o.spread = true; }
-  }
+  const evoFx = e => {
+    if (e === 0) o.pool = true; if (e === 1) { o.freeze += .15; o.split += .5; o.shard = true; } if (e === 2) { o.spd *= 1.4; o.chain += 2; } if (e === 3) { o.burn *= 2; o.poison *= 2; }
+    if (e === 4) { o.grow *= 1.6; o.sure = 3; } if (e === 5) { o.boom *= 1.65; o.dmg *= 1.15; } if (e === 6) { o.home *= 2.2; o.freeze += .15; } if (e === 7) { o.poison *= 1.8; o.spread = true; }
+  };
+  if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
   if (P.burn) o.burn += 5 * P.atk;
   return o;
 }
@@ -113,7 +119,7 @@ const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.len
 const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(x).length < MAXEL;
 function fusedEls(x, y){ const a = els(x), b = els(y); return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
 const canFuse = (run, x, y) => x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
-function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv), e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
+function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, lv}; /* 進化どうし → 極み玉 */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; return z; }
 
 // ---- ラン
@@ -175,6 +181,6 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
