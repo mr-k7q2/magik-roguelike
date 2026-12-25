@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.7.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.8.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -65,8 +65,63 @@ const ARTS = {
   charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'倒れても1回だけ HP40% で復活'},
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘のあと HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1 の玉でも合成できる'},
-  pouch: {name:'拡張のポーチ', img:'node_chest', r:2, desc:'玉の枠 +1（仮の絵）'},
-  bag:   {name:'旅人の大かばん', img:'node_shop', r:3, desc:'玉の枠 +1（仮の絵）'},
+  pouch: {name:'拡張のポーチ', img:'node_chest', tmp:true, r:2, desc:'玉の枠 +1'},
+  bag:   {name:'旅人の大かばん', img:'node_shop', tmp:true, r:3, desc:'玉の枠 +1'},
+  // 第2弾（注文書の30個）。絵が届くまでは仮の絵。レア度は仮
+  first:  {name:'先手の羽根',     img:'node_chest', tmp:true, r:1, desc:'戦闘で最初の1発は必ず会心'},
+  backw:  {name:'背水のお守り',   img:'node_chest', tmp:true, r:2, desc:'HPが半分以下のとき、威力 +40%'},
+  neck:   {name:'ボスの首飾り',   img:'node_chest', tmp:true, r:2, desc:'ボス戦の前にHPが全回復'},
+  ribbon: {name:'長いリボン',     img:'node_chest', tmp:true, r:1, desc:'コンボが切れるまでの時間 +1.5秒'},
+  tree:   {name:'金のなる木',     img:'node_chest', tmp:true, r:1, desc:'戦闘のたびにお金 +8'},
+  ticket: {name:'割引券',         img:'node_chest', tmp:true, r:1, desc:'ショップが25%引き'},
+  egg:    {name:'ふしぎな卵',     img:'node_chest', tmp:true, r:2, desc:'3回戦うごとに、玉ひとつ Lv+1'},
+  clock:  {name:'止まった時計',   img:'node_chest', tmp:true, r:2, desc:'戦闘のはじめ3秒、敵が動かない'},
+  spike:  {name:'とげの鎧',       img:'node_chest', tmp:true, r:1, desc:'ぶつかってきた敵に10ダメージ'},
+  iron:   {name:'鉄の心臓',       img:'node_chest', tmp:true, r:1, desc:'最大HP +20、移動 -5%'},
+  bombbag:{name:'予備の爆弾袋',   img:'node_chest', tmp:true, r:1, desc:'爆弾 +1'},
+  powder: {name:'火薬の指輪',     img:'node_chest', tmp:true, r:2, desc:'爆弾の爆発が大きくなる'},
+  fang:   {name:'狩人の牙',       img:'node_chest', tmp:true, r:1, desc:'敵を5体倒すごとにHP +2'},
+  orb:    {name:'水晶玉',         img:'node_chest', tmp:true, r:1, desc:'会心の出やすさ +10%'},
+  moon2:  {name:'二つ目の月',     img:'node_chest', tmp:true, r:1, desc:'小玉 +1'},
+  spring: {name:'ばね',           img:'node_chest', tmp:true, r:1, desc:'はね返る回数 +2'},
+  tseed:  {name:'雷の種',         img:'node_chest', tmp:true, r:2, desc:'3回に1回、当てると電撃'},
+  drum:   {name:'戦の太鼓',       img:'node_chest', tmp:true, r:2, desc:'戦闘のはじめ10秒、威力 +50%'},
+  tmap:   {name:'宝の地図',       img:'node_chest', tmp:true, r:2, desc:'宝箱の中身がひとつ増える'},
+  purse:  {name:'欲ばりの財布',   img:'node_chest', tmp:true, r:2, desc:'お金100ごとに威力 +5%'},
+  mshield:{name:'鏡の盾',         img:'node_chest', tmp:true, r:3, desc:'5秒ごとに、敵の弾を1発はね返す'},
+  shard:  {name:'星のかけら',     img:'node_chest', tmp:true, r:2, desc:'レア以上の報酬が出やすい'},
+  pot:    {name:'錬金術の釜',     img:'node_chest', tmp:true, r:2, desc:'合成するたびに最大HP +3'},
+  whet:   {name:'魔法の砥石',     img:'node_chest', tmp:true, r:2, desc:'休憩で玉をみがくと Lv+2'},
+  hmark:  {name:'狩人の印',       img:'node_chest', tmp:true, r:3, desc:'エリートの報酬にアーティファクトがかならず出る'},
+  gear:   {name:'時計仕掛けの歯車', img:'node_chest', tmp:true, r:2, desc:'10回撃つごとに、次の玉の威力が2倍'},
+  scythe: {name:'死神の鎌',       img:'node_chest', tmp:true, r:3, desc:'HPが1割以下の敵を、すぐ倒す'},
+  bells:  {name:'双子の鈴',       img:'node_chest', tmp:true, r:3, desc:'玉を撃つとき、2割で同じ玉がもう1つ出る'},
+  journal:{name:'冒険者の手帳',   img:'node_chest', tmp:true, r:1, desc:'新しい玉を手に入れるたびにHP +5'},
+};
+// 消耗品（Muse の調査から。2026-12-26 春さんの判断で作る。数値は仮）
+// 薬は、使うまで何の薬か分からない（未鑑定）。色と中身の組み合わせは、冒険ごとに変わる。飲むか投げるかで効き方がちがう
+const POTIONS = {
+  heal:    {name:'回復の薬', drink:'HPを3割回復',              thr:'落ちた所に、HPが回復する泉ができる（5秒）'},
+  power:   {name:'力の薬',   drink:'15秒、玉の威力 +60%',       thr:'落ちた所で、大きく爆発する'},
+  haste:   {name:'速さの薬', drink:'15秒、移動と玉の速さ +35%', thr:'落ちた所の敵が、おそくなる'},
+  ice:     {name:'氷の薬',   drink:'8秒、受けるダメージが半分', thr:'落ちた所の敵が、凍る'},
+  poison:  {name:'毒の薬',   drink:'HP -12（はずれ）',          thr:'落ちた所に、毒の霧が残る'},
+  thunder: {name:'雷の薬',   drink:'10秒、当てるたびに電撃',    thr:'落ちた所から、まわりの敵に雷がとぶ'},
+};
+const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'], ['緑の薬', '#5ac06a', '緑'], ['黄色い薬', '#e0c040', '黄'], ['紫の薬', '#a05ae0', '紫'], ['白い薬', '#d8d8e0', '白']];
+const ITEM_MAX = 3; // 持てる消耗品の数
+// 合成の壺: 薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる（使いきり）
+const POT = {name:'合成の壺', desc:'薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる。1回で割れる'};
+// 爆弾（注文書の8個）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
+const BOMBS = {
+  ice:      {name:'氷の爆弾',     desc:'爆発した場所の敵を凍らせる'},
+  thunder:  {name:'雷の爆弾',     desc:'爆発のあと、まわりの敵に雷がつながる'},
+  poison:   {name:'毒の霧',       desc:'しばらく毒の霧が残る'},
+  hole:     {name:'ブラックホール', desc:'敵を吸いこんでから爆発する'},
+  sand:     {name:'時の砂時計',   desc:'3秒間、敵と弾が止まる'},
+  flower:   {name:'癒しの花',     desc:'爆発のかわりにHPが回復する'},
+  firework: {name:'花火',         desc:'小さな爆発が何回も続く'},
+  barrier:  {name:'鏡の結界',     desc:'しばらく、敵の弾をはね返す壁ができる'},
 };
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
 const CURSES = {
@@ -288,6 +343,6 @@ const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森�
   '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
   '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
 for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
-const API = {OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

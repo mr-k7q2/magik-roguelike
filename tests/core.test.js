@@ -68,4 +68,22 @@ ok(D.ELS.length === 20 && D.NEW_ELS.every(k => D.BALLS[k] && has('b_' + k)), '�
   const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
   const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
   for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
+// 第2弾のアーティファクトと爆弾
+ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).length === 8, 'アーティファクト41・爆弾8 ' + Object.keys(D.ARTS).length);
+{ const run = C.newRun('forest', 1), a = C.derive(run); run.arts.push('iron', 'orb', 'moon2', 'spring', 'bombbag', 'powder', 'ticket'); const b = C.derive(run);
+  ok(b.maxHp === a.maxHp + 20 && b.spd < a.spd && Math.abs(b.crit - a.crit - .1) < 1e-9 && b.small === a.small + 1 && b.bounce === a.bounce + 2 && b.bombs === a.bombs + 1 && b.brad > 1, 'アーティファクトの数値');
+  ok(C.price({k: 'art', r: 1}, run) === Math.round(75 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
+  run.balls = [C.mk('fire', 3), C.mk('ice', 3)]; run.arts.push('pot'); const h0 = C.derive(run).maxHp; C.fuse(run, 0, 1); ok(C.derive(run).maxHp === h0 + 3, '錬金術の釜');
+  run.arts.push('journal'); run.hp = 10; C.apply(run, {k: 'ball', b: 'wind', n: 1, r: 0}); ok(run.hp === 15, '冒険者の手帳 ' + run.hp);
+  C.apply(run, {k: 'bomb', t: 'ice', r: 2}); ok(run.bomb === 'ice' && C.derive(run).bombT === 'ice' && C.cardInfo(run, {k: 'bomb', t: 'hole', r: 2}).tag.includes('入れかわる'), '爆弾を取る'); }
+{ let nb = 0, low = 0; for (let s = 0; s < 3000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3, {luck: 1})) if (c.k === 'bomb') { nb++; if (c.r < 2) low++; } ok(nb > 20 && low === 0, '爆弾はエピック以上で出る ' + nb); }
+// 消耗品
+{ const run = C.newRun('forest', 5); const cols = Object.keys(D.POTIONS).map(k => C.potCol(run, k)[0]); ok(new Set(cols).size === 6, '薬の色は全部ちがう');
+  const r2 = C.newRun('forest', 6); ok(Object.keys(D.POTIONS).some(k => C.potCol(r2, k)[0] !== C.potCol(run, k)[0]), '色と中身は冒険ごとに変わる');
+  ok(C.itemName(run, {p: 'heal'}).endsWith('薬') && !C.itemName(run, {p: 'heal'}).includes('回復'), 'はじめは何の薬か分からない');
+  ok(C.identify(run, {p: 'heal'}).length === 1 && C.itemName(run, {p: 'heal'}) === '回復の薬' && C.identify(run, {p: 'heal'}).length === 0, '使うと分かる');
+  run.items = [{p: 'power'}, {p: 'pot'}, {p: 'ice'}]; ok(!C.mix(run, 0, 1), '壺はまぜる材料にならない'); const z = C.mix(run, 0, 2); ok(z && z.p === 'mix' && run.items.length === 1 && C.itemName(run, z).startsWith('まぜた薬'), '壺で2つまぜると1つになり、壺は割れる');
+  run.items = [{p: 'heal'}, {p: 'heal'}]; ok(!C.mix(run, 0, 1), '壺がないとまぜられない');
+  run.items = [1, 2, 3].map(() => ({p: 'ice'})); C.apply(run, {k: 'item', it: {p: 'heal'}, r: 0}); ok(run.items.length === 3, '持てるのは3つまで');
+  let n = 0, pot = 0; for (let s = 0; s < 2000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3)) if (c.k === 'item') { n++; if (c.it.p === 'pot') pot++; ok(C.cardInfo(C.newRun('cave', s), c).name, '薬のカード'); } ok(n > 200 && pot > 5, '報酬に消耗品が出る ' + n + ' ' + pot); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
