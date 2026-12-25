@@ -113,3 +113,5 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .snd.se{grid-template-columns:repeat(2,1fr)}
 .heat{display:flex;align-items:center;gap:6px;margin:6px 2px 0;flex-wrap:wrap}.heat span{font-weight:700;margin-right:4px}.heat button{min-width:48px;padding:8px 10px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);font:inherit;font-weight:700}.heat button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.snote{font-size:12px;margin:6px 4px 8px;opacity:.75}
 .sn.no{opacity:.55}.sn.no i{background:#b9a78f}
+/* 図鑑: ギミックと必殺技（すき間は8の倍数） */
+.gm{display:block;margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(90,60,140,.10);font-size:13px;line-height:1.5;text-align:left}.gm b{display:block;font-size:14px;color:#5a3a8a}.gm.sp{background:rgba(176,40,58,.10)}.gm.sp b{color:#b0283a}

@@ -111,6 +111,28 @@
       reese(t, n, d, v = 1, ghost){ const f = note(n), e = t + d + .1, lp = filt('lowpass', ghost ? 300 : 520, 1), g = env(t, (ghost ? .1 : .3) * v, .01, .06, Math.max(0, d - .05)); [-14, 14].forEach(c => { const o = osc('sawtooth', f, t, e); o.detune.value = c; o.connect(lp); }); lp.connect(g); out(g); }, // うなるリースベース（洞窟）
       fmBass(t, n, d, v = 1, ghost){ const f = note(n), e = t + d + .2, c = osc('sine', f, t, e), m = osc('sine', f, t, e), mi = a.createGain(), g = env(t, (ghost ? .15 : .42) * v, .002, ghost ? .05 : Math.min(d, .3)); mi.gain.setValueAtTime(f * 4, t); mi.gain.exponentialRampToValueAtTime(f * .3, t + .08); m.connect(mi); mi.connect(c.frequency); c.connect(g); out(g); }, // はじくスラップベース（森・マップ）
     });
+
+    // ---- ドラム・パーカッションとベースの作り分け（コースごとに持たせる）
+    Object.assign(K, {
+      deepKick(t, v = 1){ const o = osc('sine', 120, t, t + .7), g = env(t, .95 * v, .002, .55); o.frequency.exponentialRampToValueAtTime(34, t + .22); o.connect(g); out(g, {wet: .1}); }, // 深くて長いキック（洞窟のダブ）
+      taiko(t, v = 1){ const o = osc('sine', 82, t, t + .8), g = env(t, .8 * v, .003, .6); o.frequency.exponentialRampToValueAtTime(46, t + .3); o.connect(g); const nz = noise(t, .12), lp = filt('lowpass', 700), ng = env(t, .35 * v, .002, .09); nz.connect(lp); lp.connect(ng); ng.connect(g); out(g, {wet: .45}); }, // 和太鼓（火山）
+      log(t, v = 1, n = 64){ const f = note(n), g = env(t, .22 * v, .001, .12), g2 = env(t, .08 * v, .001, .04); osc('sine', f, t, t + .2).connect(g); osc('sine', f * 2.6, t, t + .08).connect(g2); g2.connect(g); out(g, {pan: (n % 5) / 5 - .4, wet: .25}); }, // 木の打楽器（森）
+      tamb(t, v = 1){ for (const d of [0, .012, .024]) { const s = noise(t + d, .1), hp = filt('bandpass', 9200, 3), g = env(t + d, .07 * v, .001, .05); s.connect(hp); hp.connect(g); out(g, {pan: .45}); } }, // タンバリン
+      snap(t, v = 1){ const s = noise(t, .06), bp = filt('bandpass', 2100, 2.5), g = env(t, .5 * v, .001, .04); s.connect(bp); bp.connect(g); out(g, {wet: .35, pan: -.2}); }, // 指パッチン
+      conga(t, v = 1, n = 57){ const f = note(n), o = osc('sine', f * 1.3, t, t + .25), g = env(t, .3 * v, .001, .14); o.frequency.exponentialRampToValueAtTime(f, t + .03); o.connect(g); const s = noise(t, .02), bp = filt('bandpass', 2200, 2), sg = env(t, .1 * v, .001, .015); s.connect(bp); bp.connect(sg); sg.connect(g); out(g, {pan: .3, echo: .2, wet: .15}); },
+      doum(t, v = 1){ const o = osc('sine', 95, t, t + .4), g = env(t, .6 * v, .002, .25); o.frequency.exponentialRampToValueAtTime(62, t + .1); o.connect(g); out(g, {wet: .15}); }, // ダルブッカの低い音（砂漠）
+      tek(t, v = 1){ const s = noise(t, .05), bp = filt('bandpass', 3600, 3), g = env(t, .22 * v, .001, .03); s.connect(bp); bp.connect(g); const o = osc('sine', 640, t, t + .05), og = env(t, .1 * v, .001, .02); o.connect(og); og.connect(g); out(g, {pan: .35, wet: .1}); }, // ダルブッカの高い音
+      zill(t, v = 1){ const c = osc('sine', 3100, t, t + 1.2), m = osc('sine', 3100 * 1.41, t, t + 1.2), mi = a.createGain(), g = env(t, .05 * v, .001, 1); mi.gain.value = 1800; m.connect(mi); mi.connect(c.frequency); c.connect(g); out(g, {pan: -.5, wet: .4}); }, // 指シンバル
+      cowbell(t, v = 1){ const bp = filt('bandpass', 800, 3), g = env(t, .1 * v, .001, .12); [540, 810].forEach(f => osc('square', f, t, t + .2).connect(bp)); bp.connect(g); out(g, {pan: .25, echo: .15}); }, // 808のカウベル
+      click(t, v = 1){ const o = osc('square', 4200, t, t + .015), g = env(t, .05 * v, .0005, .008); o.connect(g); out(g, {pan: Math.random() * 1.4 - .7, echo: .3}); },
+      roll(t, v = 1, d = .1){ for (let i = 0; i < 4; i++) K.hat(t + i * d / 4, (.35 + i * .15) * v); }, // 細かく刻むハット（氷河）
+      revSnare(t, v = 1, d = .25){ const s = noise(t, d + .2), bp = filt('bandpass', 1800, .8), g = a.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4 * v, t + d - .005); g.gain.linearRampToValueAtTime(0, t + d); s.connect(bp); bp.connect(g); out(g, {pan: .5, wet: .3}); K.snare(t + d, .8 * v); }, // 逆再生のスネア（鏡）
+      crackle(t, v = 1){ const s = noise(t, .01), hp = filt('highpass', 3000), g = env(t, .04 * v, .0005, .006); s.connect(hp); hp.connect(g); out(g, {pan: Math.random() * 1.6 - .8}); }, // レコードのぷちぷち
+      triBass(t, n, d, v = 1, ghost){ const f = note(n), e = t + d + .2, g = env(t, (ghost ? .14 : .45) * v, .002, ghost ? .05 : Math.min(d, .35)); [-8, 8].forEach(c => { const o = osc('triangle', f * 1.06, t, e); o.detune.value = c; o.frequency.exponentialRampToValueAtTime(f, t + .03); o.connect(g); }); out(g); }, // 三角波のはじくベース（氷河）
+      acid(t, n, d, v = 1, ghost){ const f = note(n), e = t + d + .1, o = osc('sawtooth', f, t, e), lp = filt('lowpass', 300, 14), w = shape(G.soft), g = env(t, (ghost ? .08 : .18) * v, .003, .05, Math.max(0, d - .05)); lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(ghost ? 600 : 1500 + Math.random() * 1300, t + .02); lp.frequency.exponentialRampToValueAtTime(240, t + .18); o.connect(lp); lp.connect(w); w.connect(g); out(g); }, // びよびよ鳴るアシッドベース（鏡）
+      ukgSub(t, n, d, v = 1, ghost){ const f = note(n), e = t + d + .2, o = osc('sine', f * 1.5, t, e), w = shape(G.soft), g = env(t, (ghost ? .15 : .5) * v, .004, .1, Math.max(0, d - .1)); o.frequency.exponentialRampToValueAtTime(f, t + .04); o.connect(w); w.connect(g); out(g); }, // ガラージのサブベース
+      swag(t, n, d, v = 1, slide = 0, scoop = 0){ const f = note(n), e = t + d + .15, o = osc('sine', scoop ? f * 2 ** (-scoop / 12) : f * 1.6, t, e), w = shape(G.soft), g = env(t, .3 * v, .003, .12, Math.max(0, d - .12)); o.frequency.exponentialRampToValueAtTime(f, t + (scoop ? .1 : .05)); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + d); o.connect(w); w.connect(g); out(g); }, // 軽く歪ませて、すくい上げる808（砂漠）
+    });
     return K;
   }
 
@@ -125,18 +147,19 @@
       // ドラム
       if (!S.nodrum || heat >= 1){
         const kp = S.nodrum ? 'x.....x...x..x..' : at(S.K, b8), k = kp[i], hard = S.hard || heat >= 2;
-        if (k && k !== '.' && !(calm && !S.calmKick)) (hard && k === 'x' ? K.hardKick : K.kick)(t, k === 'x' ? 1 : .75);
+        if (k && k !== '.' && !(calm && !S.calmKick)) (hard && k === 'x' ? K.hardKick : (K[S.kickT] || K.kick))(t, k === 'x' ? 1 : .75);
         if (S.boss && i === 0) K.hardKick(t, .8);
         if (fill) { K.snare(t, .3 + (i - n + 6) * .12); if (i === n - 1) K.snare(t + dt / 2, .9); }
-        else { const sp = S.nodrum ? '....x.......x...' : at(S.S, b8); if (sp[i] === 'x') (S.clap ? K.clap : K.snare)(t, hum()); else if (S.G && S.G[i] === 'g' && R() < .55) K.snare(t, .22 + R() * .15, true); }
-        if (!fill){ const hp = S.nodrum ? '..o...o...o...o.' : at(S.H, b8), h = hp[i]; if (h && h !== '.') K.hat(t, (h === 'x' ? .9 : .5) * hum(), h === 'O'); if (heat >= 2 && i % 2 === 1 && R() < .5) K.hat(t + dt / 2, .35); }
+        else { const sp = S.nodrum ? '....x.......x...' : at(S.S, b8); if (sp[i] === 'x') (S.clap ? K.clap : (K[S.snT] || K.snare))(t, hum()); else if (S.G && S.G[i] === 'g' && R() < .55) K.snare(t, .22 + R() * .15, true); }
+        if (!fill){ const hp = S.nodrum ? '..o...o...o...o.' : at(S.H, b8), h = hp[i]; if (h && h !== '.') (K[S.hatT] || K.hat)(t, (h === 'x' ? .9 : .5) * hum(), h === 'O'); if (heat >= 2 && i % 2 === 1 && R() < .5) K.hat(t + dt / 2, .35); }
       }
       if (S.shaker && !intro) K.shaker(t, i % 4 === 2 ? 1 : .5);
+      if (S.perc && !(calm && !S.calmKick)) for (const [nm, pat, x] of S.perc){ const q = pat[i % pat.length]; if (q !== '.') K[nm](t, q === 'X' ? 1 : .6, x === 'dt' ? dt * 2 : x); } // コースのパーカッション
       // ベース
       const bp = at(S.B, b8), L = bp.find(x => x[0] === i), r = ch.r, has808 = S.b808 && (cyc >= 1 || S.boss) && !calm;
       if (L && !(intro && i > n / 2 && b8 < 2)){
         const iv = L[1] === 'ap' ? nx.r - r + (nx.r > r ? -1 : 1) : L[1], d = L[2] * dt, gh = L[3] === 'g';
-        if (S.bass === '808' && !gh) K.b808(t, r + iv, d, hum(), 0, L[3] === 's' ? 3 : 0);
+        if (S.bass === '808' && !gh) K[S.b8T || 'b808'](t, r + iv, d, hum(), 0, L[3] === 's' ? 3 : 0);
         else if (S.bass === 'sub') K.sub(t, r + iv + 12, d, S.subV || .45);
         else if (!(has808 && i === 0 && b8 % 2 === 0)) (K[S.bassT] || K.bass)(t, r + iv, d, hum(), gh);
       }
@@ -187,55 +210,55 @@
     prog: prog(['Dmaj9', 'Bm9', 'Gmaj7s11', 'A13', 'Dmaj9', 'F#m9', 'Gmaj7s11', 'Bbmaj7s11']),
     K: ['x.......x.....', 'x.......x..o..', 'x.......x.....', 'x.......x..o.o'], S: '....x.....x...', G: '..g....g.g...g', H: ['xoxoxOxoxoxoxo', 'xoxoxoxoxoxOxo'],
     B: [[[0, 0, 2], [3, 12, 1], [5, 0, 1, 'g'], [6, 7, 1], [8, 0, 2], [10, 12, 1, 'g'], [11, 10, 1], [13, 'ap', 1]], [[0, 0, 2], [3, 12, 1], [5, 0, 1, 'g'], [6, 5, 1], [8, 0, 2], [9, 7, 1, 'g'], [11, 10, 1], [13, 'ap', 1]]],
-    stab: [2, 6, 9, 12], b808: true, lens: [14, 14, 14, 16], stabT: 'marimba', bassT: 'fmBass', lead: 'flute',
+    stab: [2, 6, 9, 12], b808: true, lens: [14, 14, 14, 16], stabT: 'marimba', bassT: 'fmBass', lead: 'flute', hatT: 'shaker', perc: [['log', 'X..x..x.X..x.x', 64], ['log', '..x.....x.....', 69], ['tamb', '....x.....x...']],
     mel: [[[0, 81, 2], [2, 83, 1], [3, 78, 3], [8, 76, 2], [10, 78, 3]], [[0, 74, 2], [3, 76, 2], [6, 78, 1], [8, 73, 4]], [[0, 81, 2], [2, 83, 1], [3, 78, 3], [8, 80, 2], [11, 83, 2]], []],
     color: (K, c) => { if (c.i === 7 && c.R() < (c.b8 % 4 === 3 ? .7 : .25)) K.bird(c.t + c.R() * c.dt); }};
   SONG.battle_cave = {name: '洞窟の戦闘', n: 20, step: 60 / 112 / 4, // 5/4（3+2）。低音中心、水滴のディレイ
     prog: prog(['Em11', 'Cmaj7s11', 'Am9', 'B7b9', 'Em11', 'Gmaj9', 'Am9', 'Fmaj7s11'], 50),
     K: ['x...........x.......', 'x......o....x...o...'], S: '........x.......x...', G: '..g...g.....g..g...g', H: ['x.o.x.o.x.o.x.o.x.O.', 'x.o.x.o.x.oox.o.x.o.'],
     B: [[[0, 0, 3], [4, 12, 1, 'g'], [6, 7, 2], [10, 0, 1], [12, 0, 2], [15, 12, 1], [16, 10, 2], [19, 'ap', 1]], [[0, 0, 3], [3, 0, 1, 'g'], [6, 5, 2], [9, 7, 1], [12, 0, 2], [14, 3, 1, 'g'], [16, 12, 2], [19, 'ap', 1]]],
-    stab: [2, 6, 10, 14, 18], stabP: .55, b808: true, lead: 'witch', lens: [20, 20, 20, 14], keysT: 'vibes', stabT: 'organ', bassT: 'reese',
+    stab: [2, 6, 10, 14, 18], stabP: .55, b808: false, lead: 'witch', lens: [20, 20, 20, 14], keysT: 'vibes', stabT: 'organ', bassT: 'reese', kickT: 'deepKick', snT: 'rim', perc: [['conga', '......x.........x...', 52], ['conga', '...x.........x......', 59]],
     mel: [[[0, 64, 3], [4, 67, 2], [6, 71, 4], [12, 69, 3], [16, 67, 4]], [[0, 66, 2], [2, 64, 2], [6, 62, 6], [16, 59, 4]], [[0, 64, 3], [4, 67, 2], [6, 71, 3], [10, 74, 2], [12, 72, 4]], []],
     color: (K, c) => { if (c.R() < .13) K.drop(c.t, [76, 79, 81, 83, 86, 88][Math.floor(c.R() * 6)], .9); }};
   SONG.battle_desert = {name: '砂漠の戦闘', n: 16, step: 60 / 100 / 4, // 4/4。ドリアン＋フリジアン、うねるスワッグベース、手太鼓
     prog: prog(['Dm9', 'Ebmaj7s11', 'C13', 'Dm11', 'Dm9', 'Ebmaj7s11', 'G13', 'A7b9']),
     K: ['x.....x...x.....', 'x..o..x...x..o..'], S: '....x.......x...', G: '..g....g.g....g.', H: ['xoxOxoxoxoxoxoxo', 'xoxoxoxoxoxOxoxo'],
     B: [[[0, 0, 3, 's'], [3, 12, 1], [4, 10, 2, 's'], [6, 7, 2], [8, 1, 2, 's'], [10, 0, 2], [12, 3, 1, 'g'], [13, 5, 1], [14, 7, 2, 's']], [[0, 0, 2, 's'], [2, 12, 1, 'g'], [3, 10, 2], [6, 7, 2, 's'], [8, 5, 1], [9, 3, 1], [10, 1, 2, 's'], [12, 0, 2], [14, 'ap', 2, 's']]],
-    bass: '808', stab: [2, 7, 10, 15], stabP: .6, lead: 'sitar', lens: [16, 16, 16, 14], stabT: 'clav', keysT: 'organHold',
+    bass: '808', b8T: 'swag', stab: [2, 7, 10, 15], stabP: .6, lead: 'sitar', lens: [16, 16, 16, 14], stabT: 'clav', keysT: 'organHold', snT: 'tek', perc: [['doum', 'X.....X...X.....'], ['tek', '..x.x..xx.x.x.xx'], ['zill', '........X.......']],
     mel: [[[0, 74, 2], [2, 75, 1], [3, 74, 1], [4, 72, 2], [6, 69, 4], [12, 71, 2], [14, 72, 2]], [[0, 74, 3], [4, 77, 2], [6, 75, 6], [12, 74, 4]], [[0, 74, 2], [2, 75, 1], [3, 77, 1], [4, 79, 2], [6, 81, 4], [12, 80, 2], [14, 81, 2]], []],
-    color: (K, c) => { const d = 'd.tt..t.d.t.dtt.'[c.i]; if (d === 'd') K.tom(c.t, 50, .8); if (d === 't' && c.R() < .8) K.tom(c.t, 57, .5); }};
+    color: null};
   SONG.battle_glacier = {name: '氷河の戦闘', n: 12, step: .118, // 6/8。冷たいベル、広い響き。ハットは4つずつで、3対2のずれ
     prog: prog(['C#m9', 'Amaj9', 'F#m11', 'G#sus13', 'C#m9', 'Emaj9', 'F#m11', 'Dmaj7s11'], 56),
     K: ['x.....x.....', 'x..o..x.....'], S: '......x.....', G: '...g.....g.g', H: 'x.o.x.o.x.o.',
     B: [[[0, 0, 3], [3, 12, 1, 'g'], [4, 7, 2], [6, 0, 2], [8, 12, 1], [9, 10, 2], [11, 'ap', 1]], [[0, 0, 3], [4, 7, 1], [5, 12, 1, 'g'], [6, 0, 3], [9, 3, 2], [11, 'ap', 1]]],
-    stab: [2, 5, 8, 11], stabP: .5, lead: 'bell', b808: true, lens: [12, 12, 12, 16], stabT: 'chip', keysT: 'vibes',
+    stab: [2, 5, 8, 11], stabP: .5, lead: 'bell', b808: false, lens: [12, 12, 12, 16], stabT: 'chip', keysT: 'vibes', bassT: 'triBass', snT: 'snap', perc: [['roll', '.....x.....x', 'dt'], ['click', 'x..x..x..x..']],
     mel: [[[0, 80, 3], [3, 83, 3], [6, 78, 6]], [[0, 76, 3], [3, 78, 3], [6, 73, 6]], [[0, 80, 2], [2, 83, 2], [4, 85, 2], [6, 88, 6]], []],
     color: (K, c) => { if (c.i % 4 === 0 && c.R() < .18) K.bell(c.t, c.ch.v[Math.floor(c.R() * 4)] + 24, 1, .5, c.R() * 1.4 - .7) /* 飾りのベルも和音の音から */; }};
   SONG.battle_volcano = {name: '火山の戦闘', n: 16, step: 60 / 140 / 4, // 4/4のハーフタイム。歪んだ808、重いハードキック、半音の緊張
     prog: prog(['EmM9', 'Fmaj7s11', 'E7s9', 'Bb7s11', 'EmM9', 'Fmaj7s11', 'G13', 'B7alt']),
     K: ['x.....x...x.....', 'x.....x.x.....o.'], S: '........x.......', G: '...g.....g...g.g', H: 'x.o.x.oox.o.x.oO',
     B: [[[0, 0, 6], [6, 0, 2], [8, 1, 2], [10, 0, 4], [14, 12, 2]], [[0, 0, 4], [4, -1, 2], [6, 0, 2], [8, 6, 2], [10, 0, 3], [13, 1, 1], [14, 12, 2]]],
-    bass: '808', hard: true, clap: true, stab: [3, 7, 11, 14], cluster: true, lead: 'pitchy', tension: true, lens: [16, 16, 16, 12], stabT: 'supersaw', keysT: 'organHold',
+    bass: '808', hard: true, clap: true, stab: [3, 7, 11, 14], cluster: true, lead: 'pitchy', tension: true, lens: [16, 16, 16, 12], stabT: 'supersaw', keysT: 'organHold', perc: [['taiko', 'X.......X.....x.'], ['cowbell', '..x...x....x..x.']],
     mel: [[[0, 76, 2], [2, 77, 2], [4, 76, 4], [8, 71, 4], [12, 70, 4]], [[0, 79, 2], [2, 77, 2], [4, 76, 6], [12, 75, 4]], [[0, 88, 2], [2, 89, 2], [4, 88, 4], [8, 83, 4], [12, 82, 4]], []],
     color: (K, c) => { if (c.i === 0 && c.b8 % 2 === 1) K.swell(c.t + c.dt * 10, c.dt * 6, [c.ch.v[0] + 1, c.ch.v[2] + 1], .8); }};
   SONG.battle_space = {name: '宇宙の戦闘', n: 16, step: 60 / 79 / 4, // 拍子の薄いアンビエント・フュージョン。長いパッド、5つ周期でずれていくアルペジオ
     prog: prog(['Fmaj7s11', 'Abmaj9', 'Dbmaj7s11', 'Emaj9', 'Fmaj7s11', 'Amaj9', 'Dbmaj7s11', 'B13'], 58),
-    nodrum: true, calmKick: true, pad: true, keys: 'none', bass: 'sub', subV: .3, gain: 1.7, b808: false, lead: 'whistle', melFirst: true, lens: [16, 16, 16, 20],
+    nodrum: true, calmKick: true, pad: true, keys: 'none', bass: 'sub', subV: .3, gain: 1.7, b808: false, lead: 'whistle', perc: [['click', 'x...x..x.x..x...']], melFirst: true, lens: [16, 16, 16, 20],
     B: [[[0, 0, 10], [12, 7, 4]], [[0, 0, 8], [10, 12, 6]]],
     mel: [[[0, 77, 6], [8, 79, 4]], [[4, 84, 8]], [[0, 77, 4], [6, 72, 6]], []],
     color: (K, c, heat) => { const p = c.p, ns = [...c.ch.v, c.ch.v[1] + 12]; if ('x.xx.'[p % 5] === 'x') K.bell(c.t, ns[(p >> 1) % 5] + 12, .3, .8, Math.sin(p * .7) * .8); if (heat === 0 && c.i === 8 && c.R() < .3) K.rim(c.t); }};
   SONG.battle_mirror = {name: '鏡の大迷宮の戦闘', n: 16, step: .125, // 3+3+2。フレーズが左で鳴り、次の小節で上下さかさまになって右から返る。逆再生のうねり
     prog: prog(['CmM9', 'Abmaj7s11', 'Fm9', 'G7b9', 'CmM9', 'Ebmaj7s11', 'Dbmaj7s11', 'G7alt']),
-    K: ['x.....x...x.....', 'x.....x...x.x...'], S: '....x.......x...', G: '.g....g..g....g.', H: 'x..x..x.x..x..x.',
+    K: ['x.....x...x.....', 'x.....x...x.x...'], S: '................', G: '.g....g..g....g.', H: 'x..x..x.x..x..x.',
     B: [[[0, 0, 3], [3, 12, 1], [6, 0, 2], [8, 6, 1, 'g'], [10, 7, 2], [12, 0, 2], [14, 'ap', 2]], [[0, 0, 2], [3, -1, 1], [6, 0, 3], [10, 12, 1], [11, 10, 1], [12, 8, 2], [14, 'ap', 2]]],
-    stab: [3, 6, 11, 14], stabP: .6, b808: true, mirror: true, axis: 72, tension: true, lens: [16, 16, 16, 10], stabT: 'glass', lead: 'chipLead', keysT: 'vibes',
+    stab: [3, 6, 11, 14], stabP: .6, b808: false, mirror: true, axis: 72, tension: true, lens: [16, 16, 16, 10], stabT: 'glass', lead: 'chipLead', keysT: 'vibes', bassT: 'acid', hatT: 'click', perc: [['revSnare', '..r.......r.....', 'dt']],
     mel: [[[0, 72, 2], [2, 75, 2], [4, 79, 3], [8, 78, 2], [10, 74, 4]], [], [[0, 71, 2], [3, 74, 2], [6, 80, 4], [12, 79, 3]], []],
     color: (K, c) => { if (c.i === c.n - 6 && c.b8 % 2 === 1) K.swell(c.t, c.dt * 6, [c.nx.v[1], c.nx.v[3]], 1); }};
   SONG.map = {name: 'マップ', n: 16, step: 60 / 132 / 4, swing: .28, // UKガレージの2ステップ。声のチョップ
     prog: prog(['Gmaj9', 'Em9', 'Cmaj7s11', 'Dsus13', 'Gmaj9', 'Bm9', 'Cmaj7s11', 'Ebmaj7s11']),
     K: ['x.........x.....', 'x......x...x....'], S: '....x.......x...', G: '.g.....g.....g..', H: '..x...x...x...xo', clap: true,
     B: [[[0, 0, 2], [3, 0, 1, 'g'], [6, 12, 1], [7, 10, 1], [10, 0, 2], [14, 7, 1], [15, 'ap', 1]]], bass: 'synth',
-    stab: [2, 6, 11, 14], stabP: .5, lead: 'vox', glitch: false, stabT: 'organ', bassT: 'fmBass',
+    stab: [2, 6, 11, 14], stabP: .5, lead: 'vox', glitch: false, stabT: 'organ', bassT: 'ukgSub', hatT: 'shaker', perc: [['tamb', '....x.......x...'], ['conga', '.......x......x.', 60]],
     mel: [[[0, 79, 1], [2, 79, 1], [3, 81, 2], [6, 78, 2], [10, 76, 1], [11, 74, 2]], [[0, 74, 1], [2, 76, 1], [3, 79, 3], [10, 78, 2]], [[0, 79, 1], [2, 79, 1], [3, 83, 2], [6, 81, 2], [10, 79, 1], [11, 76, 2]], []]};
   SONG.title = {name: 'タイトル', n: 16, step: 60 / 72 / 4, // 静かなパッドと短いフレーズ
     prog: prog(['Dmaj9', 'Bm11', 'Gmaj7s11', 'Asus13', 'Dmaj9', 'F#m11', 'Gmaj7s11', 'Bbmaj7s11']),
@@ -243,6 +266,34 @@
     B: [[[0, 0, 14]]],
     mel: [[[0, 81, 2], [2, 78, 2], [4, 76, 4]], [[8, 74, 6]], [[0, 81, 2], [2, 83, 2], [4, 78, 4]], []],
     color: (K, c) => { if (c.b8 === 3 && c.i === 8) K.glitch(c.t, c.ch.v, c.dt * 8, c.R, c.dt / 2, .5); }};
+
+  SONG.event = {name: 'イベント', n: 16, step: 60 / 118 / 4, // 明るいポップ。四つ打ち、手拍子、声のチョップ、きらきらした分散和音
+    prog: prog(['Fmaj9', 'Am9', 'Bbmaj9', 'Csus13', 'Fmaj9', 'Dm9', 'Gm9', 'C13']),
+    K: 'x...x...x...x...', S: '....x.......x...', H: '..O...O...O...O.', clap: true, bassT: 'bass', stab: [2, 6, 10, 14], stabP: .7, stabT: 'chip', lead: 'vox', glitch: false, melFirst: true, perc: [['tamb', '..x...x...x...x.']],
+    B: [[[0, 0, 1], [2, 12, 1], [4, 0, 1], [6, 12, 1], [8, 0, 1], [10, 12, 1], [12, 7, 1], [14, 12, 1]]],
+    mel: [[[0, 81, 1], [2, 81, 1], [3, 84, 2], [6, 81, 1], [8, 79, 2], [11, 77, 2]], [[0, 76, 1], [2, 77, 1], [3, 79, 3], [8, 81, 2], [12, 79, 3]], [[0, 81, 1], [2, 84, 1], [3, 86, 2], [6, 84, 1], [8, 81, 2], [11, 84, 3]], []]};
+  SONG.event_amb = {name: 'ふしぎなイベント', n: 16, step: 60 / 60 / 4, // アンビエント。拍のない長いパッド、遠くのベル、風、低いうなり
+    prog: prog(['Dmaj7s11', 'Bm11', 'Gmaj9', 'F#m11', 'Dmaj7s11', 'Emaj9', 'Cmaj7s11', 'Asus13'], 57),
+    nodrum: true, pad: true, keys: 'none', bass: 'sub', subV: .25, lead: 'bell', melFirst: true, glitch: false, calmMel: true, gain: 1.5,
+    B: [[[0, 0, 16]]],
+    mel: [[[4, 81, 8]], [], [[8, 78, 6]], []],
+    color: (K, c) => { if (c.i % 2 === 0 && c.R() < .16) K.bell(c.t, c.ch.v[Math.floor(c.R() * 4)] + 24, 1.5, .35, c.R() * 1.6 - .8); if (c.i === 10 && c.b8 % 2 === 1) K.swell(c.t, c.dt * 6, [c.nx.v[0] + 12, c.nx.v[2] + 12], .5); }};
+  SONG.shop = {name: 'ショップ', n: 16, step: 60 / 104 / 4, swing: .12, // シティポップ風のファンク。スラップベース、クラビネット、ローズ
+    prog: prog(['Fmaj9', 'E7b9', 'Am9', 'Gm9', 'Fmaj9', 'E7s9', 'Am9', 'Dsus13']),
+    K: 'x......x..x.....', S: '....x.......x...', G: '..g..g.g...g..g.', H: 'xoxoxoxoxoxoxoxo', bassT: 'fmBass', stab: [2, 7, 10, 14], stabT: 'clav', lead: 'lead', glitch: false, perc: [['conga', '.....x.....x..x.', 62]],
+    B: [[[0, 0, 2], [3, 12, 1], [4, 12, 1, 'g'], [6, 10, 1], [7, 7, 1], [10, 0, 1], [11, 12, 1], [13, 'ap', 2]], [[0, 0, 2], [2, 0, 1, 'g'], [3, 7, 1], [6, 12, 1], [8, 10, 2], [11, 7, 1], [14, 'ap', 2]]],
+    mel: [[[0, 76, 2], [3, 79, 1], [4, 81, 3], [10, 79, 2], [12, 76, 3]], [[0, 75, 2], [3, 77, 2], [6, 80, 4]], [[0, 76, 2], [3, 79, 1], [4, 84, 3], [10, 83, 2], [12, 81, 3]], []]};
+  SONG.rest = {name: '休憩', n: 16, step: 60 / 72 / 4, swing: .33, // ローファイ寄りのR&B。はねたハット、ローズ、指パッチン、深いサブベース、レコードのぷちぷち
+    prog: prog(['Ebmaj9', 'Cm11', 'Fm9', 'Bb13', 'Ebmaj9', 'Abmaj7s11', 'Gm11', 'Csus13']),
+    K: 'x.....x...x.....', S: '....x.......x...', G: '...g......g..g..', H: 'x.x.x.x.x.x.x.xo', snT: 'snap', bassT: 'ukgSub', hold: [0, 1, 2, 3, 4, 5, 6, 7], lead: 'vox', glitch: false, melFirst: true, gain: .62,
+    B: [[[0, 0, 5], [6, 7, 2], [10, 12, 1, 'g'], [11, 10, 3], [14, 'ap', 2]]],
+    mel: [[[2, 75, 2], [4, 77, 2], [6, 79, 4]], [[8, 82, 3], [12, 79, 3]], [[2, 75, 2], [4, 79, 2], [6, 82, 4]], []],
+    color: (K, c) => { if (c.R() < .35) K.crackle(c.t + c.R() * c.dt, .8); }};
+  SONG.elite = {name: 'エリート戦', n: 16, step: 60 / 124 / 4, // ハウス。四つ打ち、裏打ちのハット、ハウスのオルガン、声のチョップ。コンボで層が増える
+    prog: prog(['Am9', 'Dm9', 'Gsus13', 'Cmaj9', 'Am9', 'Fmaj7s11', 'Dm9', 'E7s9']),
+    K: 'x...x...x...x...', S: '....x.......x...', H: 'o.O.o.O.o.O.o.O.', clap: true, bassT: 'triBass', stab: [3, 6, 11, 14], stabT: 'organ', lead: 'vox', perc: [['tamb', '..x...x...x...x.'], ['conga', '...x......x....x', 57]],
+    B: [[[2, 0, 1], [6, 0, 1], [10, 0, 1], [14, 12, 1]], [[2, 0, 1], [6, 12, 1], [10, 0, 1], [13, 7, 1], [14, 12, 1]]],
+    mel: [[[0, 76, 1], [2, 76, 1], [3, 79, 2], [8, 81, 1], [10, 79, 2]], [[0, 77, 2], [4, 74, 2], [8, 72, 4]], [[0, 76, 1], [2, 79, 1], [3, 83, 2], [8, 84, 1], [10, 83, 2]], []]};
   // ボス: コースの曲を速く・密にし、4小節ごとに拍子がかわる（森7/8→4/4、洞窟5/4→7/8 など）
   for (const k of Object.keys(SONG).filter(k => k.startsWith('battle_'))){ const S = SONG[k]; SONG['boss_' + k.slice(7)] = {...S, name: S.name.replace('の戦闘', 'のボス'), step: S.step / 1.12, boss: true, nodrum: false, K: S.K || ['x.....x...x.....'], S: S.S || '....x.......x...', H: S.H || 'xoxoxoxoxoxoxoxo', G: S.G || '..g....g.g....g.'}; }
   for (const S of Object.values(SONG)) S.play = groove(S);
