@@ -1,0 +1,12 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); c=b.new_context(viewport={'width':320,'height':568}, device_scale_factor=2, has_touch=True, is_mobile=True); g=c.new_page(); err=[]; g.on('pageerror', lambda e: err.append(str(e)))
+    g.goto('http://localhost:8765/?dev=1&debug'); g.wait_for_timeout(1500)
+    hs=lambda: g.evaluate("()=>[document.documentElement.scrollWidth>innerWidth, [...document.querySelectorAll('#modal *, #screen *, #itemPop *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<-1)}).map(e=>e.className||e.tagName).slice(0,4)]")
+    shots=[]
+    g.evaluate("""()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2),C.mk('bomb',2),C.mk('vamp',2)];r.items=[{p:'heal'},{p:'pot'},{p:'mix',a:'ice',b:'thunder'}];r.arts=['first','bag','charm','tree','iron','scythe'];r.bomb='hole';r.curses=['heart'];UI.run=r;UI.map()}"""); g.wait_for_timeout(500); print('map', hs()); g.screenshot(path='/home/claude/prev/n1.jpg',quality=70,type='jpeg')
+    g.locator('[data-bag]').first.click(); g.wait_for_timeout(400); print('bag', hs()); g.locator('#modal').evaluate("m=>{const e=m.querySelector('.ih'); e&&e.scrollIntoView()}"); g.wait_for_timeout(200); g.screenshot(path='/home/claude/prev/n2.jpg',quality=70,type='jpeg'); g.locator('#mClose').click()
+    g.evaluate("""()=>{const {UI,C,D}=__g,r=UI.run;const n=r.map.flat().find(n=>n.type==='event');const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];const old=D.EVENTS.slice();D.EVENTS.splice(0,D.EVENTS.length,old.find(e=>e.id==='altar'));UI.enter(n.id);D.EVENTS.splice(0,1,...old);}"""); g.wait_for_timeout(500); print('event', hs()); g.screenshot(path='/home/claude/prev/n3.jpg',quality=70,type='jpeg')
+    g.evaluate("""()=>{const {UI,C}=__g,r=UI.run;r.phase='map';const n=r.map.flat().find(n=>n.type==='boss');const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q.id;r.path=[q.id];r.hp=70;UI.enter(n.id)}"""); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=30000); g.wait_for_timeout(2500)
+    g.evaluate("()=>__g.Battle.itemPop(0)"); g.wait_for_timeout(300); print('battle', hs()); g.screenshot(path='/home/claude/prev/n4.jpg',quality=70,type='jpeg')
+    print(err[:3]); b.close()
