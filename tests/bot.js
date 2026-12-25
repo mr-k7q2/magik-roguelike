@@ -6,11 +6,13 @@ window.__bot = (B, mv) => {
   for (const e of B.en) away(e.x, e.y, e.big ? 4 : 3, 1); for (const b of B.eb) away(b.x + b.vx * .25, b.y + b.vy * .25, 1.5, 2.2); for (const h of B.hz) if (!h.mine) away(h.x, h.y, h.r + .7, 3);
   x += (5.5 - p.x) * .12; y += (11 - p.y) * .1; const l = Math.hypot(x, y); if (l > .25) mv([x / l, y / l]);
   if (B.bombs_left && d < 1.9 && !B.bombs.length) window.__g.Battle.bomb();
+  // 消耗品: HPが4割を切ったら飲む。敵が3体以上近くにいたら投げる（人間なみに雑に）
+  const it = B.run.items || [], k = it.findIndex(q => q.p !== 'pot'); if (k >= 0 && !(B._it > B.t) && B.t > 2) { B._it = B.t + 3; if (B.hp < B.P.maxHp * .4) window.__g.Battle.useItem(k, 'drink'); else if (t && B.en.filter(e => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) < 2.5).length >= 3) { B.aim = Math.atan2(t.y - p.y, t.x - p.x); window.__g.Battle.useItem(k, 'throw'); } }
 };
 // ランをまるごと遊ぶ。戻り値はマスごとの記録
 window.__playRun = async (course, o = {}) => {
   const {UI, Battle, C} = window.__g, log = [], $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e && !e.disabled;
-  UI.set.instant = true; const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0, !!o.hard); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; UI.run = run; UI.map();
+  UI.set.instant = true; const run = C.newRun(course, o.seed || (Math.random() * 1e9) | 0, !!o.hard); run.phase = 'map'; run.hp = C.derive(run, UI.perm()).maxHp; run.balls = [C.mk(o.ball || 'fire', 1)]; if (o.arts) { run.arts = o.arts.slice(); run.hp = C.derive(run, UI.perm()).maxHp; } UI.run = run; UI.map();
   for (let g = 0; g < 2000; g++) {
     if (!document.querySelector('#modal').hidden) { const b = $('#modal #fu') || $('#modal #ok') || $('#modal #mClose'); b.click(); await wait(0); continue; }
     if (Battle.B && !Battle.B.ready) { await wait(20); continue; }
