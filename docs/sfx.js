@@ -2,7 +2,8 @@
 // 効果音。音のファイルは使わず、その場で波形を組み立てて鳴らす（軽い・著作権の心配がない）
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
-  let ac = null, out = null; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06};
+  let ac = null, out = null; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4};
+  let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
   function ctx(){
@@ -51,10 +52,39 @@
     reveal: (a, o, t, p) => tone(a, o, t, note(84 + (p.n || 0) * 3), .16, {type: 'sine', v: .07}),
     fuse: (a, o, t) => { tone(a, o, t, 220, .5, {type: 'sawtooth', v: .15, to: 880, q: 2200}); arp(a, o, t + .45, [84, 88, 91, 96], .06, .35, {type: 'triangle', v: .24}); },
     chest: (a, o, t) => { noise(a, o, t, .12, {v: .12, f: 700}); arp(a, o, t + .1, [79, 83, 86, 91, 95], .05, .3, {type: 'sine', v: .12}); },
+    // ---- 2026-12-26 追加。前兆（ためる・暗い）と解放（はじける・明るい）の差をつける ----
+    brk: (a, o, t) => { tone(a, o, t, 90, .5, {type: 'sawtooth', v: .2, to: 40, q: 700}); noise(a, o, t, .35, {v: .35, f: 4200, to: 300}); [0, 4, 7, 12, 16].forEach((d, i) => tone(a, o, t + .06 + i * .035, note(79 + d), .4, {type: 'triangle', v: .12})); tone(a, o, t + .25, note(103), .7, {type: 'sine', v: .06}); noise(a, o, t + .2, .5, {v: .07, f: 9000, type: 'highpass'}); }, // ブレイク: 割れる低音のあとに、明るい和音
+    down: (a, o, t) => { for (let i = 0; i < 3; i++) tone(a, o, t + i * .11, note(96 - i * 2), .12, {type: 'sine', v: .07}); }, // ダウン中の星
+    crumble: (a, o, t) => { noise(a, o, t, .18, {v: .24, f: 1400, to: 200}); tone(a, o, t, 150 + Math.random() * 40, .14, {type: 'triangle', v: .14, to: 70}); }, // 柱がくずれる
+    burst: (a, o, t, p) => { const f = note(88 + (p.n || 0) % 5 * 2); tone(a, o, t, f, .08, {type: 'sine', v: .07, to: f * 1.5}); }, // かけらが飛ぶ
+    sp_warn: (a, o, t) => { tone(a, o, t, 46, 1.2, {type: 'sawtooth', v: .16, to: 92, q: 500, at: .3}); tone(a, o, t, 49, 1.2, {type: 'sawtooth', v: .1, to: 98, q: 500, at: .3}); noise(a, o, t, 1.1, {v: .1, f: 200, to: 2600, type: 'bandpass', Q: 3}); }, // 必殺技の前兆: 低くうなって、せり上がる
+    sp_go: (a, o, t) => { tone(a, o, t, 70, .7, {type: 'sine', v: .45, to: 28}); noise(a, o, t, .5, {v: .4, f: 5000, to: 200}); tone(a, o, t, note(74), .5, {type: 'square', v: .06, q: 2400}); tone(a, o, t, note(81), .5, {type: 'square', v: .05, q: 2400}); }, // 必殺技の発動: どんと解き放つ
+    sp_hit: (a, o, t) => { tone(a, o, t, 110, .25, {type: 'sine', v: .22, to: 50}); noise(a, o, t, .2, {v: .18, f: 2400, to: 300}); },
+    trap: (a, o, t) => { tone(a, o, t, 340, .16, {type: 'square', v: .04, to: 260, q: 1400}); tone(a, o, t + .08, 300, .12, {type: 'square', v: .035, q: 1400}); }, // 危ない床が出る（ひかえめに）
+    danger: (a, o, t) => { tone(a, o, t, 62, .16, {type: 'sine', v: .3}); tone(a, o, t + .22, 58, .2, {type: 'sine', v: .24}); }, // HPが少ない: 心臓の音
+    roll: (a, o, t) => { noise(a, o, t, .22, {v: .9, f: 700, to: 3200, type: 'bandpass', Q: .9}); tone(a, o, t + .05, 520, .12, {type: 'triangle', v: .12, to: 900}); tone(a, o, t, 160, .1, {type: 'sine', v: .12, to: 90}); }, // ころがる: 風を切る
+    blank: (a, o, t) => { noise(a, o, t, .4, {v: .18, f: 8000, to: 1200, type: 'highpass'}); tone(a, o, t, note(91), .35, {type: 'sine', v: .1, to: note(103)}); }, // ボムで弾が消える
+    rx: (a, o, t, p) => { const k = p.k || 'shock'; if (k === 'shock') { noise(a, o, t, .18, {v: .42, f: 5000, type: 'bandpass', Q: 3}); tone(a, o, t, 1800, .1, {type: 'square', v: .1, to: 600, q: 5000}); tone(a, o, t, 90, .16, {type: 'sine', v: .15}); } else if (k === 'shatter') { for (let i = 0; i < 5; i++) tone(a, o, t + i * .02, note(96 + i * 3), .12, {type: 'sine', v: .07}); noise(a, o, t, .1, {v: .15, f: 7000, type: 'highpass'}); } else if (k === 'steam') noise(a, o, t, .35, {v: .2, f: 4000, to: 900, type: 'bandpass', Q: .8}); else if (k === 'melt') tone(a, o, t, 900, .25, {type: 'sine', v: .12, to: 300}); else { tone(a, o, t, 140, .35, {type: 'sine', v: .3, to: 50}); noise(a, o, t, .3, {v: .3, f: 3000, to: 200}); } }, // 属性の組み合わせ
+    item: (a, o, t) => arp(a, o, t, [84, 91], .05, .16, {type: 'triangle', v: .12}),
+    drink: (a, o, t) => { for (let i = 0; i < 3; i++) tone(a, o, t + i * .07, 300 + i * 90, .08, {type: 'sine', v: .12, to: 500 + i * 90}); }, // ごくごく
+    throw: (a, o, t) => { noise(a, o, t, .14, {v: .12, f: 1500, to: 4000, type: 'bandpass', Q: 2}); noise(a, o, t + .16, .12, {v: .2, f: 5000, type: 'highpass'}); }, // ひゅっ、ぱりん
+    curse: (a, o, t) => { [43, 46, 49, 50].forEach((n, i) => tone(a, o, t + i * .05, note(n), 1.4, {type: 'sawtooth', v: .07, q: 600, at: .2})); tone(a, o, t + .6, note(86), .9, {type: 'sine', v: .05}); }, // カース: くぐもった不穏な和音の奥に、かすかな光
+    dark: (a, o, t) => { tone(a, o, t, 73, .8, {type: 'sawtooth', v: .12, q: 400, at: .1}); noise(a, o, t, .6, {v: .08, f: 300, to: 80}); tone(a, o, t + .3, note(80), .5, {type: 'sine', v: .05}); }, // 不穏な品
+    evolve: (a, o, t) => { tone(a, o, t, 220, .5, {type: 'sawtooth', v: .15, to: 880, q: 2200}); arp(a, o, t + .45, [84, 88, 91, 96, 100], .05, .4, {type: 'triangle', v: .22}); noise(a, o, t + .45, .6, {v: .08, f: 9000, type: 'highpass'}); },
+    ultimate: (a, o, t) => { tone(a, o, t, 110, .9, {type: 'sawtooth', v: .14, to: 880, q: 1800, at: .05}); [72, 76, 79, 83, 86, 91].forEach((n, i) => tone(a, o, t + .6 + i * .04, note(n + 12), 1.2, {type: 'triangle', v: .1})); tone(a, o, t + .6, 55, .9, {type: 'sine', v: .3}); },
+    pickup: (a, o, t) => arp(a, o, t, [88, 95], .04, .12, {type: 'sine', v: .1}),
+    steal: (a, o, t) => { arp(a, o, t, [91, 88, 84, 79], .05, .12, {type: 'square', v: .1, q: 3000}); }, // お金を盗まれる（下がる）
+    gulp: (a, o, t) => tone(a, o, t, 420, .2, {type: 'sine', v: .2, to: 120}),
+    pop: (a, o, t) => { noise(a, o, t, .08, {v: .2, f: 3000}); arp(a, o, t + .02, [84, 88, 91], .03, .1, {type: 'triangle', v: .09}); }, // くす玉が割れる
+    roar: (a, o, t) => { tone(a, o, t, 80, .7, {type: 'sawtooth', v: .18, to: 140, q: 900, at: .05}); noise(a, o, t, .6, {v: .18, f: 600, to: 1800, type: 'bandpass', Q: 1}); }, // 怒り
+    vanish: (a, o, t) => { tone(a, o, t, 900, .4, {type: 'sine', v: .07, to: 200}); noise(a, o, t, .35, {v: .07, f: 2000, to: 400, type: 'bandpass', Q: 2}); }, // 透明・ワープ
+    squish: (a, o, t) => { tone(a, o, t, 260, .18, {type: 'sine', v: .2, to: 520}); tone(a, o, t + .08, 320, .14, {type: 'sine', v: .14, to: 160}); }, // 分裂
+    clank: (a, o, t) => { tone(a, o, t, 1300, .18, {type: 'square', v: .09, q: 5000}); tone(a, o, t, 1970, .14, {type: 'sine', v: .1}); }, // 盾・鎧
+    thorn: (a, o, t) => { noise(a, o, t, .12, {v: .4, f: 4200, type: 'bandpass', Q: 3}); tone(a, o, t, 1500, .08, {type: 'square', v: .05, to: 900, q: 4000}); },
     ach: (a, o, t) => { arp(a, o, t, [84, 88], .08, .3, {type: 'sine', v: .13}); tone(a, o, t + .16, note(91), .5, {type: 'triangle', v: .1}); },
   };
   const play = (k, p = {}) => {
-    if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
+    if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
     try { S[k](a, out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
   };
   // スマホは、最初に画面にさわったときまで音を出せない。そのときに起こす
