@@ -6,7 +6,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}butto
 img{display:block;-webkit-user-drag:none;pointer-events:none}[hidden]{display:none!important}
 button:focus-visible{outline:4px solid #4a90d8;outline-offset:2px}
 #cv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
-#hud,#tray,#btnBomb{display:none}.inbattle #hud{display:flex}.inbattle #tray{display:flex}.inbattle #btnBomb{display:flex}
+#hud,#tray,#btnBomb,#items{display:none}.inbattle #hud{display:flex}.inbattle #tray{display:flex}.inbattle #btnBomb{display:flex}.inbattle #items{display:flex}
 /* 戦闘の表示 */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 8px 0;gap:6px;align-items:center;pointer-events:none;z-index:5}
 .bar{position:relative;width:250px}.bar.hp{flex:0 1 200px;min-width:0}.bar img{width:100%}.bar i{position:absolute;right:7%;top:28%;height:40%;background:#3a1a14;border-radius:0 9px 9px 0;transition:width .18s}.bar b{position:absolute;left:28%;right:7%;top:28%;height:40%;display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3.2vw,15px);color:#fff;font-weight:900;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;line-height:1}
@@ -116,3 +116,7 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 図鑑: ギミックと必殺技（すき間は8の倍数） */
 .gm{display:block;margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(90,60,140,.10);font-size:13px;line-height:1.5;text-align:left}.gm b{display:block;font-size:14px;color:#5a3a8a}.gm.sp{background:rgba(176,40,58,.10)}.gm.sp b{color:#b0283a}
 .btn.need{background:#dff0ff;border-color:#3a7ac8}.btn.need em{display:block;font-style:normal;font-size:12px;font-weight:900;color:#1f5aa0;margin-bottom:2px}
+
+#items{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(98px + var(--sab));flex-direction:column;gap:8px;z-index:6}#items button{width:52px;height:52px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 rgba(30,14,6,.6);padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}#items img{width:34px;max-height:38px;object-fit:contain}
+#itemPop{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sab));z-index:20;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 rgba(30,14,6,.5)}#itemPop[hidden]{display:none}#itemPop .ph{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px}#itemPop .ph img{width:36px}#itemPop p{margin:0;font-size:13px;line-height:1.4}#itemPop .row{display:flex;gap:8px}#itemPop .row .btn{flex:1;min-height:48px}
+.ih{margin:16px 0 8px;font-size:16px}.ih small{display:block;font-size:12px;font-weight:400}.btn.mini{min-height:44px;padding:4px 12px;font-size:13px}.item.sel{outline:3px solid #3a7ac8;border-radius:12px}
