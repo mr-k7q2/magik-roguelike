@@ -19,7 +19,7 @@ for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
   const run = C.newRun('cave', s), R = C.rng(s); for (let k = 0; k < 14; k++){ const cs = C.cards(run, R, 3, {min: k % 3 === 0 ? 1 : 0}); ok(cs.length === 3, '3枚'); const keys = cs.map(c => JSON.stringify({...c, r: 0, n: 0})); ok(new Set(keys).size === 3, 'かぶりなし'); for (const c of cs){ const i = C.cardInfo(run, c); ok(i.name && has(i.img), 'カード ' + JSON.stringify(c)); } C.apply(run, C.pick(R, cs)); ok(run.balls.length <= C.slots(run) && run.balls.length <= C.MAXSLOTS && run.hp <= C.derive(run).maxHp && run.balls.every(b => b.lv <= C.MAXLV), '上限'); }
 }
 { let seen = new Set(), norm = 0; for (let s = 0; s < 3000; s++) for (const hard of [false, true]){ const run = C.newRun('mirror', s, hard), cs = C.cards(run, C.rng(s), 3, {curse: .5}); const cu = cs.filter(c => c.k === 'curse'); if (!hard) norm += cu.length; else cu.forEach(c => seen.add(c.c)); ok(cs.length === 3 && cu.length <= 1, 'カースは1枚まで'); }
-  ok(norm === 0, '通常ではカースは出ない'); ok(seen.size === 8 && seen.size === Object.keys(D.CURSES).length, 'カース8種が出る');
+  ok(norm === 0, '通常ではカースは出ない'); ok(seen.size === Object.keys(D.CURSES).length, 'カースが全部出る ' + seen.size);
   const f = (k, hard = true) => { const run = C.newRun('forest', 1, hard); run.balls = [C.mk('ice', 2), C.mk('fire', 6)]; const a = C.derive(run); run.hp = a.maxHp; C.apply(run, {k: 'curse', c: k, r: 4}); return [a, C.derive(run), run]; };
   for (const k of Object.keys(D.CURSES)){ const [a, b, run] = f(k), i = C.cardInfo(run, {k: 'curse', c: k}); ok(i.good && i.bad && has(i.img) && run.curses.length === 1 && run.hp <= b.maxHp && b.maxHp >= 20, 'カース ' + k); C.apply(run, {k: 'curse', c: k, r: 4}); ok(run.curses.length === 1, '同じカースは重ならない'); }
   let [a, b, q] = f('heart'); ok(b.atk > a.atk + .69 && b.maxHp === a.maxHp - 30, '心'); [a, b] = f('chain'); ok(b.small === a.small + 5 && b.spd < a.spd, '鎖'); [a, b] = f('eye'); ok(b.crit > a.crit + .29 && b.def < 0, '目'); [a, b] = f('crown'); ok(b.thorn === 6 && b.atk > a.atk, '冠');
@@ -99,4 +99,11 @@ ok(D.EVOS.length === 22 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo_
   const r = C.newRun('forest', 3); r.pc = {heal: 0, power: 1, haste: 2, ice: 3, poison: 4, thunder: 5}; ok(new Set(Object.keys(D.POTIONS).map(k => C.potCol(r, k)[0])).size === Object.keys(D.POTIONS).length, '前の版のセーブでも、増えた薬に別の色');
   let seenK = new Set(); for (let s = 0; s < 3000; s++) seenK.add(C.itemPick(C.newRun('cave', s), C.rng(s))); ok(seenK.size >= ks.length - 1 && !seenK.has('mix'), 'くじで全部出る（まぜた薬は出ない） ' + seenK.size);
   const r2 = C.newRun('forest', 4); r2.items = [{p: 'smoke'}, {p: 'pot'}, {p: 'heal'}]; ok(!C.mix(r2, 0, 2) && C.itemName(r2, {p: 'smoke'}) === 'けむり玉' && C.itemCol(r2, {p: 'smoke'}) === null, '道具は壺でまぜられない・色はつかない'); }
+// カース（2026-12-26 に23種へ）
+ok(Object.keys(D.CURSES).length >= 20 && Object.values(D.CURSES).every(c => c.grp && c.good && c.bad && c.img), 'カース20種以上・分け方と絵');
+ok(new Set(Object.values(D.CURSES).map(c => c.bad)).size === Object.keys(D.CURSES).length, 'カースのデメリットが全部ちがう');
+{ const r = C.newRun('forest', 1, true); r.balls = [C.mk('fire', 3), C.mk('ice', 3)]; const a = C.derive(r); r.curses = ['shackle']; ok(!C.canFuse(r, r.balls[0], r.balls[1]) && C.derive(r).atk > a.atk + .49, '枷の玉: 合成できない・威力+50%');
+  r.curses = ['thorn']; ok(C.itemMax(r) === 2, '茨の契約: アイテム2つまで'); r.items = [{p: 'heal'}, {p: 'ice'}]; C.apply(r, {k: 'item', it: {p: 'fire'}, r: 0}); ok(r.items.length === 2, '茨の契約: 3つめは持てない');
+  r.curses = ['oath']; r.stats.hp = -200; ok(C.derive(r).maxHp === 30, '灰の誓い: 最大HPは30より下がらない');
+  r.curses = ['frenzy']; r.stats.bounce = -20; ok(C.derive(r).bounce === 2, '狂える星: はねる回数は2より下がらない'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
