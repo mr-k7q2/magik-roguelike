@@ -220,8 +220,9 @@ function sounds(T, i){
       <div class="snd">${order.map(k => !canHear('bgm_' + k) ? '<button class="sn no" disabled aria-label="まだ聴いていない"><i>？</i><b>？？？</b><small>ゲームの中で流れると聴ける</small></button>' : `<button class="sn ${MUS.cur === k ? 'on' : ''}" data-s="${k}"><i>${MUS.cur === k ? '■' : '▶'}</i><b>${MUS.names[k]}</b><small>${BGM_NOTE[k] || (k.startsWith('boss_') ? 'コースの曲を速く密に。4小節ごとに拍子が変わる' : '')}</small></button>`).join('')}</div>`
     : `<h2 class="dh">聴いた効果音<small>${ne}/${SFX.names.length}</small></h2><div class="snd se">${SFX.names.map(k => canHear('se_' + k) ? `<button class="sn" data-e="${k}"><i>▶</i><b>${SE_NAME[k] || k}</b></button>` : '<button class="sn no" disabled aria-label="まだ聴いていない"><i>？</i><b>？？？</b></button>').join('')}</div>`}`);
   $('bk').onclick = title; on('.tabs button', (e, k) => { dex(k); });
-  on('.sn[data-s]', e => { const k = e.dataset.s; if (MUS.cur === k) MUS.stop(); else { MUS.on = true; MUS.play(k); } setTimeout(() => sounds(T, i), 60); });
-  on('.heat button', e => { MUS.heat(+e.dataset.h); sounds(T, i); });
+  const mark = () => { document.querySelectorAll('.sn[data-s]').forEach(b => { const on = MUS.cur === b.dataset.s; b.classList.toggle('on', on); b.querySelector('i').textContent = on ? '■' : '▶'; }); document.querySelectorAll('.heat button').forEach((b, j) => b.setAttribute('aria-pressed', MUS.level() === j)); }; // 画面を作り直さず、表示だけ書きかえる（スクロールの位置が動かないように）
+  on('.sn[data-s]', e => { const k = e.dataset.s; if (MUS.cur === k) MUS.stop(); else { MUS.on = true; MUS.play(k); } setTimeout(mark, 30); });
+  on('.heat button', e => { MUS.heat(+e.dataset.h); mark(); });
   on('.sn[data-e]', e => { const o = SFX.on; SFX.on = true; SFX.play(e.dataset.e, {n: 12}); SFX.on = o; });
 }
 function dex(i){

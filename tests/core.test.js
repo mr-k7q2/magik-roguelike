@@ -43,4 +43,6 @@ D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(h
   const a = C.mk('fire', 2), b = C.mk('fire', 2); ok(!C.canFuse(r, a, b), '同じ属性は重ねない');
   ok(C.slots(r) === 6, '枠は6から'); r.arts.push('pouch', 'bag'); r.room = 9; ok(C.slots(r) === 10, '枠は最大10');
   const e = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(!C.canFuse(r, e, C.mk('star', 2)), '進化した玉は上の進化がないと重ねない'); }
+// 曲: メロディが和音の半音上で長くにごらない（緊張がねらいの火山・鏡は0.3秒未満だけ許す）
+{ const MC = require('../tools/music_check.js'); for (const id of MC.songs.filter(k => !['clear', 'over'].includes(k))){ const bad = MC.check(id), tense = /volcano|mirror/.test(id); ok(bad.filter(b => !tense || b.d >= .3).length === 0, `曲のにごり ${id} ${bad.length}`); } }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');

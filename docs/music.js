@@ -155,6 +155,7 @@
         const ph = S.mel[k];
         for (const [cc, m, d] of ph) if (cc === i){
           let mm = inv ? 2 * S.axis - m : m; if (cyc % 4 === 2) mm += 12; if (cyc % 2 === 0 && cc === ph[ph.length - 1][0]) mm += 2; if (b8 >= P / 2 && cc === 0) mm -= 2;
+          mm = fit(mm, ch, d * dt, cc === ph[ph.length - 1][0], S.tension); // 和音とにごらないように整え、フレーズの終わりは和音の音に着地させる
           const pan = S.mirror ? (inv ? .75 : -.75) : .1, lv = S.lead || 'lead';
           if (lv === 'vox') K.vox(t, mm, d * dt, 1, pan, cc); else K[lv](t, mm, d * dt, 1, pan);
           if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ50: 重いリードが重なる
@@ -164,6 +165,13 @@
       if (S.glitch !== false && ((cyc >= 1 && i === Math.floor(n / 2) && lastBar) || (heat >= 1 && i === 0 && b8 % 2 === 1))) K.glitch(t, ch.v, dt * Math.ceil(n / 2), R, dt / 2, heat >= 1 ? 1 : .8);
       if (S.color) S.color(K, c, heat);
     };
+  }
+  // 和音の音（ルート＋上の音）の半音上は、長く鳴らすとにごる。半音下げて和音の音にする。tension の曲は短い音のにごりだけ残す
+  function fit(n, ch, sec, end, tension){
+    const C = new Set([ch.r % 12, ...ch.v.map(x => x % 12)]), pc = x => ((x % 12) + 12) % 12;
+    if (end && !C.has(pc(n))) { for (const d of [-1, 1, -2, 2]) if (C.has(pc(n + d))) return n + d; }
+    if (!C.has(pc(n)) && C.has(pc(n - 1)) && sec >= .2 && !(tension && sec < .3)) return n - 1;
+    return n;
   }
   function brk(S, K, c){ // ボスの、拍子がかわる小節: 3つずつのまとまりで押し、半音ずつ上がる
     const {i, n, t, dt, R, ch} = c; if (i % 3 === 0) K.hardKick(t, i ? .8 : 1);
@@ -202,12 +210,12 @@
     B: [[[0, 0, 3], [3, 12, 1, 'g'], [4, 7, 2], [6, 0, 2], [8, 12, 1], [9, 10, 2], [11, 'ap', 1]], [[0, 0, 3], [4, 7, 1], [5, 12, 1, 'g'], [6, 0, 3], [9, 3, 2], [11, 'ap', 1]]],
     stab: [2, 5, 8, 11], stabP: .5, lead: 'bell', b808: true, lens: [12, 12, 12, 16], stabT: 'chip', keysT: 'vibes',
     mel: [[[0, 80, 3], [3, 83, 3], [6, 78, 6]], [[0, 76, 3], [3, 78, 3], [6, 73, 6]], [[0, 80, 2], [2, 83, 2], [4, 85, 2], [6, 88, 6]], []],
-    color: (K, c) => { if (c.i % 4 === 0 && c.R() < .18) K.bell(c.t, [92, 95, 97, 99][Math.floor(c.R() * 4)], 1, .5, c.R() * 1.4 - .7); }};
+    color: (K, c) => { if (c.i % 4 === 0 && c.R() < .18) K.bell(c.t, c.ch.v[Math.floor(c.R() * 4)] + 24, 1, .5, c.R() * 1.4 - .7) /* 飾りのベルも和音の音から */; }};
   SONG.battle_volcano = {name: '火山の戦闘', n: 16, step: 60 / 140 / 4, // 4/4のハーフタイム。歪んだ808、重いハードキック、半音の緊張
     prog: prog(['EmM9', 'Fmaj7s11', 'E7s9', 'Bb7s11', 'EmM9', 'Fmaj7s11', 'G13', 'B7alt']),
     K: ['x.....x...x.....', 'x.....x.x.....o.'], S: '........x.......', G: '...g.....g...g.g', H: 'x.o.x.oox.o.x.oO',
     B: [[[0, 0, 6], [6, 0, 2], [8, 1, 2], [10, 0, 4], [14, 12, 2]], [[0, 0, 4], [4, -1, 2], [6, 0, 2], [8, 6, 2], [10, 0, 3], [13, 1, 1], [14, 12, 2]]],
-    bass: '808', hard: true, clap: true, stab: [3, 7, 11, 14], cluster: true, lead: 'pitchy', lens: [16, 16, 16, 12], stabT: 'supersaw', keysT: 'organHold',
+    bass: '808', hard: true, clap: true, stab: [3, 7, 11, 14], cluster: true, lead: 'pitchy', tension: true, lens: [16, 16, 16, 12], stabT: 'supersaw', keysT: 'organHold',
     mel: [[[0, 76, 2], [2, 77, 2], [4, 76, 4], [8, 71, 4], [12, 70, 4]], [[0, 79, 2], [2, 77, 2], [4, 76, 6], [12, 75, 4]], [[0, 88, 2], [2, 89, 2], [4, 88, 4], [8, 83, 4], [12, 82, 4]], []],
     color: (K, c) => { if (c.i === 0 && c.b8 % 2 === 1) K.swell(c.t + c.dt * 10, c.dt * 6, [c.ch.v[0] + 1, c.ch.v[2] + 1], .8); }};
   SONG.battle_space = {name: '宇宙の戦闘', n: 16, step: 60 / 79 / 4, // 拍子の薄いアンビエント・フュージョン。長いパッド、5つ周期でずれていくアルペジオ
@@ -220,7 +228,7 @@
     prog: prog(['CmM9', 'Abmaj7s11', 'Fm9', 'G7b9', 'CmM9', 'Ebmaj7s11', 'Dbmaj7s11', 'G7alt']),
     K: ['x.....x...x.....', 'x.....x...x.x...'], S: '....x.......x...', G: '.g....g..g....g.', H: 'x..x..x.x..x..x.',
     B: [[[0, 0, 3], [3, 12, 1], [6, 0, 2], [8, 6, 1, 'g'], [10, 7, 2], [12, 0, 2], [14, 'ap', 2]], [[0, 0, 2], [3, -1, 1], [6, 0, 3], [10, 12, 1], [11, 10, 1], [12, 8, 2], [14, 'ap', 2]]],
-    stab: [3, 6, 11, 14], stabP: .6, b808: true, mirror: true, axis: 72, lens: [16, 16, 16, 10], stabT: 'glass', lead: 'chipLead', keysT: 'vibes',
+    stab: [3, 6, 11, 14], stabP: .6, b808: true, mirror: true, axis: 72, tension: true, lens: [16, 16, 16, 10], stabT: 'glass', lead: 'chipLead', keysT: 'vibes',
     mel: [[[0, 72, 2], [2, 75, 2], [4, 79, 3], [8, 78, 2], [10, 74, 4]], [], [[0, 71, 2], [3, 74, 2], [6, 80, 4], [12, 79, 3]], []],
     color: (K, c) => { if (c.i === c.n - 6 && c.b8 % 2 === 1) K.swell(c.t, c.dt * 6, [c.nx.v[1], c.nx.v[3]], 1); }};
   SONG.map = {name: 'マップ', n: 16, step: 60 / 132 / 4, swing: .28, // UKガレージの2ステップ。声のチョップ
@@ -277,9 +285,15 @@
     if (!S.once) { G.m.gain.setValueAtTime(.32 * (S.gain || 1), sec - .8); G.m.gain.linearRampToValueAtTime(0, sec - .05); }
     return a.startRendering();
   }
+  // 確かめ用: 鳴らさずに、どの楽器がいつどの音を出すかを書き出す（音符のデータで、和音とのぶつかりを調べる）
+  function trace(id, bars, h = 0){
+    const S = SONG[id], ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d) => { const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
+    for (let t = 0; c.bar < bars; t += S.step) stepOnce(S, K, c, t, R, h);
+    return ev;
+  }
   const lv = n => n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0;
   const MUS = {on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
-    play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, heat(n){ heat = lv(n); }, level: () => heat,
+    play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer};
   window.MUS = MUS;
 })();
