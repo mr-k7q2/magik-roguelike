@@ -6,7 +6,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}butto
 img{display:block;-webkit-user-drag:none;pointer-events:none}[hidden]{display:none!important}
 button:focus-visible{outline:4px solid #4a90d8;outline-offset:2px}
 #cv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
-#hud,#tray,#btnBomb,#items{display:none}.inbattle #hud{display:flex}.inbattle #tray{display:flex}.inbattle #btnBomb{display:flex}.inbattle #items{display:flex}
+#hud,#tray,#btnBomb,#btnRoll,#items{display:none}.inbattle #btnRoll{display:flex}.inbattle #hud{display:flex}.inbattle #tray{display:flex}.inbattle #btnBomb{display:flex}.inbattle #items{display:flex}
 /* 戦闘の表示 */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 8px 0;gap:6px;align-items:center;pointer-events:none;z-index:5}
 .bar{position:relative;width:250px}.bar.hp{flex:0 1 200px;min-width:0}.bar img{width:100%}.bar i{position:absolute;right:7%;top:28%;height:40%;background:#3a1a14;border-radius:0 9px 9px 0;transition:width .18s}.bar b{position:absolute;left:28%;right:7%;top:28%;height:40%;display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3.2vw,15px);color:#fff;font-weight:900;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;line-height:1}
@@ -14,7 +14,7 @@ button:focus-visible{outline:4px solid #4a90d8;outline-offset:2px}
 .pill{flex:none;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:2px 9px;font-size:14px;font-weight:900;display:flex;gap:4px;align-items:center;white-space:nowrap}.pill img{height:22px}.pill .sw{display:none}.pill b{font-size:18px}
 .round::before{content:attr(aria-label);position:absolute;inset:5px;border-radius:50%;background:#5b4a5a;color:#fff;font-size:10px;font-weight:900;line-height:1.1;display:flex;align-items:center;justify-content:center;text-align:center;z-index:-1}.round{position:relative;isolation:isolate;border:0;background:none;padding:0;width:46px;height:46px;flex:none;pointer-events:auto}.round img{width:100%;filter:drop-shadow(0 3px 2px rgba(40,20,10,.35))}.round:active{transform:translateY(2px)}
 #btnPause{margin-left:auto}
-#tray{--s:min(50px,calc((100vw - 112px)/6 - 6px));position:fixed;left:10px;bottom:calc(12px + var(--sab));gap:7px;z-index:5;pointer-events:none}
+#tray{--s:min(50px,calc((100vw - 176px)/6 - 6px));position:fixed;left:10px;bottom:calc(12px + var(--sab));gap:7px;z-index:5;pointer-events:none}
 .slot{position:relative;width:54px;height:54px;border-radius:16px;background:var(--paper);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center}.slot img{max-width:38px;max-height:38px}.slot.out{background:#dccbb5}.slot.out img{opacity:.4}.slot em{position:absolute;right:-5px;bottom:-6px;font-style:normal;font-size:11px;background:var(--ink);color:#fff;border-radius:8px;padding:0 5px}
 #btnBomb{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + var(--sab));width:74px;height:74px;border-radius:50%;background:#f3b04a;border:4px solid var(--ink);box-shadow:0 5px 0 rgba(30,14,6,.7);align-items:center;justify-content:center;z-index:6;touch-action:none;padding:0}#btnBomb img{width:50px}#btnBomb span{position:absolute;right:-5px;top:-5px;background:var(--ink);color:#fff;border-radius:12px;padding:0 8px;font-weight:900}#btnBomb.empty{filter:grayscale(.9) brightness(.8)}#btnBomb:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(30,14,6,.7)}
 .land #hud{right:auto;width:calc((100vw - 64dvh)/2 - 6px);max-width:290px;min-width:150px;flex-wrap:wrap}.land .bar.hp{flex:0 0 100%}.land .bar.boss{position:relative;left:0;top:0;margin:0;width:100%;order:1}.land #btnPause{margin-left:0}.land #tray{--s:min(50px,calc(((100vw - 64dvh)/2 - 34px)/3));flex-wrap:wrap;width:calc(var(--s)*3 + 15px)}#tray .slot{width:var(--s);height:var(--s);border-radius:min(16px,calc(var(--s)*.3))}#tray .slot img{max-width:72%;max-height:72%}
@@ -104,7 +104,7 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 玉の3つめ・4つめの属性（点） */
 .slot,.bim{position:relative}.bim{display:inline-flex}.dots{position:absolute;right:-3px;top:-3px;display:flex;gap:2px;pointer-events:none}.dots s{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);display:block}
 .dx.sil img{filter:brightness(0);opacity:.28}
-#tray{--s:min(50px,calc((100vw - 112px)/var(--n,6) - 6px))}#tray .slot{width:var(--s);height:var(--s)}#tray .slot img{max-width:calc(var(--s) * .7)}
+#tray{--s:min(50px,calc((100vw - 176px)/var(--n,6) - 6px))}#tray .slot{width:var(--s);height:var(--s)}#tray .slot img{max-width:calc(var(--s) * .7)}
 .set input[type=range]{width:46%;accent-color:#e8892a}
 .set select{font:inherit;font-size:14px;padding:8px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);max-width:52%}
 /* 図鑑のBGM・効果音 */
@@ -163,3 +163,5 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .row5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.good{border:3px solid var(--c);border-radius:12px;background:var(--paper);padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;box-shadow:0 3px 0 var(--c)}
 .good .gi img{width:100%;max-width:48px;height:42px;object-fit:contain}.good .gp{font-size:12px;font-weight:900;display:flex;align-items:center;gap:1px;white-space:nowrap}.good .gp img{width:13px}
 .good.r2{box-shadow:0 3px 0 var(--c),0 0 10px 1px #b070ffaa}.good.r3{box-shadow:0 3px 0 var(--c),0 0 14px 3px #ffcf4acc;background:#fff3cf}.good.sold{opacity:.4}.good:active:not(:disabled){transform:translateY(2px)}
+
+#btnRoll{position:fixed;right:calc(96px + env(safe-area-inset-right));bottom:calc(14px + var(--sab));width:60px;height:60px;border-radius:50%;background:#bfe6f5;border:4px solid var(--ink);box-shadow:0 4px 0 rgba(30,14,6,.7);align-items:center;justify-content:center;z-index:6;touch-action:none;padding:0}#btnRoll svg{width:36px;height:36px}#btnRoll.cd{filter:grayscale(.8) brightness(.85)}#btnRoll:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(30,14,6,.7)}

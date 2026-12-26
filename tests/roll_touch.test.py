@@ -11,8 +11,10 @@ with sync_playwright() as p:
       const x0=B.p.x;ev('pointerdown',1,200,650);for(let i=0;i<6;i++){ev('pointermove',1,200+i*12,650);await w(30);}
       ev('pointerdown',2,250,300);await w(40);ev('pointerup',2,250,300);await w(120);ev('pointerdown',2,252,302);await w(30);const rolled=!!B.p.roll;ev('pointerup',2,252,302);
       for(let i=0;i<6;i++){ev('pointermove',1,272+i*12,650);await w(30);} const moved=B.p.x-x0; ev('pointerup',1,340,650);
-      const n0=B.rollN||0; await w(1200); window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'})); const key=(B.rollN||0)>n0; return {rolled,moved,key};}""")
-    print(r)
+      const n0=B.rollN||0; await w(1200); window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'})); const key=(B.rollN||0)>n0; const k2=B.rollN||0; await w(1000); ev('pointerdown',1,150,650);for(let i=0;i<4;i++){ev('pointermove',1,150+i*14,650);await w(30);} const rb=document.getElementById('btnRoll').getBoundingClientRect(); const top=document.elementFromPoint(rb.x+rb.width/2,rb.y+rb.height/2); top.dispatchEvent(new PointerEvent('pointerdown',{pointerId:3,pointerType:'touch',clientX:rb.x+20,clientY:rb.y+20,bubbles:true,cancelable:true})); const btn=(B.rollN||0)>k2&&top.closest('#btnRoll')!==null; ev('pointerup',1,210,650); return {rolled,moved,key,btn,vw:document.documentElement.scrollWidth};}""")
+    print(r); g.screenshot(path='/tmp/roll_btn.png')
+    if not r['btn']: bad.append('回避ボタンで回れない')
+    if r['vw'] > 390: bad.append('横スクロール')
     if not r['rolled']: bad.append('移動しながら2本目の指で回れない')
     if r['moved'] < .5: bad.append('回ったあと移動が止まった')
     if not r['key']: bad.append('Shift で回れない')
