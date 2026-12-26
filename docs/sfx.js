@@ -4,7 +4,7 @@
 (() => {
   let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
   const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
-  let ac0 = null; const out0 = () => out; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4};
+  let ac0 = null; const out0 = () => out; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .5};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
@@ -26,6 +26,7 @@
   }
   const arp = (a, o, t, ns, gap, d, opt) => ns.forEach((n, i) => tone(a, o, t + i * gap, note(n), d, opt));
   const S = {
+    beat: (a, o, t) => { tone(a, o, t, 62, .14, {type: 'sine', v: .32, to: 40}); tone(a, o, t + .16, 56, .16, {type: 'sine', v: .22, to: 36}); }, // 心音（どくん、どくん）
     // 雑魚の攻撃の4段: 構え（細く上がるうなり）→ 発動（風を切る音）→ すき（明るい鈴）→ 成功（重い手ごたえ）
     tel: (a, o, t) => { tone(a, o, t, 220, .32, {type: 'sawtooth', v: .045, to: 520, q: 1400, at: .08}); noise(a, o, t, .3, {v: .035, f: 900, to: 3200, type: 'bandpass', Q: 6}); },
     lunge: (a, o, t) => { noise(a, o, t, .22, {v: .22, f: 3800, to: 500, type: 'bandpass', Q: 1.2}); tone(a, o, t, 180, .18, {type: 'triangle', v: .12, to: 70}); },
