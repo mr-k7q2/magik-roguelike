@@ -1,0 +1,21 @@
+# python3 tests/roll_touch.test.py — スマホで、移動しながら2本目の指で2回タップすると回れるか（サーバーを 8765 で立ててから）
+from playwright.sync_api import sync_playwright
+bad = []
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page(); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+    g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(1000)
+    g.evaluate("""()=>{const {UI,C}=__g,r=C.newRun('forest',5);r.phase='map';r.layer=1;r.balls=[C.mk('fire',2)];r.items=[];r.hp=99;UI.run=r;const n=r.map.flat().find(n=>n.type==='battle');const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];UI.enter(n.id)}""")
+    g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=30000)
+    r = g.evaluate("""async()=>{const B=__g.Battle.B;B.god=true;const cv=document.querySelector('canvas');const w=ms=>new Promise(r=>setTimeout(r,ms));
+      const ev=(t,id,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true,isPrimary:id===1}));
+      const x0=B.p.x;ev('pointerdown',1,200,650);for(let i=0;i<6;i++){ev('pointermove',1,200+i*12,650);await w(30);}
+      ev('pointerdown',2,250,300);await w(40);ev('pointerup',2,250,300);await w(120);ev('pointerdown',2,252,302);await w(30);const rolled=!!B.p.roll;ev('pointerup',2,252,302);
+      for(let i=0;i<6;i++){ev('pointermove',1,272+i*12,650);await w(30);} const moved=B.p.x-x0; ev('pointerup',1,340,650);
+      const n0=B.rollN||0; await w(1200); window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'})); const key=(B.rollN||0)>n0; return {rolled,moved,key};}""")
+    print(r)
+    if not r['rolled']: bad.append('移動しながら2本目の指で回れない')
+    if r['moved'] < .5: bad.append('回ったあと移動が止まった')
+    if not r['key']: bad.append('Shift で回れない')
+    if err: bad.append(err[:1])
+    b.close()
+print('失敗', len(bad), bad)
