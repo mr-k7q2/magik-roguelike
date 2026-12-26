@@ -49,6 +49,13 @@
     wind: (a, o, t, m) => noise(a, o, t, .11, {v: .05 * m, f: 800, to: 2600, type: 'bandpass', Q: 2}),
     mirror: (a, o, t, m) => { tone(a, o, t, note(98), .12, {type: 'sine', v: .03 * m}); tone(a, o, t + .03, note(105), .1, {type: 'sine', v: .025 * m}); },
     seed: (a, o, t, m) => tone(a, o, t, 720, .045, {type: 'triangle', v: .05 * m, to: 300}),
+    wave: (a, o, t, m) => noise(a, o, t, .1, {v: .05 * m, f: 600, to: 1800, type: 'bandpass', Q: 1.5}),
+    aura: (a, o, t, m) => tone(a, o, t, 330, .08, {type: 'sine', v: .03 * m, to: 280}),
+    bolt: (a, o, t, m) => { noise(a, o, t, .05, {v: .07 * m, f: 5000, type: 'highpass'}); tone(a, o, t, 1600, .05, {type: 'square', v: .025 * m, to: 300, q: 3000}); },
+    tornado: (a, o, t, m) => noise(a, o, t, .09, {v: .04 * m, f: 900, to: 400, type: 'bandpass', Q: 3}),
+    sat: (a, o, t, m) => tone(a, o, t, note(100), .06, {type: 'triangle', v: .035 * m}),
+    quake: (a, o, t, m) => tone(a, o, t, 80, .1, {type: 'sine', v: .08 * m, to: 50}),
+    chain: (a, o, t, m) => { tone(a, o, t, 1900, .04, {type: 'square', v: .02 * m, q: 2500}); tone(a, o, t + .03, 2300, .04, {type: 'square', v: .018 * m, q: 2500}); },
   };
   const layer = (a, o, t, p) => { const f = p && EL[p.el]; if (!f) return; const m = p.evo ? 1.4 : 1; f(a, o, t + .004, m); if (p.evo) tone(a, o, t + .03, note(108), .08, {type: 'sine', v: .02}); }; /* 進化した玉は、上に小さなきらめき */
   const S = {

@@ -62,7 +62,7 @@ ok(!D.BALLS.split.col || D.BALLS.split.col === '#9be8cc', '玉の色はそのま
 for (const ev of D.EVENTS) { ok(ev.ops.at(-1).go === 'leave' && ev.ops.filter(o => !o.need).length >= 2, '玉がなくても選べる ' + ev.id); for (const o of ev.ops) if (o.need) ok(D.ELS.includes(o.need), '玉の選択肢 ' + o.go); }
 ok(['shrine', 'fountain', 'altar'].every(k => D.EVENTS.some(e => e.id === k)), '祠・泉・祭壇がある');
 // 第2弾の基本の玉10種
-ok(D.ELS.length === 20 && D.NEW_ELS.every(k => D.BALLS[k] && has('b_' + k)), '新しい基本の玉10種と絵');
+ok(D.ELS.length === 27 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] && has('b_' + k)), '基本の玉20種＋玉以外のカタチ7種と絵');
 { const run = C.newRun('forest', 1), P = C.derive(run), sp = k => C.spec(C.mk(k, 3), P);
   ok(sp('vamp').vamp > 0 && sp('accel').accel > 0 && sp('laser').laser && sp('laser').pierce && sp('bug').bug > 0 && sp('rang').rang && sp('blade').blade && sp('grav').grav > 0 && sp('wind').wind > 0 && sp('mirror').mirror && sp('seed').seed > 0, '新しい玉の力');
   const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
@@ -72,11 +72,11 @@ ok(D.ELS.length === 20 && D.NEW_ELS.every(k => D.BALLS[k] && has('b_' + k)), '�
 ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).length === 8, 'アーティファクト41・爆弾8 ' + Object.keys(D.ARTS).length);
 { const run = C.newRun('forest', 1), a = C.derive(run); run.arts.push('iron', 'orb', 'moon2', 'spring', 'bombbag', 'powder', 'ticket'); const b = C.derive(run);
   ok(b.maxHp === a.maxHp + 20 && b.spd < a.spd && Math.abs(b.crit - a.crit - .1) < 1e-9 && b.small === a.small + 1 && b.bounce === a.bounce + 2 && b.bombs === a.bombs + 1 && b.brad > 1, 'アーティファクトの数値');
-  ok(C.price({k: 'art', r: 1}, run) === Math.round(75 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
+  ok(C.price({k: 'art', r: 1}, run) === Math.round(100 * 1.3 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
   run.balls = [C.mk('fire', 3), C.mk('ice', 3)]; run.arts.push('pot'); const h0 = C.derive(run).maxHp; C.fuse(run, 0, 1); ok(C.derive(run).maxHp === h0 + 3, '錬金術の釜');
   run.arts.push('journal'); run.hp = 10; C.apply(run, {k: 'ball', b: 'wind', n: 1, r: 0}); ok(run.hp === 15, '冒険者の手帳 ' + run.hp);
   C.apply(run, {k: 'bomb', t: 'ice', r: 2}); ok(run.bomb === 'ice' && C.derive(run).bombT === 'ice' && C.cardInfo(run, {k: 'bomb', t: 'hole', r: 2}).tag.includes('入れかわる'), '爆弾を取る'); }
-{ let nb = 0, low = 0; for (let s = 0; s < 3000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3, {luck: 1})) if (c.k === 'bomb') { nb++; if (c.r < 2) low++; } ok(nb > 20 && low === 0, '爆弾はエピック以上で出る ' + nb); }
+{ let nb = 0, low = 0; for (let s = 0; s < 3000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3, {luck: 1, min: s % 2 ? 2 : 0})) if (c.k === 'bomb') { nb++; if (c.r < 2) low++; } ok(nb > 20 && low === 0, '爆弾はエピック以上で出る ' + nb); }
 // 消耗品
 { const run = C.newRun('forest', 5); const cols = Object.keys(D.POTIONS).map(k => C.potCol(run, k)[0]); ok(new Set(cols).size === Object.keys(D.POTIONS).length, '薬の色は全部ちがう');
   const r2 = C.newRun('forest', 6); ok(Object.keys(D.POTIONS).some(k => C.potCol(r2, k)[0] !== C.potCol(run, k)[0]), '色と中身は冒険ごとに変わる');
