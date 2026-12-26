@@ -69,7 +69,7 @@ ok(D.ELS.length === 27 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] &&
   const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
   for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
 // 第2弾のアーティファクトと爆弾
-ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).length === 8, 'アーティファクト41・爆弾8 ' + Object.keys(D.ARTS).length);
+ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト41・爆弾8（キャラ専用5は別） ' + Object.keys(D.ARTS).length);
 { const run = C.newRun('forest', 1), a = C.derive(run); run.arts.push('iron', 'orb', 'moon2', 'spring', 'bombbag', 'powder', 'ticket'); const b = C.derive(run);
   ok(b.maxHp === a.maxHp + 20 && b.spd < a.spd && Math.abs(b.crit - a.crit - .1) < 1e-9 && b.small === a.small + 1 && b.bounce === a.bounce + 2 && b.bombs === a.bombs + 1 && b.brad > 1, 'アーティファクトの数値');
   ok(C.price({k: 'art', r: 1}, run) === Math.round(100 * 1.3 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
@@ -123,4 +123,22 @@ for (const c of D.COURSES.map(c => c.id)) { const f = D.EXTRA[c].filter(q => q.n
 { const it = Object.entries(D.ITEMS).filter(([k, q]) => q.kind !== 'potion' && k !== 'pot'); ok(it.length === 44 && it.every(([k, q]) => C.itemImg({p: k}) === 'item_' + k && has('item_' + k)), 'アイテム44個に専用の絵'); ok(Object.entries(D.CURSES).every(([k, q]) => !q.tmp && has(q.img) && q.img !== 'fx_dark'), 'カースぜんぶに専用の絵'); ok(new Set(Object.values(D.CURSES).map(q => q.img)).size === Object.keys(D.CURSES).length, 'カースの絵がかぶらない'); }
 for (const [c, ls] of Object.entries(D.DEEP_ART)) for (const l of ls) ok(has(`map_${c}_L${l}`) && has(`floor_${c}_L${l}`) && l >= 2 && l <= 3, `深い層の景色 ${c} ${l}層目`);
 { const bg = D.EVENTS.filter(e => e.bg); ok(bg.length === 9 && bg.every(e => has(e.bg)) && D.EVENTS.filter(e => !e.npc).every(e => e.bg), 'npcのいないできごと9つに専用の場面'); }
+// 呪いの子（2026-12-27）: カースの悪い効果が反転する。良い効果はそのまま。ほかのキャラは変わらない
+{
+  const R0 = (ch, cs, bomb) => { const r = C.newRun('forest', 3); r.char = ch; r.curses = cs; r.bomb = bomb || null; return r; }, dv = (ch, cs, b) => C.derive(R0(ch, cs, b));
+  ok(dv('', ['heart']).maxHp === 40 && dv('curse', ['heart']).maxHp === 85 && dv('curse', []).maxHp === 55, '呪いの子: こわれた心で最大HPが増える ' + [dv('', ['heart']).maxHp, dv('curse', ['heart']).maxHp]);
+  ok(Math.abs(dv('curse', ['heart']).atk - (1 - .15 + .08 + .7)) < 1e-9, '呪いの子: 良い効果はそのまま＋呪印 ' + dv('curse', ['heart']).atk);
+  ok(dv('curse', ['chain']).spd > dv('curse', []).spd && dv('curse', ['chain']).small === dv('', ['chain']).small && dv('', ['chain']).spd < dv('', []).spd, '呪いの子: 重い鎖で速くなり、小玉はそのまま');
+  ok(dv('curse', ['eye']).def > 0 && dv('', ['eye']).def < 0, '呪いの子: 見つめる目で受けるダメージが減る');
+  ok(dv('curse', ['echo']).bombs === dv('curse', []).bombs + 1 && dv('curse', ['echo']).bpow === 2 && !dv('curse', ['echo']).echo && dv('', ['echo']).echo, '呪いの子: 反響する爆弾で弾が消える＋ボム1つ多い');
+  ok(dv('curse', ['crown']).thorn === -6 && dv('', ['crown']).thorn === 6, '呪いの子: いばらの冠で戦闘のはじめに回復');
+  ok(dv('curse', ['star']).ehp < 1 && dv('', ['star']).ehp > 1 && dv('curse', ['flame']).heal === 1.5, '呪いの子: 堕ちた星・黒い炎');
+  const all = Object.keys(D.CURSES); ok(Math.abs(dv('curse', all).atk - dv('curse', all.slice(0, 5)).atk - (dv('', all).atk - dv('', all.slice(0, 5)).atk)) < 1e-9, '呪いの子: 呪印の上がり幅は5つまで');
+  for (const k of all) { const a = dv('curse', [k]), b = dv('curse', []); ok(a.maxHp >= b.maxHp && a.spd >= b.spd && a.def >= b.def && a.bounce >= b.bounce && a.ebul <= b.ebul && a.heal >= b.heal && a.ehp <= b.ehp && a.swarm <= b.swarm && a.thorn <= b.thorn && !a.wrath && !a.hunted && !a.lamp && !a.sandc && !a.night && !a.mask && !a.echo, '呪いの子: ' + k + ' で悪くならない'); ok(D.CURSE_INV[k], '反転の説明がある ' + k); }
+  ok(C.itemMax(R0('curse', ['thorn'])) === D.ITEM_MAX + 2 && C.itemMax(R0('', ['thorn'])) === D.ITEM_MAX - 1, '呪いの子: 茨の契約でアイテムが多く持てる');
+  { const r = R0('curse', ['shackle']); r.balls = [C.mk('fire', 2), C.mk('ice', 3)]; const z = C.fuse(r, 0, 1); ok(z && z.lv === 4, '呪いの子: 枷の玉で合成ができて Lv+1'); const r2 = R0('', ['shackle']); r2.balls = [C.mk('fire', 2), C.mk('ice', 3)]; ok(!C.fuse(r2, 0, 1), 'ふつうは枷の玉で合成できない'); }
+  ok(Math.abs(dv('curse', all, 'seal').bpow / dv('curse', all).bpow - 2.25) < 1e-9 && dv('curse', [], 'seal').bpow === 1, '呪印の爆弾: カース5つまで強くなる');
+  for (const c of D.CHARS) ok(c.bomb && D.BOMBS[c.bomb] && c.tr, 'キャラに初めの爆弾と特性 ' + c.name);
+}
+
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
