@@ -144,7 +144,7 @@ function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0, max = 3){
-  const w = [64, 27 * (1 + luck), 2.85 * (1 + luck * 1.6 + boost), .95 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘で1枚あたり エピック約3%・レジェンド約1%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
+  const w = [64, 27 * (1 + luck), .46 * (1 + luck * 1.6 + boost), .153 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘の3枚に、エピック以上が1枚でも入るのは約2%・レジェンドは約0.5%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
