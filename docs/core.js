@@ -130,7 +130,7 @@ function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse
 /* アイテム（もとは「消耗品」） */
 const itemMax = run => D.ITEM_MAX - ((run.curses || []).includes('thorn') ? 1 : 0); // 茨の契約で2つまで
 const isPot = it => it.p === 'mix' || (D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'potion');
-const itemImg = it => D.ITEMS[it.p] && D.ITEMS[it.p].img || (isPot(it) ? 'ic_potion' : it.p === 'pot' ? 'node_shop' : D.ITEMS[it.p] && D.ITEMS[it.p].dark ? 'fx_dark' : D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'map' ? 'ic_scroll' : 'ic_gear'); // 絵が届くまでの仮の絵
+const itemImg = (it, run) => D.ITEMS[it.p] && D.ITEMS[it.p].img || (isPot(it) ? (run ? 'ic_bottle_' + D.PCOLS.indexOf(potCol(run, it.p === 'mix' ? it.a : it.p)) : 'ic_bottle') : it.p === 'pot' ? 'ic_pot' : D.ITEMS[it.p] && D.ITEMS[it.p].dark ? 'fx_dark' : D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'map' ? 'ic_scroll' : 'ic_gear'); // 薬は色つきの薬びん（冒険ごとに色が決まる）。ほかは絵が届くまで仮の絵
 /* アイテムのくじ: 薬は出やすく、不穏な品は出にくい。壺は1つまで */
 function itemPick(run, R){ const ks = Object.keys(D.ITEMS).filter(k => k !== 'mix' && !(k === 'pot' && (run.items || []).some(q => q.p === 'pot'))), w = ks.map(k => D.ITEMS[k].kind === 'potion' ? 2.2 : D.ITEMS[k].dark ? .5 : k === 'pot' ? .8 : 1); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < ks.length - 1) i++; return ks[i]; }
 const potCol = (run, k) => { if (!run.pc) { const R = rng(hash(run.seed || 1, 'potion')), ks = Object.keys(D.POTIONS), c = D.PCOLS.map((_, i) => i); run.pc = {}; for (const q of ks) run.pc[q] = c.splice(Math.floor(R() * c.length), 1)[0]; } if (run.pc[k] === undefined) { const used = new Set(Object.values(run.pc)); run.pc[k] = D.PCOLS.findIndex((_, i) => !used.has(i)); } return D.PCOLS[run.pc[k]] || D.PCOLS[0]; }; // 前の版のセーブ（6色で決めた冒険）でも、増えた薬に残りの色をあてる
@@ -144,7 +144,7 @@ function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0){
-  const w = [64, 27 * (1 + luck), 5.5 * (1 + luck * 1.6 + boost), 1.4 * (1 + luck * 2 + boost)]; // エピックとレジェンドは前の約半分 for (let i = 0; i < min; i++) w[i] = 0;
+  const w = [64, 27 * (1 + luck), 5.5 * (1 + luck * 1.6 + boost), 1.4 * (1 + luck * 2 + boost)]; /* エピックとレジェンドは前の約半分 */ for (let i = 0; i < min; i++) w[i] = 0; // 「レア以上」などの下限
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
@@ -181,7 +181,7 @@ function cardInfo(run, c){
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
-  if (c.k === 'item') return {img: itemImg(c.it), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
+  if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
   if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: 'bo_' + c.t, name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }

@@ -109,4 +109,15 @@ ok(new Set(Object.values(D.CURSES).map(c => c.bad)).size === Object.keys(D.CURSE
 // 雑魚を約4倍に（2026-12-26）: 1コース24種、動き16種がどのコースにもそろう、名前がかぶらない
 for (const c of D.COURSES) { const l = D.EXTRA[c.id]; ok(l.length + 2 === 24 && new Set(l.map(q => q.id)).size === l.length && new Set(l.map(q => q.name)).size === l.length && l.filter(q => q.nw).every(q => D.ROLES[q.role]), '雑魚24種 ' + c.id); }
 ok(new Set(Object.values(D.EXTRA).flat().filter(q => q.nw).map(q => q.role)).size === Object.keys(D.ROLES).length, '新しい動きが全部使われている');
+{ // 届いた絵: 薬は冒険ごとの色の薬びん、壺と特別な雑魚は専用の絵
+  for (let s = 0; s < 40; s++){ const run = C.newRun('forest', s), seen = new Set();
+    for (const p of Object.keys(D.POTIONS)) { const im = C.itemImg({p}, run); seen.add(im); ok(/^ic_bottle_\d$/.test(im) && has(im), '薬びんの色の絵 ' + im); }
+    ok(seen.size === Object.keys(D.POTIONS).length, '薬ごとに別の色 ' + s); ok(C.itemImg({p: 'mix', a: 'heal', b: 'ice'}, run) === C.itemImg({p: 'heal'}, run), 'まぜた薬は入れた1つめの色'); }
+  ok(C.itemImg({p: 'heal'}) === 'ic_bottle' && has('ic_bottle'), '図鑑の薬は白い薬びん'); ok(C.itemImg({p: 'pot'}) === 'ic_pot' && has('ic_pot'), '合成の壺の絵');
+  for (const k of ['sp_thief', 'sp_glutton', 'sp_pinata']) ok(has(k), '特別な雑魚の絵 ' + k);
+  const old = C.newRun('forest', 3); old.pc = {heal: 0, power: 1, haste: 2, ice: 3, poison: 4, thunder: 5}; ok(has(C.itemImg({p: 'giant'}, old)), '前の版のセーブでも、増えた薬に絵がある');
+}
+for (let m = 0; m < 4; m++) { const R = C.rng(m + 5); let lo = 9; for (let k = 0; k < 3000; k++) lo = Math.min(lo, C.rollRar(R, 0, m)); ok(lo === m, `レア度の下限 ${m} が守られる（${lo}）`); } // 前は下限の行がコメントの中にあって効いていなかった
+{ const run = C.newRun('forest', 2), R = C.rng(9); for (let k = 0; k < 200; k++) { const c = C.cards(run, R, 1, {min: 3})[0]; ok(c.r === 3, 'レジェンドのカード'); } }
+{ const f = D.EXTRA.forest.filter(q => q.nw); ok(f.length === 18 && f.every(q => !q.tmp && D.exImg('forest', q) === 'en_forest_' + q.id && has('en_forest_' + q.id)), '森の新しい雑魚18体に専用の絵'); ok(new Set(f.map(q => D.exImg('forest', q))).size === 18, '森の新しい雑魚の絵がかぶらない'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
