@@ -18,14 +18,14 @@ window.__playRun = async (course, o = {}) => {
     if (Battle.B && !Battle.B.ready) { await wait(20); continue; }
     if (Battle.B) {
       const B = Battle.B; B.manual = true; B.bot = window.__bot; const t0 = B.hp, n = UI.run.node, ty = B.kind; let k = 0; while (Battle.B === B && !B.done && k++ < 60 * 240) Battle.tick(1 / 60);
-      log.push({n, ty, name: B.title, t: Math.round(B.t), hp: t0 + '→' + B.hp, balls: B.slots.map(s => s.s.img).join(), stuck: k >= 60 * 240, spot: B.en.map(e => [e.x.toFixed(1), e.y.toFixed(1)]).join(' ')}); if (k >= 60 * 240) return {log, win: false, stuck: true}; await wait(0); continue;
+      log.push({n, ty, name: B.title, t: Math.round(B.t), hp: t0 + '→' + B.hp, balls: B.slots.map(s => s.s.img).join(), stuck: k >= 60 * 240, spot: B.en.map(e => [e.x.toFixed(1), e.y.toFixed(1)]).join(' '), why: k >= 60 * 240 ? {state: B.state, en: B.en.map(e => ({k: e.k || e.kind || (e.big && e.big.name) || e.img, dead: e.dead, hp: Math.round(e.hp), gone: e.gone > B.t, under: !!e.under, down: e.down > B.t, born: +(e.born || 0).toFixed(1), x: +e.x.toFixed(1), y: +e.y.toFixed(1)})), warn: B.warn.length, wave: B.wave + '/' + B.waves.length} : undefined}); if (k >= 60 * 240) return {log, win: false, stuck: true}; await wait(0); continue;
     }
-    if ($('.end')) return {log, cu: window.__cu, win: !!$('.end').src.match(/clear/), html: $('#screen').innerText.slice(0, 200)};
+    if ($('.end')) return {log, iters: g, cu: window.__cu, win: !!$('.end').src.match(/clear/), html: $('#screen').innerText.slice(0, 200)};
     const r = UI.run; if (r && (!o.many || r.balls.length >= C.SLOTS)) for (let i = 0; i < r.balls.length; i++) for (let j = i + 1; j < r.balls.length; j++) if (r.balls[i] && r.balls[j] && C.canFuse(r, r.balls[i], r.balls[j]) && r.phase === 'map') C.fuse(r, i, j);
     const nd = [...document.querySelectorAll('.nd.can')]; if (nd.length) { const low = r.hp < 35, want = low ? ['rest', 'event', 'shop', 'chest', 'battle', 'elite'] : ['chest', 'elite', 'shop', 'event', 'battle', 'rest'], ty = e => C.node(r, e.dataset.n).type; nd.sort((a, b) => want.indexOf(ty(a)) - want.indexOf(ty(b))); const t = ty(nd[0]); if (!['battle', 'elite', 'boss'].includes(t)) log.push({n: nd[0].dataset.n, ty: t}); nd[0].click(); for (let q = 0; q < 200 && ['battle', 'elite', 'boss'].includes(t) && !(Battle.B && Battle.B.ready); q++) await wait(20); await wait(10); continue; }
     const cards = [...document.querySelectorAll('.card')].filter(vis); if (cards.length && !$('#screen .npc[src*=merchant]')) { if ($('.card.curse')) window.__cu = (window.__cu || 0) + 1; const s = $('.card.curse') || (o.many && r && r.balls.length < C.SLOTS && cards.find(c => /あたらしい玉/.test(c.innerText))) || cards.find(c => /進化玉|Lv\d → /.test(c.innerText)) || cards[0]; s.click(); await wait(0); continue; } if (cards.length) { cards[0].click(); await wait(0); continue; }
     const ev = [...document.querySelectorAll('.cards .btn')].filter(vis); if (ev.length) { ev[0].click(); await wait(0); continue; }
     if ($('#a') && $('#b') && r) { (r.hp < C.derive(r, UI.perm()).maxHp * .7 || !vis($('#b')) ? $('#a') : $('#b')).click(); await wait(0); const m = $('#modal .ball:not(:disabled)'); if (m) m.click(); await wait(0); continue; }
     if ($('#nx')) { $('#nx').click(); await wait(0); continue; } await wait(20);
-  } return {log, win: false, stuck: true, html: $('#screen').innerText.slice(0, 200)};
+  } return {log, iters: 2000, win: false, stuck: true, html: $('#screen').innerText.slice(0, 200)};
 };

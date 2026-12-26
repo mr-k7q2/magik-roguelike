@@ -169,7 +169,8 @@
         if (!fill){ const hp = S.nodrum ? '..o...o...o...o.' : at(S.H, b8), h = hp[i]; if (h && h !== '.' && !(O && O.drum < 1 && h !== 'x' && R() > O.drum)) (K[S.hatT] || K.hat)(t, (h === 'x' ? .9 : .5) * hum(), h === 'O'); if (heat >= 2 && i % 2 === 1 && R() < .5) K.hat(t + dt / 2, .35); }
       }
       if (S.shaker && !intro) K.shaker(t, i % 4 === 2 ? 1 : .5);
-      if (S.perc && !(calm && !S.calmKick)) for (const [nm, pat, x] of S.perc){ const q = pat[i % pat.length]; if (q !== '.') K[nm](t, q === 'X' ? 1 : .6, x === 'dt' ? dt * 2 : x); } // コースのパーカッション
+      const thinA = F && F.s === 'A' && O && O.X && O.X.thinA; /* A は薄く（そのコースの音色を決める打楽器は残し、足しの打楽器と和音の刻みの半分を抜く）。サビとの差を、音量ではなく編成でつける */
+      if (S.perc && !(calm && !S.calmKick)) for (const [nm, pat, x] of S.perc){ if (thinA && (thinA.perc || []).includes(nm)) continue; const q = pat[i % pat.length]; if (q !== '.') K[nm](t, q === 'X' ? 1 : .6, x === 'dt' ? dt * 2 : x); } // コースのパーカッション
       // ベース
       const bp = at(S.B, b8), L = bp.find(x => x[0] === i), r = ch.r, has808 = S.b808 && (cyc >= 1 || S.boss) && !calm;
       if (L && !(intro && i > n / 2 && b8 < 2)){
@@ -183,7 +184,7 @@
       const hold = (S.hold || [0, P / 2, P - 1]).includes(b8);
       if ((S.pad || chorus) && i === 0) K.pad(t, ch.v, dt * n, chorus ? .8 : 1); /* サビは和音を厚く */
       if (hold && i === 0 && !intro && S.keys !== 'none') (K[S.keysT] || K.rhodes)(t, ch.v, dt * (n - 1), 1);
-      else if (!hold && S.stab && S.stab.includes(i) && (R() < (S.stabP || .8))) (K[S.stabT] || K.stab)(t, S.cluster && i === S.stab[S.stab.length - 1] ? [...ch.v, ch.v[0] + 1] : ch.v, hum());
+      else if (!hold && S.stab && S.stab.includes(i) && (R() < (S.stabP || .8)) && !(thinA && c.bar % 2 === 0)) (K[S.stabT] || K.stab)(t, S.cluster && i === S.stab[S.stab.length - 1] ? [...ch.v, ch.v[0] + 1] : ch.v, hum());
       if (intro && hold && i === 0) (K[S.stabT] || K.stab)(t, ch.v, 1);
       if (S.boss && (lastBar || half) && i === Math.floor(n / 2)) K.stab(t, ch.v.map(x => x + 1), 1.2); // 半音の緊張
       // メロディ: 短いフレーズを、巡ごとに少しずつ変える
@@ -196,6 +197,7 @@
           mm = fit(mm, ch, d * dt, cc === ph[ph.length - 1][0], S.tension); // 和音とにごらないように整え、フレーズの終わりは和音の音に着地させる
           const pan = S.mirror ? (inv ? .75 : -.75) : .1, lv = S.lead || 'lead';
           const mv = chorus ? 1.3 : F && F.s === 'intro' ? .7 : 1; if (lv === 'vox') K.vox(t, mm, d * dt, mv, pan, cc); else K[lv](t, mm, d * dt, mv, pan);
+          if (chorus && O && O.X && O.X.oct) K[O.X.oct](t, [mm - 12], d * dt * 1.15, .6, -pan * .5); /* サビ: メロディを1オクターブ下で重ねて、中域を厚く */
           if (chorus && K.bell) K.bell(t + dt * (b8 % 2 ? 2 : 0), mm + 12, d * dt * .8, b8 % 2 ? .4 : .22, -pan); /* サビ: 高い音の応答（奇数小節は返事、偶数小節は重ね） */
           if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ50: 重いリードが重なる
         }
@@ -216,7 +218,19 @@
     battle_space:   [{tf: .9, drum: .5, cm: 'shimmer', pad: 'shimmer'}, {tf: 1, drum: .9, cm: 'wind', pad: 'shimmer'}, {tf: 1.12, drum: 1, cm: 'strings', pad: 'choir', low: 'brass', riff: 'dist'}],
     battle_mirror:  [{tf: .9, drum: .6, cm: 'pizz', pad: 'strings'}, {tf: 1, drum: 1, cm: 'strings', pad: 'choir'}, {tf: 1.12, drum: 1, cm: 'strings', pad: 'choir', low: 'brass', hit: 'taiko', riff: 'dist'}],
   };
+  /* サビの展開（2026-12-27 春さん: 一律に上げず、編成・リズム・帯域で）。oct = メロディを下で重ねる楽器、rh = サビだけの打楽器 [楽器, 刻み, 強さ, 音高]、hi = サビ後半の高い和音 */
+  const CHX = {
+    battle_space:  {oct: 'strings', hi: 'shimmer', rh: [['shaker', 'x.x.x.x.x.x.x.x.', .45], ['deepKick', 'x.......x.......', .6], ['tom', '............x.x.', .45, 43]]},
+    battle_cave:   {thinA: {perc: ['conga']}, oct: 'choir', hi: 'strings', mid: 'strings', fill: 'hhmmll', rh: [['conga', 'x.x.x.x.x.x.x.x.x.x.', .35, 64], ['tamb', '........x.......x...', .5]]},
+    battle_desert: {thinA: {perc: ['tek', 'zill']}, oct: 'strings', hi: 'strings', mid: 'choir', fill: 'h.ml', rh: [['tamb', '..x...x...x...x.', .45], ['conga', 'x..x..x...x..x..', .4, 60], ['doum', '...........X....', .5]]},
+    battle_mirror: {thinA: {perc: []}, oct: 'choir', hi: 'shimmer', mid: 'strings', fill: 'hml', rh: [['shaker', 'x.xx.xx.x.xx.xx.', .4], ['clap', '......x.......x.', .45]]},
+  };
+  for (const [id, X] of Object.entries(CHX)) for (const o of ORCH[id]) o.X = X;
   function orch(S, K, c, ch, F, O){ const {i, n, t, dt, b8, R} = c; if (!O) return; const sec = F.s, big = sec === 'chorus', soft = sec === 'intro' || sec === 'rest';
+    if (big && O.X) { const X = O.X; for (const [ins, pat, v, nn] of X.rh || []) { const q = pat[i % pat.length]; if (q === '.') continue; const vv = v * (q === 'X' ? 1.3 : 1) * Math.max(.7, O.drum || 1); if (ins === 'tom') K.tom(t, nn || 45, vv); else if (ins === 'conga') K.conga(t, vv, nn || 57); else K[ins](t, vv); } /* サビだけのリズム（手で打つ打楽器）。音量ではなく刻みで前へ */
+      if (X.hi && F.k >= 8 && i === 0) K[X.hi](t, ch.v.slice(1, 4).map(x => x + 24), dt * n, .5);
+      if (X.mid && i === 0) K[X.mid](t, ch.v.map(x => x + 12), dt * n * 1.1, F.k >= 8 ? .55 : .45); /* サビ: 中域にのばす和音 */
+      if (X.fill && b8 % 2 === 1 && i >= n - X.fill.length) { const q = X.fill[i - (n - X.fill.length)]; if (q !== '.') K.tom(t, q === 'h' ? 50 : q === 'm' ? 45 : 40, .5); } } /* 2小節ごとのタムの連打で、次へつなぐ */ /* サビ後半: 高い帯域に長い和音。前半より一段厚く */
     if (O.pad && i === 0 && !(sec === 'A' && F.bi % 2)) K[O.pad](t, O.pad === 'choir' || O.pad === 'shimmer' ? ch.v.slice(0, 3) : ch.v, dt * n * (sec === 'break' ? 1.6 : 1), big ? .9 : soft ? .45 : .65); // 和音の楽器
     if (O.cm && (sec === 'B' || big) && S.mel){ const ph = S.mel[(b8 + 1) % S.mel.length], j = Math.floor(n / 2); for (const [cc, m, d] of ph) if ((cc + j) % n === i) { const mm = fit(m - 12 + (F.tr || 0), ch, d * dt, false, S.tension); if (O.cm === 'strings' || O.cm === 'brass' || O.cm === 'shimmer') K[O.cm](t, [mm], d * dt * 1.2, .55); else K[O.cm](t, mm, d * dt, big ? .7 : .55, .4); } } // 対旋律: 次のフレーズを半小節ずらして、1オクターブ下で
     if (O.low && big && i === 0 && b8 % 2 === 0) K[O.low](t, [ch.r + 12, ch.r + 19], dt * n * 1.8, .8); // サビの低い金管
@@ -378,8 +392,9 @@
     master = null; cur = null; MUS.cur = null;
   }
   // 確かめ用: 曲を音のデータにする。hf(秒) でコンボの層を時間で変えられる
-  async function render(id, sec, hf){
+  async function render(id, sec, hf, from = 0){
     const S = floorOf(SONG[id]), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(2, Math.ceil(44100 * sec), 44100), G = graph(a, a.destination, S.step), K = kit(a, G), R = rng(7), c = cursor(S);
+    if (from) { const Kn = new Proxy({}, {get: () => () => {}}); for (let q = 0; c.bar < from && q < 1e5; q++) stepOnce(S, Kn, c, 0, R, 0); } /* 確かめ用: from 小節目から書き出す（区間ごとに同じ条件で測る） */
     G.m.gain.value = .32 * (S.gain || 1); for (let t = .05; t < sec - (S.once ? 0 : .6); t += S.step) if (stepOnce(S, K, c, t, R, hf ? hf(t) : 0)) break;
     if (!S.once) { G.m.gain.setValueAtTime(.32 * (S.gain || 1), sec - .8); G.m.gain.linearRampToValueAtTime(0, sec - .05); }
     return a.startRendering();

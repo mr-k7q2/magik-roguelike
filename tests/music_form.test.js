@@ -24,6 +24,15 @@ for (const id of Object.keys(O)) {
   for (const e of evs[1]) if (['wind', 'pizz'].includes(e.k) && e.ch && e.notes.length === 1 && e.d >= .2) { all++; const F = M.formAt(e.bar), C = pcs(F.tr ? {r: e.ch.r + F.tr, v: e.ch.v.map(x => x + F.tr)} : e.ch), p = ((e.notes[0] % 12) + 12) % 12; if (!C.has(p) && [...C].some(q => (q + 1) % 12 === p)) mud++; }
   ok(mud <= Math.max(1, all * .05), id + ': 対旋律のにごり ' + mud + '/' + all);
 }
+// サビの展開（2026-12-27）: 宇宙・洞窟・砂漠・鏡は、サビだけの打楽器・下で重ねるメロディ・後半の高い和音がある。A にはない。キックの刻みは A と同じ（いじらない）
+for (const id of ['battle_space', 'battle_cave', 'battle_desert', 'battle_mirror']) for (const f of [1, 2, 3]) {
+  M.form = true; M.floor = f; const ev = M.trace(id, 46, 1), X = O[id][f - 1].X, sec = s => ev.filter(e => M.formAt(e.bar).s === s);
+  ok(!!X, id + ': サビの展開の設定'); if (!X) continue; const ch = sec('chorus'), A = sec('A'), ks = X.rh.map(r => r[0]);
+  for (const k of ks) ok(ch.some(e => e.k === k) && !A.some(e => e.k === k && !O[id][f - 1].drum), `${id} ${f}層: サビだけの ${k}`);
+  ok(ch.some(e => e.k === X.oct && e.notes.length === 1), `${id} ${f}層: サビでメロディを下で重ねる`);
+  const late = ch.filter(e => M.formAt(e.bar).k >= 8 && e.k === X.hi && Math.min(...e.notes) >= 76), early = ch.filter(e => M.formAt(e.bar).k < 8 && e.k === X.hi && e.notes.length === 3 && Math.min(...e.notes) >= 76); ok(late.length > 0 && early.length === 0, `${id} ${f}層: 高い和音はサビ後半だけ`);
+  const kick = es => es.filter(e => /kick/i.test(e.k) && e.k !== 'deepKick').length / Math.max(1, new Set(es.map(e => e.bar)).size); if (id !== 'battle_space') ok(Math.abs(kick(ch) - kick(A)) < .6, `${id} ${f}層: キックの刻みはサビも同じ ${kick(A).toFixed(2)} ${kick(ch).toFixed(2)}`);
+}
 M.form = false; M.floor = 1;
 for (let b = 0; b < 120; b++) { const f = M.formAt(b), g = M.formAt(b - 1); if (b && f.tr !== g.tr) ok(f.bi === 0, '調が変わるのは区切りの頭だけ ' + b); }
 console.log(bad ? '失敗あり' : 'OK', n, '項目'); process.exitCode = bad ? 1 : 0;

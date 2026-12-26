@@ -42,6 +42,6 @@ const RIT = (() => {
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); }
   /* 門へ吸いこまれてから cb。読み込みが遅くても、0.6秒で必ず次へ */
   function enter(cb){ if (!cv || !raf || go) { cb(); return; } go = {t: performance.now(), d: soft ? 350 : 620, cb, done: false}; setTimeout(() => { if (go && !go.done) { go.done = true; cb(); } }, (soft ? 350 : 620) + 400); }
-  return {start, stop, enter, ART, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, lit: A ? A.gems.length : 0}; }};
+  return {start, stop, enter, ART, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, lit: A ? A.gems.length : 0, bar: lastBar, beat: beat(performance.now())}; }};
 })();
 window.RIT = RIT;
