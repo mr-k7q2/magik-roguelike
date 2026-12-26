@@ -14,7 +14,8 @@
 
   // ---- 部屋の響き・ディレイ・ノイズ
   function graph(a, dest, step){
-    const m = a.createGain(), comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; const lim = a.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .1; m.connect(comp); comp.connect(lim); lim.connect(dest); // 最後に割れ止め
+    const m = a.createGain(), comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; const lim = a.createDynamicsCompressor(); lim.threshold.value = MUS.form ? -6 : -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .1; if (MUS.form) { const tg = a.createGain(); tg.gain.value = .78; comp.connect(lim); lim.connect(tg); tg.connect(dest); } else { comp.connect(lim); lim.connect(dest); } // 最後に割れ止め
+    if (MUS.form) { const sh = a.createBiquadFilter(); sh.type = 'lowshelf'; sh.frequency.value = 130; sh.gain.value = -6; const pk = a.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1800; pk.Q.value = .8; pk.gain.value = 2.5; m.connect(sh); sh.connect(pk); pk.connect(comp); } else m.connect(comp); /* 長い形式の試作: 低音を少しおさえ、メロディの帯を少し上げる。SEと合わせても割れないよう上限を下げる */
     const cv = a.createConvolver(), len = Math.floor(a.sampleRate * 1.8), ir = a.createBuffer(2, len, a.sampleRate);
     for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
     cv.buffer = ir; const vg = a.createGain(); vg.gain.value = .3; cv.connect(vg); vg.connect(m);
@@ -141,9 +142,10 @@
   const at = (arr, k) => Array.isArray(arr) ? arr[k % arr.length] : arr;
   function groove(S){
     return (K, c) => {
-      const {i, n, b8, cyc, t, dt, R} = c, P = S.prog.length, ch = c.ch, nx = c.nx, heat = Math.max(c.heat, S.boss ? 1 : 0), hum = () => .85 + R() * .3;
+      const {i, n, b8, cyc, t, dt, R} = c, P = S.prog.length, F = MUS.form && !S.boss && S.mel ? formAt(c.bar) : null, tr = F ? F.tr : 0, ch = tr ? shift(c.ch, tr) : c.ch, nx = tr ? shift(c.nx, tr) : c.nx, heat0 = Math.max(c.heat, S.boss ? 1 : 0), heat = F && (F.s === 'break' || F.s === 'intro') ? 0 : heat0, hum = () => .85 + R() * .3;
       if (n !== S.n) return brk(S, K, c); // ボス: 拍子がかわる小節
-      const intro = cyc === 0 && !S.boss, calm = cyc % 4 === 3 && heat < 2 && !S.boss, lastBar = b8 === P - 1, half = b8 === P / 2 - 1, fill = lastBar && i >= n - 6 && !S.nodrum;
+      if (F && F.s === 'break') return brkForm(S, K, c, ch, F); // 長い形式: 本当のブレイク（ドラムとベースを抜く）
+      const intro = F ? F.s === 'intro' : cyc === 0 && !S.boss, calm = F ? F.s === 'rest' : cyc % 4 === 3 && heat < 2 && !S.boss, chorus = F && F.s === 'chorus', lastBar = b8 === P - 1, half = b8 === P / 2 - 1, fill = lastBar && i >= n - 6 && !S.nodrum;
       // ドラム
       if (!S.nodrum || heat >= 1){
         const kp = S.nodrum ? 'x.....x...x..x..' : at(S.K, b8), k = kp[i], hard = S.hard || heat >= 2;
@@ -166,21 +168,22 @@
       if (has808 && S.bass !== '808' && i === 0 && b8 % 2 === 0) K.b808(t, r, dt * Math.min(6, n / 2), 1, b8 === P - 2 ? .5 : 0);
       // コード: 裏拍のスタブと、ローズ／パッド
       const hold = (S.hold || [0, P / 2, P - 1]).includes(b8);
-      if (S.pad && i === 0) K.pad(t, ch.v, dt * n, 1);
+      if ((S.pad || chorus) && i === 0) K.pad(t, ch.v, dt * n, chorus ? .8 : 1); /* サビは和音を厚く */
       if (hold && i === 0 && !intro && S.keys !== 'none') (K[S.keysT] || K.rhodes)(t, ch.v, dt * (n - 1), 1);
       else if (!hold && S.stab && S.stab.includes(i) && (R() < (S.stabP || .8))) (K[S.stabT] || K.stab)(t, S.cluster && i === S.stab[S.stab.length - 1] ? [...ch.v, ch.v[0] + 1] : ch.v, hum());
       if (intro && hold && i === 0) (K[S.stabT] || K.stab)(t, ch.v, 1);
       if (S.boss && (lastBar || half) && i === Math.floor(n / 2)) K.stab(t, ch.v.map(x => x + 1), 1.2); // 半音の緊張
       // メロディ: 短いフレーズを、巡ごとに少しずつ変える
-      if ((cyc >= 1 || S.boss || S.melFirst) && !(calm && !S.calmMel)){
-        let k = b8 % S.mel.length, inv = false;
+      if ((F ? F.s !== 'intro' || F.k >= 4 : (cyc >= 1 || S.boss || S.melFirst)) && !(calm && !S.calmMel)){
+        let k = (b8 + (F && F.s === 'B' ? 2 : 0)) % S.mel.length, inv = false;
         if (S.mirror && b8 % 2 === 1){ k = (b8 - 1) % S.mel.length; inv = true; } // 鏡: 前の小節のフレーズを、上下さかさまにして反対側から返す
         const ph = S.mel[k];
         for (const [cc, m, d] of ph) if (cc === i){
-          let mm = inv ? 2 * S.axis - m : m; if (cyc % 4 === 2) mm += 12; if (cyc % 2 === 0 && cc === ph[ph.length - 1][0]) mm += 2; if (b8 >= P / 2 && cc === 0) mm -= 2;
+          let mm = (inv ? 2 * S.axis - m : m) + tr; if (F ? chorus && F.k >= 8 : cyc % 4 === 2) mm += 12; if (cyc % 2 === 0 && cc === ph[ph.length - 1][0]) mm += 2; if (b8 >= P / 2 && cc === 0) mm -= 2;
           mm = fit(mm, ch, d * dt, cc === ph[ph.length - 1][0], S.tension); // 和音とにごらないように整え、フレーズの終わりは和音の音に着地させる
           const pan = S.mirror ? (inv ? .75 : -.75) : .1, lv = S.lead || 'lead';
-          if (lv === 'vox') K.vox(t, mm, d * dt, 1, pan, cc); else K[lv](t, mm, d * dt, 1, pan);
+          const mv = chorus ? 1.3 : F && F.s === 'intro' ? .7 : 1; if (lv === 'vox') K.vox(t, mm, d * dt, mv, pan, cc); else K[lv](t, mm, d * dt, mv, pan);
+          if (chorus && K.bell) K.bell(t + dt * (b8 % 2 ? 2 : 0), mm + 12, d * dt * .8, b8 % 2 ? .4 : .22, -pan); /* サビ: 高い音の応答（奇数小節は返事、偶数小節は重ね） */
           if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ50: 重いリードが重なる
         }
       }
@@ -189,6 +192,15 @@
       if (S.color) S.color(K, c, heat);
     };
   }
+  /* 長い形式（2026-12-27 春さん・ti-yo の案。開発メニューで切り替え）: 導入8→A8→B8（4度上へ移る）→ブレイク6→サビ16（前半は元の調、後半は全音上で1オクターブ上）→休み8 の52小節でくり返す。
+     音量を上げるだけでサビにしない: サビはメロディを前に出し、高い応答を足し、ドラムを少し引く。ブレイクはドラムとベースを抜いて余白を守る。調が変わるのは区切りの小節の頭だけ */
+  const FORM = [['intro', 8, 0], ['A', 8, 0], ['B', 8, 5], ['break', 6, 0], ['chorus', 8, 0], ['chorus', 8, 2], ['rest', 8, 0]], FLEN = FORM.reduce((a, f) => a + f[1], 0);
+  function formAt(bar){ let b = bar % FLEN; for (const [s, len, tr] of FORM) { if (b < len) return {s, k: b + (s === 'chorus' && tr ? 8 : 0), bi: b, len, tr, last: b === len - 1}; b -= len; } return {s: 'A', k: 0, bi: 0, len: 8, tr: 0}; }
+  const shift = (ch, tr) => ch && {...ch, r: ch.r + tr, v: ch.v.map(x => x + tr)};
+  function brkForm(S, K, c, ch, F){ const {i, n, t, dt, b8} = c; // ブレイク: 和音を長くのばし、主題の切れはしだけ。最後の小節は予兆（スネアの連打とふくらむ音）
+    if (i === 0) { K.pad(t, ch.v, dt * n, 1.3); if (K.rhodes && F.bi % 2 === 0) K.rhodes(t, ch.v, dt * n * 1.6, .8); if (K.swell && F.bi === F.len - 2) K.swell(t, dt * n * 2, [ch.v[0], ch.v[2] || ch.v[0]], .7); }
+    const ph = S.mel[b8 % S.mel.length]; for (const [cc, m, d] of ph.slice(0, F.bi % 2 ? 1 : 3)) if (cc === i) K[S.lead || 'lead'](t, fit(m, ch, d * dt, true), d * dt * 1.5, .75, .2); /* 主題の最初の数音だけ */
+    if (F.last && i >= n - 6) K.snare(t, .25 + (i - n + 6) * .12); }
   // 和音の音（ルート＋上の音）の半音上は、長く鳴らすとにごる。半音下げて和音の音にする。tension の曲は短い音のにごりだけ残す
   function fit(n, ch, sec, end, tension){
     const C = new Set([ch.r % 12, ...ch.v.map(x => x % 12)]), pc = x => ((x % 12) + 12) % 12;
@@ -344,7 +356,7 @@
     return ev;
   }
   const lv = n => n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0;
-  const MUS = {pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
+  const MUS = {form: false, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
     play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer};
   window.MUS = MUS;
