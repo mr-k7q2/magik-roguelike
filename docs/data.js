@@ -534,6 +534,18 @@ for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; 
 const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3], glacier: [2, 3], volcano: [2, 3], space: [2, 3], mirror: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
 for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar', 'ashaltar', 'pilgrim', 'grave', 'bell'].includes(e.id)) e.bg = 'sc_ev_' + e.id; // できごとの専用の場面
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
-const API = {FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+/* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
+const CHARS = [
+  {id: '',       name: 'まほう使い', ball: null,     col: '#4a6fc4'},
+  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    col: '#8cc4f0'},
+  {id: 'kinoko', name: 'キノコ',     ball: 'poison', col: '#d9473a'},
+  {id: 'luna',   name: 'ルナ',       ball: 'moon',   col: '#d8d2c8'},
+  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   col: '#f07a2a'},
+  {id: 'neko',   name: 'ネコ',       ball: 'blade',  col: '#6a5470'},
+  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   col: '#9a5cc0'},
+  {id: 'mocha',  name: 'モカ',       ball: 'seed',   col: '#8a5a3a'},
+];
+const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
+const API = {CHARS, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

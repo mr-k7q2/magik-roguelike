@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def touch(t, pts): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
     ready = lambda: g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
     # ふつうに始める
-    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); g.tap('.card >> nth=1'); g.wait_for_selector('.mapwrap'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
+    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.chr').count() == 8, 'キャラは8人から選ぶ'); g.tap('.chr >> nth=1'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); ok(g.evaluate('__g.UI.run.char') == 'yuki' and 'ice' in g.evaluate("[...document.querySelectorAll('.card img')].map(i=>i.src).join(' ')"), 'ユキを選ぶと氷の玉が選択肢に入る'); g.tap('.card >> nth=1'); g.wait_for_selector('.mapwrap'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
     g.evaluate(MAKE, ['forest', 'battle', 1]); ready(); g.evaluate('__g.Battle.B.god=true;0')
     # ドラッグで移動
     x0 = g.evaluate('__g.Battle.B.p.x'); touch('touchStart', [(0, 200, 700)]); [touch('touchMove', [(0, 200 + i * 8, 700)]) or g.wait_for_timeout(30) for i in range(1, 8)]; g.wait_for_timeout(350); x1 = g.evaluate('__g.Battle.B.p.x'); ok(x1 > x0 + .5, f'ドラッグで動く {x0:.1f}→{x1:.1f}')
