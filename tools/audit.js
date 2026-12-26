@@ -20,6 +20,7 @@ window.__botS = (B, mv, sk) => { const OFF = window.__skOff || '';
   } else { // 上手: 先読みで弾をよけ、予告の線からはずれ、床から早めに出る
     for (const e of B.en) away(e.x, e.y, e.big ? 4 : 3, 1); for (const b of B.eb) away(b.x + b.vx * .25, b.y + b.vy * .25, 1.5, 2.2); for (const h of B.hz) if (!h.mine) away(h.x, h.y, h.r + (OFF.includes('zone') ? .7 : 1), 3); /* ある程度の人と同じ重みに、床は早めに出る */
     for (const e of B.en) if (e.tel && !OFF.includes('tel')) { const ax = Math.cos(e.tel.a), ay = Math.sin(e.tel.a), rx = p.x - e.x, ry = p.y - e.y, along = rx * ax + ry * ay; if (along > 0 && along < (e.tel.len || 6)) { const side = rx * -ay + ry * ax; if (Math.abs(side) < 1) { const sg = side >= 0 ? 1 : -1; x += -ay * sg * 1.5; y += ax * sg * 1.5; } } }
+    if (B.rw && !(p.rollCd > 0) && B.rw.some(w => { const dd = Math.hypot(p.x - w.x, p.y - w.y); return !w.hit && w.r < dd && dd - w.r < w.v * .14 + w.th; })) Bt.roll(0, 0); /* 上手な人: ボスの波を回ってぬける */
     const near = B.eb.filter(b => { const fx = b.x + b.vx * .18, fy = b.y + b.vy * .18; return Math.hypot(fx - p.x, fy - p.y) < .5; }); if (near.length && !(p.rollCd > 0) && !OFF.includes('roll')) { const b = near[0], vl = Math.hypot(b.vx, b.vy) || 1; Bt.roll(-b.vy / vl, b.vx / vl); }
   }
   { const hp = B.en.reduce((a, e) => a + (e.dead ? 0 : e.hp), 0); if (hp !== B._hpS) { B._hpS = hp; B._hpT = B.t; } }
