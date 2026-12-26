@@ -317,12 +317,13 @@
     return cur.bar >= (S.once || Infinity);
   }
   let ac = null, master = null, timer = null, cur = null, vol = .6, heat = 0, gain = 1;
+  let rate = 1, rateT = 1; // 曲の速さの倍率（1 = ふつう）
   function start(id){
     const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id]; if (!A || !S) return; ac = A;
     if (cur === id && timer) return; stop(true);
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
     cur = id; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false;
-    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + .15){ done = stepOnce(S, K, c, next, R, heat); next += S.step; } if (done && ac.currentTime > next + 3) stop(true); };
+    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + .15){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stop(true); };
     tick(); timer = setInterval(tick, 25);
   }
   function stop(now){
@@ -343,7 +344,7 @@
     return ev;
   }
   const lv = n => n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0;
-  const MUS = {on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
+  const MUS = {pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
     play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer};
   window.MUS = MUS;
