@@ -319,6 +319,7 @@ function newGoal(e){ // 撃ちやすい場所へ動く
 }
 /* ---------- 新しい雑魚の動き（2026-12-26）。どれも予告（線・印・光・輪）を出してから攻撃する ---------- */
 function stepRole(e, dt, d){
+  const dA = B.T && B.T.rng ? d / B.T.rng : d; // 攻撃を始める間合いだけ広げる（離れる距離は変えない）
   if (e.rs !== e.rsW) { e.rsW = e.rs; const k = e.rs && e.rs.k; if (k === 'tel' || k === 'wind') se('tel'); else if (k === 'dash') se('lunge'); else if (k === 'open') se('opening'); } /* 構え・発動・すきの音 */
   const p = B.p, r = e.nr, to = [(p.x - e.x) / (d || 1), (p.y - e.y) / (d || 1)], path = () => step(B.flow, e.x, e.y) || to, away = [-to[0], -to[1]], side = [-to[1] * (Math.sin(e.t * .7) > 0 ? 1 : -1), to[0] * (Math.sin(e.t * .7) > 0 ? 1 : -1)];
   const keep = (lo, hi) => d < lo ? away : d > hi ? path() : side; // 間合いをとる
@@ -334,22 +335,22 @@ function stepRole(e, dt, d){
     if (S.k === 'fuse') { e.hit = Math.sin(B.t * 30) > 0 ? .07 : 0; e.sq = .3; if (S.t <= 0) { e.rs = null; spark(e.x, e.y - .4, 14, '#ffb050', 9); se('bomb'); hurt(e, 1e9, {sub: true}); } return [0, 0]; }
   }
   switch (r) {
-    case 'homing': if (ready() && d < 7) { e.cd = 3.6; shoot(e.x, e.y, toP(e), 2.2, {home: 1.2, dmg: 6, l: 5}); } return keep(3.5, 6);
-    case 'fan': if (ready() && d < 7 && sees()) { e.cd = 3.6; e.sq = 1; e.rs = {k: 'wind', t: .55, go: () => { const a = toP(e); for (let i = -2; i <= 2; i++) shoot(e.x, e.y, a + i * .26, 3, {dmg: 5}); }}; } return keep(3, 5.5);
-    case 'wave': if (ready() && d < 8) { e.cd = 3.4; const a = toP(e); for (const q of [-.45, .45]) shoot(e.x, e.y, a + q, 2.4, {wv: 1.1, dmg: 6}); } return keep(3.5, 6);
-    case 'ring': if (ready() && d < 6) { e.cd = 4.4; B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .9, col: '#ffe27a', r: 1.6}); e.rs = {k: 'wind', t: .9, go: () => { for (let i = 0; i < 8; i++) shoot(e.x, e.y, i * TAU / 8 + e.t, 2.6, {dmg: 5}); }}; } return keep(2.5, 4.5);
-    case 'mortar': if (ready() && d < 9) { e.cd = 4; zone(p.x, p.y, .9, 1.2, .3, 8, 'fire'); } return keep(4, 7);
-    case 'kite': if (ready() && d < 7 && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3.4, {dmg: 6}); } return keep(3, 5.5);
-    case 'sniper': if (ready() && d < 11 && sees()) { e.cd = 4.8; e.rs = {k: 'tel', t: 1.1, lock: .4, track: true, a: toP(e), col: 'rgba(255,90,80,.75)', len: 12, go: a => shoot(e.x, e.y, a, 8, {dmg: 9})}; } return keep(5, 8);
+    case 'homing': if (ready() && dA < 7) { e.cd = 3.6; shoot(e.x, e.y, toP(e), 2.2, {home: 1.2, dmg: 6, l: 5}); } return keep(3.5, 6);
+    case 'fan': if (ready() && dA < 7 && sees()) { e.cd = 3.6; e.sq = 1; e.rs = {k: 'wind', t: .55, go: () => { const a = toP(e); for (let i = -2; i <= 2; i++) shoot(e.x, e.y, a + i * .26, 3, {dmg: 5}); }}; } return keep(3, 5.5);
+    case 'wave': if (ready() && dA < 8) { e.cd = 3.4; const a = toP(e); for (const q of [-.45, .45]) shoot(e.x, e.y, a + q, 2.4, {wv: 1.1, dmg: 6}); } return keep(3.5, 6);
+    case 'ring': if (ready() && dA < 6) { e.cd = 4.4; B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .9, col: '#ffe27a', r: 1.6}); e.rs = {k: 'wind', t: .9, go: () => { for (let i = 0; i < 8; i++) shoot(e.x, e.y, i * TAU / 8 + e.t, 2.6, {dmg: 5}); }}; } return keep(2.5, 4.5);
+    case 'mortar': if (ready() && dA < 9) { e.cd = 4; zone(p.x, p.y, .9, 1.2, .3, 8, 'fire'); } return keep(4, 7);
+    case 'kite': if (ready() && dA < 7 && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3.4, {dmg: 6}); } return keep(3, 5.5);
+    case 'sniper': if (ready() && dA < 11 && sees()) { e.cd = 4.8; e.rs = {k: 'tel', t: 1.1, lock: .4, track: true, a: toP(e), col: 'rgba(255,90,80,.75)', len: 12, go: a => shoot(e.x, e.y, a, 8, {dmg: 9})}; } return keep(5, 8);
     case 'orbit': { if (!sees()) return path(); /* 見えないときは壁を回って近づく（前は壁に引っかかって何分も動けないことがあった） */ e.oa += dt * .8; const tx = p.x + Math.cos(e.oa) * 3, ty = p.y + Math.sin(e.oa) * 3, l = hyp(tx - e.x, ty - e.y) || 1; if (ready() && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3, {dmg: 6}); } return [(tx - e.x) / l, (ty - e.y) / l]; }
-    case 'lancer': if (ready() && d < 5.5 && sees()) { e.rs = {k: 'tel', t: .65, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return d > 3 ? path() : side;
-    case 'feint': if (ready() && d < 5.5 && sees()) { e.rs = {k: 'tel', t: .55, a: toP(e), col: 'rgba(255,255,255,.8)', go: () => { e.rs = {k: 'open', t: .65}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: 'すき！', w: 1}); }}; } return d > 3 ? path() : side;
-    case 'summon': if (ready() && d < 9) { e.cd = 6; const mine = B.en.filter(q => q.from === e && !q.dead).length; if (mine < 3) for (let i = 0; i < 2; i++) { const a = rnd(TAU), x = e.x + Math.cos(a), y = e.y + Math.sin(a); if (!solid(x, y)) { const q = addEnemy('mini', x, y, true); q.from = e; B.total++; fx('fx_dark', x, y, .9, .35); } } } return keep(4, 7);
+    case 'lancer': if (ready() && dA < 5.5 && sees()) { e.rs = {k: 'tel', t: .65, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return d > 3 ? path() : side;
+    case 'feint': if (ready() && dA < 5.5 && sees()) { e.rs = {k: 'tel', t: .55, a: toP(e), col: 'rgba(255,255,255,.8)', go: () => { e.rs = {k: 'open', t: .65}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: 'すき！', w: 1}); }}; } return d > 3 ? path() : side;
+    case 'summon': if (ready() && dA < 9) { e.cd = 6; const mine = B.en.filter(q => q.from === e && !q.dead).length; if (mine < 3) for (let i = 0; i < 2; i++) { const a = rnd(TAU), x = e.x + Math.cos(a), y = e.y + Math.sin(a); if (!solid(x, y)) { const q = addEnemy('mini', x, y, true); q.from = e; B.total++; fx('fx_dark', x, y, .9, .35); } } } return keep(4, 7);
     case 'healer': if (ready()) { e.cd = 2.5; let t = null, w = 0; for (const q of B.en) if (q !== e && !q.dead && !q.big && hyp(q.x - e.x, q.y - e.y) < 4.5 && q.max - q.hp > w) { w = q.max - q.hp; t = q; } if (t) { t.hp = Math.min(t.max, t.hp + t.max * .3); e.beam = {q: t, until: B.t + .6}; fx('fx_heal', t.x, t.y - .5, .9, .4); } } return keep(3.5, 6.5);
     case 'aura': for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.6) q.auraT = B.t + .2; return d > 2.5 ? path() : side;
     case 'bomber': if (d < 1.4 && e.born > .8) { e.rs = {k: 'fuse', t: 1.1}; zone(e.x, e.y, 1.6, 1.1, .15, 11, 'fire'); return [0, 0]; } return path();
-    case 'burrow': if (ready() && d < 9) { e.rs = {k: 'under', t: 1.5}; fx('fx_smoke', e.x, e.y, 1, .4); } return keep(3, 6);
-    case 'mason': if (ready() && d < 8) { e.cd = 5; for (let n = 0, i = 0; i < 30 && n < 2; i++) { const a = rnd(TAU), rr = rnd(1.5, 2.4), x = Math.floor(p.x + Math.cos(a) * rr), y = Math.floor(p.y + Math.sin(a) * rr); if (x < 1 || y < 2 || x > CO - 2 || y > RO - 3 || B.m[y][x] || B.grw.some(w => w.x === x && w.y === y)) continue; B.grw.push({x, y, t: 0}); n++; } } return keep(3.5, 6);
+    case 'burrow': if (ready() && dA < 9) { e.rs = {k: 'under', t: 1.5}; fx('fx_smoke', e.x, e.y, 1, .4); } return keep(3, 6);
+    case 'mason': if (ready() && dA < 8) { e.cd = 5; for (let n = 0, i = 0; i < 30 && n < 2; i++) { const a = rnd(TAU), rr = rnd(1.5, 2.4), x = Math.floor(p.x + Math.cos(a) * rr), y = Math.floor(p.y + Math.sin(a) * rr); if (x < 1 || y < 2 || x > CO - 2 || y > RO - 3 || B.m[y][x] || B.grw.some(w => w.x === x && w.y === y)) continue; B.grw.push({x, y, t: 0}); n++; } } return keep(3.5, 6);
   } return path(); }
 function stepEnemy(e, dt){
   if ((B.P.clock && B.t < 3) || B.stopT > 0) return; if (e.down > B.t) { e.t += dt; e.hit = Math.max(0, e.hit - dt); return; } /* ブレイク中は動かない */ /* 止まった時計・時の砂時計 */
@@ -360,7 +361,7 @@ function stepEnemy(e, dt){
   const d = hyp(p.x - e.x, p.y - e.y);
   if (e.big) return stepBig(e, dt, k, d);
   if (e.burst) { e.burst.t -= dt; if (e.burst.t <= 0) { shoot(e.x, e.y, toP(e) + rnd(-.06, .06), 4, {dmg: 8}); e.burst.t = .18; if (--e.burst.n <= 0) e.burst = null; } }
-  if (e.nr) { B._re = e; const v = stepRole(e, dt, B.T && B.T.rng ? d / B.T.rng : d); B._re = null; mx = v[0]; my = v[1]; if (v[2] !== undefined) sp = v[2] * k; } else if (e.k === 'shot'){
+  if (e.nr) { B._re = e; const v = stepRole(e, dt, d); B._re = null; mx = v[0]; my = v[1]; if (v[2] !== undefined) sp = v[2] * k; } else if (e.k === 'shot'){
     e.gT -= dt; if (!e.goal || e.gT <= 0 || hyp(e.goal[0] - e.x, e.goal[1] - e.y) < .25) { if (e.gT <= 0) newGoal(e); }
     if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .25) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     if (e.wind > 0) { e.wind -= dt; mx = my = 0; if (e.wind <= 0) { if (!(e.mute > B.t)) shotBy(e); e.cd = e.d.cd * 1.02 * (B.hard ? B.hard.cd : 1) * rnd(.85, 1.25); } } else if (e.cd <= 0 && e.born > .8) { if (los(e.x, e.y, p.x, p.y)) e.wind = .38; else e.cd = .3; }
