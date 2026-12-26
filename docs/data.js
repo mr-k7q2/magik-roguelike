@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.16.1';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.16.2';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -138,7 +138,7 @@ const ITEMS = {
   ward:    {kind:'battle', grp:'戦闘の道具', name:'まもりの札',   desc:'次に受けるダメージを2回防ぐ'},
   sand:    {kind:'battle', grp:'戦闘の道具', name:'止まり砂',     desc:'2秒、敵と弾が止まる'},
   shardi:  {kind:'battle', grp:'戦闘の道具', name:'鏡のかけら',   desc:'画面の敵の弾をぜんぶ、玉にして敵へはね返す'},
-  springs: {kind:'battle', grp:'戦闘の道具', name:'ばね靴',       desc:'10秒、ころがりが待ち時間なしで、遠くまで行ける'},
+  springs: {kind:'battle', grp:'戦闘の道具', name:'ばね靴',       desc:'10秒、くるっと回るのが待ち時間なしになり、当たらない時間も長くなる'},
   whistle: {kind:'battle', grp:'戦闘の道具', name:'呼び笛',       desc:'この戦闘のあいだ、小玉 +4'},
   barrel:  {kind:'battle', grp:'戦闘の道具', name:'火薬だる',     desc:'足もとに置く。2秒後に、ボムより大きく爆発（ボムは減らない）'},
   pinseed: {kind:'battle', grp:'戦闘の道具', name:'くす玉の種',   desc:'くす玉を3つ呼ぶ。倒すと小玉になって敵へ飛ぶ'},
@@ -212,7 +212,7 @@ const CURSES = {
   hunger: {grp:'体と回復',   name:'飢えた玉',     good:'敵を倒すたびに HP +2',              bad:'戦闘のはじめに HP -4'},
   shackle:{grp:'玉',         name:'枷の玉',       good:'玉の威力 +50%',                    bad:'玉の合成ができない（進化のカードはもらえる）'},
   frenzy: {grp:'玉',         name:'狂える星',     good:'玉の速さ +40%',                    bad:'玉がはねる回数 -3'},
-  ghost:  {grp:'動きと守り', name:'亡霊のしるし', good:'ころがりの待ち時間が半分・無敵が長い', bad:'敵の弾の速さ +15%'},
+  ghost:  {grp:'動きと守り', name:'亡霊のしるし', good:'くるっと回る待ち時間が半分・当たらない時間が長い', bad:'敵の弾の速さ +15%'},
   thorn:  {grp:'動きと守り', name:'茨の契約',     good:'ダメージを受けると、近くの敵にその2倍を返す', bad:'アイテムを2つまでしか持てない'},
   swarm:  {grp:'敵',         name:'群れの呪い',   good:'敵を倒すたびに お金 +1',            bad:'戦闘の敵の数 +30%'},
   wrath:  {grp:'敵',         name:'怒りの残り火', good:'エリートとボスのお金が2倍',          bad:'エリートとボスが、はじめから怒っている'},

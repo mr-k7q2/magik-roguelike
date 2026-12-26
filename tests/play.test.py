@@ -149,12 +149,12 @@ with sync_playwright() as p:
             ok(r['win'] and (not r.get('stuck')), f"{co}: 入口からボスまで通しでクリア（{'無敵' if god else 'ふつうの強さ'}・{len(r['log'])}マス・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); ok(g.evaluate("localStorage.getItem('mahoudama.run')") is None and g.evaluate(f"__g.UI.meta.c.w_{co}") >= 1, f'{co}: クリアが記録される'); c.close()
     for co in ('forest', 'mirror'):
         c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__g.D.LAYERS.splice(1);0") if co != 'forest' else None; r = g.evaluate("c=>__playRun(c,{seed:4,hard:true})", co); ok(r['win'] and g.evaluate(f"__g.UI.meta.c.h_{co}") == 1 and (r.get('cu') or 0) > 0, f"{co} 高難易度: 通しでクリア（無敵・カースに {r.get('cu')} 回出会う・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); c.close()
-    # ローリング: 1回のタップでは転がらず、ダブルタップでその方へ転がり、転がる間は当たらない
+    # ローリング: 1回のタップでは回らず、ダブルタップでその場でくるっと回り（飛んでいかない）、回る間は当たらない
     c, g = ctx(390, 844, True); cdp = c.new_cdp_session(g)
     def tp(x, y): cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]}); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     g.evaluate(MAKE, ['forest', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=20000); g.wait_for_timeout(300)
     q = lambda: g.evaluate("()=>{const B=__g.Battle.B;return [B.p.x,B.rollN||0]}"); a0 = q(); tp(330, 600); g.wait_for_timeout(450); a1 = q(); tp(330, 600); g.wait_for_timeout(110); tp(332, 602); g.wait_for_timeout(60); inv = g.evaluate("()=>__g.Battle.B.p.inv>0&&!!__g.Battle.B.p.roll"); g.wait_for_timeout(400); a2 = q()
-    ok(a1[1] == 0 and a2[1] == 1 and a2[0] - a1[0] > 1.5 and inv, f'ダブルタップで転がる {a0} {a1} {a2} {inv}'); c.close()
+    ok(a1[1] == 0 and a2[1] == 1 and abs(a2[0] - a1[0]) < .6 and inv, f'ダブルタップでその場で回る {a0} {a1} {a2} {inv}'); c.close()
     # アイテムの窓を開いたまま一時停止しても、メニューの下でゲームが動き出さない（2026-12-26 の不具合）
     c, g = ctx(390, 844, True); g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('ice',2)];r.items=[{p:'heal'}];UI.run=r;const n=r.map.flat().find(n=>n.type==='battle'&&n.r>0);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q.id;r.path=[q.id];UI.enter(n.id)}"); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
     g.evaluate("()=>__g.Battle.itemPop(0)"); g.wait_for_timeout(150); g.evaluate("()=>document.getElementById('btnPause').click()"); g.wait_for_timeout(250); g.evaluate("()=>{const b=document.querySelector('#itemPop [data-a=no]'); b&&b.click()}"); g.wait_for_timeout(150)
