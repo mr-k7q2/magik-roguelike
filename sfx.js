@@ -2,13 +2,15 @@
 // 効果音。音のファイルは使わず、その場で波形を組み立てて鳴らす（軽い・著作権の心配がない）
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
-  let ac = null, out = null; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4};
+  let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
+  const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
+  let ac0 = null; const out0 = () => out; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
   function ctx(){
     if (ac) return ac; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-    ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = ac.createGain(); out.gain.value = .8; out.connect(c); c.connect(ac.destination); return ac;
+    ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = ac.createGain(); out.gain.value = .8 * VOL; out.connect(c); c.connect(ac.destination); sm = ac.createGain(); sm.gain.value = 1; sm.connect(out); return ac;
   }
   // 音の部品。a=AudioContext, o=つなぐ先, t=鳴らす時刻
   function tone(a, o, t, f, d, {type = 'sine', v = .3, to = 0, at = .004, q = 0} = {}){
@@ -24,6 +26,13 @@
   }
   const arp = (a, o, t, ns, gap, d, opt) => ns.forEach((n, i) => tone(a, o, t + i * gap, note(n), d, opt));
   const S = {
+    // 雑魚の攻撃の4段: 構え（細く上がるうなり）→ 発動（風を切る音）→ すき（明るい鈴）→ 成功（重い手ごたえ）
+    tel: (a, o, t) => { tone(a, o, t, 220, .32, {type: 'sawtooth', v: .045, to: 520, q: 1400, at: .08}); noise(a, o, t, .3, {v: .035, f: 900, to: 3200, type: 'bandpass', Q: 6}); },
+    lunge: (a, o, t) => { noise(a, o, t, .22, {v: .22, f: 3800, to: 500, type: 'bandpass', Q: 1.2}); tone(a, o, t, 180, .18, {type: 'triangle', v: .12, to: 70}); },
+    opening: (a, o, t) => { tone(a, o, t, note(88), .35, {type: 'sine', v: .12}); tone(a, o, t + .07, note(95), .45, {type: 'sine', v: .1}); },
+    punish: (a, o, t) => { tone(a, o, t, 95, .3, {type: 'square', v: .16, to: 45, q: 900}); noise(a, o, t, .18, {v: .3, f: 2600, to: 400}); arp(a, o, t + .05, [84, 91, 96], .045, .3, {type: 'triangle', v: .13}); },
+    dodge: (a, o, t) => { noise(a, o, t, .28, {v: .16, f: 1200, to: 6000, type: 'bandpass', Q: 2}); arp(a, o, t + .08, [91, 98, 103], .05, .35, {type: 'sine', v: .09}); },
+    confirm: (a, o, t) => { tone(a, o, t, note(79), .18, {type: 'triangle', v: .14}); tone(a, o, t + .09, note(86), .4, {type: 'triangle', v: .16}); tone(a, o, t + .09, note(98), .3, {type: 'sine', v: .05}); },
     shoot: (a, o, t) => tone(a, o, t, 1250, .07, {type: 'triangle', v: .09, to: 560}),
     hit: (a, o, t, p) => { const f = note(step(Math.min(p.n || 0, 24))); tone(a, o, t, f, .11, {type: 'triangle', v: .2}); tone(a, o, t, f * 2, .05, {type: 'sine', v: .06}); noise(a, o, t, .03, {v: .1, f: 3800, type: 'bandpass', Q: 1.2}); },
     crit: (a, o, t, p) => { const f = note(step(Math.min(p.n || 0, 24)) + 5); tone(a, o, t, f, .2, {type: 'square', v: .09, q: 3400}); tone(a, o, t + .04, f * 1.5, .22, {type: 'triangle', v: .17}); noise(a, o, t, .07, {v: .2, f: 5200, type: 'highpass'}); },
@@ -85,7 +94,8 @@
   };
   const play = (k, p = {}) => {
     if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
-    try { S[k](a, out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
+    if (DUCK.has(k) && sm) { const g = sm.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.min(g.value, 1), now); g.linearRampToValueAtTime(.4, now + .03); g.linearRampToValueAtTime(1, now + .45); } /* 大事な音の0.45秒だけ、こまかい音を下げる */
+    try { S[k](a, SMALL.has(k) ? sm : out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
   };
   // スマホは、最初に画面にさわったときまで音を出せない。そのときに起こす
   const wake = () => { const a = ctx(); if (a && a.state !== 'running') a.resume(); };
@@ -93,5 +103,6 @@
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (SFX.on) ac.resume(); });
   // 音の見本を1本のwavにする（確認用）。list = [[名前, 秒, {n}], ...]
   async function render(list){ const L = list.reduce((s, x) => Math.max(s, x[1] + 1.4), 0), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(1, Math.ceil(44100 * L), 44100), o = a.createGain(); o.gain.value = .8; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; o.connect(c); c.connect(a.destination); for (const [k, t, p] of list) S[k](a, o, t, p || {}); return (await a.startRendering()).getChannelData(0); }
-  window.SFX = {on: true, n: 0, play, render, ctx, names: Object.keys(S)};
+  const vol = v => { VOL = Math.max(0, Math.min(1, +v || 0)); if (out) out.gain.value = .8 * VOL; }; // 効果音の音量（0〜1）
+  window.SFX = {on: true, n: 0, play, render, ctx, vol, get volume(){ return VOL; }, names: Object.keys(S)};
 })();
