@@ -94,12 +94,12 @@ const ballDots = x => x.e2 != null ? [D.EVOS[x.e2].col, D.EVOS[x.e2].col] : x.e 
 const ultName = x => '極・' + D.EVOS[x.e].name.replace(/玉$/, '') + D.EVOS[x.e2].name;
 const ultKey = x => 'u_' + Math.min(x.e, x.e2) + '_' + Math.max(x.e, x.e2);
 const dexKey = x => x.e2 != null ? ultKey(x) : x.e !== null ? 'evo_' + x.e : ballImg(x); // 図鑑で開く名前
-const ballName = x => { if (x.e2 != null) return ultName(x); if (x.e !== null) return D.EVOS[x.e].name; const l = els(x); return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}玉` : D.BALLS[x.b].name + '玉'; };
+const ballName = x => { if (x.e2 != null) return ultName(x); if (x.e !== null) return D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
 const ballDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc : x.e !== null ? D.EVOS[x.e].desc : els(x).map(k => D.BALLS[k].desc).join('／');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
-    burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l};
+    burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l, form: D.BALLS[l[0]] && D.BALLS[l[0]].form || (l[0] === 'laser' ? 'beam' : l[0] === 'blade' ? 'spin' : 'ball')}; /* 土台の属性で、撃つカタチが決まる */
   const add = el => {
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;
@@ -121,7 +121,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
 const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
 const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(x).length < MAXEL;
-function fusedEls(x, y){ const a = els(x), b = els(y); return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
+function fusedEls(x, y){ const a = els(x), b = els(y); if (b.some(k => D.BALLS[k] && D.BALLS[k].fo)) return null; /* 新しいカタチは「形」にしか使えない */ return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
 const canFuse = (run, x, y) => !(run.curses || []).includes('shackle') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, lv}; /* 進化どうし → 極み玉 */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
@@ -197,7 +197,7 @@ function apply(run, c, perm){
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
   const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); if (run.jn) { run.hp = Math.min(P.maxHp, run.hp + 5 * run.jn); run.jn = 0; } /* 冒険者の手帳 */ return run;
 }
-const price = (c, run) => Math.round(([38, 60, 92, 140][c.r] + (c.k === 'art' ? 15 : 0)) * (run && run.arts.includes('ticket') ? .75 : 1)); // 割引券
+const price = (c, run) => Math.round([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1)); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }

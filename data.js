@@ -4,8 +4,9 @@
 const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.17.4';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
-const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
-const ELS = [...OLD_ELS, ...NEW_ELS];
+const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed'];
+const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
+const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS];
 const BALLS = {
   moon:   {name:'月',   col:'#f5d9a8', desc:'敵のほうへ曲がる'},
   fire:   {name:'炎',   col:'#ff7a3a', desc:'当てると燃える'},
@@ -19,13 +20,20 @@ const BALLS = {
   rainbow:{name:'虹',   col:'#ff9ad0', desc:'はねるたびに強くなる'},
   vamp:   {name:'吸血',   col:'#e0505a', desc:'当てると、ときどきHPが回復'},
   accel:  {name:'加速',   col:'#ff9a4a', desc:'はね返るたびに速く、強くなる'},
-  laser:  {name:'レーザー', col:'#8ac8ff', desc:'光のようにとても速く、つきぬける'},
+  laser:  {name:'レーザー', notama:true, col:'#8ac8ff', desc:'光のようにとても速く、つきぬける'},
   bug:    {name:'虫',     col:'#8aa850', desc:'当てると小さな虫が出て、敵を追いかける'},
   rang:   {name:'ブーメラン', col:'#c08ae0', desc:'遠くまで飛び、必ず戻る。戻りでも当たる'},
-  blade:  {name:'刃',     col:'#7a8ac8', desc:'つきぬけて切る。会心なら2回切る'},
+  blade:  {name:'刃',     notama:true, col:'#7a8ac8', desc:'つきぬけて切る。会心なら2回切る'},
   grav:   {name:'重力',   col:'#9a70c8', desc:'当たった場所へ、まわりの敵を引きよせる'},
   wind:   {name:'風',     col:'#9ad8c0', desc:'敵を大きくはじき飛ばす'},
   mirror: {name:'鏡',     col:'#f0d060', desc:'敵の弾に当たると、その弾を消す'},
+  wave:   {name:'波',     notama:true, form:'wave', fo:true, tmp:true, col:'#7ad0ff', desc:'弧のように広がって進み、壁で一度はね返る。まとめて当たる'},
+  aura:   {name:'オーラ', notama:true, form:'aura', fo:true, tmp:true, col:'#c0f07a', desc:'自分のまわりに広がり、近くの敵をずっと削る'},
+  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, tmp:true, col:'#ffe95a', desc:'撃った瞬間に敵へ落ち、近くの敵へ飛び移る'},
+  tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, tmp:true, col:'#b8f0e0', desc:'ゆっくり進み、まわりの敵を引きよせて削る'},
+  sat:    {name:'衛星',   notama:true, form:'sat', fo:true, tmp:true, col:'#ffb0e0', desc:'自分のまわりを回り、ふれた敵を削る'},
+  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, tmp:true, col:'#e0b070', desc:'床を走る。壁で止まる。当たった敵はおそくなる'},
+  chain:  {name:'鎖',     notama:true, form:'chain', fo:true, tmp:true, col:'#c8c8d8', desc:'当たった敵と、近くの敵2体をつないで切る'},
   seed:   {name:'種',     col:'#a07850', desc:'当たった場所に花が咲き、近くの敵を撃つ'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
@@ -520,6 +528,6 @@ for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; 
 const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3], glacier: [2, 3], volcano: [2, 3], space: [2, 3], mirror: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
 for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar', 'ashaltar', 'pilgrim', 'grave', 'bell'].includes(e.id)) e.bg = 'sc_ev_' + e.id; // できごとの専用の場面
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
-const API = {TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
