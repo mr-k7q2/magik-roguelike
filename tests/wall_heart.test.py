@@ -12,13 +12,28 @@ with sync_playwright() as p:
       const made=B.pkMade||0;return {n,made};}""")
     print(r)
     if r['n'] < 1000: bad.append(['壁を壊す試しができない', r])
-    if not (80 <= r['made'] <= 220): bad.append(['ハートの出る割合が仮の14%から外れる', r])
+    if not (130 <= r['made'] <= 260): bad.append(['アイテムの出る割合が仮の20%から外れる', r])
     r = g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;B.pk=[{x:B.p.x+3,y:B.p.y,t:0}];const h0=B.hp=10;for(let i=0;i<10;i++)Bt.tick(1/60);const stay=B.pk.length===1&&B.hp===h0;
       B.pk[0].x=B.p.x+.2;B.pk[0].y=B.p.y;Bt.tick(1/60);const got=B.pk.length===0&&B.hp>h0;
-      B.pk=[{x:B.p.x+4,y:B.p.y,t:11.9}];for(let i=0;i<10;i++)Bt.tick(1/60);const gone=B.pk.length===0;Bt.stop();return {stay,got,gone};}""")
+      B.pk=[{x:B.p.x+4,y:B.p.y,t:11.9}];for(let i=0;i<10;i++)Bt.tick(1/60);const gone=B.pk.length===0;return {stay,got,gone};}""")
     print(r)
     for k, m in [('stay', '離れていても拾えてしまう'), ('got', '近づいても拾えない・回復しない'), ('gone', '時間がたっても消えない')]:
         if not r[k]: bad.append(m)
+    r = g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;const out={};B.pk=[];B.eb=[];
+      const en=()=>B.en.filter(e=>!e.dead);
+      // 火（敵が残っているうちに）
+      B.god=true;const n0=B.balls.filter(b=>b.small).length;Bt.pkUse('fire');for(let i=0;i<30;i++)Bt.tick(1/60);out.fire=B.balls.filter(b=>b.small).length>n0;B.god=false;
+      // 時止め
+      Bt.pkUse('time');const e0=en()[0]||null;out.time=B.stopT>0;
+      // 大爆発
+      B.stopT=0;B.eb.push({x:B.p.x+3,y:B.p.y,vx:0,vy:0,t:0,l:9,r:.15,dmg:9});const hp0=en().reduce((a,e)=>a+e.hp,0);Bt.pkUse('boom');for(let i=0;i<5;i++)Bt.tick(1/60);out.boom=B.eb.length===0&&(en().length===0||en().reduce((a,e)=>a+e.hp,0)<hp0);
+      // メタル
+      Bt.pkUse('metal');for(let i=0;i<3;i++)Bt.tick(1/60);const h1=B.hp;Bt.damage(20,null);out.metal=B.hp===h1;
+      out.dbl=(Bt.pkUse('dbl'),B.pw.dbl>B.t); out.spd=(Bt.pkUse('spd'),B.pw.spd>B.t);
+      Bt.stop();return out;}""")
+    print(r)
+    for k, v in r.items():
+        if not v: bad.append('アイテムが効かない: ' + k)
     if err: bad.append(err[:1])
     b.close()
 print('失敗', len(bad), bad)
