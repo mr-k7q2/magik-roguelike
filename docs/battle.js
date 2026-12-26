@@ -5,7 +5,7 @@ const CO = 11, RO = 17, TAU = Math.PI * 2, LIFT = .34, FLOOR = 0, WALL = 1, BRK 
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = C.clamp, hyp = Math.hypot;
 const IMG = {}, cv = document.getElementById('cv'), g = cv.getContext('2d');
 function load(names){ return Promise.all([...new Set(names)].map(n => IMG[n] || new Promise((ok, ng) => { let k = 0; const go = () => { const im = new Image(); im.onload = () => { IMG[n] = im; ok(im); }; im.onerror = () => { if (++k > 3) ng(new Error('素材が読めない: ' + n)); else setTimeout(go, 500 * 2 ** k); }; im.src = `assets/${n}.webp${k ? '?r=' + k : ''}`; }; go(); }))); }
-const FX = ['hero','hero_hurt','hero_down','hero_cheer','fx_smoke','fx_fire','fx_ice','fx_thunder','fx_heal','fx_poison','fx_star','fx_dark','ic_bomb','ic_coin','b_moon','ui_hit','ic_heart','b_fire','ar_iron','ar_clock','b_split','ar_boots','fx_tornado','fx_sat','fx_chain','fx_blade','fx_pebble'];
+const FX = ['hero','hero_hurt','hero_down','hero_cheer','fx_smoke','fx_fire','fx_ice','fx_thunder','fx_heal','fx_poison','fx_star','fx_dark','ic_bomb','ic_coin','b_moon','ui_hit','pk_heal','pk_fire','pk_metal','pk_time','pk_boom','pk_dbl','pk_spd','fx_tornado','fx_sat','fx_chain','fx_blade','fx_pebble'];
 let B = null, W = 0, H = 0, DPR = 1, T = 32, OX = 0, OY = 0, floorCv = null, raf = 0, last = 0, set = {auto: true, shake: true};
 const keys = {}, mouse = {x: 0, y: 0, on: false, down: false}; let mv = null, aimPt = null;
 
@@ -181,8 +181,8 @@ function justBurst(){ const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg).so
   B.justN = (B.justN || 0) + 1; B.stop = set.soft ? 0 : .06; glare('#fff6d8', .35, .25); B.shake = Math.max(B.shake || 0, .25); se('confirm');
   B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .35, col: sl.s.col || '#fff3c8', r: 2.2}); spark(p.x, p.y - .5, 14, sl.s.col || '#ffe27a', 8);
   for (let i = 0; i < n; i++) shard(p.x, p.y, o + i / n * TAU, 1, sl.s, 100); }
-/* 壁から出るアイテム（2026-12-27 春さんの案。確率・長さ・強さは仮）。絵は仮で、今ある絵を使う */
-const PK = {heal: {img: 'ic_heart', w: 10}, fire: {img: 'b_fire', w: 2, d: 8}, metal: {img: 'ar_iron', w: 2, d: 6}, time: {img: 'ar_clock', w: 1.5, d: 3}, boom: {img: 'ic_bomb', w: 1.5}, dbl: {img: 'b_split', w: 2, d: 8}, spd: {img: 'ar_boots', w: 2, d: 8}};
+/* 壁から出るアイテム（2026-12-27 春さんの案。確率・長さ・強さは仮） */
+const PK = {heal: {img: 'pk_heal', w: 10}, fire: {img: 'pk_fire', w: 2, d: 8}, metal: {img: 'pk_metal', w: 2, d: 6}, time: {img: 'pk_time', w: 1.5, d: 3}, boom: {img: 'pk_boom', w: 1.5}, dbl: {img: 'pk_dbl', w: 2, d: 8}, spd: {img: 'pk_spd', w: 2, d: 8}}; /* 絵: ti-yo 第9弾 */
 function pkRoll(){ if (Math.random() >= .2) return null; const ks = Object.keys(PK), tot = ks.reduce((a, k) => a + PK[k].w, 0); let r = Math.random() * tot; for (const k of ks) if ((r -= PK[k].w) < 0) return k; return 'heal'; } /* 20%で何か出る。半分は回復 */
 const pw = k => B.pw && B.pw[k] > B.t; // 補助の効果が続いているか
 function pkUse(k){ const p = B.p; B.pw = B.pw || {}; B.pkUse = B.pkUse || {}; B.pkUse[k] = (B.pkUse[k] || 0) + 1; const say = (v, col) => { if (B.txt.length < 40) B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v, w: 1, col}); };
