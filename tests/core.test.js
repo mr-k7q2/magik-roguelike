@@ -69,7 +69,7 @@ ok(D.ELS.length === 27 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] &&
   const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
   for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
 // 第2弾のアーティファクトと爆弾
-ok(Object.keys(D.ARTS).length === 41 && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト41・爆弾8（キャラ専用5は別） ' + Object.keys(D.ARTS).length);
+ok(Object.keys(D.ARTS).length === 45 && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト45・爆弾8（キャラ専用5は別） ' + Object.keys(D.ARTS).length);
 { const run = C.newRun('forest', 1), a = C.derive(run); run.arts.push('iron', 'orb', 'moon2', 'spring', 'bombbag', 'powder', 'ticket'); const b = C.derive(run);
   ok(b.maxHp === a.maxHp + 20 && b.spd < a.spd && Math.abs(b.crit - a.crit - .1) < 1e-9 && b.small === a.small + 1 && b.bounce === a.bounce + 2 && b.bombs === a.bombs + 1 && b.brad > 1, 'アーティファクトの数値');
   ok(C.price({k: 'art', r: 1}, run) === Math.round(100 * 1.3 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
