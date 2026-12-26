@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.14.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.15.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -436,7 +436,7 @@ const EXTRA2 = {
     [2,'twinmask','ふたご仮面','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
     [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],
 };
-const EN_ART = ['forest']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）
+const EN_ART = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）
 for (const [c, l] of Object.entries(EXTRA2)) for (const [layer, id, name, role] of l) EXTRA_ADD.push([c, {id, name, layer, role, tmp: !EN_ART.includes(c), nw: true}]);
 const EXTRA = {
   forest: [{"id": "boar", "name": "牙イノシシ", "layer": 2, "role": "rush"}, {"id": "flower", "name": "人食い花", "layer": 2, "role": "shot"}, {"id": "imp", "name": "森の小悪魔", "layer": 3, "role": "swarm"}, {"id": "treant", "name": "歩く大木", "layer": 3, "role": "tank"}],
@@ -496,6 +496,9 @@ const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森�
   '土星の魔女':['guard','cross','土星の環'], '天文台の博士':['reflect','meteor','流星群の観測'], '星くずのクジラ':['regen','vortex','星くずの大波'], '隕石のゴーレム王':['armor','meteor','隕石落とし'], 'ブラックホールの使者':['phase','vortex','事象の地平'], '宇宙人の船長':['guard','army','宇宙艦隊'],
   '双子の魔女':['phase','army','双子の大合唱'], '仮面の奇術師':['phase','cage','奇術の箱'], 'ガラスの蝶':['reflect','nova','ガラスの鱗粉'], '動く大鏡':['reflect','cross','反射の十字'], '？？？':['phase','army','鏡の向こうの軍勢']};
 for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const q = BSP[b.name]; if (q) { b.gim = q[0]; b.sp = {t: q[1], name: q[2]}; } }
+// 届いた専用の絵（アイテムは item_<名前>、カースは curse_<名前>）。薬は色つきの薬びん、合成の壺は ic_pot
+for (const [k, q] of Object.entries(ITEMS)) if (q.kind !== 'potion' && k !== 'pot' && !q.img) q.img = 'item_' + k;
+for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; delete q.tmp; }
 const API = {exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
