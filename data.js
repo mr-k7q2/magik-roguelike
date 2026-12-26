@@ -105,6 +105,11 @@ const ARTS = {
   iron:   {name:'鉄の心臓',       img:'ar_iron', r:1, desc:'最大HP +20、移動 -5%'},
   bombbag:{name:'予備の爆弾袋',   img:'ar_bombbag', r:1, desc:'爆弾 +1'},
   powder: {name:'火薬の指輪',     img:'ar_powder', r:2, desc:'爆弾の爆発が大きくなる'},
+  /* 2026-12-27 爆弾ビルド（春さん）。絵は仮・数字は仮 */
+  fuse:   {name:'長い導火線',     img:'ar_bombbag', r:1, desc:'爆弾がたまりやすい（倒す数・コンボが少なくて済む）', tmp:true},
+  keg:    {name:'火薬だる',       img:'ar_powder', r:2, desc:'爆弾の威力 +60%・広さ +15%', tmp:true},
+  shrap:  {name:'はじける破片',   img:'bo_firework', r:2, desc:'爆弾が爆発すると、玉が8方向に飛ぶ', tmp:true},
+  twin:   {name:'ふたごの火種',   img:'bo_hole', r:3, desc:'爆弾が0.5秒あとにもう一度、小さく爆発する', tmp:true},
   fang:   {name:'狩人の牙',       img:'ar_fang', r:1, desc:'敵を5体倒すごとにHP +2'},
   orb:    {name:'水晶玉',         img:'ar_orb', r:1, desc:'会心の出やすさ +10%'},
   moon2:  {name:'二つ目の月',     img:'ar_moon2', r:1, desc:'小玉 +1'},
