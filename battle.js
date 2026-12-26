@@ -124,12 +124,12 @@ const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l =
 function formFire(sl, a){
   const p = B.p, S = sl.s, f = {k: S.form, s: S, x: p.x, y: p.y, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg}; B.fm = B.fm || [];
   if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 && n <= (S.bounce || 6)) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; f.l = .6; se('shoot'); }
-  else if (f.k === 'spin') { f.l = 1.4; f.v = 9; se('shoot'); }
+  else if (f.k === 'spin') { f.l = 1.8; f.v = 9; se('shoot'); }
   else if (f.k === 'wave') { f.l = 1.6; f.v = 6; f.d = .3; f.bn = 1; se('shoot'); }
-  else if (f.k === 'aura') { f.l = FIRE_T; f.r = 1.6 + Math.min(.8, S.dmg / 60); }
+  else if (f.k === 'aura') { f.l = FIRE_T; f.r = 1.9 + Math.min(.9, S.dmg / 60); } /* 2026-12-26 弱かったので広く */
   else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < 4 && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2, skip); } } se('chain'); return; }
   else if (f.k === 'tornado') { f.l = 3.2; f.v = 2.4; }
-  else if (f.k === 'sat') { f.l = FIRE_T; f.n2 = S.dmg > 40 ? 3 : 2; }
+  else if (f.k === 'sat') { f.l = FIRE_T; f.n2 = S.dmg > 40 ? 4 : 3; }
   else if (f.k === 'quake') { f.l = 1.8; f.v = 6.5; se('shoot'); }
   else if (f.k === 'chain') { f.l = 1.6; f.v = 8; se('shoot'); }
   B.fm.push(f);
@@ -143,10 +143,10 @@ function formStep(dt){
       if (f.k === 'tornado') { for (const e of B.en) if (!e.dead && !e.big) { const d = hyp(e.x - f.x, e.y - f.y); if (d < 2.2 && d > .2) move(e, (f.x - e.x) / d * 2.2 * dt, (f.y - e.y) / d * 2.2 * dt, e.br); if (d < 1.1) tick(e, .3, .22); } }
       else for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const w = f.k === 'quake' ? .65 : .45, along = (e.x - f.x) * f.vx + (e.y - f.y) * f.vy, side = Math.abs((e.x - f.x) * -f.vy + (e.y - f.y) * f.vx); if (Math.abs(along) < e.r + .3 && side < e.r + w) { f.got.add(e);
         if (f.k === 'chain') { fHit(f, e, 1); let from = e, sk = new Set([e]); for (let i = 0; i < 2; i++) { const t = nearF(from.x, from.y, 3, sk); if (!t) break; sk.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); fHit(f, t, .7); from = t; } f.t = f.l; break; }
-        fHit(f, e, f.k === 'quake' ? .85 : .9); if (f.k === 'quake') { e.slow = Math.max(e.slow, .8); e.slowK = e.big ? .8 : .55; } } } }
+        fHit(f, e, f.k === 'quake' ? .85 : 1.4); if (f.k === 'quake') { e.slow = Math.max(e.slow, .8); e.slowK = e.big ? .8 : .55; } } } }
     else if (f.k === 'wave') { f.d += f.v * dt; const fx = p.x + f.vx * f.d, fy = p.y + f.vy * f.d, w = .6 + f.t * 1.2; f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy) && f.bn-- > 0) { f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d; } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - p.x) * f.vx + (e.y - p.y) * f.vy, side = Math.abs((e.x - p.x) * -f.vy + (e.y - p.y) * f.vx); if (Math.abs(along - f.d) < .5 + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
-    else if (f.k === 'aura') { f.x = p.x; f.y = p.y; for (const e of B.en) if (!e.dead && hyp(e.x - p.x, e.y - p.y) < f.r + e.r * .5) tick(e, .45, .3); }
-    else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = p.x + Math.cos(a) * 1.5, y = p.y + Math.sin(a) * 1.1; for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .4) tick(e, .4, .4); } } }
+    else if (f.k === 'aura') { f.x = p.x; f.y = p.y; for (const e of B.en) if (!e.dead && hyp(e.x - p.x, e.y - p.y) < f.r + e.r * .5) tick(e, .35, .5); }
+    else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = p.x + Math.cos(a) * 1.5, y = p.y + Math.sin(a) * 1.1; for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5) tick(e, .3, .7); } } }
   B.fm = B.fm.filter(f => f.t < f.l);
 }
 function formDraw(){
