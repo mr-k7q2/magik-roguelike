@@ -1,7 +1,7 @@
 # python3 tests/sfx.test.py — 新しい効果音が、実際の場面で全部鳴るか（サーバーを 8765 で立ててから）
 import json
 from playwright.sync_api import sync_playwright
-NEW = "armorhit deflect appear regen backstab mikiri beat tel lunge opening punish dodge confirm brk down crumble burst sp_warn sp_go sp_hit trap danger roll blank rx item drink throw curse dark evolve ultimate pickup steal gulp pop roar vanish squish clank thorn".split()
+NEW = "growl wobble armorhit deflect appear regen backstab mikiri beat tel lunge opening punish dodge confirm brk down crumble burst sp_warn sp_go sp_hit trap danger roll blank rx item drink throw curse dark evolve ultimate pickup steal gulp pop roar vanish squish clank thorn".split()
 def run(p):
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True).new_page(); err=[]; g.on('pageerror', lambda e: err.append(str(e)))
     g.goto('http://localhost:8765/?dev=1&debug'); g.wait_for_timeout(1500); g.evaluate("()=>{window.__snd=new Set(); SFX.log=k=>window.__snd.add(k)}")
@@ -29,7 +29,7 @@ def run(p):
     go('glacier','boss',[])
     g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.born=3;e.hp=e.max=1e6;e.sp={t:'meteor',name:'テスト'};e.spN=0;e.hp=e.max*.6;e.down=0;e.cd=0;e.act=null;
       for(let i=0;i<60*14&&!window.__snd.has('mikiri');i++){Bt.tick(1/60);if(Bt.B!==B)break;}
-      e.gims=['regen'];e.gim='regen';e.gOff=0;e.lastHit=B.t-3;e.hp=e.max*.5;for(let i=0;i<180&&!window.__snd.has('regen');i++){e.down=0;e.gOff=0;if(e.lastHit>B.t-2.6)e.lastHit=B.t-3;Bt.tick(1/60);if(Bt.B!==B)break;} /* ブレイク中や、当たった直後は再生しないので、毎コマ戻す */ Bt.paused=false;}""")
+      e.gims=['regen'];e.gim='regen';e.gOff=0;e.lastHit=B.t-3;e.hp=e.max*.5;for(let i=0;i<180&&!window.__snd.has('regen');i++){e.down=0;e.gOff=0;if(e.lastHit>B.t-2.6)e.lastHit=B.t-3;Bt.tick(1/60);if(Bt.B!==B)break;} if(!window.__snd.has('regen')) window.__rgDbg={same:Bt.B===B,state:B.state,dead:e.dead,hp:e.hp/e.max,lh:e.lastHit,t:B.t,rgS:e.rgS,gims:e.gims,gOff:e.gOff,down:e.down,under:e.under,big:!!e.big,stopT:B.stopT,boss:B.boss===e}; /* ブレイク中や、当たった直後は再生しないので、毎コマ戻す */ Bt.paused=false;}""")
     g.evaluate("()=>__g.Battle.stop()")
     # 2層の戦闘: 盗っ人・食いしんぼう・くす玉・分裂・危ない床
     go('cave','battle',[{'p':'pinseed'},{'p':'heal'}])
@@ -38,7 +38,7 @@ def run(p):
     g.evaluate("()=>__g.Battle.stop()")
     # 分裂（エリートのギミック）
     go('forest','elite',[])
-    g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.gims=['split'];e.gim='split';Bt.hurt(e,e.hp-e.max*.45);for(let i=0;i<30;i++)Bt.tick(1/60);Bt.paused=false;}""")
+    g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.gims=['split'];e.gim='split';Bt.hurt(e,e.hp-e.max*.6);for(let i=0;i<5;i++)Bt.tick(1/60);Bt.hurt(e,e.hp-e.max*.45); /* 予告（6割）→ 分裂（5割）の順に */for(let i=0;i<30;i++)Bt.tick(1/60);Bt.paused=false;}""")
     g.evaluate("()=>__g.Battle.stop()")
     # 雑魚の構え→突進→すき→すきを突く、ぎりぎりの回避
     go('forest','battle',[],3)
@@ -62,7 +62,7 @@ def run(p):
     print('玉', g.evaluate("()=>__g.UI.run.balls.map(b=>[b.e,b.e2,b.lv])"))
     got=g.evaluate("()=>[...window.__snd]"); miss=[k for k in NEW if k not in got]
     lack=g.evaluate("()=>__g.D.ELS.filter(k=>!SFX.elNames.includes(k))"); print('当たる音の層がない玉', lack); miss += ['el:'+k for k in lack]
-    names=g.evaluate("()=>SFX.names"); print('新しい音', len(NEW), '鳴った', len(NEW)-len(miss), '鳴らなかった', miss, '名前のない音', [k for k in got if k not in names]); print('err', err[:3]); b.close(); return miss
+    names=g.evaluate("()=>SFX.names"); print('新しい音', len(NEW), '鳴った', len(NEW)-len(miss), '鳴らなかった', miss, '名前のない音', [k for k in got if k not in names]); print('err', err[:3]); print('再生の記録', g.evaluate('()=>JSON.stringify(window.__rgDbg||null)')); b.close(); return miss
 import sys
 with sync_playwright() as p: m = run(p)
 print("失敗", len(m), m); sys.exit(bool(m))

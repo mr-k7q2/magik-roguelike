@@ -16,10 +16,26 @@ with sync_playwright() as p:
       e.act=null; e.bkT=0; const n1=txt(); hit(-1); const back=txt()-n1;                // 背中から
       B.god=false; B.p.inv=0; B.p.shield=true; const h0=B.hurtN||0; Bt.damage(5,null); const guard=(B.hurtN||0)-h0; B.god=true;
       Bt.paused=false; Bt.stop(); return {front, back, guard};}""")
+    # 3. 分裂と怒り: 予告の音・発動・たおしたときの成功（音と文字）
+    def elite(gim):
+        g.evaluate("""()=>{const {UI,C}=__g,r=C.newRun('forest',9);r.phase='map';r.layer=2;r.balls=[C.mk('fire',3)];r.items=[];r.hp=60;UI.run=r;const n=r.map.flat().find(n=>n.type==='elite');const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];UI.enter(n.id)}""")
+        g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=30000)
+        return g.evaluate("""(gim)=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;window.__snd=[];SFX.log=k=>window.__snd.push(k);const e=B.boss;e.born=3;e.gims=[gim];e.gim=gim;e.cd=99;
+          const tk=n=>{for(let i=0;i<n;i++)Bt.tick(1/60);};
+          Bt.hurt(e,e.max*.4); tk(5); const warn=window.__snd.slice(); Bt.hurt(e,e.hp-e.max*.45); tk(20); const mid=window.__snd.slice(warn.length);
+          for(const q of B.en.filter(q=>!q.dead&&q.big)) { Bt.hurt(q,1e9); tk(2); } tk(30); const txt=B.txt.map(t=>t.v);
+          Bt.paused=false; Bt.stop(); return {warn, mid, after: window.__snd, txt};}""", gim)
+    en = elite('enrage'); sp = elite('split')
+    print('怒り', en['warn'], en['mid'], [x for x in en['txt'] if 'しずめ' in str(x) or '怒' in str(x)])
+    print('分裂', sp['warn'], sp['mid'], [x for x in sp['txt'] if '分裂' in str(x)])
+    r.update(enW='growl' in en['warn'], enGo='roar' in en['mid'], enOk='しずめた！' in en['txt'] and 'confirm' in en['after'],
+             spW='wobble' in sp['warn'], spGo='squish' in sp['mid'], spOk='分裂を片づけた！' in sp['txt'] and 'confirm' in sp['after'])
     print(json.dumps(r), 'err', err)
     bad = []
     if r['front'] != 0: bad.append('正面から当てて「背中！」が出た')
     if r['back'] != 1: bad.append('背中から当てて「背中！」が出ない')
     if r['guard'] != 1: bad.append('ガードで防いだ当たりが数えられていない')
+    for k, v in [('enW','怒りの予告の音'),('enGo','怒りの発動の音'),('enOk','怒りをしずめた成功'),('spW','分裂の予告の音'),('spGo','分裂の発動の音'),('spOk','分裂を片づけた成功')]:
+        if not r[k]: bad.append(v + 'がない')
     if err: bad.append('ページのエラー')
     print('失敗', len(bad), bad); b.close()

@@ -2,7 +2,7 @@
 window.__bot = (B, mv) => {
   const p = B.p; let t = null, d = 99; for (const e of B.en) { const q = Math.hypot(e.x - p.x, e.y - p.y); if (q < d) { d = q; t = e; } }
   if (t && (!B._a || B.t > B._a)) { B._a = B.t + .25; B.aim = Math.atan2(t.y - p.y, t.x - p.x) + (Math.random() - .5) * .25; }
-  let x = 0, y = 0; const away = (a, b, r, w) => { const l = Math.hypot(p.x - a, p.y - b) || .01; if (l < r) { x += (p.x - a) / l * w * (r - l); y += (p.y - b) / l * w * (r - l); } };
+  let x = 0, y = 0; const away = (a, b, r, w) => { let dx = p.x - a, dy = p.y - b, l = Math.hypot(dx, dy); if (l < .05) { dx = 5.5 - p.x; dy = 11 - p.y; const m = Math.hypot(dx, dy); if (m < .05) { dx = 1; dy = 0; } else { dx /= m; dy /= m; } dx *= .05; dy *= .05; l = .05; } /* 真上に置かれたら、まん中へ逃げる（前は0の向きで動けなかった） */ if (l < r) { x += dx / l * w * (r - l); y += dy / l * w * (r - l); } };
   for (const e of B.en) away(e.x, e.y, e.big ? 4 : 3, 1); for (const b of B.eb) away(b.x + b.vx * .25, b.y + b.vy * .25, 1.5, 2.2); for (const h of B.hz) if (!h.mine) away(h.x, h.y, h.r + .7, 3);
   x += (5.5 - p.x) * .12; y += (11 - p.y) * .1; const l = Math.hypot(x, y); if (l > .25) mv([x / l, y / l]);
   if (B.bombs_left && d < 1.9 && !B.bombs.length) window.__g.Battle.bomb();
