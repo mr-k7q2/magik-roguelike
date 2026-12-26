@@ -391,6 +391,14 @@ const DEEP = {
   mirror: [{tint:'rgba(255,236,190,.16)', vein:'rgba(255,214,120,', veins:6, wall:'rgba(255,230,160,.22)', aura:'#ffe27a', wisp:0, motes:12, pulse:''},
            {tint:'rgba(255,246,215,.28)', vein:'rgba(255,240,170,', veins:12, wall:'rgba(255,240,190,.36)', aura:'#fff2a0', wisp:0, motes:24, pulse:'shine'}],
 };
+// 開発用の調整案（まだ正式ではない。URL に ?debug&tune=A などを付けたときだけ効く）。L[0]=1層（変えない）・L[1]=2層・L[2]=3層
+// eHp/eDmg=敵のHP・攻撃の倍率、spd=新しい雑魚の弾の速さ、cd=攻撃の頻度（大きいほど多い）、rng=攻撃を始める間合い、dmg=新しい雑魚の攻撃の重さ、mix=新しい雑魚の割合、combo=1つの波に入れる攻撃の系統の数
+const TUNES = {
+  A: {name:'数字だけ（HPと攻撃を上げる）', L:[null, {eHp:1.15, eDmg:1.3}, {eHp:1.3, eDmg:1.7}]},
+  B: {name:'攻撃の質（弾速・射程・頻度）', L:[null, {spd:1.15, cd:1.2, rng:1.15, dmg:1.15}, {spd:1.3, cd:1.4, rng:1.3, dmg:1.35}]},
+  C: {name:'質＋複合配置（系統のちがう攻撃を同じ波に）', L:[null, {spd:1.15, cd:1.2, rng:1.15, dmg:1.15, mix:.75, combo:2}, {spd:1.3, cd:1.4, rng:1.3, dmg:1.35, mix:.85, combo:3}]},
+};
+const FAM = {mortar:'床', bomber:'床', burrow:'床', mason:'床', sniper:'狙い', kite:'狙い', orbit:'狙い', homing:'狙い', fan:'広がり', wave:'広がり', ring:'広がり', lancer:'近接', feint:'近接', summon:'支援', healer:'支援', aura:'支援'}; // 攻撃の系統
 // 2・3層の雑魚: id, 名前, 出る層, 役割（shot撃つ・rush突っこむ・swarm群れ・tank かたい大型・split分裂・trap罠・shield盾持ち・fly飛ぶ）
 const EXTRA_ADD = [];
 // 2026-12-26 雑魚を約4倍に。1コースに 1層目4・2層目6・3層目8 を足す（攻撃の動き role は16種、ROLES に説明）。絵が届くまでは仮の絵（tmp）
@@ -502,6 +510,6 @@ for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; 
 const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3], glacier: [2, 3], volcano: [2, 3], space: [2, 3], mirror: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
 for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar', 'ashaltar', 'pilgrim', 'grave', 'bell'].includes(e.id)) e.bg = 'sc_ev_' + e.id; // できごとの専用の場面
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
-const API = {DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

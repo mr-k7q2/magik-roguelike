@@ -18,7 +18,7 @@ window.__auditRun = async (course, o = {}) => {
   if (!Battle._st) Battle._st = Battle.start; Battle.start = so => { const r = UI.run, key = o.seed + ':' + (r && r.node) + ':' + (r && r.layer); bR = mul(hs(key + ':start')); window.__useB = true; const ret = Battle._st(so); window.__useB = false; const B = Battle.B;
     if (B) { let rd = B.ready; Object.defineProperty(B, 'ready', {configurable: true, get: () => rd, set: v => { rd = v; if (v) { bR = mul(hs(key + ':ready')); window.__useB = true; } }}); } // 絵の読みこみを待つ間は別の乱数。準備ができた瞬間から戦闘の乱数
     return ret; };
-  const run = C.newRun(course, o.seed, !!o.hard); run.phase = 'map'; run.balls = [C.mk(o.ball || 'fire', 1)]; run.hp = C.derive(run, UI.perm()).maxHp; UI.run = run; UI.map();
+  const run = C.newRun(course, o.seed, !!o.hard); run.phase = 'map'; run.balls = [C.mk(o.ball || 'fire', 1)]; if (o.curses) run.curses = o.curses.slice(); /* 最初からカースを持たせる（カースの検証） */ run.hp = C.derive(run, UI.perm()).maxHp; UI.run = run; UI.map();
   for (let g = 0; g < 3000; g++) {
     if (!document.querySelector('#modal').hidden) { const b = $('#modal #fu') || $('#modal #ok') || $('#modal #mClose'); b.click(); await wait(0); continue; }
     if (Battle.B && !Battle.B.ready) { await wait(20); continue; }
