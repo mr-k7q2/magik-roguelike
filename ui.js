@@ -145,7 +145,7 @@ function reward(show){
 }
 // 層のボスを倒したあと: 減ったHPの75%を回復して、ひとつ深い層へ
 function deeper(){
-  const p = P(), h = C.heal(run, Math.round((p.maxHp - run.hp) * .75), perm()); C.nextLayer(run); save(); const L = D.LAYERS[run.layer - 1], co = C.course(run.course);
+  const p = P(), hp0 = run.hp, hk = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]heal=(\d+)/) || [])[1], h = C.heal(run, Math.round((p.maxHp - run.hp) * (hk ? +hk / 100 : .75)), perm()); /* 開発用: ?debug&heal=50 で回復の割合だけ変える */ window.__deep = {L: run.layer, before: hp0, max: p.maxHp}; C.nextLayer(run); save(); if (window.__deep) { window.__deep.after = run.hp; window.__deep.h = h; (window.__deeps = window.__deeps || []).push(window.__deep); window.__deep = null; } const L = D.LAYERS[run.layer - 1], co = C.course(run.course);
   page(`<div class="deep L${run.layer} ${co.id}"><p class="dn">${co.name}</p><h1>${L.name}</h1><p class="say">さらに 深くへ……<br><small>HP +${h}　敵が強く、種類も増える</small></p><button class="btn main" id="nx">進む</button></div>`); SFX.play(co.mirror ? 'jackpot' : 'boss');
   FX.at(80, () => FX.flash(co.mirror ? '#fff6d8' : co.id === 'space' ? '#3a0a5a' : run.layer > 2 ? '#3a0008' : '#24002a', .7, .6)); $('nx').onclick = map;
 }
