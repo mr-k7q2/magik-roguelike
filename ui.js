@@ -1,7 +1,8 @@
 'use strict';
 // 画面（タイトル・マップ・報酬・お店など）と保存
 const UI = (() => {
-const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), url = n => `assets/${n}.webp`, img = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`;
+const $ = id => document.getElementById(id), scr = $('screen'), modal = $('modal'), url = n => `assets/${n}.webp`, rimg = (n, c = '') => `<img src="assets/${n}.webp" alt=""${c ? ` class="${c}"` : ''}>`, img = (n, c = '') => { const ch = (run ? run.char : endCh) || ''; if (ch && /^hero(_(hurt|down|cheer|heal))?$/.test(n)) n = n.replace(/^hero/, 'hero_' + ch); return rimg(n, c); }; /* 主人公の絵は、選んだキャラの絵に */
+let endCh = '';
 // 電波が弱くて絵が届かなかったときは、間をあけて取り直す（1・2・4・8秒後と、通信がもどったとき）
 const again = im => { if (!im.isConnected) return; const s = im.getAttribute('src').split('?')[0]; im.dataset.r = +(im.dataset.r || 0) + 1; im.src = `${s}?r=${im.dataset.r}`; };
 document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG' || !/^assets\//.test(im.getAttribute('src') || '')) return; im.dataset.bad = 1; const n = +(im.dataset.r || 0); if (n < 4) setTimeout(() => again(im), 1000 * 2 ** n); }, true);
@@ -60,10 +61,16 @@ function courses(){
   const n = C.opened(meta), ho = C.hardOpen(meta), hard = ho && set.hard;
   page(`<div class="top"><h1>コースをえらぶ</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${ho ? `<div class="diff"><div class="seg"><button data-h="0" aria-pressed="${!hard}">通常</button><button data-h="1" aria-pressed="${hard}">高難易度</button></div><p>${hard ? '敵が強くて多い<br>お金1.5倍・レア増・<b>カース</b>' : 'いつもの強さ'}</p></div>` : ''}<div class="courses">${D.COURSES.slice(0, Math.max(6, n)).map((c, i) => i < n ? `<button class="course ${c.id}" data-c="${c.id}">${img('card_' + c.id, 'c')}<span class="lab"><b>${c.name}</b><span>むずかしさ ${hard ? c.lv + 6 : c.lv}</span></span>${meta.c[(hard ? 'h_' : 'w_') + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="まだ遊べないコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}をクリアで開く</span>` : ''}</span></button>`).join('')}</div>`);
   scr.classList.toggle('hard', hard); on('.diff .seg button', e => { const h = e.dataset.h === '1'; if (h === hard) return; set.hard = h; write(K.set, set); courses(); if (h) { FX.flash('#3a0a14', .5, .35); FX.quake(); } });
-  $('bk').onclick = title; on('.course:not(.lock)', e => { run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0, hard); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; save(); startBall(); });
+  $('bk').onclick = title; on('.course:not(.lock)', e => { run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0, hard); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; save(); charPick(); });
+}
+/* キャラをえらぶ（2026-12-27。能力は仮で、最初の玉の選択肢にその子の玉が必ず入るだけ） */
+function charPick(){
+  const last = set.ch || '';
+  page(`<div class="top"><h1>キャラをえらぶ</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><div class="chars">${D.CHARS.map(c => `<button class="chr${c.id === last ? ' on' : ''}" data-ch="${c.id}" style="--cc:${c.col}">${rimg(D.heroImg(c.id), 'pc')}<b>${c.name}</b>${c.ball ? `<span class="cb">${rimg(C.ballImg(C.mk(c.ball, 1)))}</span>` : ''}</button>`).join('')}</div>`);
+  $('bk').onclick = title; on('.chr', e => { run.char = e.dataset.ch || ''; set.ch = run.char; write(K.set, set); save(); startBall(); });
 }
 function startBall(){
-  const r = C.rng(C.hash(run.seed, 'start')), pool = ['moon', 'fire', 'ice', 'thunder', 'split', 'bomb', 'poison', 'star', 'rainbow', 'pierce'], cs = []; while (cs.length < 3) cs.push({k: 'ball', b: pool.splice(Math.floor(r() * pool.length), 1)[0], n: 1, r: 0});
+  const ch = D.CHARS.find(c => c.id === (run.char || '')), r = C.rng(C.hash(run.seed, 'start')), pool = ['moon', 'fire', 'ice', 'thunder', 'split', 'bomb', 'poison', 'star', 'rainbow', 'pierce'].filter(b => !ch || b !== ch.ball), cs = ch && ch.ball ? [{k: 'ball', b: ch.ball, n: 1, r: 0}] : []; while (cs.length < 3) cs.push({k: 'ball', b: pool.splice(Math.floor(r() * pool.length), 1)[0], n: 1, r: 0});
   page(`<div class="top"><h1>さいしょの玉をえらぶ</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><div class="cards">${cs.map(c => card(c)).join('')}</div><div class="scene">${img('sc_event', 'bg')}${img('hero', 'npc l')}</div>`);
   $('bk').onclick = title; on('.card', (e, i) => { if (busy) return; C.apply(run, cs[i], perm()); run.phase = 'map'; save(); pick(e, 0, map); }); deal([0, 0, 0], 60);
 }
@@ -259,11 +266,11 @@ const medals = (s, t0) => { const m = new Map(); (s.got || []).forEach(([k, t]) 
 const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
   scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
-function over(s, r){ SFX.play('lose'); MUS.play('over');
+function over(s, r){ endCh = s.char || ''; SFX.play('lose'); MUS.play('over');
   page(`<div class="plate">${img('ui_clear')}<b>ゲームオーバー</b></div>${img('sc_over_cut', 'end lose')}${r.name ? `<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}に やられた…</p>` : ''}${results(s, 300)}${medals(s, 800)}${ballRow(s)}<p class="say" style="font-size:14px">実績でたまった強さは 次の冒険にも残るよ</p><div class="row ends"><button class="btn main" id="a">もう一度</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show fin');
   $('a').onclick = courses; $('b').onclick = title; boom(false);
 }
-function cleared(s, r, nw, nh){ SFX.play('clear'); MUS.play('clear');
+function cleared(s, r, nw, nh){ endCh = s.char || ''; SFX.play('clear'); MUS.play('clear');
   page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div><div class="party"><i class="sun"></i>${img('sc_clear', 'end')}${img('hero_cheer', 'hop')}</div><p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を 倒した！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">あたらしいコース<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh">全コースで <b>高難易度</b> が選べる！</p>' : ''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">つぎのコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
   $('a').onclick = courses; $('b').onclick = title; FX.at(120, () => { FX.flash('#fff6d0', .6, .4); FX.confetti(230, {rain: 2.2}); for (let i = 0; i < 3; i++) FX.pillar(innerWidth * (.2 + i * .3), '#ffe27a', innerWidth * .16, 1, i * .07); }); FX.at(420, () => { const [x, y] = FX.mid(scr.querySelector('.hop')); FX.burst(x, y, {n: 50, v: 560, s: 11}); FX.ring(x, y, '#ffe27a', 220); }); FX.at(1700, () => FX.confetti(90, {rain: 1.4})); boom(true);
   if (nw) FX.at(1150, () => { const [x, y] = FX.mid(scr.querySelector('.uc')); FX.flash('#e8f4ff', .45, .3); FX.rays(x, y, '#ffe9a8', 240, 1); FX.burst(x, y, {n: 44, v: 480, c: ['#ffe27a', '#fff', '#9fdcff'], s: 9}); FX.ring(x, y, '#fff3c8', 170); });
