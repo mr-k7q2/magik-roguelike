@@ -4,7 +4,7 @@ sess=ort.InferenceSession('/home/claude/work/isnet-general.onnx',providers=['CPU
 def isnet(c):
     h,w=c.shape[:2]; x=cv2.resize(c,(1024,1024)).astype(np.float32)/255.-.5; x=x.transpose(2,0,1)[None]
     o=sess.run(None,{iname:x})[0][0,0]; o=(o-o.min())/(o.max()-o.min()+1e-6); return cv2.resize(o,(w,h))
-SHEETS={'yuki4':'5e386c67','neko4':'bacb7c3f','curse4':'769e5e71','hoshi4':'bdbbce14','':'3626cb56','mocha':'0905b826','kinoko':'5ffba0a1','luna':'0ff854cc','goggle':'64cea257'}  # v3（LITTLE HEXES）
+SHEETS={'goggle5':'bb49cef3','mocha5':'9d448c5a','curse5':'95fb0042','yuki4':'5e386c67','neko4':'bacb7c3f','curse4':'769e5e71','hoshi4':'bdbbce14','':'3626cb56','mocha':'0905b826','kinoko':'5ffba0a1','luna':'0ff854cc','goggle':'64cea257'}  # v3（LITTLE HEXES）
 CELLS=[('',(0,0,512,505)),('_hurt',(512,0,965,505)),('_down',(965,0,1536,505)),('_cheer',(0,505,768,1024)),('_heal',(768,505,1536,1024))]
 HT={'':420,'_hurt':380,'_down':285,'_cheer':380,'_heal':380}
 which=[(w if w!='main' else '') for w in sys.argv[1:]] or list(SHEETS)
@@ -48,5 +48,5 @@ for cid in which:
                 if i!=bi and ss[i,1] > bb-4 and ss[i,4] < ss[bi,4]*.08: A[cv2.dilate((ll==i).astype(np.uint8),np.ones((5,5),np.uint8))>0]=0   # 本体より下の小さなもの（ラベル・影）を消す
         ys,xs=np.where(A>16); rg=np.dstack([cc,A])[ys.min():ys.max()+1,xs.min():xs.max()+1]
         h=HT[suf]; w=round(rg.shape[1]*h/rg.shape[0]); out=Image.fromarray(rg).resize((w,h),Image.LANCZOS)
-        cn=cid.replace('4',''); out.save(f'v3_hero{"_"+cn if cn else ""}{suf}.png')
+        cn=cid.replace('4','').replace('5',''); out.save(f'v3_hero{"_"+cn if cn else ""}{suf}.png')
     print(cid,'ok')
