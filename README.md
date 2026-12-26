@@ -35,3 +35,7 @@ python3 tests/play.test.py               # タッチとキーの操作・保存�
 - 版を上げるときは `docs/data.js` の VERSION と `docs/index.html` の `?v=` をそろえる（テストが見る）
 - GitHub Pages: `main` ブランチの `/docs` か、`gh-pages` ブランチのルート（`sh tools/publish.sh` で書き出す）。Actions は使わない
 - GitHub が使えないとき: `docs/` をそのまま静的サイトとして置けば動く
+
+## 決まっていること（春さん）
+- 難しさの目標は「ふつう」: 慣れた人ならクリアできる（2026-12-26）
+- 深い層の祭壇・隠しイベントの数値は、仮のまま。遊んでみて気になったら直す（2026-12-26）
