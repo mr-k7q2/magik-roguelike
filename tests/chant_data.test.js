@@ -1,0 +1,15 @@
+// 詠唱のデータ: ボスは全員 必殺技とギミックの詠唱、エリートは全員 ギミックの詠唱を持つ。ネヴラ語は辞書の語だけ。字形はフォントの範囲（U+E100〜E119）だけ
+const fs = require('fs'), D = require('../docs/data.js');
+global.window = {}; global.document = {fonts: {load: () => Promise.resolve([])}};
+(0, eval)(fs.readFileSync(__dirname + '/../docs/chant.js', 'utf8')); const {chantOf, T, NEVRA} = window.CHANT;
+let ok = 0; const bad = []; const t = (c, m) => { if (c) ok++; else bad.push(m); };
+const W = new Set('nash thal umer khai zar esh ish neth lun mor ves mira ora velin vel drun rakh suul orva vor mel sha khel ren leth hara veir vael neri shel zura meni thur mi ti en ka na du ne il ir'.split(' '));
+for (const [c, ls] of Object.entries(D.BL)) for (const L of ls) for (const b of L) { t(T[b.name] && T[b.name].sp && T[b.name].g, 'ボスの台本がない: ' + b.name); t(chantOf(b.name, 'sp', c, b.gim), 'ボスの必殺技の詠唱: ' + b.name); }
+for (const e of [...D.ELITES, ...Object.values(D.ELITE_C).flat()]) t(T[e.name] && T[e.name].g, 'エリートの台本がない: ' + e.name);
+const sps = new Set(); for (const [nm, v] of Object.entries(T)) for (const k of ['sp', 'g']) { const c = v[k]; if (!c) continue; if (Array.isArray(c)) { for (const w of c[0].split(' ')) t(W.has(w.replace(/-en$/, '')), `辞書にない語 ${w}（${nm}）`); const g = NEVRA.enc(c[0]); t([...g.replace(/ /g, '')].every(ch => ch.charCodeAt(0) >= 0xE100 && ch.charCodeAt(0) <= 0xE119), '字形の範囲 ' + nm); t(c[1] && c[1].length, '意味がない ' + nm); } else t(c.length <= 20, `セリフが長い（20字まで）: ${nm}`); if (k === 'sp') { const key = JSON.stringify(c); t(!sps.has(key), '必殺技の詠唱がかぶっている: ' + nm); sps.add(key); } }
+t(NEVRA.read('zar orva ka') === 'ザル・オルヴァ・カ', '読み: ' + NEVRA.read('zar orva ka'));
+t(NEVRA.read('nash vel ka') === 'ナシュ・ヴェル・カ', '読み: ' + NEVRA.read('nash vel ka'));
+t(NEVRA.enc('zar orva ka') === '\uE114\uE100\uE10F \uE103\uE10F\uE112\uE100 \uE10A\uE100', 'ネヴラの字形');
+// 戦闘中の雑魚スキルは文字なし
+const bt = fs.readFileSync(__dirname + '/../docs/battle.js', 'utf8'); t(!/chant\(e, SKILLS/.test(bt), '雑魚のスキルで詠唱しない'); t(!bt.includes("v: '怒った！'"), '「怒った！」の説明文は出さない');
+if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log('OK ' + ok);
