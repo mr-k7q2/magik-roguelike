@@ -177,7 +177,7 @@ function cards(run, R, n, opt = {}){
 }
 function cardInfo(run, c){
   if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: q.img, name: q.name, tag: 'のろいの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
-  if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + '玉', tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `あたらしい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
+  if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `あたらしい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
