@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.13.0';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.14.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -293,6 +293,17 @@ const EVENTS = [
     {t:'金貨を投げる', s:'25金 → HPを5割回復', cost:25, go:'coin'}, {t:'泉の水を飲む', s:'半々で 最大HP+8 か HP-10', go:'drink'}, {t:'玉をひとつ沈める', s:'玉ひとつを失う → 140金・最大HP+10', go:'sink'}, {t:'立ち去る', go:'leave'}]},
   {id:'altar', npc:null, name:'血の祭壇', text:'赤い石の祭壇。ふれると、玉がざわめく。', ops:[
     {t:'血をささげる', s:'HP-20 → 玉ぜんぶ Lv+1', hp:20, go:'blood'}, {t:'玉をひとつささげる', s:'玉ひとつを失う → アーティファクト2つ', go:'sac'}, {need:'bomb', t:'爆弾の玉で祭壇を壊す', s:'中から 100金と ボム+1', go:'smash'}, {t:'立ち去る', go:'leave'}]},
+  // 深い層だけの、ほの暗いできごと（ダークファンタジー。数値は仮）。layer: その層から出る。hidden: ときどきしか出ない「隠しイベント」
+  {id:'bonealtar', npc:null, layer:2, name:'骨の祭壇', text:'白い骨を積んだ祭壇。ろうそくの火が、こちらへ傾いた。', ops:[
+    {t:'持ち物をささげる', s:'アイテムひとつを失う → エピック以上のカード', go:'bone_item'}, {t:'命をささげる', s:'HPが1になる → 玉ふたつ Lv+2', go:'bone_life'}, {need:'poison', t:'毒の玉で骨をとかす', s:'骨の中から 不穏な品をひとつ', go:'bone_dark'}, {t:'立ち去る', go:'leave'}]},
+  {id:'ashaltar', npc:null, layer:3, name:'灰の祭壇', text:'灰が、雪のように降りつもっている。祭壇の上に、冷たい王冠。', ops:[
+    {t:'金貨をすべてささげる', s:'50金以上 → アーティファクト2つ', go:'ash_gold'}, {t:'呪いを2つ受ける', s:'カース2つ → レジェンドのカード', go:'ash_curse'}, {need:'fire', t:'炎の玉で灰を燃やす', s:'HP-20 → カースをすべて消す', go:'ash_burn'}, {t:'立ち去る', go:'leave'}]},
+  {id:'pilgrim', npc:null, layer:2, hidden:true, name:'灰の巡礼者', text:'顔のない巡礼者が、灯を抱えて座っている。「道は、まだ長い」', ops:[
+    {t:'灰をかぶる', s:'カースひとつ → 玉ひとつ Lv+2・60金', go:'pil_ash'}, {t:'灯を分けてもらう', s:'25金 → アイテム「灰の聖杯」', cost:25, go:'pil_cup'}, {need:'moon', t:'月の玉で道を照らす', s:'カースをひとつ消し、最大HP +6', go:'pil_moon'}, {t:'立ち去る', go:'leave'}]},
+  {id:'grave', npc:null, layer:2, hidden:true, name:'眠る騎士の墓', text:'さびた剣が、墓に突き立っている。だれかが、ずっと見張っている気がする。', ops:[
+    {t:'墓をあばく', s:'7割で エピック以上のアーティファクト／3割で カース「怒りの残り火」', go:'grave_dig'}, {t:'花を供える', s:'20金 → HPを3割回復・カースをひとつ消す', cost:20, go:'grave_flower'}, {need:'ice', t:'氷の玉で剣をしずめる', s:'剣をもらう → 玉の威力 +8%', go:'grave_sword'}, {t:'立ち去る', go:'leave'}]},
+  {id:'bell', npc:null, layer:3, hidden:true, name:'沈黙の鐘楼', text:'音のしない鐘が、ゆっくり揺れている。鳴らせば、何かが目をさます。', ops:[
+    {t:'鐘を鳴らす', s:'最大HP-8 → レジェンドのカード', go:'bell_ring'}, {t:'鐘の下で眠る', s:'HPをぜんぶ回復 → カースひとつ', go:'bell_sleep'}, {need:'thunder', t:'雷の玉で鐘を打つ', s:'鐘がわれて 120金・ボム +1', go:'bell_break'}, {t:'立ち去る', go:'leave'}]},
 ];
 // 図鑑の説明（絵の名前 → 文）
 const NOTE = {
@@ -425,7 +436,8 @@ const EXTRA2 = {
     [2,'twinmask','ふたご仮面','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
     [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],
 };
-for (const [c, l] of Object.entries(EXTRA2)) for (const [layer, id, name, role] of l) EXTRA_ADD.push([c, {id, name, layer, role, tmp: true, nw: true}]);
+const EN_ART = ['forest']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）
+for (const [c, l] of Object.entries(EXTRA2)) for (const [layer, id, name, role] of l) EXTRA_ADD.push([c, {id, name, layer, role, tmp: !EN_ART.includes(c), nw: true}]);
 const EXTRA = {
   forest: [{"id": "boar", "name": "牙イノシシ", "layer": 2, "role": "rush"}, {"id": "flower", "name": "人食い花", "layer": 2, "role": "shot"}, {"id": "imp", "name": "森の小悪魔", "layer": 3, "role": "swarm"}, {"id": "treant", "name": "歩く大木", "layer": 3, "role": "tank"}],
   cave: [{"id": "bats", "name": "コウモリの群れ", "layer": 2, "role": "swarm"}, {"id": "slime", "name": "光るスライム", "layer": 2, "role": "split"}, {"id": "mimic", "name": "宝箱ミミック", "layer": 3, "role": "trap"}, {"id": "lizard", "name": "地底のトカゲ人", "layer": 3, "role": "rush"}],
