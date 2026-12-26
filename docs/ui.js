@@ -49,7 +49,7 @@ addEventListener('pointerup', e => { const b = e.target.closest && e.target.clos
 
 // ---------- タイトル ----------
 function title(){ MUS.play('title');
-  page(`<div class="art"><div class="sky"><h1 class="logo">まほう玉<br>ローグ<small>${D.SUB}</small></h1></div><picture class="kv"><source media="(orientation:portrait)" srcset="${url('keyvisual_tall')}">${img('keyvisual')}</picture></div><div class="menu"><div class="go">
+  page(`<div class="art"><div class="sky"><h1 class="logo">リトル<br>ヘックス<small class="en">${D.SUB}</small></h1></div><picture class="kv"><source media="(orientation:portrait)" srcset="${url('keyvisual_tall')}">${img('keyvisual')}</picture></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
     <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title');
   if (run) $('go').onclick = resume; $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) tutorial(courses); else courses(); };

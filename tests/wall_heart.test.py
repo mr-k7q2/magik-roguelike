@@ -23,6 +23,7 @@ with sync_playwright() as p:
       const en=()=>B.en.filter(e=>!e.dead);
       // 火（敵が残っているうちに）
       B.god=true;const n0=B.balls.filter(b=>b.small).length;Bt.pkUse('fire');for(let i=0;i<30;i++)Bt.tick(1/60);out.fire=B.balls.filter(b=>b.small).length>n0;B.god=false;
+      B.pw={};B.god=true;B.pk=[{x:B.p.x+4,y:B.p.y,t:0,k:'heal'}];Bt.pkUse('magnet');const d0=Math.abs(B.pk[0].x-B.p.x);for(let i=0;i<10;i++)Bt.tick(1/60);out.magnet=!B.pk.length||Math.abs(B.pk[0].x-B.p.x)<d0;B.god=false;B.pk=[];
       // 時止め
       Bt.pkUse('time');const e0=en()[0]||null;out.time=B.stopT>0;
       // 大爆発
@@ -30,6 +31,9 @@ with sync_playwright() as p:
       // メタル
       Bt.pkUse('metal');for(let i=0;i<3;i++)Bt.tick(1/60);const h1=B.hp;Bt.damage(20,null);out.metal=B.hp===h1;
       out.dbl=(Bt.pkUse('dbl'),B.pw.dbl>B.t); out.spd=(Bt.pkUse('spd'),B.pw.spd>B.t);
+      B.pw={};Bt.pkUse('star');Bt.tick(1/60);const h2=B.hp;Bt.damage(20,null);out.star=B.hp===h2;
+      B.pw={};Bt.pkUse('roll');B.p.rollCd=0;B.p.roll=null;Bt.roll(1,0);out.roll=B.p.rollCd<=.06;
+      out.big=(Bt.pkUse('big'),B.pw.big>B.t); out.pierce=(Bt.pkUse('pierce'),B.pw.pierce>B.t); out.gold=(Bt.pkUse('gold'),B.pw.gold>B.t); out.curse=(Bt.pkUse('curse'),B.pw.curse>B.t);
       Bt.stop();return out;}""")
     print(r)
     for k, v in r.items():
