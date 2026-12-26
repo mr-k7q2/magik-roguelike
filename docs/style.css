@@ -128,3 +128,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 深い層の専用の景色: 横いっぱい、縦にくり返す */
 .deepmap{position:absolute;inset:0;background-size:100% auto;background-repeat:repeat-y;background-position:top center}
+
+/* できごとの専用の場面: 少し縦に広く、主役のいる上を見せる。隠しイベントはゆっくり明滅 */
+.scene.evs>img.bg{aspect-ratio:1.9;object-position:center 22%}
+.scene.evs.hid>img.bg{animation:hidev 5s ease-in-out infinite}
+@keyframes hidev{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.08) saturate(1.1)}}
+@media (prefers-reduced-motion:reduce){.scene.evs.hid>img.bg{animation:none}}

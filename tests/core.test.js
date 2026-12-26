@@ -47,7 +47,7 @@ D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(h
 { const MC = require('../tools/music_check.js'); for (const id of MC.songs.filter(k => !['clear', 'over'].includes(k))){ const bad = MC.check(id), tense = /volcano|mirror/.test(id); ok(bad.filter(b => !tense || b.d >= .3).length === 0, `曲のにごり ${id} ${bad.length}`); } }
 // エリートとボス: 全員がギミックを持ち、ボスは必殺技を持つ。コースのエリートの絵がある
 { const all = Object.values(D.BL).flat(2); ok(all.every(b => D.GIM[b.gim] && b.sp && D.SPECIAL[b.sp.t] && b.sp.name), 'ボスは全員ギミックと必殺技を持つ'); ok(D.ELITES.every(e => D.GIM[e.gim]), '全体のエリートはギミックを持つ');
-  const EC = Object.values(D.ELITE_C).flat(); ok(EC.length === 28 && EC.every(e => D.GIM[e.gim] && fs.existsSync(`docs/assets/${e.img}.webp`) && (e.layer === 2 || e.layer === 3)), 'コースのエリート28体にギミックと絵がある'); ok(new Set(EC.map(e => e.id)).size === 28, 'コースのエリートの名前がかぶらない'); }
+  const EC = Object.values(D.ELITE_C).flat(); ok(EC.length === 28 && EC.every(e => D.GIM[e.gim] && e.img === 'el_' + e.id && fs.existsSync(`docs/assets/${e.img}.webp`) && (e.layer === 2 || e.layer === 3)), 'コースのエリート28体にギミックと絵がある'); ok(new Set(EC.map(e => e.id)).size === 28, 'コースのエリートの名前がかぶらない'); }
 // v0.7.0: 極み玉・ギミックの色・イベントの選択肢
 { const run = C.newRun('forest', 1); run.balls = [C.mk('fire', 3), C.mk('bomb', 3), C.mk('thunder', 3), C.mk('pierce', 4)];
   const a = C.fuse(run, 0, 1); ok(a && a.e === 0, '溶岩玉ができる'); const b = C.fuse(run, 1, 2); ok(b && b.e === 2, '雷槍玉ができる');
@@ -122,4 +122,5 @@ for (let m = 0; m < 4; m++) { const R = C.rng(m + 5); let lo = 9; for (let k = 0
 for (const c of D.COURSES.map(c => c.id)) { const f = D.EXTRA[c].filter(q => q.nw); ok(f.length === 18 && f.every(q => !q.tmp && D.exImg(c, q) === `en_${c}_${q.id}` && has(`en_${c}_${q.id}`)), c + 'の新しい雑魚18体に専用の絵'); ok(new Set(f.map(q => D.exImg(c, q))).size === 18, c + 'の新しい雑魚の絵がかぶらない'); }
 { const it = Object.entries(D.ITEMS).filter(([k, q]) => q.kind !== 'potion' && k !== 'pot'); ok(it.length === 44 && it.every(([k, q]) => C.itemImg({p: k}) === 'item_' + k && has('item_' + k)), 'アイテム44個に専用の絵'); ok(Object.entries(D.CURSES).every(([k, q]) => !q.tmp && has(q.img) && q.img !== 'fx_dark'), 'カースぜんぶに専用の絵'); ok(new Set(Object.values(D.CURSES).map(q => q.img)).size === Object.keys(D.CURSES).length, 'カースの絵がかぶらない'); }
 for (const [c, ls] of Object.entries(D.DEEP_ART)) for (const l of ls) ok(has(`map_${c}_L${l}`) && has(`floor_${c}_L${l}`) && l >= 2 && l <= 3, `深い層の景色 ${c} ${l}層目`);
+{ const bg = D.EVENTS.filter(e => e.bg); ok(bg.length === 9 && bg.every(e => has(e.bg)) && D.EVENTS.filter(e => !e.npc).every(e => e.bg), 'npcのいないできごと9つに専用の場面'); }
 console.log(process.exitCode ? '失敗あり' : 'OK', n, '項目');
