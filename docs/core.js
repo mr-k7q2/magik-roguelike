@@ -143,8 +143,8 @@ function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.item
 function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
-function rollRar(R, luck, min = 0, boost = 0){
-  const w = [64, 27 * (1 + luck), 5.5 * (1 + luck * 1.6 + boost), 1.4 * (1 + luck * 2 + boost)]; /* エピックとレジェンドは前の約半分 */ for (let i = 0; i < min; i++) w[i] = 0; // 「レア以上」などの下限
+function rollRar(R, luck, min = 0, boost = 0, max = 3){
+  const w = [64, 27 * (1 + luck), 2.85 * (1 + luck * 1.6 + boost), .95 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘で1枚あたり エピック約3%・レジェンド約1%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
   let x = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) if ((x -= w[i]) <= 0) return i; return 3;
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
@@ -161,14 +161,14 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   if (i < opts.length){ used.add(opts[i]); return {k: 'ball', b: opts[i], n: r + 1, r}; }
   const u = ups[i - opts.length]; used.add('u' + u); return {k: 'up', i: u, img: ballImg(run.balls[u]), n: r + 1, r};
 }
-function artCard(run, R, used, max = 3){ const c = Object.keys(D.ARTS).filter(a => !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
+function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
 function statCard(run, R, r, used){ const c = Object.keys(D.STATS).filter(s => !used.has(s) && r >= (D.STATS[s].min || 0)); const s = pick(R, c); used.add(s); return {k: 'stat', s, r}; }
 function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];
   for (let i = 0; i < n; i++){
-    const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
+    const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0, opt.max === undefined ? 3 : opt.max), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
     if (i === 1 && !fo && run.balls.length < slots(run) && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
-    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo) c = artCard(run, R, used); else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
+    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo && r >= 1) c = artCard(run, R, used, r, r); /* アーティファクトも、引いたレア度のものにする（前はレア度と関係なくエピック以上が4割） */ else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用

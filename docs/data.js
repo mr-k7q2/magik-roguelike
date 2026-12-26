@@ -396,6 +396,8 @@ const DEEP = {
 const TUNES = {
   A: {name:'数字だけ（HPと攻撃を上げる）', L:[null, {eHp:1.15, eDmg:1.3}, {eHp:1.3, eDmg:1.7}]},
   B: {name:'攻撃の質（弾速・射程・頻度）', L:[null, {spd:1.15, cd:1.2, rng:1.15, dmg:1.15}, {spd:1.3, cd:1.4, rng:1.3, dmg:1.35}]},
+  D: {name:'C＋弾をさらに速く・多く（予告は同じ）', L:[null, {spd:1.3, cd:1.5, rng:1.2, dmg:1.35, mix:.8, combo:2}, {spd:1.55, cd:1.9, rng:1.35, dmg:1.7, mix:.9, combo:3}]},
+  E: {name:'D＋敵の攻撃を少し重く', L:[null, {spd:1.3, cd:1.5, rng:1.2, dmg:1.35, mix:.8, combo:2, eDmg:1.15}, {spd:1.55, cd:1.9, rng:1.35, dmg:1.7, mix:.9, combo:3, eDmg:1.3}]},
   C: {name:'質＋複合配置（系統のちがう攻撃を同じ波に）', L:[null, {spd:1.15, cd:1.2, rng:1.15, dmg:1.15, mix:.75, combo:2}, {spd:1.3, cd:1.4, rng:1.3, dmg:1.35, mix:.85, combo:3}]},
 };
 const FAM = {mortar:'床', bomber:'床', burrow:'床', mason:'床', sniper:'狙い', kite:'狙い', orbit:'狙い', homing:'狙い', fan:'広がり', wave:'広がり', ring:'広がり', lancer:'近接', feint:'近接', summon:'支援', healer:'支援', aura:'支援'}; // 攻撃の系統

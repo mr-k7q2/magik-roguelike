@@ -10,10 +10,10 @@ with sync_playwright() as p, open(out, 'a') as f:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--disable-background-networking'])
     for co, s, bl, po in jobs:
         g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
-        TU = os.environ.get('TUNE', ''); CU = os.environ.get('CURSE', ''); HE = os.environ.get('HEAL', '')
+        TU = os.environ.get('TUNE', ''); CU = os.environ.get('CURSE', ''); HE = os.environ.get('HEAL', ''); SK = int(os.environ.get('SKILL', '1')); SP = os.environ.get('SKILLP', ''); SC = os.environ.get('SKILLC', ''); OF = os.environ.get('SKOFF', '')
         g.goto('http://localhost:8765/?debug' + ('&tune=' + TU if TU else '') + ('&heal=' + HE if HE else '')); g.evaluate("localStorage.setItem('mahoudama.meta',JSON.stringify({tut:true,c:{w_forest:1,w_cave:1,w_desert:1,w_glacier:1,w_volcano:1,w_space:1,w_mirror:1}}))"); g.reload()
         g.add_script_tag(path=R + 'tests/bot.js'); g.add_script_tag(path=R + 'tools/audit.js')
         seed = 1000 + s * 37
-        r = g.evaluate("([c,s,b,p,cu])=>__auditRun(c,{seed:s,ball:b,pol:p,curses:cu?cu.split('+'):null})", [co, seed, bl, po, CU])
-        r.update(co=co, seed=seed, ball=bl, pol=po, tune=TU, curse=CU, heal=HE, err=err[:2]); f.write(json.dumps(r, ensure_ascii=False) + '\n'); f.flush()
+        r = g.evaluate("([c,s,b,p,cu])=>__auditRun(c,{seed:s,ball:b,pol:p,curses:cu?cu.split('+'):null,sk})".replace('sk})','sk:'+str(SK)+(',skP:'+SP if SP else '')+(',skC:'+SC if SC else '')+(",off:'"+OF+"'" if OF else '')+'})'), [co, seed, bl, po, CU])
+        r.update(co=co, seed=seed, ball=bl, pol=po, tune=TU, curse=CU, heal=HE, sk=SK, skP=SP, skC=SC, off=OF, err=err[:2]); f.write(json.dumps(r, ensure_ascii=False) + '\n'); f.flush()
         print(co, seed, bl, po, '勝ち' if r['win'] else '負け L%s' % (r['log'][-1]['L'] if r['log'] else '?'), flush=True); g.close()
