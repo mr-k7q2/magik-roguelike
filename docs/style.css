@@ -173,3 +173,22 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .chr .cbo{position:absolute;left:8px;top:8px;width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}.chr .cbo img{width:24px}.chr .ctr{font-size:11px;line-height:1.3;color:#5a4030;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-align:left}.chr .cbn{font-size:11px;color:#8a5a2a;font-weight:700}
 
 .chx{margin-top:6px;font-size:13px}.chx summary{cursor:pointer;font-weight:900;color:#6a3a8a}.chx div{margin:4px 0;padding:4px 8px;border-radius:8px;background:#f3ebff;line-height:1.5}.chx div small{display:block;color:#7a6a8a}.chx .nev{font-size:22px;color:#3a1a5a}
+
+/* タイトルの儀式（2026-12-27）: 魔法門の背景・粒と宝石（canvas）・9人・ロゴ。ボタンはこれまでどおり */
+.title.rit{background:#1a0b26}.title.rit .art{position:static;container-type:normal}
+.title.rit .rbg,.title.rit #rfx,.title.rit .cast{position:absolute;inset:0;width:100%;height:100%}
+.title.rit .rbg img{width:100%;height:100%;object-fit:cover;object-position:50% 36%;display:block}
+.title.rit .rbg{transform:scale(calc(1 + var(--suck,0) * .35));transform-origin:50% 39%}
+.title.rit #rfx{pointer-events:none;z-index:1}.title.rit .cast{pointer-events:none;z-index:1;transform:scale(calc(1 + var(--suck,0) * .2));transform-origin:50% 40%;opacity:calc(1 - var(--suck,0))}
+.title.rit .cast span{position:absolute;transform:translate(-50%,-100%);opacity:0;transition:opacity .5s ease,left 0s .5s,top 0s .5s;filter:drop-shadow(0 6px 6px rgba(10,0,20,.55))}
+.title.rit .cast span.on{opacity:1;transition:opacity .6s ease var(--dl,0s)}
+.title.rit .cast img{height:100%;width:auto;display:block;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite}
+.title.rit .cast .ride img,.title.rit .cast .float img{animation:hover 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012,.988)}}@keyframes hover{50%{transform:translateY(-5%)}}
+.title.rit .sky{position:absolute;left:0;right:0;top:calc(1.5vh + var(--sat));height:auto;z-index:2;padding:0}
+.title.rit .logo{font-size:clamp(40px,12.5vw,84px);color:#ffeec4;--ink:#2a0b3d;filter:drop-shadow(0 .05em 0 #12041c) drop-shadow(0 0 calc(4px + 16px * var(--pulse,0)) rgba(255,196,90,.55));animation:logoIn .8s cubic-bezier(.2,1.3,.4,1) both .15s}
+.title.rit.ft .logo{animation-delay:1.15s}.title.rit .logo small.en{color:#f3d27a;letter-spacing:.2em}
+@keyframes logoIn{from{opacity:0;transform:scale(.86) translateY(10px)}}
+.title.rit .menu{margin-top:auto;background:linear-gradient(rgba(16,6,28,0),rgba(16,6,28,.78) 34%);padding-top:34px}.title.rit .ver{color:#d8c4e8}
+@media(orientation:landscape){.title.rit .rbg img{object-position:50% 50%}.title.rit .rbg{transform-origin:50% 42%}.title.rit .sky{left:3vw;right:auto;top:calc(3vh + var(--sat))}.title.rit .logo{font-size:clamp(34px,min(6.5vw,12vh),88px)}.title.rit .menu{background:none;padding-top:0}}
+@media (prefers-reduced-motion:reduce){.title.rit .cast img{animation:none}.title.rit .logo{animation-duration:.2s}}
