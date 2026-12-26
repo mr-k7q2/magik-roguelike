@@ -71,16 +71,19 @@ function count(meta, k, n = 1){ // 数を足して、新しく届いた段階を
 }
 
 // ---- 能力
+const BADK = ['heart', 'chain', 'eye', 'crown', 'flame', 'star', 'blood', 'mirror', 'hunger', 'shackle', 'frenzy', 'ghost', 'thorn', 'swarm', 'wrath', 'hunted', 'lamp', 'sand', 'night', 'mask', 'greed', 'oath', 'echo'];
 function derive(run, perm = {}){
-  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, cu = k => (run.curses || []).includes(k) ? 1 : 0;
-  return {
-    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood')), atk: 1 + s.atk + p('atk') + .5 * cu('shackle') + .35 * cu('lamp') + .4 * cu('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu('heart') + .45 * cu('crown') + .25 * cu('flame'), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain')),
-    bspd: 1 + s.bspd + p('bspd') + .4 * cu('frenzy') + .15 * cu('crown') + .25 * cu('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu('night') + (has('orb') ? .1 : 0) + .3 * cu('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu('chain'), bounce: Math.max(2, 7 + s.bounce + (has('spring') ? 2 : 0) + 6 * cu('mirror') - 3 * cu('frenzy')), def: Math.min(.6, s.def) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
-    bombs: 2 + s.bomb + (has('bombbag') ? 1 : 0), bpow: (1 + p('bpow')) * (cu('echo') ? 2 : 1), brad: has('powder') ? 1.35 : 1, bombT: run.bomb || null, gold: (has('coin') ? 1.5 : 1) * (cu('greed') ? 1.8 : 1), luck: p('luck') + (has('book') ? .5 : 0) + (has('shard') ? .3 : 0) + (cu('oath') ? 1 : 0), ebul: (has('glass') ? .8 : 1) * (cu('mirror') ? 1.25 : 1) * (cu('ghost') ? 1.15 : 1), shield: has('shield'),
-    burn: cu('flame'), heal: cu('flame') ? .5 : 1, ehp: cu('star') ? 1.2 : 1, leech: cu('blood') + 2 * cu('hunger'), thorn: cu('crown') * 6 + cu('hunger') * 4,
-    /* 2026-12-26 のカース */ swarm: cu('swarm') ? 1.3 : 1, wrath: !!cu('wrath'), hunted: !!cu('hunted'), lamp: !!cu('lamp'), sandc: !!cu('sand'), night: !!cu('night'), mask: !!cu('mask'), echo: !!cu('echo'), ghost: !!cu('ghost'), thornC: !!cu('thorn'),
+  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
+  /* 呪いの子（2026-12-27 春さんの案・数字は仮）: 悪い効果を持つカース（BADK）は cu() が0になり、かわりに gv() で反転した効果がつく。良い効果は cu0() でそのまま */
+  const P0 = {
+    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
+    bspd: 1 + s.bspd + p('bspd') + .4 * cu0('frenzy') + .15 * cu0('crown') + .25 * cu0('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu0('night') + .05 * gv('night') + (has('orb') ? .1 : 0) + .3 * cu0('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu0('chain'), bounce: Math.max(2, 7 + s.bounce + (has('spring') ? 2 : 0) + 6 * cu0('mirror') - 3 * cu('frenzy') + 3 * gv('frenzy')), def: Math.min(.6, s.def + .25 * gv('eye')) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
+    bombs: 2 + s.bomb + (has('bombbag') ? 1 : 0) + gv('echo'), bpow: (1 + p('bpow')) * (cu0('echo') ? 2 : 1) * (run.bomb === 'seal' ? 1 + .25 * Math.min(5, nC) : 1), brad: has('powder') ? 1.35 : 1, bombT: run.bomb || null, gold: (has('coin') ? 1.5 : 1) * (cu0('greed') ? 1.8 : 1) * (gv('hunted') ? 1.2 : 1), luck: p('luck') + (has('book') ? .5 : 0) + (has('shard') ? .3 : 0) + (cu0('oath') ? 1 : 0), ebul: (has('glass') ? .8 : 1) * (cu('mirror') ? 1.25 : 1) * (cu('ghost') ? 1.15 : 1) * (gv('mirror') ? .8 : 1) * (gv('ghost') ? .87 : 1), shield: has('shield'),
+    burn: cu0('flame'), heal: cu('flame') ? .5 : gv('flame') ? 1.5 : 1, ehp: cu('star') ? 1.2 : gv('star') ? .85 : 1, leech: cu0('blood') + 2 * cu0('hunger'), thorn: cu('crown') * 6 + cu('hunger') * 4 - (gv('crown') * 6 + gv('hunger') * 4),
+    /* 2026-12-26 のカース */ swarm: cu('swarm') ? 1.3 : gv('swarm') ? .8 : 1, swarmG: !!cu0('swarm'), wrath: !!cu('wrath'), hunted: !!cu('hunted'), lamp: !!cu('lamp'), sandc: !!cu('sand'), night: !!cu('night'), mask: !!cu('mask'), echo: !!cu('echo'), ghost: !!cu0('ghost'), thornC: !!cu0('thorn'),
+    /* 呪いの子の反転 */ inv, wrathI: !!gv('wrath'), lampI: !!gv('lamp'), sandI: !!gv('sand'), maskI: !!gv('mask'), trait: run.char || '',
     /* 第2弾のアーティファクト（戦闘で使うもの） */ first: has('first'), backw: has('backw'), ribbon: has('ribbon') ? 1.5 : 0, clock: has('clock'), spike: has('spike') ? 10 : 0, fang: has('fang'), tseed: has('tseed'), drum: has('drum'), mshield: has('mshield'), gear: has('gear'), scythe: has('scythe'), bells: has('bells'),
-  };
+  }; return P0;
 }
 // ---- 玉
 // 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
@@ -122,13 +125,13 @@ const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a 
 const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
 const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(x).length < MAXEL;
 function fusedEls(x, y){ const a = els(x), b = els(y); if (b.some(k => D.BALLS[k] && D.BALLS[k].fo)) return null; /* 新しいカタチは「形」にしか使えない */ return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
-const canFuse = (run, x, y) => !(run.curses || []).includes('shackle') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
+const canFuse = (run, x, y) => !((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, lv}; /* 進化どうし → 極み玉 */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
-function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
+function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
 
 // ---- ラン
 /* アイテム（もとは「消耗品」） */
-const itemMax = run => D.ITEM_MAX - ((run.curses || []).includes('thorn') ? 1 : 0); // 茨の契約で2つまで
+const itemMax = run => D.ITEM_MAX + ((run.curses || []).includes('thorn') ? (run.char === 'curse' ? 2 : -1) : 0); // 茨の契約で2つまで
 const isPot = it => it.p === 'mix' || (D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'potion');
 const itemImg = (it, run) => D.ITEMS[it.p] && D.ITEMS[it.p].img || (isPot(it) ? (run ? 'ic_bottle_' + D.PCOLS.indexOf(potCol(run, it.p === 'mix' ? it.a : it.p)) : 'ic_bottle') : it.p === 'pot' ? 'ic_pot' : D.ITEMS[it.p] && D.ITEMS[it.p].dark ? 'fx_dark' : D.ITEMS[it.p] && D.ITEMS[it.p].kind === 'map' ? 'ic_scroll' : 'ic_gear'); // 薬は色つきの薬びん（冒険ごとに色が決まる）。ほかは絵が届くまで仮の絵
 /* アイテムのくじ: 薬は出やすく、不穏な品は出にくい。壺は1つまで */
@@ -168,7 +171,7 @@ function cards(run, R, n, opt = {}){
   for (let i = 0; i < n; i++){
     const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0, opt.max === undefined ? 3 : opt.max), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
     if (i === 1 && !fo && run.balls.length < slots(run) && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
-    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo && r >= 1) c = artCard(run, R, used, r, r); /* アーティファクトも、引いたレア度のものにする（前はレア度と関係なくエピック以上が4割） */ else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
+    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo && r >= 1) c = artCard(run, R, used, r, r); /* アーティファクトも、引いたレア度のものにする（前はレア度と関係なくエピック以上が4割） */ else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb && !D.BOMBS[k].ch); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
@@ -182,7 +185,7 @@ function cardInfo(run, c){
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
   if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
-  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: 'bo_' + c.t, name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
+  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: D.bombImg(c.t), name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
 function apply(run, c, perm){

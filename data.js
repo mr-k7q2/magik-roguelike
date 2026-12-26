@@ -205,7 +205,14 @@ const BOMBS = {
   flower:   {name:'癒しの花',     desc:'爆発のかわりにHPが回復する'},
   firework: {name:'花火',         desc:'小さな爆発が何回も続く'},
   barrier:  {name:'鏡の結界',     desc:'しばらく、敵の弾をはね返す壁ができる'},
+  /* キャラの初めの爆弾（2026-12-27。報酬やお店には出ない。絵は仮） */
+  starf:    {name:'星花',         desc:'ふつうより広く爆発する', ch: true, img: 'bo_firework'},
+  stitch:   {name:'影縫い',       desc:'爆発した場所の敵を、影でしばらく止める', ch: true, img: 'bo_hole'},
+  meteor:   {name:'流星',         desc:'まわりの敵に、星が6つ降る', ch: true, img: 'b_star'},
+  root:     {name:'根の檻',       desc:'爆発した場所の敵を、根でしばらく動けなくする', ch: true, img: 'b_seed'},
+  seal:     {name:'呪印',         desc:'持っているカースが多いほど強く爆発する（5つまで）', ch: true, img: 'cu_heart'},
 };
+const bombImg = k => (BOMBS[k] && BOMBS[k].img) || 'bo_' + k;
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
 const CURSES = {
   heart: {name:'こわれた心',   good:'玉の威力 +70%',                 bad:'最大HP -30'},
@@ -536,16 +543,23 @@ for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar'
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
 /* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
 const CHARS = [
-  {id: '',       name: 'まほう使い', ball: null,     col: '#4a6fc4'},
-  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    col: '#8cc4f0'},
-  {id: 'kinoko', name: 'キノコ',     ball: 'poison', col: '#d9473a'},
-  {id: 'luna',   name: 'ルナ',       ball: 'moon',   col: '#d8d2c8'},
-  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   col: '#f07a2a'},
-  {id: 'neko',   name: 'ネコ',       ball: 'blade',  col: '#6a5470'},
-  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   col: '#9a5cc0'},
-  {id: 'mocha',  name: 'モカ',       ball: 'seed',   col: '#8a5a3a'},
+  {id: '',       name: 'まほう使い', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: 'コンボが10つながるたびに、小玉が3つ飛び出す'},
+  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉がときどき凍らせる。敵が凍ると、まわりの敵も少し凍る'},
+  {id: 'kinoko', name: 'キノコ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒の敵を倒すと、胞子が近くの敵に毒をうつす'},
+  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中、8秒ごとに月の小玉が1つ増える（3つまで）'},
+  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発が当たると、ときどき小さな爆発が続く'},
+  {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避すると、影が近くの敵を3回切る'},
+  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心が出ると、小さな星が別の敵に降る'},
+  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '壊れる壁を壊すと HP+2 と種の小玉。壁からアイテムが出やすい'},
+  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HPと攻撃が弱い。かわりにカースの悪い効果が、良い効果に変わる。カースが多いほど攻撃が上がる（5つまで）', tmp: true},
 ];
+/* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
+const CURSE_INV = {heart:'最大HP +30', chain:'移動の速さ +18%', eye:'受けるダメージ -25%', crown:'戦闘のはじめに HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵の弾の速さ -20%',
+  hunger:'戦闘のはじめに HP +4', shackle:'玉を合成すると、その玉の Lv+1', frenzy:'玉がはねる回数 +3', ghost:'敵の弾の速さ -13%', thorn:'アイテムを2つ多く持てる', swarm:'戦闘の敵の数 -20%',
+  wrath:'エリートとボスの HP -12%', hunted:'盗っ人が出ない・戦闘のお金 +20%', lamp:'危ない床の予告が長くなる', sand:'戦闘が90秒をこえると、3秒ごとに HP +1（10まで）', night:'まわりが暗くならず、会心 +5%',
+  mask:'ボスの必殺技が1回少ない', greed:'休憩の回復量 +50%', oath:'戦闘のたびに最大HP +1（20まで）', echo:'ボムを1つ多く持てる'};
+
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
-const API = {CHARS, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
