@@ -61,6 +61,7 @@ def run(p):
     g.evaluate("""()=>{const {UI}=__g,r=UI.run;r.phase='reward';r.reward={gold:1,h:0,cards:[{k:'item',it:{p:'heal'},r:0},{k:'item',it:{p:'ice'},r:0},{k:'item',it:{p:'fire'},r:0}]};UI.reward()}"""); g.wait_for_timeout(300); g.evaluate("()=>document.querySelectorAll('.card')[0].click()"); g.wait_for_timeout(900)
     print('玉', g.evaluate("()=>__g.UI.run.balls.map(b=>[b.e,b.e2,b.lv])"))
     got=g.evaluate("()=>[...window.__snd]"); miss=[k for k in NEW if k not in got]
+    lack=g.evaluate("()=>__g.D.ELS.filter(k=>!SFX.elNames.includes(k))"); print('当たる音の層がない玉', lack); miss += ['el:'+k for k in lack]
     names=g.evaluate("()=>SFX.names"); print('新しい音', len(NEW), '鳴った', len(NEW)-len(miss), '鳴らなかった', miss, '名前のない音', [k for k in got if k not in names]); print('err', err[:3]); b.close(); return miss
 import sys
 with sync_playwright() as p: m = run(p)
