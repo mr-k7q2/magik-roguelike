@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.15.1';
+const TITLE = 'まほう玉ローグ', SUB = '（仮）', VERSION = '0.16.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed']; // 第2弾の基本の玉（2026-12-26）
@@ -499,7 +499,9 @@ for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const 
 // 届いた専用の絵（アイテムは item_<名前>、カースは curse_<名前>）。薬は色つきの薬びん、合成の壺は ic_pot
 for (const [k, q] of Object.entries(ITEMS)) if (q.kind !== 'potion' && k !== 'pot' && !q.img) q.img = 'item_' + k;
 for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; delete q.tmp; }
-const DEEP_ART = {forest: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
+const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
+for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar', 'ashaltar', 'pilgrim', 'grave', 'bell'].includes(e.id)) e.bg = 'sc_ev_' + e.id; // できごとの専用の場面
+for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
 const API = {DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
