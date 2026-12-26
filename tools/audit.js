@@ -10,7 +10,7 @@ window.__auditRun = async (course, o = {}) => {
   const {UI, Battle, C, D} = window.__g, log = [], $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), vis = e => e && !e.disabled, pol = o.pol || 'take';
   let snap = {}; const src = {}, darkPick = [], add = (k, n) => { src[k] = (src[k] || 0) + n; };
   const role = e => e ? (e.big ? (e.boss ? 'ボス' : 'エリート') : (e.nr || e.id || 'ふつう')) : '?';
-  UI.set.instant = true;
+  UI.set.instant = true; window.__deeps = [];
   window.requestAnimationFrame = () => 0; // 画面の描画は止める
   SFX.on = false; MUS.on = false; UI.set.sound = false; UI.set.music = false; // 音と曲もタイマーで乱数を使うので止める
   // 戦闘だけの乱数: 戦闘が始まった瞬間から終わるまでは bR、それ以外（曲・演出・タイマー）は別の乱数 jk を使う
@@ -39,7 +39,7 @@ window.__auditRun = async (course, o = {}) => {
       window.__useB = false; await wait(0); continue;
     }
     const r = UI.run; if (r && r.balls) snap = {L: r.layer, balls: r.balls.filter(Boolean).map(b => C.ballName(b)), els: r.balls.filter(Boolean).map(b => C.els(b)), curses: (r.curses || []).slice(), arts: (r.arts || []).slice(), items: (r.items || []).map(i => i.p), gold: r.gold}; // 終わりの画面ではランが消えるので、最後に見た持ち物を残す
-    if ($('.end')) return {log, src, darkPick, win: !!$('.end').src.match(/clear/), ...snap};
+    if ($('.end')) return {log, src, darkPick, win: !!$('.end').src.match(/clear/), deeps: window.__deeps || [], ...snap};
     if (r) for (let i = 0; i < r.balls.length; i++) for (let j = i + 1; j < r.balls.length; j++) if (r.balls[i] && r.balls[j] && C.canFuse(r, r.balls[i], r.balls[j]) && r.phase === 'map') C.fuse(r, i, j);
     const nd = [...document.querySelectorAll('.nd.can')]; if (nd.length) { const low = r.hp < 35, want = low ? ['rest', 'event', 'shop', 'chest', 'battle', 'elite'] : ['chest', 'elite', 'shop', 'event', 'battle', 'rest'], ty = e => C.node(r, e.dataset.n).type; nd.sort((a, b) => want.indexOf(ty(a)) - want.indexOf(ty(b))); const t = ty(nd[0]); nd[0].click(); for (let q = 0; q < 200 && ['battle', 'elite', 'boss'].includes(t) && !(Battle.B && Battle.B.ready); q++) await wait(20); await wait(10); continue; }
     const cards = [...document.querySelectorAll('.card')].filter(vis);
