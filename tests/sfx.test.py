@@ -21,7 +21,7 @@ def run(p):
         if(i===560){ e.down=0; e.act=null; e.gims=['armor']; e.gim='armor'; e.open=0; st(); e.open=B.t+1; st(); }
         if(i===580){ e.gims=['reflect']; e.gim='reflect'; e.bar=B.t+1; st(); e.bar=0; }
         if(i===600){ e.gims=['regen']; e.gim='regen'; e.lastHit=B.t-3; e.hp=Math.min(e.hp,e.max*.5); }
-        if(i===640){ e.gims=['front']; e.gim='front'; e.act=null; e.bkT=0; st(); }
+        if(i===640){ e.gims=['front']; e.gim='front'; e.act=null; e.bkT=0; e.down=0; e.gOff=0; st(); const s=B.slots[0]; Bt.strike({s:s.s,slot:s,x:e.x,y:e.y,vx:(B.p.x-e.x),vy:(B.p.y-e.y),k:1,n:0,t:0,tr:[]}, e); } /* 正面（防がれる）と、背中から */
         if(i===470 && e.gd){ for(const q of e.gd){ const s=B.slots[0]; B.balls.push({s:s.s,slot:s,x:q.x||e.x,y:q.y||e.y,vx:1,vy:0,bn:3,t:0,ret:false,k:1,n:0,tr:[],rot:0}); } }
         Bt.tick(1/60); if(Bt.B!==B) break; } Bt.paused=false;}""")
     g.evaluate("()=>__g.Battle.stop()")
@@ -29,7 +29,7 @@ def run(p):
     go('glacier','boss',[])
     g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.born=3;e.hp=e.max=1e6;e.sp={t:'meteor',name:'テスト'};e.spN=0;e.hp=e.max*.6;e.down=0;e.cd=0;e.act=null;
       for(let i=0;i<60*14&&!window.__snd.has('mikiri');i++){Bt.tick(1/60);if(Bt.B!==B)break;}
-      e.gims=['regen'];e.gim='regen';e.gOff=0;e.lastHit=B.t-3;e.hp=e.max*.5;for(let i=0;i<90;i++){Bt.tick(1/60);if(Bt.B!==B)break;} Bt.paused=false;}""")
+      e.gims=['regen'];e.gim='regen';e.gOff=0;e.lastHit=B.t-3;e.hp=e.max*.5;for(let i=0;i<180&&!window.__snd.has('regen');i++){e.down=0;e.gOff=0;if(e.lastHit>B.t-2.6)e.lastHit=B.t-3;Bt.tick(1/60);if(Bt.B!==B)break;} /* ブレイク中や、当たった直後は再生しないので、毎コマ戻す */ Bt.paused=false;}""")
     g.evaluate("()=>__g.Battle.stop()")
     # 2層の戦闘: 盗っ人・食いしんぼう・くす玉・分裂・危ない床
     go('cave','battle',[{'p':'pinseed'},{'p':'heal'}])
