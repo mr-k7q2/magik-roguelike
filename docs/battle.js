@@ -5,7 +5,7 @@ const CO = 11, RO = 17, TAU = Math.PI * 2, LIFT = .34, FLOOR = 0, WALL = 1, BRK 
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = C.clamp, hyp = Math.hypot;
 const IMG = {}, cv = document.getElementById('cv'), g = cv.getContext('2d');
 function load(names){ return Promise.all([...new Set(names)].map(n => IMG[n] || new Promise((ok, ng) => { let k = 0; const go = () => { const im = new Image(); im.onload = () => { IMG[n] = im; ok(im); }; im.onerror = () => { if (++k > 3) ng(new Error('素材が読めない: ' + n)); else setTimeout(go, 500 * 2 ** k); }; im.src = `assets/${n}.webp${k ? '?r=' + k : ''}`; }; go(); }))); }
-const FX = ['hero','hero_hurt','hero_down','hero_cheer','fx_smoke','fx_fire','fx_ice','fx_thunder','fx_heal','fx_poison','fx_star','fx_dark','ic_bomb','ic_coin','b_moon','ui_hit'];
+const FX = ['hero','hero_hurt','hero_down','hero_cheer','fx_smoke','fx_fire','fx_ice','fx_thunder','fx_heal','fx_poison','fx_star','fx_dark','ic_bomb','ic_coin','b_moon','ui_hit','fx_tornado','fx_sat','fx_chain','fx_blade','fx_pebble'];
 let B = null, W = 0, H = 0, DPR = 1, T = 32, OX = 0, OY = 0, floorCv = null, raf = 0, last = 0, set = {auto: true, shake: true};
 const keys = {}, mouse = {x: 0, y: 0, on: false, down: false}; let mv = null, aimPt = null;
 
@@ -149,16 +149,22 @@ function formStep(dt){
     else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = p.x + Math.cos(a) * 1.5, y = p.y + Math.sin(a) * 1.1; for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5) tick(e, .3, .7); } } }
   B.fm = B.fm.filter(f => f.t < f.l);
 }
+function fsp(im, w, dx = 0, dy = 0){ const h = w * im.height / im.width; g.drawImage(im, (dx - w / 2) * T, (dy - h / 2) * T, w * T, h * T); } /* 今の原点を中心に、幅 w マスで絵を置く */
 function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     if (f.k === 'beam') { for (const [lw, col, al] of [[.34, c, .5 * k + .2], [.12, '#fff', .9 * k]]) { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = lw * T; g.beginPath(); f.pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y - LIFT)) : g.moveTo(X(x), Y(y - LIFT))); g.stroke(); } }
+    else if (f.k === 'spin' && IMG.fx_blade) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); fsp(IMG.fx_blade, 1.0); }
     else if (f.k === 'spin') { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); g.strokeStyle = c; g.lineWidth = T * .12; for (let i = 0; i < 2; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-T * .4, 0); g.lineTo(T * .4, 0); g.stroke(); } }
     else if (f.k === 'wave' && f.fx !== undefined) { g.globalAlpha = .75 * k + .2; g.strokeStyle = c; g.lineWidth = T * .28; const ox = -f.vy, oy = f.vx; g.beginPath(); g.moveTo(X(f.fx + ox * f.w - f.vx * .4), Y(f.fy + oy * f.w - f.vy * .4 - LIFT)); g.quadraticCurveTo(X(f.fx + f.vx * .3), Y(f.fy + f.vy * .3 - LIFT), X(f.fx - ox * f.w - f.vx * .4), Y(f.fy - oy * f.w - f.vy * .4 - LIFT)); g.stroke(); }
     else if (f.k === 'aura') { g.globalAlpha = .16 + .06 * Math.sin(B.t * 6); g.fillStyle = c; g.beginPath(); g.ellipse(X(p.x), Y(p.y), f.r * T, f.r * T * .72, 0, 0, TAU); g.fill(); g.globalAlpha = .55; g.strokeStyle = c; g.lineWidth = 3; g.stroke(); }
+    else if (f.k === 'tornado' && IMG.fx_tornado) { g.globalAlpha = .22; g.fillStyle = c; g.beginPath(); g.ellipse(X(f.x), Y(f.y), T * 1.1, T * .55, 0, 0, TAU); g.fill(); g.globalAlpha = .5; g.strokeStyle = c; g.lineWidth = 2; g.stroke(); /* 当たる広さ（半径1.1）を地面に */ g.globalAlpha = Math.min(1, k * 4); g.translate(X(f.x + Math.sin(f.t * 9) * .06), Y(f.y + .2)); g.scale(Math.sin(f.t * 14) > 0 ? 1 : -1, 1); fsp(IMG.fx_tornado, 1.9, 0, -.95); }
     else if (f.k === 'tornado') { g.strokeStyle = c; g.lineWidth = T * .1; for (let i = 0; i < 4; i++) { g.globalAlpha = .7 - i * .12; g.beginPath(); g.ellipse(X(f.x), Y(f.y - i * .35), T * (.35 + i * .18), T * (.12 + i * .05), f.t * 8 + i, 0, TAU); g.stroke(); } }
+    else if (f.k === 'sat' && IMG.fx_sat) { for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2, x = p.x + Math.cos(a) * 1.5, y = p.y + Math.sin(a) * 1.1 - LIFT; glow(c, x, y, .45, .5); g.save(); g.translate(X(x), Y(y)); fsp(IMG.fx_sat, .8); g.restore(); } }
     else if (f.k === 'sat') { for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2; glow(c, p.x + Math.cos(a) * 1.5, p.y + Math.sin(a) * 1.1 - LIFT, .45, .6); g.fillStyle = c; g.beginPath(); g.arc(X(p.x + Math.cos(a) * 1.5), Y(p.y + Math.sin(a) * 1.1 - LIFT), T * .2, 0, TAU); g.fill(); } }
+    else if (f.k === 'quake' && IMG.fx_pebble) { g.strokeStyle = c; g.lineWidth = T * .14; g.globalAlpha = .55; const ox = -f.vy, oy = f.vx; g.beginPath(); for (let i = -4; i <= 4; i++) { const u = i / 4 * .65, j = (i % 2) * .18; g.lineTo(X(f.x + ox * u + f.vx * j), Y(f.y + oy * u + f.vy * j)); } g.stroke(); g.globalAlpha = 1; for (let i = 0; i < 3; i++) { const u = (i - 1) * .5, ph = (f.t * 5 + i * .37) % 1, hy = Math.sin(ph * Math.PI) * .45; g.save(); g.translate(X(f.x + ox * u), Y(f.y + oy * u - hy)); g.rotate(f.t * 6 + i); fsp(IMG.fx_pebble, .34 + (i === 1) * .06); g.restore(); } /* 地割れの上を小石が跳ねる（当たる幅0.65の中） */ }
     else if (f.k === 'quake') { g.strokeStyle = c; g.lineWidth = T * .18; g.globalAlpha = .8; const ox = -f.vy, oy = f.vx; g.beginPath(); for (let i = -4; i <= 4; i++) { const u = i / 4 * .65, j = (i % 2) * .18; g.lineTo(X(f.x + ox * u + f.vx * j), Y(f.y + oy * u + f.vy * j)); } g.stroke(); }
+    else if (f.k === 'chain' && IMG.fx_chain) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.a + Math.sin(f.t * 10) * .25); fsp(IMG.fx_chain, .78); }
     else if (f.k === 'chain') { g.fillStyle = c; g.strokeStyle = '#3a3a48'; g.lineWidth = 3; g.beginPath(); g.ellipse(X(f.x), Y(f.y - LIFT), T * .26, T * .16, f.a, 0, TAU); g.fill(); g.stroke(); }
     g.restore(); }
 }
