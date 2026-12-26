@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def touch(t, pts): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
     ready = lambda: g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000)
     # ふつうに始める
-    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.chr').count() == 8, 'キャラは8人から選ぶ'); g.tap('.chr >> nth=1'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); ok(g.evaluate('__g.UI.run.char') == 'yuki' and 'ice' in g.evaluate("[...document.querySelectorAll('.card img')].map(i=>i.src).join(' ')"), 'ユキを選ぶと氷の玉が選択肢に入る'); g.tap('.card >> nth=1'); g.wait_for_selector('.mapwrap'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
+    g.tap('#nw'); [g.tap('#nx') for _ in range(4)]; g.tap('.course >> nth=0'); ok(g.locator('.chr').count() == 9, 'キャラは9人から選ぶ'); g.tap('.chr >> nth=1'); ok(g.locator('.card').count() == 3, 'さいしょの玉は3択'); ok(g.evaluate('__g.UI.run.char') == 'yuki' and 'ice' in g.evaluate("[...document.querySelectorAll('.card img')].map(i=>i.src).join(' ')"), 'ユキを選ぶと氷の玉が選択肢に入る'); g.tap('.card >> nth=1'); g.wait_for_selector('.mapwrap'); ok(g.locator('.nd.can').count() >= 2, '入口を選べる')
     g.evaluate(MAKE, ['forest', 'battle', 1]); ready(); g.evaluate('__g.Battle.B.god=true;0')
     # ドラッグで移動
     x0 = g.evaluate('__g.Battle.B.p.x'); touch('touchStart', [(0, 200, 700)]); [touch('touchMove', [(0, 200 + i * 8, 700)]) or g.wait_for_timeout(30) for i in range(1, 8)]; g.wait_for_timeout(350); x1 = g.evaluate('__g.Battle.B.p.x'); ok(x1 > x0 + .5, f'ドラッグで動く {x0:.1f}→{x1:.1f}')
@@ -68,8 +68,8 @@ with sync_playwright() as p:
     ok(all(ov), '図鑑: 横はみ出しなし'); before = g.evaluate("JSON.stringify(['run','meta','set'].map(k=>localStorage.getItem('mahoudama.'+k)))")
     d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
-    for k in range(7): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
-    ok(n == [622, 622], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
+    for k in range(8): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
+    ok(n == [636, 636], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
     for t in ('rest', 'chest', 'event', 'shop'): act('go:' + t); ok(d.evaluate("__g.C.node(__g.UI.run,__g.UI.run.node).type") == t, f'開発者モード: {t} へ飛べる')
     d.tap('#devBtn'); d.select_option('#dRar', '4'); d.select_option('#dEl', '6'); act('reward'); d.wait_for_timeout(300); ok(d.locator('.card.curse').count() == 3, '開発者モード: 報酬のレアリティを指定できる')
     act('go:elite'); d.wait_for_function("__g.Battle.B&&__g.Battle.B.ready"); ok(d.evaluate("[__g.Battle.B.title,__g.Battle.B.god]") == ['鏡の令嬢', True], '開発者モード: エリートの指定と無敵'); act('win'); d.wait_for_selector('.cards .card', timeout=20000); ok(d.locator('.card.curse').count() == 3, '開発者モード: 勝つと指定した報酬が出る')
