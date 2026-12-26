@@ -1,7 +1,7 @@
 # python3 tests/sfx.test.py — 新しい効果音が、実際の場面で全部鳴るか（サーバーを 8765 で立ててから）
 import json
 from playwright.sync_api import sync_playwright
-NEW = "brk down crumble burst sp_warn sp_go sp_hit trap danger roll blank rx item drink throw curse dark evolve ultimate pickup steal gulp pop roar vanish squish clank thorn".split()
+NEW = "tel lunge opening punish dodge confirm brk down crumble burst sp_warn sp_go sp_hit trap danger roll blank rx item drink throw curse dark evolve ultimate pickup steal gulp pop roar vanish squish clank thorn".split()
 def run(p):
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True).new_page(); err=[]; g.on('pageerror', lambda e: err.append(str(e)))
     g.goto('http://localhost:8765/?dev=1&debug'); g.wait_for_timeout(1500); g.evaluate("()=>{window.__snd=new Set(); SFX.log=k=>window.__snd.add(k)}")
@@ -28,6 +28,13 @@ def run(p):
     # 分裂（エリートのギミック）
     go('forest','elite',[])
     g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.gims=['split'];e.gim='split';Bt.hurt(e,e.hp-e.max*.45);for(let i=0;i<30;i++)Bt.tick(1/60);Bt.paused=false;}""")
+    g.evaluate("()=>__g.Battle.stop()")
+    # 雑魚の構え→突進→すき→すきを突く、ぎりぎりの回避
+    go('forest','battle',[],3)
+    g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;for(const q of B.en)q.dead=true;B.waves=[[]];const d=Bt.addEnemy('x:maskdeer',B.p.x,B.p.y-3);d.born=3;d.cd=0;d.hp=d.max=1e5;const k=Bt.addEnemy('x:hollowknight',B.p.x+2,B.p.y-3);k.born=3;k.cd=0;k.hp=k.max=1e5;
+      for(let i=0;i<60*14;i++){ if(d.open2>B.t&&!window.__snd.has('punish')){ const s=B.slots[0]; Bt.strike({s:s.s,slot:s,x:d.x,y:d.y,vx:1,vy:0,k:1,n:0,t:0,tr:[]}, d); }
+        if(i===60){ B.p.rollCd=0; B.eb.push({x:B.p.x+.5,y:B.p.y,vx:0,vy:0,r:.2,t:0,l:9,dead:false}); Bt.paused=false; Bt.roll(1,0); Bt.paused=true; }
+        Bt.tick(1/60); if(Bt.B!==B) break; } Bt.paused=false;}""")
     g.evaluate("()=>__g.Battle.stop()")
     # 危ない床（敵の罠）: 火山の雑魚を待つ
     go('cave','battle',[],3)
