@@ -48,11 +48,21 @@ const deal = (rs, from = 120) => { scr.querySelectorAll('.cards .card').forEach(
 addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) { if (b.classList.contains('card')) SFX.play('pick', {n: +((b.className.match(/\br(\d)\b/) || [])[1] || 0)}); else if (!b.closest('#cv')) SFX.play('click'); b.classList.remove('boing'); void b.offsetWidth; b.classList.add('boing'); } });
 
 // ---------- タイトル ----------
+let titleSeen = false, gateGo = false;
+/* タイトルの9人: 縦は3人ずつ、横は5人ずつ交替。足もとは門の前の草地。2小節ごと（72BPMで約6.7秒） */
+function castOn(ft){ const box = $('cast'); if (!box || !window.RIT) return; const all = [...box.children]; let k = 0;
+  const lay = () => { const r = box.getBoundingClientRect(), wide = r.width > r.height, A = RIT.ART[wide ? 'wide' : 'tall'], sc = Math.max(r.width / A.w, r.height / A.h), dx = (r.width - A.w * sc) * A.ox, dy = (r.height - A.h * sc) * A.oy, n = wide ? 5 : 3, gy = wide ? 790 : 1010, hh = (wide ? 165 : 250) * sc, x0 = wide ? .14 : .2, x1 = wide ? .66 : .8;
+    const on = Array.from({length: n}, (_, i) => all[(k * n + i) % all.length]);
+    all.forEach(el => { const i = on.indexOf(el); el.classList.toggle('on', i >= 0); if (i < 0) return; const fx = x0 + (x1 - x0) * (n === 1 ? .5 : i / (n - 1)), y = dy + (gy + (i % 2 ? -18 : 12)) * sc; el.style.left = (fx * 100) + '%'; el.style.top = y + 'px'; el.style.height = hh + 'px'; el.style.setProperty('--dl', (i * .12 + (ft && k === 0 ? 1.2 : 0)) + 's'); }); };
+  lay(); const iv = setInterval(() => { if (!box.isConnected) { clearInterval(iv); removeEventListener('resize', lay); return; } k++; lay(); }, 60000 / 72 * 8); addEventListener('resize', lay); }
 function title(){ MUS.play('title');
-  page(`<div class="art"><div class="sky"><h1 class="logo">リトル<br>ヘックス<small class="en">${D.SUB}</small></h1></div><picture class="kv"><source media="(orientation:portrait)" srcset="${url('keyvisual_tall')}">${img('keyvisual')}</picture></div><div class="menu"><div class="go">
+  const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
+  page(`<div class="art"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('title_gate_tall')}">${rimg('title_gate')}</picture><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${D.CHARS.map(c => `<span data-ch="${c.id}" class="${(D.MOVE[c.id] || {}).kind || 'run'}"><img src="${url(D.heroImg(c.id))}" alt=""></span>`).join('')}</div><div class="sky"><h1 class="logo">リトル<br>ヘックス<small class="en">${D.SUB}</small></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
-    <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title');
-  if (run) $('go').onclick = resume; $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) tutorial(courses); else courses(); };
+    <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title rit' + (ft ? ' ft' : ''));
+  if (window.RIT) { RIT.start($('rfx'), {first: ft, soft: set.soft}); castOn(ft); }
+  const gate = f => () => { if (gateGo) return; gateGo = true; SFX.play('gate'); const done = () => { gateGo = false; f(); }; if (window.RIT) RIT.enter(done); else done(); }; /* 門に吸いこまれてから次へ（0.6秒） */
+  if (run) $('go').onclick = gate(resume); $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', courses); else if (!meta.tut) gate(() => tutorial(courses))(); else gate(courses)(); };
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('かくにん')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
