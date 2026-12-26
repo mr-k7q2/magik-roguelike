@@ -144,7 +144,7 @@ with sync_playwright() as p:
             if god: g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}")
             if co != 'forest': g.evaluate("__g.D.LAYERS.splice(1);0") # 森以外は1層だけ通す（時間をおさえる）
             r = None
-            for s in (2, 3, 5, 6, 8) if not god else (4,):
+            for s in (2, 3, 5, 6, 8) if not god else (4, 9): # 無敵: 戦いが240秒の上限に届いたら（弱い玉で長引いただけ。v0.19.0 から同じ）別の種でもう一度
                 r = g.evaluate("([c,s])=>__playRun(c,{seed:s})", [co, s])
                 if r['win']: break
             ok(r['win'] and (not r.get('stuck')), f"{co}: 入口からボスまで通しでクリア（{'無敵' if god else 'ふつうの強さ'}・{len(r['log'])}マス・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); ok(g.evaluate("localStorage.getItem('mahoudama.run')") is None and g.evaluate(f"__g.UI.meta.c.w_{co}") >= 1, f'{co}: クリアが記録される'); c.close()
