@@ -3,8 +3,8 @@
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
   let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
-  const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
-  let ac0 = null; const out0 = () => out; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .5};
+  const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
+  let ac0 = null; const out0 = () => out; const last = {}, GAP = {shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .5, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
@@ -26,6 +26,13 @@
   }
   const arp = (a, o, t, ns, gap, d, opt) => ns.forEach((n, i) => tone(a, o, t + i * gap, note(n), d, opt));
   const S = {
+    // エリートとボス: 防がれた（にぶい）／はじかれた（ガラス）／あらわれる気配／再生の合図／背中を突いた／見切った（いちばん気持ちいい）
+    armorhit: (a, o, t) => { tone(a, o, t, 240, .09, {type: 'square', v: .05, to: 160, q: 900}); noise(a, o, t, .05, {v: .07, f: 1800}); },
+    deflect: (a, o, t) => { tone(a, o, t, note(100), .18, {type: 'sine', v: .07}); tone(a, o, t, note(107), .12, {type: 'sine', v: .04}); },
+    appear: (a, o, t) => { noise(a, o, t, .34, {v: .08, f: 400, to: 3000, type: 'bandpass', Q: 4}); tone(a, o, t + .1, note(66), .3, {type: 'triangle', v: .06, to: note(78)}); },
+    regen: (a, o, t) => { arp(a, o, t, [79, 83, 86], .07, .3, {type: 'sine', v: .05}); },
+    backstab: (a, o, t) => { noise(a, o, t, .1, {v: .2, f: 3200, to: 800}); tone(a, o, t, 130, .2, {type: 'triangle', v: .16, to: 60}); tone(a, o, t + .06, note(91), .25, {type: 'triangle', v: .1}); },
+    mikiri: (a, o, t) => { noise(a, o, t, .45, {v: .12, f: 600, to: 7000, type: 'bandpass', Q: 1.5}); arp(a, o, t + .05, [79, 86, 91, 98], .06, .5, {type: 'triangle', v: .14}); tone(a, o, t + .3, note(103), .7, {type: 'sine', v: .07}); },
     beat: (a, o, t) => { tone(a, o, t, 62, .14, {type: 'sine', v: .32, to: 40}); tone(a, o, t + .16, 56, .16, {type: 'sine', v: .22, to: 36}); }, // 心音（どくん、どくん）
     // 雑魚の攻撃の4段: 構え（細く上がるうなり）→ 発動（風を切る音）→ すき（明るい鈴）→ 成功（重い手ごたえ）
     tel: (a, o, t) => { tone(a, o, t, 220, .32, {type: 'sawtooth', v: .045, to: 520, q: 1400, at: .08}); noise(a, o, t, .3, {v: .035, f: 900, to: 3200, type: 'bandpass', Q: 6}); },
