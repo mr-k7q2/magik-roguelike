@@ -1,0 +1,24 @@
+# python3 tests/wall_heart.test.py — 壊れる壁を壊すと、ときどき回復のハートが出て、拾うと回復する（サーバーを 8765 で立ててから）
+from playwright.sync_api import sync_playwright
+bad = []
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+    g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(800); g.evaluate("()=>{SFX.on=false;MUS.on=false;}")
+    g.evaluate("""()=>{const {UI,C}=__g,r=C.newRun('forest',5);r.phase='map';r.layer=1;r.balls=[C.mk('fire',2)];r.items=[];r.hp=99;UI.run=r;const n=r.map.flat().find(n=>n.type==='battle');UI.enter(n.id)}""")
+    g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=30000); g.evaluate("()=>{window.requestAnimationFrame=()=>0}"); g.wait_for_timeout(100)
+    r = g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;for(const e of B.en)e.dead=true;B.eb=[];B.manual=true;
+      B.pk=[];let n=0;const px=Math.floor(B.p.x),py=Math.floor(B.p.y);const fl=[];for(let y=1;y<B.m.length-1;y++)for(let x=1;x<B.m[0].length-1;x++)if(B.m[y][x]===0&&Math.abs(x-px)+Math.abs(y-py)>2)fl.push([x,y]);
+      for(let i=0;i<1000;i++){const [x,y]=fl[i%fl.length];B.m[y][x]=2;delete B.hpB[x+','+y];Bt.crack(x,y,99);if(B.m[y][x]===0)n++;if(B.pk.length>=3)B.pk=[];}
+      const made=B.pkMade||0;return {n,made};}""")
+    print(r)
+    if r['n'] < 1000: bad.append(['壁を壊す試しができない', r])
+    if not (80 <= r['made'] <= 220): bad.append(['ハートの出る割合が仮の14%から外れる', r])
+    r = g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;B.pk=[{x:B.p.x+3,y:B.p.y,t:0}];const h0=B.hp=10;for(let i=0;i<10;i++)Bt.tick(1/60);const stay=B.pk.length===1&&B.hp===h0;
+      B.pk[0].x=B.p.x+.2;B.pk[0].y=B.p.y;Bt.tick(1/60);const got=B.pk.length===0&&B.hp>h0;
+      B.pk=[{x:B.p.x+4,y:B.p.y,t:11.9}];for(let i=0;i<10;i++)Bt.tick(1/60);const gone=B.pk.length===0;Bt.stop();return {stay,got,gone};}""")
+    print(r)
+    for k, m in [('stay', '離れていても拾えてしまう'), ('got', '近づいても拾えない・回復しない'), ('gone', '時間がたっても消えない')]:
+        if not r[k]: bad.append(m)
+    if err: bad.append(err[:1])
+    b.close()
+print('失敗', len(bad), bad)
