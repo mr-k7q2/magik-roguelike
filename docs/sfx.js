@@ -66,7 +66,7 @@
     regen: (a, o, t) => { arp(a, o, t, [79, 83, 86], .07, .3, {type: 'sine', v: .05}); },
     backstab: (a, o, t) => { noise(a, o, t, .1, {v: .2, f: 3200, to: 800}); tone(a, o, t, 130, .2, {type: 'triangle', v: .16, to: 60}); tone(a, o, t + .06, note(91), .25, {type: 'triangle', v: .1}); },
     mikiri: (a, o, t) => { noise(a, o, t, .45, {v: .12, f: 600, to: 7000, type: 'bandpass', Q: 1.5}); arp(a, o, t + .05, [79, 86, 91, 98], .06, .5, {type: 'triangle', v: .14}); tone(a, o, t + .3, note(103), .7, {type: 'sine', v: .07}); },
-    beat: (a, o, t) => { tone(a, o, t, 62, .14, {type: 'sine', v: .32, to: 40}); tone(a, o, t + .16, 56, .16, {type: 'sine', v: .22, to: 36}); }, // 心音（どくん、どくん）
+    beat: (a, o, t) => { const th = (s, v) => { tone(a, o, s, 110, .16, {type: 'sine', v, to: 46}); tone(a, o, s, 190, .07, {type: 'triangle', v: v * .4, to: 95}); noise(a, o, s, .05, {v: v * .35, f: 420, type: 'lowpass'}); }; th(t, .42); th(t + .18, .3); }, // 心音（どくん、どくん）。スマホのスピーカーでも聞こえるように、少し高い音と、ふくらむ音を重ねる（2026-12-28 春さん）
     // 雑魚の攻撃の4段: 構え（細く上がるうなり）→ 発動（風を切る音）→ すき（明るい鈴）→ 成功（重い手ごたえ）
     tel: (a, o, t) => { tone(a, o, t, 220, .32, {type: 'sawtooth', v: .045, to: 520, q: 1400, at: .08}); noise(a, o, t, .3, {v: .035, f: 900, to: 3200, type: 'bandpass', Q: 6}); },
     lunge: (a, o, t) => { noise(a, o, t, .22, {v: .22, f: 3800, to: 500, type: 'bandpass', Q: 1.2}); tone(a, o, t, 180, .18, {type: 'triangle', v: .12, to: 70}); },

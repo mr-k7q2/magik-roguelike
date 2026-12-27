@@ -688,6 +688,12 @@ function rareDrawOver(){
   }
   if (e.rare === 'eyemage') for (const s of rEyes(e)) { if (s.under) fx('fx_dark', s.x, s.y - .3, .35, .05); else if (s.wn) glow('#ff3030', s.x, s.y - .25, .5, .6 + .3 * Math.sin(B.t * 30)); }
 }
+/* ピンチ: 画面のふちが赤く、ゆっくり明滅する（心音に合わせて少し強く）。動きを減らす設定では、明滅させずに薄く赤くするだけ */
+let pinchCv = null;
+function pinchDraw(){ const r = B.hp / B.P.maxHp; if (B.state !== 'play' || r >= PINCH || B.hp <= 0) return; const k = clamp((PINCH - r) / PINCH, 0, 1), W2 = cv.width, H2 = cv.height;
+  if (!pinchCv || pinchCv.width !== W2 || pinchCv.height !== H2) { pinchCv = document.createElement('canvas'); pinchCv.width = W2; pinchCv.height = H2; const q = pinchCv.getContext('2d'), gr = q.createRadialGradient(W2 / 2, H2 / 2, Math.min(W2, H2) * .3, W2 / 2, H2 / 2, Math.hypot(W2, H2) * .56); gr.addColorStop(0, 'rgba(200,0,20,0)'); gr.addColorStop(.6, 'rgba(200,0,20,.35)'); gr.addColorStop(1, 'rgba(150,0,10,.95)'); q.fillStyle = gr; q.fillRect(0, 0, W2, H2); }
+  const slow = .55 + .45 * Math.sin(B.t * TAU / 1.7), beat = Math.exp(-Math.max(0, B.t - (B.hbAt || -9)) * 5) * .35, a = set.soft ? .18 + .22 * k : (.14 + .3 * k) * (slow + beat);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(.85, a); g.drawImage(pinchCv, 0, 0); g.restore(); }
 /* 特別アーティファクト「禁呪の眼の手」: 8秒ごとに、近くの敵3体へ呪いの光 */
 function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play') return; if ((B.fbA = (B.fbA || 0) + dt) < 8) return; B.fbA = 0; const p = B.p, s = B.slots[0] ? B.slots[0].s : null, l = B.en.filter(e => !e.dead && !e.under && !e.peace).sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y)).slice(0, 3); if (!l.length) return; se('dark'); for (const e of l) { B.fx.push({k: 'bolt', x: p.x, y: p.y - .4, x2: e.x, y2: e.y - .5, t: 0, l: .3, sd: rnd(99), col: '#ff4a6a'}); hurt(e, (s ? s.dmg : 10) * 3, {sub: true}); } glow('#ff3a5a', p.x, p.y - .5, 1.2, .8); }
 function stepBig(e, dt, k, d){
@@ -701,6 +707,7 @@ function stepBig(e, dt, k, d){
   }
   look(e, mx, dt); if (d < e.r + .25 && !(a && PAT[a.k].air && a.t < a.w) && !(e.gone > B.t)) damage(e.touch, e);
 }
+const PINCH = .3; /* ピンチの境目（最大HPの3割）。2026-12-28 春さん */
 const bigHit = () => !!(B.forbid || (B.boss && B.boss.act && /^sp_/.test(B.boss.act.k))); /* 大技（ボスの必殺技・禁呪）は重いまま */
 function damage(n, src){
   const p = B.p; if (p.inv > 0 || B.state !== 'play' || B.god) return;
@@ -719,7 +726,7 @@ function tick(dt){
   if (B.stop > 0) { B.stop -= dt; return; }
   if (B.state === 'play') grow(dt);
   for (const a of B.amb) ambStep(a, dt);
-  { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < .2 && B.hp > 0 && (B.hbT = (B.hbT ?? 0) - dt) <= 0) { B.hbT = r < .1 ? .62 : .85; se('beat'); } } /* 体力が少ないと曲が少し速くなり、心音が鳴る */
+  { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0 && (B.hbT = (B.hbT ?? 0) - dt) <= 0) { B.hbT = r < .1 ? .5 : r < .2 ? .64 : .8; B.hbAt = B.t; se('beat'); } } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
   const p = B.p;
   if (B.state === 'intro') { if (B.st > introT()) { B.state = 'play'; B.st = 0; } }
@@ -957,6 +964,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   if (B.glare){ const q = B.glare, k = 1 - q.t / q.l; g.globalAlpha = q.a * k * k; g.fillStyle = q.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
   if (B.rare) rareDrawOver();
+  pinchDraw();
   if (B.chants && B.chants.length) chantDraw();
   if (B.spc && B.state === 'play' && B.t - B.spc.t < 1.6) spBanner();
   if (B.brkT !== undefined && B.t - B.brkT < 1) { const k = B.t - B.brkT; g.save(); g.globalAlpha = Math.min(1, (1 - k) * 3); g.translate(W / 2, H * .42); const z = 1 + Math.max(0, .2 - k) * 4; g.scale(z, z); /* ブレイクの文字は出さない（光と揺れで伝える） */ g.restore(); }
