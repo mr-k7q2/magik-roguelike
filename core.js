@@ -181,7 +181,7 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   if (i < opts.length){ used.add(opts[i]); return {k: 'ball', b: opts[i], n: r + 1, r}; }
   const u = ups[i - opts.length]; used.add('u' + u); return {k: 'up', i: u, img: ballImg(run.balls[u]), n: r + 1, r};
 }
-function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
+function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !D.ARTS[a].sp && !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
 function statCard(run, R, r, used){ const c = Object.keys(D.STATS).filter(s => !used.has(s) && r >= (D.STATS[s].min || 0)); const s = pick(R, c); used.add(s); return {k: 'stat', s, r}; }
 function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];

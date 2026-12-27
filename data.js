@@ -124,6 +124,7 @@ const ARTS = {
   pot:    {name:'錬金術の釜',     img:'ar_pot', r:2, desc:'合成するたびに最大HP +3'},
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩で玉をみがくと Lv+2'},
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'エリートの報酬にアーティファクトがかならず出る'},
+  forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10回撃つごとに、次の玉の威力が2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HPが1割以下の敵を、すぐ倒す'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'玉を撃つとき、2割で同じ玉がもう1つ出る'},
@@ -293,6 +294,7 @@ const ACH = [
   {k:'big',      name:'角のドクロ', cond:'エリートかボスを倒す', need:[1,10,40], bon:'atk', per:.03, t:v=>`玉の威力 +${pct(v)}`},
   {k:'chest',    name:'宝の箱',     cond:'宝箱を開ける', need:[3,15,50], bon:'luck', per:.06, t:v=>`レア運 +${pct(v)}`},
   {k:'kill',     name:'風のほうき', cond:'敵を倒す',     need:[50,400,2000], bon:'spd', per:.03, t:v=>`移動の速さ +${pct(v)}`},
+  {k:'rare',     name:'禁呪をしのいだ者', cond:'低確率の強敵を倒す', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
 ];
 const EVENTS = [
   {id:'fortune', npc:'npc_fortune', name:'旅の占い師', text:'「カードが きみを 呼んでいるよ」', ops:[
@@ -328,6 +330,7 @@ const EVENTS = [
 ];
 // 図鑑の説明（絵の名前 → 文）
 const NOTE = {
+  el_rare_maskbook:'本が開いている間は、正面からの玉が半分しか効かない。技のあと本が閉じた2秒がねらい目。頁は一度だけ戻ってくる', el_rare_eyemage:'4つの眼が光線を撃つ。眼は玉で壊せて、壊すと8秒止まる。眼が3つ以上あると術師に玉が効きにくい', sp_wanderer:'現れてから10秒は何もしない。そのあいだに逃げ門から逃げられる。こちらが攻撃すると戦いが始まる。大きな禁呪のあとは、しばらくへたりこむ',
   en_forest_shot:'どんぐりの杖で、まっすぐな弾を1発ずつ撃つ。', en_forest_rush:'落ち葉をまとって、まっすぐ近づいてくる。',
   en_cave_shot:'壁ではね返る水晶の弾を撃つ。', en_cave_rush:'赤い線を見せたあと、いっきに突進する。',
   en_desert_shot:'3方向に広がる弾を撃つ。', en_desert_rush:'左右にゆれながら、すばやく近づく。',
@@ -521,6 +524,14 @@ const GIM = {
   front:  {col:'#ffe27a', name:'前盾',   desc:'正面からの玉は、半分しか効かない'},
 };
 const SPECIAL = {meteor:'空から次々に落ちてくる', cross:'回りながら十字に撃つ', nova:'すき間のある輪を、何重にも放つ', cage:'まわりを囲んで閉じこめる', vortex:'引きよせながら渦を巻いて撃つ', stampede:'何度も突進してくる', flood:'床一面を危なくする（安全な場所は少しだけ）', army:'分身を何体も呼ぶ'};
+/* 全コース共通の低確率の強敵（2026-12-27 春さん。数字は仮）
+   1層・2層はエリート戦と入れかわる。3層の放浪者は、通常の戦闘に割りこむ隠し強敵。p: 出る確率（その戦闘ごと）。1回の冒険でそれぞれ1回まで */
+const RARE = {
+  maskbook: {id:'maskbook', name:'仮面の魔導書', img:'el_rare_maskbook', layer:1, at:'elite', p:.12, hp:1.15, pats:['r_pages','r_letters'], bgm:'rare_masked', gold:1.5, artMin:2},
+  eyemage:  {id:'eyemage', name:'四つ眼の術師', img:'el_rare_eyemage', layer:2, at:'elite', p:.12, hp:1.2, pats:['r_eyebeam','r_cage','r_gaze'], dual:.5, bgm:'rare_orbit', gold:2, artMin:2, legend:1},
+  wanderer: {id:'wanderer', name:'禁呪の放浪者', img:'sp_wanderer', layer:3, at:'battle', p:.03, hpE:.45, pats:['w_vortex','w_split','w_summon','w_home'], dual:.67, bgm:'rare_wanderer', gold:3, artMin:3, art:'forbid', poses:{cast:'sp_wanderer_cast', big:'sp_wanderer_big', down:'sp_wanderer_down', leave:'sp_wanderer_leave'},
+    hands:[[.142,.49],[.508,.229],[.725,.25],[.85,.344],[.15,.708],[.483,.771]], peace:10, flee:60},
+};
 // コースのエリート: 雑魚の強い個体。専用の絵が届くまでは、雑魚の絵を大きくして光らせる
 const ELITE_C = {
   forest: [{id:'c_boar', from:'boar', name:'暴れ牙の大イノシシ', pats:['charge','fan3'], hp:1.1, gim:'armor'}, {id:'c_flower', from:'flower', name:'毒牙の大輪花', pats:['ring','lob'], hp:.95, gim:'thorns'}, {id:'c_imp', from:'imp', name:'小悪魔の頭目', pats:['warpfan','summon'], hp:.9, gim:'phase'}, {id:'c_treant', from:'treant', name:'千年の大木', pats:['slam','rain'], hp:1.2, gim:'regen'}],
@@ -569,6 +580,6 @@ const CURSE_INV = {heart:'最大HP +30', chain:'移動の速さ +18%', eye:'受�
 const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
-const API = {MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
