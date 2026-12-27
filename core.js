@@ -109,7 +109,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l, form: D.BALLS[l[0]] && D.BALLS[l[0]].form || (l[0] === 'laser' ? 'beam' : l[0] === 'blade' ? 'spin' : 'ball')}; /* 土台の属性で、撃つカタチが決まる */
   const add = (el, i) => {
     if (D.BALLS[el] && D.BALLS[el].fo) { if (!i) return; /* 新しい形: 1つ目なら形だけ、2つ目からは色の効き目（仮の数値） */
-      if (el === 'wave') o.wind = Math.max(o.wind, .45 + .05 * L); if (el === 'aura' && !o.pool) o.pool = 'aura'; /* 小さな光の輪（月の進化の輪より小さく弱い） */ if (el === 'bolt') o.chain += 1; if (el === 'tornado') o.grav = Math.max(o.grav, 1.0 + .1 * L);
+      if (el === 'wave') o.wind = Math.max(o.wind, .45 + .05 * L); if (el === 'aura') o.pool = true; /* 光の輪（月の進化と同じ輪。12/27 春さん「強いのは魅力」で元の強さ） */ if (el === 'bolt') o.chain += 1; if (el === 'tornado') o.tornC = Math.max(o.tornC || 0, 1.0 + .1 * L); /* 当たると小さな竜巻が起きて引きよせる（battle.js） */
       if (el === 'sat') o.home += .9 + .2 * L; if (el === 'quake') o.ice += .3 + .04 * L; if (el === 'chain') o.freeze += .06 + .02 * L; return; }
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;
@@ -136,14 +136,14 @@ const canFuse = (run, x, y) => !((run.curses || []).includes('shackle') && run.c
 /* 合成できない理由（画面に出す）。canFuse と同じ順で調べる */
 function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a = els(x), b = els(y), nm = z => ballName(z);
   if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷」のあいだは 合成できない';
-  for (const z of [x, y]) { if (z.lv < need) return `${nm(z)}は Lv${need}になってから`; if (els(z).length >= MAXEL) return `${nm(z)}は 属性が${MAXEL}つで いっぱい`; }
+  for (const z of [x, y]) { if (z.lv < need) return `${nm(z)}は Lv${need}になってから`; if (els(z).length >= MAXEL) return z.e2 != null ? `極み玉は 属性が${MAXEL}つで いっぱい（色は足せない）` : `${nm(z)}は 属性が${MAXEL}つで いっぱい`; }
   if (b.some(k => a.includes(k))) return '同じ属性が 入っている';
   if (a.length + b.length > MAXEL) return `属性が${MAXEL}つを こえる`;
   if (x.e === null && y.e !== null) return `進化した玉（${nm(y)}）を 先に選ぶと 色を足せる`;
   if (x.e2 != null || y.e2 != null) return '極み玉に 極み玉は 合成できない';
   return 'この組み合わせは 合成できない'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
-  if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉（極み玉も）＋基本の玉 → 色を足す */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
+  if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
 
 // ---- ラン

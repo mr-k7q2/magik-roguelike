@@ -27,6 +27,11 @@ const RIT = (() => {
   let floorMax = 1, floorX = 0; // 足の高さの上限（ボタンの上端）と、それをかける横の範囲（ボタンの左端より右に体がかかる組だけ）。castOn が決める
   let cv = null, g = null, fg = null, gf = null, raf = 0, t0 = 0, last = 0, first = true, soft = false, A = null, dust = [], fore = [], motes = [], go = null, lastBar = -1, flash = 0, beatK = 0, bolt = null, nextBolt = 0, winds = [], windT = 0;
   const BPM = 72; // タイトル曲（SONG.title）の速さ
+  /* 風の強さ（全員・全部の砂粒で同じ）: 強い風 ＋ 不規則な突風（いくつもの波を重ね、ときどき強い突風が来る） */
+  let gusts = [], gustNext = 1.2;
+  function windAt(t){ if (t > gustNext) { gusts.push({t, a: .6 + Math.random() * .7, d: .7 + Math.random() * 1.1}); gustNext = t + 1.4 + Math.random() * 3.2; gusts = gusts.filter(q => t - q.t < 4); }
+    let g = .78 + .14 * Math.sin(t * .63) + .09 * Math.sin(t * 1.71 + 1.3) + .05 * Math.sin(t * 3.9 + .4);
+    for (const q of gusts) { const u = (t - q.t) / q.d; if (u > 0 && u < 1) g += q.a * Math.sin(Math.PI * u) ** 2; } return g; }
   const clamp01 = v => Math.max(0, Math.min(1, v)), rnd = (a, b) => a + Math.random() * (b - a);
   /* 組ごとの弧。進み u で鏡の中心へ。大きさは遠近どおり（endScale は鏡の奥行きでの大きさ÷その組の大きさ）、最後に鏡の中へ吸いこまれて消える。テストのため純粋な関数 */
   function flightPoint(start, target, progress, index, width, endScale = .45){
@@ -62,17 +67,24 @@ const RIT = (() => {
   /* 遠くの稲光: 空の奥で短く2回、やわらかく光る。鏡のそばと画面全体には出さない */
   function lightning(t){
     if (soft) return;
-    if (!bolt && t > nextBolt){ const x = rnd(.08, .55) * A.W, y = rnd(.04, .22) * A.H, p = [[x, y]]; let px = x, py = y; for (let i = 0; i < 7; i++){ px += rnd(-14, 14) * A.s; py += rnd(8, 16) * A.s; p.push([px, py]); } bolt = {t, x, y, p}; nextBolt = t + rnd(6, 11); }
+    if (!bolt && t > nextBolt){ const x = rnd(.08, .55) * A.W, y = rnd(.04, .22) * A.H, p = [[x, y]]; let px = x, py = y; for (let i = 0; i < 7; i++){ px += rnd(-14, 14) * A.s; py += rnd(8, 16) * A.s; p.push([px, py]); } bolt = {t, x, y, p}; nextBolt = t + rnd(3.5, 8); }
     if (!bolt) return; const e = t - bolt.t; if (e > .36){ bolt = null; return; }
     const a = Math.max(0, 1 - e / .12) * .9 + (e > .16 ? Math.max(0, 1 - (e - .16) / .2) * .6 : 0);
     g.globalCompositeOperation = 'lighter'; glow(g, bolt.x, bolt.y + 30 * A.s, Math.min(A.W, A.H) * .32, '#c9c2ea', a * .16);
     g.beginPath(); bolt.p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = '#f0ecff'; g.lineWidth = 1.3 * Math.max(.6, A.s); g.globalAlpha = a * .45; g.stroke();
   }
   // 風の粒: 奥の埃はゆっくり、中の砂粒、手前（キャラの前）の砂塵と小石は速い。すべて右（鏡）から左へ
-  const mkDust = (any, layer) => { const near = layer === 2, mid = layer === 1, v = near ? rnd(380, 640) : mid ? rnd(120, 230) : rnd(40, 80);
-    return {L: layer, x: any ? rnd(0, A.W) : A.W + rnd(5, 60), y: near ? rnd(.55, 1) * A.H : mid ? rnd(.35, .95) * A.H : rnd(.15, .7) * A.H, v: v * Math.max(.6, A.W / 600), w: rnd(0, 6), r: near ? rnd(1.6, 3.6) : rnd(.7, 1.8), a: near ? rnd(.25, .45) : mid ? rnd(.18, .32) : rnd(.08, .16), streak: Math.random() < (near ? .35 : .2), rock: near && Math.random() < .4, rot: rnd(0, 6), c: Math.random() < .5 ? '#d8c3a0' : '#b9a58a'}; };
-  function drawDust(c, list, dt, t){ for (const p of list){ p.x -= p.v * dt; p.y += Math.sin(t * 2 + p.w) * .3; p.rot += dt * 6;
-      c.globalAlpha = p.a; if (p.streak){ c.strokeStyle = p.c; c.lineWidth = p.r * .6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.v * .07, p.y - 1); c.stroke(); }
+  /* 風の粒（大暴風）。奥の埃はゆっくり、中の砂粒、手前の砂礫と小石と雨筋は速く、すべて右上から左下への対角線。
+     smoke = 地を這う砂煙（低いところを横に流れる、やわらかいかたまり） */
+  const mkDust = (any, layer, kind) => { const near = layer === 2, mid = layer === 1, sk = Math.max(.6, A.W / 600);
+    if (kind === 'rain') { const v = (near ? rnd(900, 1300) : rnd(600, 900)) * sk; return {L: layer, rain: true, x: any ? rnd(0, A.W * 1.2) : A.W + rnd(0, A.W * .5), y: any ? rnd(-.1, 1) * A.H : rnd(-.3, .4) * A.H, v, vy: v * .42, len: (near ? rnd(26, 46) : rnd(14, 26)) * sk, a: near ? rnd(.38, .6) : rnd(.2, .34), w: near ? 2.2 : 1.3}; }
+    if (kind === 'smoke') { const v = (near ? rnd(260, 420) : rnd(110, 200)) * sk; return {L: layer, smoke: true, x: any ? rnd(-.1, 1.1) * A.W : A.W + rnd(40, 200), y: rnd(near ? .84 : .62, near ? 1.02 : .86) * A.H, v, vy: rnd(-6, 6), r: (near ? rnd(50, 110) : rnd(30, 70)) * sk, a: near ? rnd(.2, .32) : rnd(.12, .2), c: Math.random() < .5 ? '216,190,150' : '180,150,120'}; }
+    const v = (near ? rnd(520, 860) : mid ? rnd(160, 300) : rnd(50, 95)) * sk;
+    return {L: layer, x: any ? rnd(0, A.W) : A.W + rnd(5, 60), y: any ? (near ? rnd(.3, 1) : mid ? rnd(.25, .95) : rnd(.1, .7)) * A.H : (near ? rnd(.1, .9) : rnd(.05, .8)) * A.H, v, vy: v * (near ? .32 : .18), w: rnd(0, 6), r: near ? rnd(1.8, 4.2) : rnd(.7, 1.8), a: near ? rnd(.28, .5) : mid ? rnd(.18, .32) : rnd(.08, .16), streak: Math.random() < (near ? .4 : .25), rock: near && Math.random() < .45, rot: rnd(0, 6), c: Math.random() < .5 ? '#d8c3a0' : '#b9a58a'}; };
+  function drawDust(c, list, dt, t){ const gw = windAt(t); for (const p of list){ const k = .55 + .45 * gw; p.x -= p.v * dt * k; p.y += (p.vy || 0) * dt * k + (p.rain || p.smoke ? 0 : Math.sin(t * 2 + p.w) * .3); p.rot += dt * 6;
+      if (p.rain){ c.globalAlpha = p.a; c.strokeStyle = '#e2e7f2'; c.lineWidth = p.w; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.len, p.y - p.len * .42); c.stroke(); continue; }
+      if (p.smoke){ const q = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); q.addColorStop(0, `rgba(${p.c},${p.a})`); q.addColorStop(1, `rgba(${p.c},0)`); c.globalAlpha = 1; c.fillStyle = q; c.beginPath(); c.ellipse(p.x, p.y, p.r * 1.6, p.r * .55, 0, 0, Math.PI * 2); c.fill(); continue; }
+      c.globalAlpha = p.a; if (p.streak){ c.strokeStyle = p.c; c.lineWidth = p.r * .6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.v * .07, p.y - (p.vy || 0) * .07); c.stroke(); }
       else if (p.rock){ c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = '#4a3a33'; c.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); c.restore(); }
       else { c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); } } }
   function frame(now){
@@ -84,8 +96,8 @@ const RIT = (() => {
     const open = clamp01((t - T1 * .6) / .6), el = go ? now - go.t : 0, rush = go ? clamp01(el / 500) : 0;
     lightning(t);
     g.globalCompositeOperation = 'source-over';
-    if (!soft){ const want = [26, 34]; for (let L = 0; L < 2; L++){ let n = dust.filter(p => p.L === L).length; while (n++ < want[L]) dust.push(mkDust(t < .1, L)); } dust = dust.filter(p => p.x > -80); drawDust(g, dust, dt, t);
-      if (gf){ while (fore.length < 16) fore.push(mkDust(t < .1, 2)); fore = fore.filter(p => p.x > -80); gf.globalCompositeOperation = 'source-over'; drawDust(gf, fore, dt, t); } }
+    if (!soft){ const want = [30, 40]; for (let L = 0; L < 2; L++){ let n = dust.filter(p => p.L === L && !p.rain && !p.smoke).length; while (n++ < want[L]) dust.push(mkDust(t < .1, L)); } { let n = dust.filter(p => p.rain).length; while (n++ < 40) dust.push(mkDust(t < .1, 1, 'rain')); n = dust.filter(p => p.smoke).length; while (n++ < 8) dust.push(mkDust(t < .1, 1, 'smoke')); } dust = dust.filter(p => p.x > -260 && p.y < A.H + 120); drawDust(g, dust, dt, t);
+      if (gf){ { let n = fore.filter(p => !p.rain && !p.smoke).length; while (n++ < 34) fore.push(mkDust(t < .1, 2)); n = fore.filter(p => p.rain).length; while (n++ < 24) fore.push(mkDust(t < .1, 2, 'rain')); n = fore.filter(p => p.smoke).length; while (n++ < 7) fore.push(mkDust(t < .1, 2, 'smoke')); } fore = fore.filter(p => p.x > -260 && p.y < A.H + 120); gf.globalCompositeOperation = 'source-over'; drawDust(gf, fore, dt, t); } }
     g.globalCompositeOperation = 'lighter';
     ripples(t, open, rush);
     // 鏡のまわりの光の粒: 白金色で、ゆっくり昇って消える
@@ -135,7 +147,7 @@ const RIT = (() => {
       W = w; H = h; cvs.width = w; cvs.height = h; const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d', {willReadFrequently: true});
       x.drawImage(im, 0, 0, w, h); src = x.getImageData(0, 0, w, h); x.clearRect(0, 0, w, h); x.drawImage(mask, 0, 0, w, h); const m = x.getImageData(0, 0, w, h).data;
       out = new ImageData(new Uint8ClampedArray(src.data), w, h); const L = []; for (let i = 0; i < w * h; i++){ const r = m[i * 4]; if (r > 6) L.push(i, r / 255, m[i * 4 + 1] / 255 * Math.PI * 2, m[i * 4 + 2] / 255); } list = Float32Array.from(L); return true; };
-    const step = t => { if (!build()) return; const s = src.data, o = out.data, A0 = W * .028 * ws, gust = .72 + .2 * Math.sin(t * .7) + .12 * Math.sin(t * 1.9 + 1.3), om = 5.2;
+    const step = t => { if (!build()) return; const s = src.data, o = out.data, A0 = W * .042 * ws, gust = windAt(t), om = 5.2 + gust * 2.2; /* 突風のときは強く速くはためく */
       for (let n = 0; n < list.length; n += 4){ const i = list[n], wv = list[n + 1], ph = list[n + 2] + wp, st = list[n + 3], x = i % W, y = (i - x) / W, a = A0 * wv * st * gust;
         const dx = a * (.62 + .38 * Math.sin(om * t + ph + x * .045)), dy = a * .32 * Math.sin(om * 1.35 * t + ph * 1.3 + y * .05);
         const sx = Math.round(x + dx), sy = Math.round(y + dy), j = i * 4; if (sx < 0 || sy < 0 || sx >= W || sy >= H){ o[j + 3] = 0; continue; } const k = (sy * W + sx) * 4; o[j] = s[k]; o[j + 1] = s[k + 1]; o[j + 2] = s[k + 2]; o[j + 3] = s[k + 3]; }
@@ -151,6 +163,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done){ go.done = true; cb(); } }, go.d + 250);
   }
-  return {start, stop, enter, wind, setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, wind, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;
