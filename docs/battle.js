@@ -50,7 +50,7 @@ function move(o, dx, dy, r){ // 壁に沿ってすべる移動
 function freeSpot(far = 5, top = 0){ for (let i = 0; i < 200; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (!solid(x, y) && hyp(x - B.p.x, y - B.p.y) > far && (!top || y < top) && !B.en.some(e => hyp(e.x - x, e.y - y) < 1)) return [x, y]; } return [5.5, 2.5]; }
 
 // ---------- はじめる ----------
-const BURROW_W = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]bw=([\d.]+)/) || [])[1]; return q ? +q : 1.1; })(); /* 開発用: ?debug&bw=1.0 で比べる */
+const BURROW_W = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]bw=([\d.]+)/) || [])[1]; return q ? +q : 1.0; })(); /* 開発用: ?debug&bw=1.2 で比べる。2026-12-28 実測で 0.7・1.0・1.1・1.2 を比べ、床と弾の重なりがいちばん少ない 1.0 に */
 const LK = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]long=(\d)/) || [])[1]; return q === '0' ? null : D.LONG; })(); /* 長期戦の調整。開発用に ?debug&long=0 で前の数字 */
 const TUNE_K = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]tune=(\w+)/) || [])[1]; return q === 'none' ? null : q || 'O5'; })(); // 難しさの案。ふつうは O5（v0.18.0 で採用）。開発用に ?debug&tune=X で切り替え、tune=none で前の値
 function start(o){ // {run,node,P,seed,set,onEnd,onHud}
@@ -469,7 +469,7 @@ function stepRole(e, dt, d){
     if (S.k === 'tel') { if (S.track && S.t > S.lock) S.a = toP(e); e.tel = {a: S.a, col: S.col, until: B.t + .05, len: S.len || 6}; if (S.t <= 0) { e.tel = null; e.rs = null; S.go(S.a); } return [0, 0]; }
     if (S.k === 'dash') { move(e, Math.cos(S.a) * 8 * dt, Math.sin(S.a) * 8 * dt, e.br); if (S.t <= 0) { e.rs = null; e.cd = rnd(2.2, 3); } return [0, 0]; }
     if (S.k === 'open') { e.open2 = B.t + .05; if (S.t <= 0) { e.rs = {k: 'tel', t: .5, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return [0, 0]; }
-    if (S.k === 'under') { e.under = true; if (S.t <= 0) { const tx = clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), ty = clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6); zone(tx, ty, .85, BURROW_W, .12, 8, 'dark'); e.rs = {k: 'rise', t: BURROW_W, x: tx, y: ty}; /* 潜行の予告 1.1秒（前は0.7秒） */ } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
+    if (S.k === 'under') { e.under = true; if (S.t <= 0) { const tx = clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), ty = clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6); zone(tx, ty, .85, BURROW_W, .12, 8, 'dark'); e.rs = {k: 'rise', t: BURROW_W, x: tx, y: ty}; /* 潜行の予告 1.0秒（前は0.7秒） */ } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
     if (S.k === 'rise') { if (S.t <= 0) { e.under = false; if (!solid(S.x, S.y)) { e.x = S.x; e.y = S.y; } fx('fx_smoke', e.x, e.y, 1.1, .4); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + rnd(.5); shoot(e.x + Math.cos(a) * .45, e.y + Math.sin(a) * .45, a, 2.5, {dmg: 5}); } /* 出たときの5発は、体の外から（予告の床と重ならない） */ e.rs = null; e.cd = rnd(2.6, 3.6); } return [0, 0]; }
     if (S.k === 'fuse') { e.hit = Math.sin(B.t * 30) > 0 ? .07 : 0; e.sq = .3; if (S.t <= 0) { e.rs = null; spark(e.x, e.y - .4, 14, '#ffb050', 9); se('bomb'); hurt(e, 1e9, {sub: true}); } return [0, 0]; }
   }
@@ -637,7 +637,7 @@ const rEyes = e => B.en.filter(q => q.eyeOf === e);
 /* 低確率の強敵を出す（addEnemy のあと） */
 function rareInit(e){
   const q = e.big; e.rare = q.id; B.rareE = e; e.slots = [{act: null, cd: 1.4}, {act: null, cd: 2.6}, {act: null, cd: 4}];
-  if (q.id === 'wanderer') { e.rw = 600 / 480; e.h = 2.9; e.r = .7; e.br = .5; e.spd = .55; e.touch = 9; e.hp = 780 * B.sc * 1.78 * q.hpE * (B.T && B.T.bigHp || 1); e.peace = true; e.app = B.t; B.gate = {x: CO / 2, y: RO - 1.55, t: 0, open: true}; B.title = q.name; e.fT = 0; }
+  if (q.id === 'wanderer') { e.rw = 600 / 480; e.h = 2.9; e.r = .7; e.br = .5; e.spd = .55; e.touch = 9; e.hp = 780 * B.sc * 1.78 * q.hpE * (B.T && B.T.bigHp || 1); e.peace = true; e.app = B.t; { let gy = RO - 2.5; while (gy > RO - 6 && (solid(CO / 2, gy) || solid(CO / 2, gy - .8))) gy -= .5; B.gate = {x: CO / 2, y: gy, t: 0, open: true}; } /* 逃げ門: 下の壁にかからない、床の上 */ B.title = q.name; e.fT = 0; }
   else { e.rw = 420 / 480; e.h = 2.55; e.hp *= q.hp; if (q.id === 'eyemage') for (const p of RARE_PT.eyemage) { const s = addEnemy('mini', e.x, e.y, true); Object.assign(s, {eyeOf: e, ep: p, img: null, r: .3, br: .2, h: .5, hp: e.hp * .08, spd: 0, touch: 0, k: 'eye', d: null}); s.max = s.hp; } }
   e.max = e.hp;
 }
@@ -673,12 +673,12 @@ function rareLeave(e){ e.img = e.big.poses.leave; if (B.t - e.leaving > 1.1 && !
 /* 予告の光と、禁呪の円・逃げ門・召喚の門・檻の光線などを描く（敵の絵より下・上の2回） */
 function rareDrawUnder(){
   const f = B.forbid; if (f) { const k = Math.min(1, f.t / f.w), i = f.boom ? 11 + Math.min(2, Math.floor((B.t - f.boom) * 10)) : k < .2 ? Math.floor(k / .2 * 3) : 3 + Math.floor(B.t * 12) % 8; shDraw('fx_forbid_circle_sheet', i, '#ff3048', X(f.x), Y(f.y), 2 * f.R * T * 1.04, .5, .5, 0, .9); for (const [x, y, r] of f.safe) shDraw('fx_forbid_safe_sheet', Math.floor(B.t * 12) % 6, '#9cffb0', X(x), Y(y), 2 * r * T * 1.25, .5, .5, 0, .95); }
-  if (B.gate) { const G = B.gate; G.t += 1 / 60; const i = G.open ? (G.t < .25 ? Math.floor(G.t / .25 * 3) : 3 + Math.floor(G.t * 12) % 6) : 9 + Math.min(2, Math.floor((G.ct = (G.ct || 0) + 1 / 60) * 12)); if (G.open || (G.ct || 0) < .3) shDraw('fx_escape_gate_sheet', i, '#f4f0ff', X(G.x), Y(G.y + .5), 1.5 * T, .5, 1, 0, 1); }
+  if (B.gate) { const G = B.gate; G.t += 1 / 60; const i = G.open ? (G.t < .25 ? Math.floor(G.t / .25 * 3) : 3 + Math.floor(G.t * 12) % 6) : 9 + Math.min(2, Math.floor((G.ct = (G.ct || 0) + 1 / 60) * 12)); if (G.open || (G.ct || 0) < .3) { glow('#cfefff', G.x, G.y - .6, 1.3, .55 + .2 * Math.sin(B.t * 5)); shDraw('fx_escape_gate_sheet', i, '#e6f6ff', X(G.x), Y(G.y + .35), 1.9 * T, .5, 1, 0, 1); } }
   if (B.gates) { for (const G of B.gates) { G.t += 1 / 60; const i = G.t < .25 ? Math.floor(G.t / .25 * 3) : G.t > G.l - .25 ? 7 + Math.min(2, Math.floor((G.t - G.l + .25) * 12)) : 3 + Math.floor(G.t * 12) % 4; shDraw('fx_forbid_gate_sheet', i, '#9a6aff', X(G.x), Y(G.y), 1.5 * T, .5, .5, 0, .95); } B.gates = B.gates.filter(G => G.t < G.l); }
 }
 function rareDrawOver(){
   const e = RW(); if (!e) return; const q = e.big;
-  if (e.peace && B.gate && B.gate.open) { const left = Math.max(0, Math.ceil(q.peace - (B.t - e.app))); g.save(); g.font = `700 ${Math.round(T * .42)}px sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#1a0a20'; g.fillStyle = '#fff4d8'; const t = `逃げ門 残り${left}秒`; g.strokeText(t, X(B.gate.x), Y(B.gate.y - 1.05)); g.fillText(t, X(B.gate.x), Y(B.gate.y - 1.05)); g.restore(); }
+  if (e.peace && B.gate && B.gate.open) { const left = Math.max(0, Math.ceil(q.peace - (B.t - e.app))); g.save(); g.font = `700 ${Math.round(T * .42)}px sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#1a0a20'; g.fillStyle = '#fff4d8'; const t = `逃げ門 残り${left}秒`; g.strokeText(t, X(B.gate.x), Y(B.gate.y - 2.75)); g.fillText(t, X(B.gate.x), Y(B.gate.y - 2.75)); g.restore(); }
   for (const s of e.slots || []) { const a = s.act; if (!a) continue; const P = PAT[a.k], w = a.t < a.w, pul = .55 + .35 * Math.sin(B.t * 22);
     if (w && P.glow) { const pts = q.hands ? (a.k === 'w_home' ? [0, 1, 2, 3, 4, 5] : a.k === 'w_split' ? [0, 1, 2, 3, 5] : a.k === 'w_curse' ? [4, 5] : [1, 2, 3]).map(i => q.hands[i]) : RARE_PT[e.rare]; for (const p of pts) { const [x, y] = rPt(e, p); glow(P.glow, x, y, .55 + .25 * (a.t / a.w), pul); } }
     if (a.k === 'r_eyebeam' && a.rays) for (const [x, y, an] of a.rays) { g.save(); g.globalAlpha = w ? .35 + .3 * (a.t / a.w) : .95; g.strokeStyle = w ? '#ff6a6a' : '#fff0f0'; g.lineWidth = w ? 2 : T * .5; g.shadowColor = '#ff2020'; g.shadowBlur = w ? 4 : 18; g.beginPath(); g.moveTo(X(x), Y(y - LIFT)); g.lineTo(X(x + Math.cos(an) * 16), Y(y - LIFT + Math.sin(an) * 16)); g.stroke(); g.restore(); }
@@ -1029,7 +1029,7 @@ function spBanner(){ // 必殺技: 暗くして、名前をドンと出す
 }
 function part(f){
   if (f.t < 0) return; // 少し遅れて出る輪などは、出るまで描かない（前は始まる前に描いて半径がマイナスになり、そのコマの絵が止まった。12/27）
-  const k = f.t / f.l; if (f.k === 'img'){ const im = IMG[f.img], s = f.s * (.6 + .4 * Math.min(1, k * 4)); g.globalAlpha = 1 - Math.max(0, (k - .5) * 2); g.drawImage(im, X(f.x - s / 2), Y(f.y - s / 2), s * T, s * T * im.height / im.width); }
+  const k = f.t / f.l; if (f.k === 'img'){ const im = IMG[f.img]; if (!im || !im.width) { if (f.img && !IMG[f.img] && !f.ld) { f.ld = 1; load([f.img]).catch(() => {}); } return; } /* 読みこめていない絵は飛ばす（2026-12-28 測定中に1回止まった） */ const s = f.s * (.6 + .4 * Math.min(1, k * 4)); g.globalAlpha = 1 - Math.max(0, (k - .5) * 2); g.drawImage(im, X(f.x - s / 2), Y(f.y - s / 2), s * T, s * T * im.height / im.width); }
   else if (f.k === 'spark'){ const q = f.t * (1 - k * .45), x = f.x + f.vx * q, y = f.y + f.vy * q, l = .05 * (1 - k); g.globalAlpha = 1 - k * k; g.strokeStyle = f.col; g.lineWidth = T * .075 * (1 - k * .6); g.lineCap = 'round'; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x - f.vx * l), Y(y - f.vy * l)); g.stroke(); }
   else if (f.k === 'corpse'){ const s = set.soft ? 0 : .06; rider(k > .25 ? white(f.img) : IMG[f.img], f.x + rnd(-s, s), f.y, f.h * (1 + k * .22), f.face, rnd(-s, s), 0); glow('#fff0b0', f.x, f.y - f.h * .35, f.h * (.4 + k * .8), k * .8); }
   else if (f.k === 'pop'){ const r = f.r * T * (.5 + k * .9); g.globalAlpha = 1 - k; g.fillStyle = f.col; g.beginPath(); g.arc(X(f.x), Y(f.y - LIFT), r * (1 - k) * .7, 0, TAU); g.fill(); g.strokeStyle = f.col; g.lineWidth = T * .07 * (1 - k); g.beginPath(); for (let i = 0; i < 4; i++){ const a = i * Math.PI / 2 + .4; g.moveTo(X(f.x) + Math.cos(a) * r * .5, Y(f.y - LIFT) + Math.sin(a) * r * .5); g.lineTo(X(f.x) + Math.cos(a) * r * 1.25, Y(f.y - LIFT) + Math.sin(a) * r * 1.25); } g.stroke(); }
