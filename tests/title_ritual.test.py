@@ -15,7 +15,7 @@ with sync_playwright() as p:
         ok(g.evaluate("[...document.querySelectorAll('#cast span.on img')].every(i=>i.complete&&i.naturalWidth>0)"), f'{nm}: キャラの絵が読めている')
         lg = g.evaluate("(()=>{const r=document.querySelector('.logo').getBoundingClientRect(),m=document.querySelector('.title .menu .btn').getBoundingClientRect();return [r.bottom<m.top||r.right<m.left, r.top>=0]})()"); ok(all(lg), f'{nm}: ロゴがボタンに重ならない')
         g.wait_for_timeout(60000 / 72 * 8 - 1500); on2 = g.evaluate("[...document.querySelectorAll('#cast span.on')].map(e=>e.dataset.g+':'+e.dataset.members).join(' ')"); ok(on2 == on1, f'{nm}: 3組が維持（{on2}）')
-        ok(g.evaluate("[...document.querySelectorAll('#cast span')].every(e=>e.dataset.leap.includes('_leap')&&(e.dataset.g==='blue'||e.dataset.lift.includes('_lift')))"), f'{nm}: 3組とも立ち上がりと飛び込みの絵')
+        ok(g.evaluate("[...document.querySelectorAll('#cast span')].every(e=>(e.dataset.g==='blue'?e.dataset.leap.includes('hero_title_c_title_dive'):e.dataset.leap.includes('_leap')&&e.dataset.lift.includes('_lift')))"), f'{nm}: 3組とも立ち上がりと飛び込みの絵')
         g.evaluate("localStorage.setItem('x','1')"); t0 = g.evaluate("performance.now()"); g.click('#nw') if not mob else g.tap('#nw')
         g.wait_for_function("!document.getElementById('modal').hidden || !document.querySelector('.title')", timeout=3000); dt = g.evaluate("performance.now()") - t0
         ok(1600 < dt < 2700, f'{nm}: 門に吸いこまれて次へ（{dt:.0f}ms）')

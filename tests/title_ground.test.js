@@ -10,10 +10,12 @@ for(const [w,h] of [[390,844],[360,640],[1280,720],[844,390]]){
   const g=R.geometry(w,h); ok(!('gems' in g) && !('slots' in g), 'もう宝石も6人ずつの位置もない');
   ok(g.gate[0]+g.gw/2<=w+1 && g.gate[1]-g.gh/2>=-1 && g.gate[0]-g.gw/2>0, `鏡が画面の内側 ${w}x${h}`);
   ok(g.rx>0&&g.ry>0&&g.c[0]>g.gate[0]-g.gw/2&&g.c[0]<g.gate[0]+g.gw/2, '鏡面の中心は鏡の中');
-  for(const [id,[x,y,s,u]] of Object.entries(g.groups)){ ok(x>0&&x<1&&y>0&&y<1&&s>0&&(u==='w'||u==='h'), 'group '+id);
-    const i=R.GROUPS.findIndex(q=>q.id===id), from={x:x*w,y:y*h}, to={x:g.c[0],y:g.c[1]}, a=R.flightPoint(from,to,0,i,w), b=R.flightPoint(from,to,1,i,w);
+  for(const [id,[x,y,k]] of Object.entries(g.groups)){ ok(x>0&&x<1&&y>0&&y<1&&k>0, 'group '+id);
+    const i=R.GROUPS.findIndex(q=>q.id===id), from={x:x*w,y:y*h}, to={x:g.c[0],y:g.c[1]}, end=g.mr/g.depth(y), a=R.flightPoint(from,to,0,i,w,end), b=R.flightPoint(from,to,1,i,w,end), m=R.flightPoint(from,to,.7,i,w,end);
+    ok(m.scale<1&&m.scale>end*.9, '遠近どおりに縮む '+id);
     ok(Math.abs(a.x-from.x)<1e-6&&Math.abs(a.y-from.y)<1e-6&&Math.abs(b.x-to.x)<1e-6&&Math.abs(b.y-to.y)<1e-6&&b.opacity===0&&b.scale<.1, 'flight '+id); }
-  console.log('OK 鏡と3組', w, h);
+  ok(g.groups.blue[2]===g.groups.trio[2] && g.groups.pair[2]<g.groups.trio[2], '同じ段は同じ倍率・上の段は小さい'); ok(g.groups.pair[1]<g.groups.trio[1], '上の段は奥');
+  console.log('OK 鏡と3組・遠近', w, h);
 }
-const src=require('fs').readFileSync(__dirname+'/../docs/ritual.js','utf8'); ok(!/GEMS|gems/.test(src), '宝石の描画は消した'); console.log('OK 宝石なし');
-const ui=require('fs').readFileSync(__dirname+'/../docs/ui.js','utf8'); ok(!/cotherworld|OTHER_WORLD|crest/.test(ui), '向こうの人影と休む姿の絵は消した'); console.log('OK 人影なし');
+const src=require('fs').readFileSync(__dirname+'/../docs/ritual.js','utf8'); ok(!/GEMS|gems/.test(src), '宝石の描画は消した'); ok(R.MIRROR==='c_mirror_sacred', '神聖な鏡の絵'); console.log('OK 宝石なし');
+const ui=require('fs').readFileSync(__dirname+'/../docs/ui.js','utf8'); ok(!/cotherworld|OTHER_WORLD|crest|c_blue_/.test(ui+src), '向こうの人影・休む姿・使わない主人公の絵は出ない'); ok(R.GROUPS[0].wait==='hero_ground'&&R.GROUPS[0].leap==='hero_title_c_title_dive', '主人公は元の姿'); console.log('OK 人影なし');

@@ -3,17 +3,21 @@
 #   音が止められているときは「タップしてはじめる」（サーバーを 8765 で立ててから）
 from playwright.sync_api import sync_playwright
 bad = []
+FACE = {}
 def ok(c, m): print('OK' if c else 'NG', m); bad.append(m) if not c else None
 AP = ['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required']
 HOOK = """()=>{window.__se=[];if(!SFX.__w){const p=SFX.play.bind(SFX);SFX.play=(k,o)=>{__se.push([k,performance.now(),o&&o.n]);return p(k,o)};SFX.__w=1;}
-  window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img'),s=im.src.split('/').pop().split('.')[0];return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,s,e.offsetHeight/(im.naturalHeight||1)]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
+  window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img'),s=im.src.split('/').pop().split('.')[0];return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,s,e.offsetHeight/(im.naturalHeight||1)/(RIT.GROUPS.find(q=>q.id===e.dataset.g).leap===s?RIT.GROUPS.find(q=>q.id===e.dataset.g).leapK:1)]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
 SAFE = """(()=>{const W=innerWidth,H=innerHeight,G=RIT.geometry(W,H),bs=[...document.querySelectorAll('.title .menu .btn')].map(b=>b.getBoundingClientRect()),lg=document.querySelector('.logo').getBoundingClientRect(),hit=(r,q)=>!(r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom);
   return [...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),[x,y]=G.groups[e.dataset.g];return {g:e.dataset.g,n:+e.dataset.n,in:r.left>=-2&&r.right<=W+2&&r.top>=-2&&r.bottom<=H+2,onBtn:bs.some(q=>hit(r,q)),onLogo:hit(r,lg),h:Math.round(r.height),foot:Math.round(Math.abs(r.bottom-y*H)),cx:Math.round(Math.abs((r.left+r.right)/2-x*W))}})})()"""
 OVL = """(()=>{const sp=[...document.querySelectorAll('#cast span')],M=sp.map(e=>{const im=e.querySelector('img'),r=im.getBoundingClientRect(),c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.width/3));c.height=Math.max(1,Math.round(r.height/3));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);return {g:e.dataset.g,r,d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}});
  const A=(m,px,py)=>{const u=Math.floor((px-m.r.left)/3),v=Math.floor((py-m.r.top)/3);return u>=0&&v>=0&&u<m.w&&v<m.h&&m.d[(v*m.w+u)*4+3]>128};const out=[];
  for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++){const a=M[i],b=M[j];let both=0,na=0,nb=0;for(let py=Math.min(a.r.top,b.r.top);py<Math.max(a.r.bottom,b.r.bottom);py+=3)for(let px=Math.min(a.r.left,b.r.left);px<Math.max(a.r.right,b.r.right);px+=3){const p=A(a,px,py),q=A(b,px,py);na+=p;nb+=q;both+=p&&q;}out.push([a.g,b.g,Math.round(1000*both/Math.max(1,Math.min(na,nb)))/10])}return out})()"""
+WIND = """async()=>{const out=[];for(const el of document.querySelectorAll('#cast span')){const c=el.querySelector('canvas.wind');if(!c){out.push([el.dataset.g,{still:-1,move:0}]);continue;}const x=c.getContext('2d'),a=x.getImageData(0,0,c.width,c.height).data;await new Promise(r=>setTimeout(r,450));const b=x.getImageData(0,0,c.width,c.height).data;
+ const q=RIT.GROUPS.find(q=>q.id===el.dataset.g),m=new Image();m.src='assets/'+q.wind+'.webp';await m.decode();const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const ox=o.getContext('2d');ox.drawImage(m,0,0,c.width,c.height);const md=ox.getImageData(0,0,c.width,c.height).data;
+ let still=0,move=0;for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i])+Math.abs(a[i+3]-b[i+3]);if(md[i]>6){if(d>8)move++;}else if(d>0)still++;}out.push([el.dataset.g,{still,move}])}return out}"""
 GATE = """(()=>{const m=document.querySelector('.cgate'),r=m.getBoundingClientRect(),lg=document.querySelector('.logo').getBoundingClientRect(),bs=[...document.querySelectorAll('.title .menu .btn')].map(b=>b.getBoundingClientRect());
-  return {src:m.src.includes('c_mirror'),in:r.left>=0&&r.top>=0&&r.right<=innerWidth+1,logo:r.right<=lg.left||r.left>=lg.right||r.top>=lg.bottom||r.bottom<=lg.top,btn:bs.every(q=>r.bottom<=q.top||r.right<=q.left||r.left>=q.right),glow:getComputedStyle(m).filter,other:!document.querySelector('.cotherworld,.crest'),front:getComputedStyle(document.querySelector('.cfront')).display}})()"""
+  return {src:m.src.includes('c_mirror_sacred'),in:r.left>=0&&r.top>=0&&r.right<=innerWidth+1,logo:r.right<=lg.left||r.left>=lg.right||r.top>=lg.bottom||r.bottom<=lg.top,btn:bs.every(q=>r.bottom<=q.top||r.right<=q.left||r.left>=q.right),glow:getComputedStyle(m).filter,other:!document.querySelector('.cotherworld,.crest'),front:getComputedStyle(document.querySelector('.cfront')).display}})()"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=AP)
     for nm, vw, vh, mob in (('縦', 390, 844, True), ('横', 1280, 720, False), ('小さい縦', 360, 640, True), ('横スマホ', 844, 390, True)):
@@ -27,6 +31,18 @@ with sync_playwright() as p:
         ok(not any(x['onLogo'] for x in s), f'{nm}: ロゴに重ならない {[x["g"] for x in s if x["onLogo"]]}')
         ok(min(x['h'] for x in s) >= 50, f'{nm}: いちばん奥の組も小さすぎない（{min(x["h"] for x in s)}px）')
         o = g.evaluate(OVL); ok(not [x for x in o if x[2] > 5], f'{nm}: 組どうしの絵（人の形）が重ならない（5%まで） {o}')
+
+        # 遠近と顔の大きさ: 同じ段（手前の床）の4人は原画の体格の比のまま、上の段の2人は奥行きの分だけ小さい
+        fz = g.evaluate("(()=>{const G=RIT.geometry(innerWidth,innerHeight),o={};for(const q of RIT.GROUPS){const k=G.groups[q.id][2];for(const [m,h] of Object.entries(q.heads))o[m||'hero']=[Math.round(k*h),q.id]}return {o,r:G.groups.pair[2]/G.groups.trio[2],eq:G.groups.blue[2]/G.groups.trio[2]}})()")
+        front = [v[0] for v in fz['o'].values() if v[1] != 'pair']; back = [v[0] for v in fz['o'].values() if v[1] == 'pair']
+        ok(abs(fz['eq'] - 1) < 1e-6 and max(front) / min(front) < 1.3, f'{nm}: 手前の床の4人は同じ倍率（顔の幅 px {[(k, v[0]) for k, v in fz["o"].items()]}）')
+        ok(.6 < fz['r'] < .85 and max(back) < max(front), f'{nm}: 上の段の2人は奥行きの分だけ小さい（倍率 {fz["r"]:.2f}）')
+        FACE[nm] = fz['o']
+        # 風: マスクの外（顔・胴・足）は1画素も動かず、マフラー・マント・髪・帽子の先だけが動く。風の絵はその子の中（同じ深さ）、手前の砂塵はキャラより前
+        wd = g.evaluate(WIND)
+        ok(all(x[1]['still'] == 0 and x[1]['move'] > 30 for x in wd), f'{nm}: 風で動くのは布と髪だけ（体は固定） {wd}')
+        ly = g.evaluate("(()=>{const c=document.getElementById('cast'),f=document.getElementById('rfg'),b=document.getElementById('rfx');return {fgAbove:!!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)&&getComputedStyle(f).zIndex===getComputedStyle(c).zIndex,bgBelow:+getComputedStyle(b).zIndex<+getComputedStyle(c).zIndex,inSpan:[...c.querySelectorAll('canvas.wind')].every(w=>w.parentNode.dataset.g),cloudsBehindMirror:[...document.querySelectorAll('.cband')].every(e=>e.compareDocumentPosition(document.querySelector('.cgate'))&Node.DOCUMENT_POSITION_FOLLOWING)}})()")
+        ok(all(ly.values()), f'{nm}: 重なりの順（遠い雲→鏡→奥の砂粒→キャラと風→手前の砂塵） {ly}')
         q = g.evaluate(GATE); ok(q['src'] and q['in'] and q['logo'] and q['btn'], f'{nm}: 鏡が画面の内側でロゴ・ボタンにかからない {q}')
         ok(q['other'] and 'f8bf73' not in q['glow'] and '248, 191, 115' not in q['glow'], f'{nm}: 向こうの人影なし・鏡の枠をオレンジに光らせない {q["glow"]}')
         g.screenshot(path=f'/home/claude/out/flight_{nm}_0.png')
@@ -47,7 +63,7 @@ with sync_playwright() as p:
             for f in fly:
                 if not names or names[-1] != f[1][i][3]: names.append(f[1][i][3]); ks.append(f[1][i][4])
             seq.append((names, max(ks) / min(ks) if ks else 9))
-        ok(seq[0][0] == ['c_blue_wait', 'c_blue_leap'] and seq[1][0] == ['c_pair_wait', 'c_pair_lift', 'c_pair_leap'] and seq[2][0] == ['c_trio_wait', 'c_trio_lift', 'c_trio_leap'], f'{nm}: 絵が 待つ→立ち上がる→飛ぶ {[x[0] for x in seq]}')
+        ok(seq[0][0] == ['hero_ground', 'hero_title_c_title_dive'] and seq[1][0] == ['c_pair_wait', 'c_pair_lift', 'c_pair_leap'] and seq[2][0] == ['c_trio_wait', 'c_trio_lift', 'c_trio_leap'], f'{nm}: 絵が 待つ→立ち上がる→飛ぶ {[x[0] for x in seq]}')
         ok(all(x[1] < 1.02 for x in seq), f'{nm}: 絵が替わっても頭の大きさが同じ {[round(x[1], 3) for x in seq]}')
         lift_t = [next((round(f[0] - t0) for f in fly if f[1][i][3].endswith('_lift')), None) for i in (1, 2)]
         ok(all(t is not None and 150 <= t <= 450 for t in lift_t), f'{nm}: 0.18〜0.42秒で立ち上がる {lift_t}')
@@ -60,8 +76,8 @@ with sync_playwright() as p:
         ok(near and max(near) < 1.0, f'{nm}: 音が鳴るときその組は鏡面の中（楕円に対する距離 {near}）')
         # 取り消し: 次の画面が開かなかったとき、タイトルが元どおりになる
         g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(900); g.evaluate("()=>RIT.enter(()=>{})"); g.wait_for_timeout(1950 + 400 + 1300)
-        r = g.evaluate("(()=>{const sp=[...document.querySelectorAll('#cast span')];return {title:!!document.querySelector('.title'),diving:document.querySelector('#cast').classList.contains('diving'),src:sp.every(e=>e.querySelector('img').src.includes('_wait')),vis:sp.every(e=>+getComputedStyle(e).opacity>.9),menu:+getComputedStyle(document.querySelector('.title .menu')).opacity,go:RIT.state.go}})()")
-        ok(r['title'] and not r['diving'] and r['src'] and r['vis'] and r['menu'] > .9 and not r['go'], f'{nm}: 取り消したらタイトルが元どおり {r}')
+        r = g.evaluate("(()=>{const sp=[...document.querySelectorAll('#cast span')];return {title:!!document.querySelector('.title'),diving:document.querySelector('#cast').classList.contains('diving'),src:sp.every(e=>/_wait|hero_ground/.test(e.querySelector('img').src)),wind:sp.every(e=>e.classList.contains('windy')),vis:sp.every(e=>+getComputedStyle(e).opacity>.9),menu:+getComputedStyle(document.querySelector('.title .menu')).opacity,go:RIT.state.go}})()")
+        ok(r['title'] and not r['diving'] and r['src'] and r['wind'] and r['vis'] and r['menu'] > .9 and not r['go'], f'{nm}: 取り消したらタイトルが元どおり {r}')
         s2 = g.evaluate(SAFE); ok(all(x['in'] and x['foot'] <= 2 for x in s2), f'{nm}: 戻ったあとも3組が元の位置')
         g.screenshot(path=f'/home/claude/out/flight_{nm}_3.png')
         ok(not err, f'{nm}: エラーなし {err[:1]}'); c.close()
@@ -77,7 +93,8 @@ with sync_playwright() as p:
     # 動きを減らす
     c = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); g = c.new_page(); g.goto('http://localhost:8765/'); g.wait_for_timeout(1200); g.evaluate(HOOK); t0 = g.evaluate('performance.now()'); g.click('#nw')
     g.wait_for_function("!document.getElementById('modal').hidden || !document.querySelector('.title')", timeout=4000); dt = g.evaluate('performance.now()') - t0; se = g.evaluate('__se')
-    ok(dt < 700, f'動きを減らす: 短い（{dt:.0f}ms）'); ok(not any(x[0] == 'gateStep' for x in se) and any(x[0] == 'gateFinal' for x in se), '動きを減らす: 飛ばない・最後の音だけ')
+    ok(dt < 700, f'動きを減らす: 短い（{dt:.0f}ms）')
+    g.goto('http://localhost:8765/'); g.wait_for_timeout(900); rm = g.evaluate("({wind:document.querySelectorAll('#cast span.windy').length,band:getComputedStyle(document.querySelector('.cband')).animationName,soft:RIT.state.soft})"); ok(rm['wind'] == 0 and rm['band'] == 'none' and rm['soft'], f'動きを減らす: 雲・風・稲光も止める {rm}'); ok(not any(x[0] == 'gateStep' for x in se) and any(x[0] == 'gateFinal' for x in se), '動きを減らす: 飛ばない・最後の音だけ')
     c.close(); b.close()
     # 音が止められているブラウザ（ふつうのスマホ）: 最初に「タップしてはじめる」、さわると曲と演出がはじまる
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader'])
@@ -90,4 +107,16 @@ with sync_playwright() as p:
     ok(g.evaluate("JSON.stringify(localStorage)") == sv, 'タップしてもセーブは変わらない')
     g.evaluate("()=>__g.UI.dex(0)"); g.wait_for_timeout(200); g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(200); ok(not g.evaluate("!!document.getElementById('tap')"), '2回目のタイトルには出ない')
     ok(not err, f'タップしてはじめる: エラーなし {err[:1]}'); c.close(); b.close()
+    # 遠くの稲光: 短く穏やか。画面全体は白く光らない（明るさの上がりは少し）
+    import io
+    from PIL import Image, ImageStat
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=AP); g = b.new_page(viewport={'width': 390, 'height': 844}); g.goto('http://localhost:8765/'); g.wait_for_timeout(1800)
+    lum = lambda: ImageStat.Stat(Image.open(io.BytesIO(g.screenshot(type='jpeg', quality=70))).convert('L')).mean[0]
+    base = lum(); seen = False; peak = base
+    for _ in range(500):
+        if g.evaluate('RIT.state.bolt'): seen = True; peak = max(peak, lum(), lum())
+        if seen and not g.evaluate('RIT.state.bolt'): break
+        g.wait_for_timeout(25)
+    ok(seen and peak - base < 12, f'稲光: 出る・画面全体は白くならない（明るさ {base:.0f}→{peak:.0f}）'); b.close()
+print('顔の幅（px）', FACE)
 print('失敗', len(bad), bad)
