@@ -122,7 +122,7 @@ const RIT = (() => {
       g.globalCompositeOperation = 'source-over';
       if (e > 0){ const RR = R * (1 + e * 6), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(255,248,226,' + (.55 * e) + ')'); q.addColorStop(1, 'rgba(255,240,210,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); } /* 鏡の光（暗くしない） */
       /* 同じカメラで連続ズーム: 景色・雲・キャラ・砂ぼこりを、鏡の中心を軸に同じ倍率で寄せる（2026-12-27 春さん「一瞬もとの景色に戻る・消える」） */
-      if (sc && !soft){ const cam = 1 + Math.pow(e, 1.6) * 3.4; sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--cam', cam.toFixed(4)); sc.style.setProperty('--mx', cx.toFixed(1) + 'px'); sc.style.setProperty('--my', cy.toFixed(1) + 'px'); sc.style.setProperty('--rush', Math.min(1, k * 1.4).toFixed(3)); }
+      if (sc && !soft){ const pre = clamp01((el - 450) / 1150), sm = pre * pre * (3 - 2 * pre), e2 = clamp01((el - 1150) / (go.d - 1150)), cam = 1 + .28 * sm + Math.pow(e2, 2.2) * 3.1; /* 飛び立つころから、ゆっくり寄りはじめ、鏡に入るところで速める（急に寄らない。2026-12-28 春さん） */ sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--cam', cam.toFixed(4)); sc.style.setProperty('--mx', cx.toFixed(1) + 'px'); sc.style.setProperty('--my', cy.toFixed(1) + 'px'); sc.style.setProperty('--rush', Math.min(1, k * 1.4).toFixed(3)); }
       if (!soft) { const wf = flashEl(), w0 = go.d - 380; wf.style.opacity = clamp01((el - w0) / 380).toFixed(3); } /* 最後は光で満たしてから次の画面へ（次の画面で光が引く） */
       if (k >= 1 && !go.done){ go.done = true; const G = go; setTimeout(() => { G.cb(); flashOut(); }, 0); }
       if (go && go.done && el > go.d + 400 && cv.isConnected) restore(sc); // 窓を閉じて戻ったときは、待機にもどす
