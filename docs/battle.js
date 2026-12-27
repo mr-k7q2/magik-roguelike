@@ -470,7 +470,7 @@ function stepRole(e, dt, d){
     if (S.k === 'dash') { move(e, Math.cos(S.a) * 8 * dt, Math.sin(S.a) * 8 * dt, e.br); if (S.t <= 0) { e.rs = null; e.cd = rnd(2.2, 3); } return [0, 0]; }
     if (S.k === 'open') { e.open2 = B.t + .05; if (S.t <= 0) { e.rs = {k: 'tel', t: .5, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return [0, 0]; }
     if (S.k === 'under') { e.under = true; if (S.t <= 0) { const tx = clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), ty = clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6); zone(tx, ty, .85, BURROW_W, .12, 8, 'dark'); e.rs = {k: 'rise', t: BURROW_W, x: tx, y: ty}; /* 潜行の予告 1.0秒（前は0.7秒） */ } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
-    if (S.k === 'rise') { if (S.t <= 0) { e.under = false; if (!solid(S.x, S.y)) { e.x = S.x; e.y = S.y; } fx('fx_smoke', e.x, e.y, 1.1, .4); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + rnd(.5); shoot(e.x + Math.cos(a) * .45, e.y + Math.sin(a) * .45, a, 2.5, {dmg: 5}); } /* 出たときの5発は、体の外から（予告の床と重ならない） */ e.rs = null; e.cd = rnd(2.6, 3.6); } return [0, 0]; }
+    if (S.k === 'rise') { if (S.t <= 0) { e.under = false; if (!solid(S.x, S.y)) { e.x = S.x; e.y = S.y; } fx('fx_smoke', e.x, e.y, 1.1, .4); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + rnd(.5); shoot(e.x + Math.cos(a) * .45, e.y + Math.sin(a) * .45, a, 2.5, {dmg: 5}); } /* 出たときの5発は、体の外から（予告の床と重ならない） */ e.rs = null; e.cd = rnd(5, 6.2); } return [0, 0]; }
     if (S.k === 'fuse') { e.hit = Math.sin(B.t * 30) > 0 ? .07 : 0; e.sq = .3; if (S.t <= 0) { e.rs = null; spark(e.x, e.y - .4, 14, '#ffb050', 9); se('bomb'); hurt(e, 1e9, {sub: true}); } return [0, 0]; }
   }
   switch (r) {
@@ -488,7 +488,11 @@ function stepRole(e, dt, d){
     case 'healer': if (ready()) { e.cd = 2.5; let t = null, w = 0; for (const q of B.en) if (q !== e && !q.dead && !q.big && hyp(q.x - e.x, q.y - e.y) < 4.5 && q.max - q.hp > w) { w = q.max - q.hp; t = q; } if (t) { t.hp = Math.min(t.max, t.hp + t.max * .3); e.beam = {q: t, until: B.t + .6}; fx('fx_heal', t.x, t.y - .5, .9, .4); } } return keep(3.5, 6.5);
     case 'aura': for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.6) q.auraT = B.t + .2; return d > 2.5 ? path() : side;
     case 'bomber': if (d < 1.4 && e.born > .8) { e.rs = {k: 'fuse', t: 1.1}; zone(e.x, e.y, 1.6, 1.1, .15, 11, 'fire'); return [0, 0]; } return path();
-    case 'burrow': if (ready() && dA < 9) { e.rs = {k: 'under', t: 1.5}; fx('fx_smoke', e.x, e.y, 1, .4); } return keep(3, 6);
+    case 'burrow': if (ready() && dA < 9) { const m = (e.bn = (e.bn ?? Math.floor(rnd(3))) + 1) % 3; /* 潜る・土くれ投げ・地走りを順に（潜るのは3回に1回。2026-12-28 春さん「間延びする」） */
+      if (m === 0) { e.rs = {k: 'under', t: 1.5}; fx('fx_smoke', e.x, e.y, 1, .4); }
+      else if (m === 1) { e.cd = rnd(3.6, 4.6); fx('fx_smoke', e.x, e.y - .3, .8, .3); se('throw'); for (let i = 0; i < 3; i++) { const x = clamp(p.x + rnd(-1.7, 1.7), 1.4, CO - 1.4), y = clamp(p.y + rnd(-1.7, 1.7), 1.6, RO - 1.6); if (!solid(x, y)) zone(x, y, .7, 1.0, .12, 7, 'dark'); } } /* 土くれ投げ: 3つの床（予告1.0秒） */
+      else { e.cd = rnd(3.8, 4.8); const a = toP(e); se('quake'); for (let i = 1; i <= 7; i++) { const x = e.x + Math.cos(a) * i * .85, y = e.y + Math.sin(a) * i * .85; if (solid(x, y)) break; later(i * .07, () => { if (B) zone(x, y, .55, .75, .12, 7, 'dark'); }); } } } /* 地走り: 主人公の方へ床が順に割れる（予告0.75秒） */
+      return keep(3, 6);
     case 'mason': if (ready() && dA < 8) { e.cd = 5; for (let n = 0, i = 0; i < 30 && n < 2; i++) { const a = rnd(TAU), rr = rnd(1.5, 2.4), x = Math.floor(p.x + Math.cos(a) * rr), y = Math.floor(p.y + Math.sin(a) * rr); if (x < 1 || y < 2 || x > CO - 2 || y > RO - 3 || B.m[y][x] || B.grw.some(w => w.x === x && w.y === y)) continue; B.grw.push({x, y, t: 0}); n++; } } return keep(3.5, 6);
   } return path(); }
 /* ---------- 雑魚のスキル（開発用の案・数字は仮）。森の1層はなし。それ以降はみんな持つ。深い層・うしろのコースほど強く、3層は2つ ---------- */
@@ -544,7 +548,7 @@ function stepEnemy(e, dt){
   }
   for (const q of B.en) if (q !== e) { const x = e.x - q.x, y = e.y - q.y, l = hyp(x, y); if (l < e.r + q.r && l > .001) { mx += x / l * .7; my += y / l * .7; } }
   if (e.fly) { e.x = clamp(e.x + mx * sp * dt, 1 + e.br, CO - 1 - e.br); e.y = clamp(e.y + my * sp * dt, 1 + e.br, RO - 1 - e.br); } else move(e, mx * sp * dt, my * sp * dt, e.br); look(e, mx, dt);
-  if (d < e.r + .3) { if (e.thief) { if (!e.loot) steal(e); } else if (e.touch) damage(e.touch, e); }
+  if (d < e.r + .3 && !e.under) { if (e.thief) { if (!e.loot) steal(e); } else if (e.touch) damage(e.touch, e); } /* 潜っている間は当たらない（2026-12-28 春さん） */
   if (e.thief && e.loot && (e.escT -= dt) <= 0) { e.dead = true; fx('fx_smoke', e.x, e.y - .3, 1.3, .5); B.txt.push({x: e.x, y: e.y - 1.4, t: 0, v: '逃走……', w: 1}); }
 }
 function steal(e){ const n = Math.min(15, Math.max(0, ((B.run && B.run.gold) || 0) + B.coins)); B.coins -= n; e.loot = Math.max(1, n); e.escT = 5; e.spd *= 1.15; se('steal'); B.stolen = (B.stolen || 0) + n; B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: `盗難！ -${n}金`, w: 1, col: '#ffd24a'}); }
