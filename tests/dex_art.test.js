@@ -1,9 +1,9 @@
-// 図鑑の「絵はまだ」: 本当に絵がない（tmp の印がある）項目だけに出る。印のない項目は、絵の実ファイルがある。薬は10色の薬びんを共用、合成の壺は ic_pot（わざと共用）
+// 図鑑やタイトルに注意書き（「絵はまだ」「音が出ます」）を出さない（春さん 2026-12-27）。印のない項目は、絵の実ファイルがある。薬は10色の薬びんを共用、合成の壺は ic_pot（わざと共用）
 const fs = require('fs'); global.window = {}; const D = require('../docs/data.js');
 const A = new Set(fs.readdirSync(__dirname + '/../docs/assets').map(f => f.replace(/\.[a-z0-9]+$/, '')));
 const ui = fs.readFileSync(__dirname + '/../docs/ui.js', 'utf8'); let ok = 0; const bad = []; const t = (c, m) => c ? ok++ : bad.push(m);
-t(!/[^?]\s*（専用の絵はまだ）<\/small>`/.test(ui.replace(/\$\{[a-z]\.tmp \? '（専用の絵はまだ）' : ''\}/g, '')), '「専用の絵はまだ」は印つきだけ');
-t(!/'}（絵はまだ）<\/small>`/.test(ui), 'アイテムの「絵はまだ」は印つきだけ');
+t(!/絵はまだ|音が出ます/.test(ui), '注意書きを出さない');
+t(!/<small>[^<]*(ご注意|注意してください|音が出)/.test(ui), '小さな注意書きを出さない');
 for (const c of D.COURSES) { for (const k of ['shot', 'rush']) t(A.has(`en_${c.id}_${k}`), '敵 ' + c[k].name); for (const q of D.EXTRA[c.id] || []) t(q.tmp || A.has(D.exImg(c.id, q)), '敵 ' + q.name); }
 for (const e of [...D.ELITES.map(e => ({...e, img: 'el_' + e.id})), ...Object.values(D.ELITE_C).flat()]) t(e.tmp || A.has(e.img), 'エリート ' + e.name);
 for (const l of Object.values(D.BL)) for (const L of l) for (const b of L) t(A.has(b.img), 'ボス ' + b.name);

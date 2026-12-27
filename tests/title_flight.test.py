@@ -37,8 +37,9 @@ with sync_playwright() as p:
         ok(fz['order'] and 1.03 < fz['hb'] < 1.25 and .6 < fz['pr'] < .85, f'{nm}: 遠近 主人公（いちばん手前）{fz["hb"]:.2f}倍 ＞ 3人組 1 ＞ 上の段の2人 {fz["pr"]:.2f}倍（顔の幅 px {[(k, v[0]) for k, v in fz["o"].items()]}）')
         FACE[nm] = fz['o']
         # 風: マスクの外（顔・胴・足）は1画素も動かず、マフラー・マント・髪・帽子の先だけが動く。風の絵はその子の中（同じ深さ）、手前の砂塵はキャラより前
-        wd = g.evaluate(WIND)
-        ok(all(x[1]['still'] == 0 and x[1]['move'] > 30 for x in wd), f'{nm}: 風で動くのは布と髪だけ（体は固定） {wd}')
+        # 2026-12-27 春さん「画像揺らしてる感がすごい」: 画素をずらす風は止めた。絵そのものは動かさない（はためくコマ絵が届くまで）
+        wd = g.evaluate("[...document.querySelectorAll('#cast span')].map(e=>[e.dataset.g,e.classList.contains('windy'),!!e.querySelector('canvas.wind')])")
+        ok(all(not x[1] and not x[2] for x in wd), f'{nm}: キャラの絵を画素でゆがめない {wd}')
         ly = g.evaluate("(()=>{const c=document.getElementById('cast'),f=document.getElementById('rfg'),b=document.getElementById('rfx');return {fgAbove:!!(c.compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING)&&getComputedStyle(f).zIndex===getComputedStyle(c).zIndex,bgBelow:+getComputedStyle(b).zIndex<+getComputedStyle(c).zIndex,inSpan:[...c.querySelectorAll('canvas.wind')].every(w=>w.parentNode.dataset.g),cloudsBehindMirror:[...document.querySelectorAll('.cband')].every(e=>e.compareDocumentPosition(document.querySelector('.cgate'))&Node.DOCUMENT_POSITION_FOLLOWING)}})()")
         ok(all(ly.values()), f'{nm}: 重なりの順（遠い雲→鏡→奥の砂粒→キャラと風→手前の砂塵） {ly}')
         q = g.evaluate(GATE); ok(q['src'] and q['in'] and q['logo'] and q['btn'], f'{nm}: 鏡が画面の内側でロゴ・ボタンにかからない {q}')
@@ -74,7 +75,7 @@ with sync_playwright() as p:
         ok(near and max(near) < 1.0, f'{nm}: 音が鳴るときその組は鏡面の中（楕円に対する距離 {near}）')
         # 取り消し: 次の画面が開かなかったとき、タイトルが元どおりになる
         g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(900); g.evaluate("()=>RIT.enter(()=>{})"); g.wait_for_timeout(1950 + 400 + 1300)
-        r = g.evaluate("(()=>{const sp=[...document.querySelectorAll('#cast span')];return {title:!!document.querySelector('.title'),diving:document.querySelector('#cast').classList.contains('diving'),src:sp.every(e=>/_wait|hero_ground/.test(e.querySelector('img').src)),wind:sp.every(e=>e.classList.contains('windy')),vis:sp.every(e=>+getComputedStyle(e).opacity>.9),menu:+getComputedStyle(document.querySelector('.title .menu')).opacity,go:RIT.state.go}})()")
+        r = g.evaluate("(()=>{const sp=[...document.querySelectorAll('#cast span')];return {title:!!document.querySelector('.title'),diving:document.querySelector('#cast').classList.contains('diving'),src:sp.every(e=>/_wait|hero_ground/.test(e.querySelector('img').src)),wind:sp.every(e=>!e.classList.contains('windy')&&getComputedStyle(e.querySelector('img')).visibility==='visible'),vis:sp.every(e=>+getComputedStyle(e).opacity>.9),menu:+getComputedStyle(document.querySelector('.title .menu')).opacity,go:RIT.state.go}})()")
         ok(r['title'] and not r['diving'] and r['src'] and r['wind'] and r['vis'] and r['menu'] > .9 and not r['go'], f'{nm}: 取り消したらタイトルが元どおり {r}')
         s2 = g.evaluate(SAFE); ok(all(x['in'] and x['foot'] <= 2 for x in s2), f'{nm}: 戻ったあとも3組が元の位置')
         g.screenshot(path=f'/home/claude/out/flight_{nm}_3.png')
