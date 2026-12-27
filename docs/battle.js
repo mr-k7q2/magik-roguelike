@@ -50,6 +50,8 @@ function move(o, dx, dy, r){ // 壁に沿ってすべる移動
 function freeSpot(far = 5, top = 0){ for (let i = 0; i < 200; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (!solid(x, y) && hyp(x - B.p.x, y - B.p.y) > far && (!top || y < top) && !B.en.some(e => hyp(e.x - x, e.y - y) < 1)) return [x, y]; } return [5.5, 2.5]; }
 
 // ---------- はじめる ----------
+const BURROW_W = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]bw=([\d.]+)/) || [])[1]; return q ? +q : 1.1; })(); /* 開発用: ?debug&bw=1.0 で比べる */
+const LK = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]long=(\d)/) || [])[1]; return q === '0' ? null : D.LONG; })(); /* 長期戦の調整。開発用に ?debug&long=0 で前の数字 */
 const TUNE_K = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]tune=(\w+)/) || [])[1]; return q === 'none' ? null : q || 'O5'; })(); // 難しさの案。ふつうは O5（v0.18.0 で採用）。開発用に ?debug&tune=X で切り替え、tune=none で前の値
 function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   const run = o.run, co = C.course(run.course), hard = run.hard ? D.HARD : null, kind = o.node.type, R = C.rng(o.seed), row = o.node.r;
@@ -59,7 +61,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   B.slots = run.balls.map((x, i) => ({s: C.spec(x, o.P), ready: true, cd: 0, i})); B.small = Array.from({length: o.P.small}, () => ({s: {img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk, spd: 7.6 * o.P.bspd, crit: o.P.crit, r: .13, bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
   const li = (run.layer || 1) - 1, L = {...D.LAYERS[li], ...(li && D.DEEP[co.id] ? D.DEEP[co.id][li - 1] : {})}; B.L = L; B.li = li; B.T = TUNE_K && D.TUNES && D.TUNES[TUNE_K] ? D.TUNES[TUNE_K].L[li] || null : null; /* 開発用の調整案（?debug&tune=） */ if (B.T) { const tk = D.TUNES[TUNE_K], ck = tk.co && tk.co[co.id] && !(tk.co[co.id].from2 && li < 1) ? tk.co[co.id] : {} /* from2: 2層から */, cs = 1 + .03 * ((co.lv || 1) - 1); B.T = {...B.T}; for (const k of ['eHp', 'cdAll', 'cd']) if (ck[k]) B.T[k] = (B.T[k] || 1) * ck[k]; if (ck.cdAll) B.T.cdBig = (B.T.cdBig || 1) * ck.cdAll; /* エリートとボスも、コースの順に */ if (ck.bigHp) B.T.bigHp = (B.T.bigHp || 1) * ck.bigHp; if (ck.ebs) B.T.ebs = ck.ebs; for (const k of ['cnt', 'sk2', 'sk3', 'gim2']) if (ck[k]) B.T[k] = ck[k]; if (ck.waveF && B.T.wave) B.T.wave = {...B.T.wave, f: (B.T.wave.f || 1) * ck.waveF}; /* コースごと: エリートとボスのHP・すべての敵の弾の速さ・ボスの波の回数 */ if (li >= 1 && tk.co) for (const k of ['spd', 'rng', 'cd']) B.T[k] = (B.T[k] || 1) * cs; } /* コースごとの上乗せと、うしろのコースほど攻撃を広く速く */ const sc = co.hp * L.hp * (1 + .15 * row) * (hard ? hard.hp : 1) * o.P.ehp * (B.T && B.T.eHp || 1); B.dmg = co.dmg * L.dmg * (1 + .05 * row) * (hard ? hard.dmg : 1) * (B.T && B.T.eDmg || 1); if (o.P.thorn) B.hp = Math.min(o.P.maxHp, Math.max(1, B.hp - o.P.thorn)); /* 呪いの子は負の値で回復 */
   if (kind === 'battle'){
-    const total = Math.round((5.6 + row * 1.5 + R() * 1.8) * (hard ? hard.count : 1) * (o.P.swarm || 1) * (B.T && B.T.cnt || 1)) /* 開発用の案: コースごとの敵の数 */, per = (row < 2 ? 6 : 7) + (hard ? 2 : 0); let left = total; // 数は前の約1.6倍、1体ずつは弱く
+    const total = Math.round((5.6 + row * 1.5 + R() * 1.8) * (hard ? hard.count : 1) * (o.P.swarm || 1) * (B.T && B.T.cnt || 1) * (LK ? LK.cnt[li] : 1)) /* 開発用の案: コースごとの敵の数 */ /* 長期戦: 数を少し増やす */, per = (row < 2 ? 6 : 7) + (hard ? 2 : 0); let left = total; // 数は前の約1.6倍、1体ずつは弱く
     while (left > 0){ const n = Math.min(per, left), f = R() < .5 ? 1 : 0; B.waves.push(Array.from({length: n}, (_, i) => { const x = R(), ex = (D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => 'x:' + q.id), cur = (D.EXTRA[co.id] || []).filter(q => q.layer === li + 1).map(q => 'x:' + q.id); const pool = x < .3 && cur.length ? cur : ex, mix = li === 0 ? (row >= 2 ? .3 : 0) : (B.T && B.T.mix || .62); return ex.length && x < mix ? pool[Math.floor(R() * pool.length)] : (i + f) % 2 ? 'rush' : 'shot'; /* 1層目は3マス目から少しだけ */ /* その層の敵を多めに。いろいろな動きが混ざる */ })); /* 深い層ほど敵の種類が増える */ left -= n; }
     if (B.T && B.T.combo && li >= 1) { const exs = (D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1 && D.FAM[q.role]), fam = k => { const q = typeof k === 'string' && k.startsWith('x:') && exs.find(q => 'x:' + q.id === k); return q ? D.FAM[q.role] : null; }; /* 開発用: 1つの波に、系統のちがう攻撃を混ぜる */
       for (const w of B.waves) { const have = new Set(w.map(fam).filter(Boolean)); for (let i = 0; i < w.length && have.size < B.T.combo; i++) if (w[i] === 'rush' || w[i] === 'shot') { const c = exs.filter(q => !have.has(D.FAM[q.role])); if (!c.length) break; const q = c[Math.floor(R() * c.length)]; w[i] = 'x:' + q.id; have.add(D.FAM[q.role]); } } }
@@ -116,6 +118,7 @@ function addEnemy(s, x, y, minion){
   if (B.T && B.T.skill && !e.big && !e.thief && !e.glut && !e.pin && !minion) mobSkill(e); /* 雑魚のスキル（開発用の案） */
   if (B.T && e.big && B.T.bigHp) e.hp *= B.T.bigHp; /* 2・3層のエリートとボスを強く（開発用の案） */
   // fast: コースごとの敵の身のこなし（動き・ワープ）
+  if (LK && !e.eyeOf) e.hp *= LK.hp[B.li]; /* 長期戦: HPを増やす */
   e.fast = co.fast || 1; e.spd *= e.fast; if (B.hard) e.spd *= B.hard.spd; e.max = e.hp; B.en.push(e); if (B.o.onSeen) B.o.onSeen(e.thief ? 'ex_thief' : e.glut ? 'ex_glut' : e.big && e.big.course ? 'el_' + e.big.id : e.xq ? `en_${co.id}_${e.xq.id}` : e.img); if (e.big) B.boss = e; if (s && s.rare) rareInit(e); return e;
 }
 let uid = 0;
@@ -466,8 +469,8 @@ function stepRole(e, dt, d){
     if (S.k === 'tel') { if (S.track && S.t > S.lock) S.a = toP(e); e.tel = {a: S.a, col: S.col, until: B.t + .05, len: S.len || 6}; if (S.t <= 0) { e.tel = null; e.rs = null; S.go(S.a); } return [0, 0]; }
     if (S.k === 'dash') { move(e, Math.cos(S.a) * 8 * dt, Math.sin(S.a) * 8 * dt, e.br); if (S.t <= 0) { e.rs = null; e.cd = rnd(2.2, 3); } return [0, 0]; }
     if (S.k === 'open') { e.open2 = B.t + .05; if (S.t <= 0) { e.rs = {k: 'tel', t: .5, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return [0, 0]; }
-    if (S.k === 'under') { e.under = true; if (S.t <= 0) { const tx = clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), ty = clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6); zone(tx, ty, .85, .7, .12, 8, 'dark'); e.rs = {k: 'rise', t: .7, x: tx, y: ty}; } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
-    if (S.k === 'rise') { if (S.t <= 0) { e.under = false; if (!solid(S.x, S.y)) { e.x = S.x; e.y = S.y; } fx('fx_smoke', e.x, e.y, 1.1, .4); for (let i = 0; i < 5; i++) shoot(e.x, e.y, i * TAU / 5 + rnd(.5), 2.5, {dmg: 5}); e.rs = null; e.cd = rnd(2.6, 3.6); } return [0, 0]; }
+    if (S.k === 'under') { e.under = true; if (S.t <= 0) { const tx = clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), ty = clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6); zone(tx, ty, .85, BURROW_W, .12, 8, 'dark'); e.rs = {k: 'rise', t: BURROW_W, x: tx, y: ty}; /* 潜行の予告 1.1秒（前は0.7秒） */ } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
+    if (S.k === 'rise') { if (S.t <= 0) { e.under = false; if (!solid(S.x, S.y)) { e.x = S.x; e.y = S.y; } fx('fx_smoke', e.x, e.y, 1.1, .4); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + rnd(.5); shoot(e.x + Math.cos(a) * .45, e.y + Math.sin(a) * .45, a, 2.5, {dmg: 5}); } /* 出たときの5発は、体の外から（予告の床と重ならない） */ e.rs = null; e.cd = rnd(2.6, 3.6); } return [0, 0]; }
     if (S.k === 'fuse') { e.hit = Math.sin(B.t * 30) > 0 ? .07 : 0; e.sq = .3; if (S.t <= 0) { e.rs = null; spark(e.x, e.y - .4, 14, '#ffb050', 9); se('bomb'); hurt(e, 1e9, {sub: true}); } return [0, 0]; }
   }
   switch (r) {
@@ -519,7 +522,7 @@ function stepEnemy(e, dt){
   const p = B.p; e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.kk > 0) e.kk = Math.max(0, e.kk - dt * 6.5); if (e.sq > 0) e.sq = Math.max(0, e.sq - dt * 5.5);
   if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burn * dt, {dot: true}); } if (e.poiT > 0 && !e.dead) { e.poiT -= dt; hurt(e, e.poiD * e.poi * dt, {dot: true}); if (e.poiT <= 0) e.poi = 0; } if (e.dead) return;
   e.slow = Math.max(0, e.slow - dt); if (e.oil > 0) e.oil -= dt; if (e.wet > 0) { e.wet -= dt; if (Math.random() < dt * 6 && B.fx.length < 200) B.fx.push({k: 'spark', x: e.x + rnd(-.3, .3), y: e.y - e.h * .6, vx: 0, vy: 2.2, t: 0, l: .35, col: '#6fc4ff'}); } if (e.stun > 0) { e.stun -= dt; return; } if (e.frz > 0) { e.frz -= dt; return; }
-  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * (e.slow > 0 ? .75 : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
+  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * (e.slow > 0 ? .75 : 1) * (LK ? LK.cd[B.li] : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
   const d = hyp(p.x - e.x, p.y - e.y);
   if (e.rare) return stepRare(e, dt, k, d);
   if (e.big) return stepBig(e, dt, k, d);
@@ -696,13 +699,14 @@ function stepBig(e, dt, k, d){
   }
   look(e, mx, dt); if (d < e.r + .25 && !(a && PAT[a.k].air && a.t < a.w) && !(e.gone > B.t)) damage(e.touch, e);
 }
+const bigHit = () => !!(B.forbid || (B.boss && B.boss.act && /^sp_/.test(B.boss.act.k))); /* 大技（ボスの必殺技・禁呪）は重いまま */
 function damage(n, src){
   const p = B.p; if (p.inv > 0 || B.state !== 'play' || B.god) return;
   B.hurtN = (B.hurtN || 0) + 1; /* ガードで防いでも「当たった」に数える（見切ったの判定） */
   if (p.shield) { se('shield'); p.shield = false; p.inv = 1; B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: 'ガード', w: 1}); hud(); return; }
   if (p.ward > 0) { p.ward--; p.inv = .7; se('shield'); B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: 'まもった', w: 1}); return; }
   if (src && src.hc && B.P.spike && !src.dead) hurt(src, B.P.spike, {sub: true}); /* とげの鎧 */
-  n = Math.max(1, Math.round(n * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 2, {sub: true}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
+  n = Math.max(1, Math.round(n * (LK ? (bigHit() ? LK.big : LK.hit)[B.li] : 1) * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 2, {sub: true}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
   if (B.hp <= 0){ const fi = (B.run.items || []).findIndex(q => q.p === 'feather'); if (fi >= 0) { B.run.items.splice(fi, 1); B.hp = Math.round(B.P.maxHp * .3); p.inv = 2.5; fx('fx_heal', p.x, p.y - .5, 1.8, .9); B.eb = []; B.txt.push({x: p.x, y: p.y - 1.7, t: 0, v: 'よみがえりの羽！', w: 1}); if (B.o.onSeen) B.o.onSeen('it_feather'); itemsHud(); } else if (B.run.arts.includes('charm') && !B.run.revived) { B.run.revived = true; B.hp = Math.round(B.P.maxHp * .4); p.inv = 2.5; fx('fx_heal', p.x, p.y - .5, 1.8, .9); B.eb = []; B.txt.push({x: p.x, y: p.y - 1.7, t: 0, v: 'ふっかつ！', w: 1}); } else { B.hp = 0; B.state = 'lose'; B.st = 0; } } hud();
 }
 
