@@ -6,14 +6,17 @@ def ok(c, m): print('OK' if c else 'NG', m); bad.append(m) if not c else None
 HOOK = """()=>{window.__se=[];if(!SFX.__w){const p=SFX.play.bind(SFX);SFX.play=(k,o)=>{__se.push([k,performance.now(),o&&o.n]);return p(k,o)};SFX.__w=1;}
   window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img');return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,im.src.includes('_title_dive')]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
 SAFE = """(()=>{const W=innerWidth,H=innerHeight,m=document.getElementById('nw').getBoundingClientRect();return [...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect();return {ch:e.dataset.ch,in:r.left>=-2&&r.right<=W+2&&r.top>=-2&&r.bottom<=H+2,onBtn:!(r.right<m.left||r.left>m.right||r.bottom<m.top||r.top>m.bottom),h:Math.round(r.height)}})})()"""
+COVER = """(()=>{const f=document.querySelector('.cfront');if(!f)return [['',0]];const q=f.getBoundingClientRect(),c=document.createElement('canvas'),x=c.getContext('2d');c.width=f.naturalWidth;c.height=f.naturalHeight;x.drawImage(f,0,0);const d=x.getImageData(0,0,c.width,c.height).data;
+  return [...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect();let n=0,h=0;for(let i=1;i<=6;i++)for(let j=1;j<=8;j++){const px=r.left+r.width*i/7,py=r.top+r.height*j/9;n++;const u=(px-q.left)/q.width*c.width,v=(py-q.top)/q.height*c.height;if(u>=0&&v>=0&&u<c.width&&v<c.height&&d[(Math.floor(v)*c.width+Math.floor(u))*4+3]>128)h++;}return [e.dataset.ch,Math.round(100*h/n)]})})()"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader'])
-    for nm, vw, vh, mob in (('縦', 390, 844, True), ('横', 1280, 720, False), ('小さい縦', 360, 640, True)):
+    for nm, vw, vh, mob in (('縦', 390, 844, True), ('横', 1280, 720, False), ('小さい縦', 360, 640, True), ('横スマホ', 844, 390, True)):
         c = b.new_context(viewport={'width': vw, 'height': vh}, has_touch=mob, is_mobile=mob); g = c.new_page(); err = []; g.on('pageerror', lambda e: err.append(str(e)))
         g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(2200)
         s = g.evaluate(SAFE); ok(all(x['in'] for x in s), f'{nm}: 9人とも画面の内側 {[x["ch"] for x in s if not x["in"]]}')
         ok(not any(x['onBtn'] for x in s), f'{nm}: 「はじめる」に重なる子がいない {[x["ch"] for x in s if x["onBtn"]]}')
         ok(min(x['h'] for x in s) >= 40, f'{nm}: いちばん奥の子も小さすぎない（{min(x["h"] for x in s)}px）')
+        hid = g.evaluate(COVER); ok(max(h for _, h in hid) <= 25, f'{nm}: 手前の岩で隠れるのは足もとだけ（25%まで） {[x for x in hid if x[1] > 0]}')
         g.screenshot(path=f'/home/claude/out/flight_{nm}_0.png')
         g.evaluate(HOOK); t0 = g.evaluate('performance.now()')
         (g.tap if mob else g.click)('#nw'); g.wait_for_timeout(90); g.evaluate("()=>document.getElementById('nw').click()")  # 二重タップ
@@ -24,18 +27,18 @@ with sync_playwright() as p:
         steps = [x for x in rel if x[0] == 'gateStep']; fin = [x for x in rel if x[0] == 'gateFinal']
         ok(len(steps) == 9 and sorted(x[2] for x in steps) == list(range(9)), f'{nm}: 門に入るごとの音が9人分 {[(x[2], x[1]) for x in steps]}')
         ok(len(fin) == 1 and steps and fin[0][1] > max(x[1] for x in steps), f'{nm}: 最後の音は最後の子のあと {fin}')
-        ok(1200 < dt < 2000, f'{nm}: 次の画面まで {dt:.0f}ms')
+        ok(1400 < dt < 2400, f'{nm}: 次の画面まで {dt:.0f}ms')
         sw = [any(f[1][i][3] for f in fly) for i in range(9)]; ok(all(sw), f'{nm}: 9人とも飛び込み専用の絵に変わる {sw}')
         gone = fly[-1][1] if fly else []; ok(all(x[2] < .05 for x in gone), f'{nm}: 9人とも門の中に消える')
         # 門に入った音の時刻に、その子が門のそばにいる
-        A = g.evaluate("(()=>{const r=document.querySelector('#rfx').getBoundingClientRect(),A=RIT.ART[r.width>r.height?'wide':'tall'],s=Math.max(r.width/A.w,r.height/A.h);return [(r.width-A.w*s)*A.ox+A.c[0]*s,(r.height-A.h*s)*A.oy+A.c[1]*s,A.r*s]})()")
+        A = g.evaluate("(()=>{const r=document.querySelector('#rfx').getBoundingClientRect(),A=RIT.geometry(r.width,r.height);return [...A.c,A.r]})()")
         near = []
         for k, t, n in se:
             if k != 'gateStep': continue
             f = min(fly, key=lambda f: abs(f[0] - t)); x, y = f[1][n][0], f[1][n][1]; near.append(round(((x - A[0]) ** 2 + (y - A[1]) ** 2) ** .5 / A[2], 2))
         ok(near and max(near) < 1.0, f'{nm}: 音が鳴るときその子は門の中（門の半径に対する距離 {near}）')
         # 取り消し: 次の画面が開かなかったとき（窓を閉じて戻ったなど）、飛び込みのあとタイトルが元どおりになる
-        g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(900); g.evaluate("()=>RIT.enter(()=>{})"); g.wait_for_timeout(1420 + 400 + 1300)
+        g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(900); g.evaluate("()=>RIT.enter(()=>{})"); g.wait_for_timeout(1740 + 400 + 1300)
         r = g.evaluate("(()=>{const sp=[...document.querySelectorAll('#cast span')];return {title:!!document.querySelector('.title'),diving:document.querySelector('#cast').classList.contains('diving'),src:sp.every(e=>!e.querySelector('img').src.includes('_title_dive')),vis:sp.every(e=>+getComputedStyle(e).opacity>.9),menu:+getComputedStyle(document.querySelector('.title .menu')).opacity,go:RIT.state.go}})()")
         ok(r['title'] and not r['diving'] and r['src'] and r['vis'] and r['menu'] > .9 and not r['go'], f'{nm}: 取り消したらタイトルが元どおり {r}')
         s2 = g.evaluate(SAFE); ok(all(x['in'] for x in s2), f'{nm}: 戻ったあとも9人が元の位置')

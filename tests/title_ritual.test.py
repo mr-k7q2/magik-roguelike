@@ -18,7 +18,7 @@ with sync_playwright() as p:
         ok(g.evaluate("[...document.querySelectorAll('#cast img')].every(i=>i.dataset.dive?.includes('_title_dive'))"), f'{nm}: 全9人の飛び込み専用絵')
         g.evaluate("localStorage.setItem('x','1')"); t0 = g.evaluate("performance.now()"); g.click('#nw') if not mob else g.tap('#nw')
         g.wait_for_function("!document.getElementById('modal').hidden || !document.querySelector('.title')", timeout=3000); dt = g.evaluate("performance.now()") - t0
-        ok(1000 < dt < 2100, f'{nm}: 門に吸いこまれて次へ（{dt:.0f}ms）')
+        ok(1300 < dt < 2400, f'{nm}: 門に吸いこまれて次へ（{dt:.0f}ms）')
         # もどって2回目: 短い
         g.evaluate("()=>{document.getElementById('modal').hidden=true;__g&&0}") if False else None
         ok(not err, f'{nm}: エラーなし {err[:1]}'); c.close()

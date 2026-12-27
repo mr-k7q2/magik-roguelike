@@ -42,7 +42,7 @@ with sync_playwright() as p:
             if run: g.evaluate("localStorage.setItem('mahoudama.run',JSON.stringify(Object.assign(C.newRun('forest',3),{phase:'map'})))"); g.reload()
             g.wait_for_function("document.querySelector('.rbg img').complete")
             r = g.evaluate('''()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),s=document.querySelector('#screen'),im=document.querySelector('.rbg img'),l=q('.logo'),inn=r=>r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5,land=innerWidth>innerHeight,bs=[...document.querySelectorAll('.title .btn')].map(e=>e.getBoundingClientRect()),top=Math.min(...bs.map(b=>b.top)),left=Math.min(...bs.map(b=>b.left));
-              const A=RIT.ART[land?'wide':'tall'],k=q('.rbg img'),z=Math.max(k.width/A.w,k.height/A.h),gx=k.left+(k.width-A.w*z)*A.ox+A.c[0]*z,gy=k.top+(k.height-A.h*z)*A.oy+A.c[1]*z;
+              const G=RIT.geometry(innerWidth,innerHeight),gx=G.c[0],gy=G.c[1]; /* 構図C: 門は空の右上 */
               return {art:im.currentSrc.includes('tall')===!land,x:s.scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth,y:s.scrollHeight<=innerHeight,inn:inn(l)&&[...document.querySelectorAll('.title .btn')].every(e=>inn(e.getBoundingClientRect())&&e.scrollWidth<=e.clientWidth+1),logo:land?(l.right<=left||l.bottom<=top):l.bottom<=top,gate:gx>0&&gx<innerWidth&&gy>0&&(land?gy<innerHeight:gy<top)};}''')
             ok(all(r.values()), f'タイトル {w}x{h} {"つづきあり" if run else "はじめて"} {r}'); c.close()
     # コースの開放
@@ -140,13 +140,15 @@ with sync_playwright() as p:
     # 1コース通し（無敵の自動プレイ）を全コース
     for co in ('forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror'):
         for god in ((False, True) if co == 'forest' else (True,)):
-            c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js')
-            if god: g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}")
-            if co != 'forest': g.evaluate("__g.D.LAYERS.splice(1);0") # 森以外は1層だけ通す（時間をおさえる）
             r = None
-            for s in (2, 3, 5, 6, 8) if not god else (4, 9): # 無敵: 戦いが240秒の上限に届いたら（弱い玉で長引いただけ。v0.19.0 から同じ）別の種でもう一度
+            for s in (2, 3, 5, 6, 8) if not god else (4, 9): # 無敵: 戦いが240秒の上限に届いたら（弱い玉で長引いただけ。v0.19.0 から同じ）別の種で、新しいページからもう一度
+                if r is not None: c.close()
+                c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js')
+                if god: g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}")
+                if co != 'forest': g.evaluate("__g.D.LAYERS.splice(1);0") # 森以外は1層だけ通す（時間をおさえる）
                 r = g.evaluate("([c,s])=>__playRun(c,{seed:s})", [co, s])
                 if r['win']: break
+                print('  もう一度:', co, s, [l.get('why') for l in r['log'] if l.get('why')][:1])
             ok(r['win'] and (not r.get('stuck')), f"{co}: 入口からボスまで通しでクリア（{'無敵' if god else 'ふつうの強さ'}・{len(r['log'])}マス・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); ok(g.evaluate("localStorage.getItem('mahoudama.run')") is None and g.evaluate(f"__g.UI.meta.c.w_{co}") >= 1, f'{co}: クリアが記録される'); c.close()
     for co in ('forest', 'mirror'):
         c, g = ctx(390, 844, True); g.add_script_tag(path=HERE + '/bot.js'); g.evaluate("()=>{const f=window.__bot;window.__bot=(B,m)=>{B.god=true;f(B,m)}}"); g.evaluate("__g.D.LAYERS.splice(1);0") if co != 'forest' else None; r = g.evaluate("c=>__playRun(c,{seed:4,hard:true})", co); ok(r['win'] and g.evaluate(f"__g.UI.meta.c.h_{co}") == 1 and (r.get('cu') or 0) > 0, f"{co} 高難易度: 通しでクリア（無敵・カースに {r.get('cu')} 回出会う・戦闘 {sum(l.get('t', 0) for l in r['log'])}秒）"); c.close()
