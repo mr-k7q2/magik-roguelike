@@ -532,7 +532,7 @@ const LONG = {hit: [.8, .62, .55], big: [.95, .85, .8], hp: [1.15, 1.4, 1.5], cd
 const RARE = {
   maskbook: {id:'maskbook', name:'仮面の魔導書', img:'el_rare_maskbook', layer:1, at:'elite', p:.12, hp:1.15, pats:['r_pages','r_letters'], bgm:'rare_masked', gold:1.5, artMin:2},
   eyemage:  {id:'eyemage', name:'四つ眼の術師', img:'el_rare_eyemage', layer:2, at:'elite', p:.12, hp:1.2, pats:['r_eyebeam','r_cage','r_gaze'], dual:.5, bgm:'rare_orbit', gold:2, artMin:2, legend:1},
-  wanderer: {id:'wanderer', name:'禁呪の放浪者', img:'sp_wanderer', layer:3, at:'battle', p:.03, hpE:.45, pats:['w_vortex','w_split','w_summon','w_home'], dual:.67, bgm:'rare_wanderer', gold:3, artMin:3, art:'forbid', poses:{cast:'sp_wanderer_cast', big:'sp_wanderer_big', down:'sp_wanderer_down', leave:'sp_wanderer_leave'},
+  wanderer: {id:'wanderer', name:'禁呪の放浪者', img:'sp_wanderer', layer:3, at:'battle', p:.03, hpE:.45, pats:['w_vortex','w_curse','w_split','w_summon','w_home','w_curse'], dual:.67, bgm:'rare_wanderer', gold:3, artMin:3, art:'forbid', poses:{cast:'sp_wanderer_cast', big:'sp_wanderer_big', down:'sp_wanderer_down', leave:'sp_wanderer_leave'},
     hands:[[.142,.49],[.508,.229],[.725,.25],[.85,.344],[.15,.708],[.483,.771]], peace:10, flee:60},
 };
 // コースのエリート: 雑魚の強い個体。専用の絵が届くまでは、雑魚の絵を大きくして光らせる

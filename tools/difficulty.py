@@ -3,7 +3,7 @@
 # 受けたダメージは B.meter で1発ずつ記録し、その分を戻す（倒れずに最後まで測る）。生き残れたか＝合計 < 本来の最大HP
 import json, sys, argparse, time
 from playwright.sync_api import sync_playwright
-ap = argparse.ArgumentParser(); ap.add_argument('--port', default='8765'); ap.add_argument('--out', required=True); ap.add_argument('--reps', type=int, default=2); ap.add_argument('--only', default=''); ap.add_argument('--kinds', default='battle,elite,boss'); ap.add_argument('--builds', default='low,mid,high'); ap.add_argument('--cap', type=int, default=150); ap.add_argument('--extra', default='')
+ap = argparse.ArgumentParser(); ap.add_argument('--port', default='8765'); ap.add_argument('--out', required=True); ap.add_argument('--reps', type=int, default=2); ap.add_argument('--only', default=''); ap.add_argument('--kinds', default='battle,elite,boss'); ap.add_argument('--builds', default='low,mid,high'); ap.add_argument('--cap', type=int, default=150); ap.add_argument('--extra', default=''); ap.add_argument('--layers', default='1,2,3')
 a = ap.parse_args()
 COURSES = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror']
 BUILDS = {
@@ -18,12 +18,12 @@ FIGHT = r"""([bl,co,L,ty,seed,cap,extra])=>new Promise(res=>{const {UI,C,D}=__g;
  const n=r.map.flat().find(n=>n.type===ty&&(ty!=='battle'||n.r>1))||r.map.flat().find(n=>n.type===ty);const q=r.map.flat().find(q=>q.next.includes(n.id));if(q){r.pos=q.id;r.path=[q.id];}UI.enter(n.id);
  const w=()=>{const Bt=__g.Battle,B=Bt.B;if(!(B&&B.state==='play'))return setTimeout(w,30);window.requestAnimationFrame=()=>0;
   const hp0=B.hp;B.manual=true;B.bot=window.__bot;const hits=[];B.meter=(d,src)=>{hits.push([Math.round(B.t*100)/100,d,src?(src.pat||(src.d&&src.d.pat)||(src.vx!==undefined?(src.big?'大弾':'弾'):'')||src.k||src.kind||'床'):'床']);B.hp+=d;};
-  const seen=new Map();let ds=[],k=0,maxEb=0;
-  try{for(;k<60*cap&&Bt.B===B&&!B.done&&B.state==='play';k++){Bt.tick(1/60);for(const e of B.en)if(!seen.has(e))seen.set(e,e.max||0);maxEb=Math.max(maxEb,B.eb.length);if(k%12===0){const t0=performance.now();Bt.draw();ds.push(performance.now()-t0);}}}catch(e){res({err:String(e).slice(0,200)});return}
+  const seen=new Map();let ds=[],k=0,maxEb=0,dan=0,ebSum=0,rT=null;
+  try{for(;k<60*cap&&Bt.B===B&&!B.done&&B.state==='play';k++){Bt.tick(1/60);for(const e of B.en)if(!seen.has(e))seen.set(e,e.max||0);maxEb=Math.max(maxEb,B.eb.length);ebSum+=B.eb.length;{const p=B.p;if(B.eb.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<1.6)||B.hz.some(h=>!h.mine&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+.4)||(B.forbid&&Math.hypot(B.forbid.x-p.x,B.forbid.y-p.y)<B.forbid.R))dan++;}if(B.rareE&&rT===null)rT=B.t;if(k%12===0){const t0=performance.now();Bt.draw();ds.push(performance.now()-t0);}}}catch(e){res({err:String(e).slice(0,200)});return}
   ds.sort((x,y)=>x-y);const tot=hits.reduce((x,h)=>x+h[1],0);let multi=0;for(let i=1;i<hits.length;i++)if(hits[i][0]-hits[i-1][0]<1.5)multi++;
   const src={};for(const h of hits){const k2=h[2]||'?';src[k2]=src[k2]||[0,0];src[k2][0]++;src[k2][1]=Math.max(src[k2][1],h[1]);}
   const ehp=[...seen.values()].reduce((x,y)=>x+y,0);
-  const o={win:B.state==='win'||(!B.en.length&&B.state!=='play')||B.done&&B.state!=='lose',state:B.state,t:Math.round(B.t*10)/10,hp0,tot,hits:hits.length,max:hits.reduce((x,h)=>Math.max(x,h[1]),0),multi,src,ehp:Math.round(ehp),dps:Math.round(ehp/Math.max(1,B.t)),maxEb,davg:Math.round(ds.reduce((x,y)=>x+y,0)/Math.max(1,ds.length)*10)/10,dp99:Math.round((ds[Math.floor(ds.length*.99)]||0)*10)/10,title:B.title||'',rare:B.rare||''};
+  const o={win:B.state==='win'||(!B.en.length&&B.state!=='play')||B.done&&B.state!=='lose',state:B.state,t:Math.round(B.t*10)/10,hp0,tot,hits:hits.length,max:hits.reduce((x,h)=>Math.max(x,h[1]),0),multi,src,ehp:Math.round(ehp),dps:Math.round(ehp/Math.max(1,B.t)),maxEb,davg:Math.round(ds.reduce((x,y)=>x+y,0)/Math.max(1,ds.length)*10)/10,dp99:Math.round((ds[Math.floor(ds.length*.99)]||0)*10)/10,title:B.title||'',rare:B.rare||'',danger:Math.round(dan/Math.max(1,k)*1000)/10,ebAvg:Math.round(ebSum/Math.max(1,k)*10)/10,rareT:rT,rareWin:B.rareWin||null,rareLeft:!!(B.rareE&&B.rareE.left)};
   if(Bt.B===B)Bt.stop();res(o)};w()})"""
 out = []
 t0 = time.time()
@@ -38,7 +38,7 @@ with sync_playwright() as p:
         g.close(); return o
     cos = [a.only] if a.only else COURSES
     for co in cos:
-        for L in (1, 2, 3):
+        for L in [int(x) for x in a.layers.split(',')]:
             for ty in a.kinds.split(','):
                 for bn in a.builds.split(','):
                     for rep in range(a.reps):
