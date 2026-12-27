@@ -54,7 +54,7 @@ let titleSeen = false, gateGo = false;
 function castOn(ft){const box=$('cast');if(!box||!window.RIT)return;const all=[...box.children], art=box.parentNode, soft=RIT.state.soft;
   if(!soft)all.forEach(el=>{const q=RIT.GROUPS.find(x=>x.id===el.dataset.g);RIT.wind(el,url(q.wind),q.ws,q.wp);el.classList.add('windy');});
   const lay=()=>{if(!box.isConnected){removeEventListener('resize',lay);return;}if(RIT.state.go)return;
-    const r=box.getBoundingClientRect(),G=RIT.geometry(r.width,r.height);
+    const r=box.getBoundingClientRect(),bt=document.querySelector('.title .menu .btn');{const q=bt&&[...document.querySelectorAll('.title .menu .btn')].reduce((a,b)=>{const c=b.getBoundingClientRect();return {top:Math.min(a.top,c.top),left:Math.min(a.left,c.left)}},{top:1e9,left:1e9});RIT.setFloor(q?(q.top-r.top-8)/r.height:1,q?(q.left-r.left)/r.width:0);}const G=RIT.geometry(r.width,r.height);
     all.forEach((el,i)=>{const q=RIT.GROUPS.find(x=>x.id===el.dataset.g),[x,y,k]=G.groups[q.id],im=el.querySelector('img'),nh=im&&im.naturalHeight||q.size[1];
       el.classList.add('on');el.style.left=x*r.width+'px';el.style.top=y*r.height+'px';el.style.height=nh*k+'px';el.style.zIndex=String(10+Math.round(y*100));el.style.setProperty('--dl',(i*.05+(ft?.30:0))+'s');if(el._wind)el._wind.reset();
     });
