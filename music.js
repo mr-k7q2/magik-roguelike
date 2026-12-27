@@ -491,12 +491,13 @@
   }
   let clk = null, ac = null, master = null, timer = null, cur = null, vol = .6, heat = 0, gain = 1;
   let rate = 1, rateT = 1; // 曲の速さの倍率（1 = ふつう）
+  const LOOK = .35; /* 何秒先まで音を予約するか。タイトルの動きが重いスマホでも間に合うように（.15 → .35） */
   function start(id){
     const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id] && floorOf(SONG[id]); if (!A || !S) return; ac = A; const key = id + (MUS.form ? '@' + (MUS.floor || 1) : '');
     if (cur === key && timer) return; stop(true);
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
     cur = key; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false; clk = {t0: next, step: S.step};
-    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + .15){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stop(true); };
+    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + LOOK){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stop(true); };
     tick(); timer = setInterval(tick, 25);
   }
   function stop(now){
