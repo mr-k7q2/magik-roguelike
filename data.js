@@ -27,13 +27,14 @@ const BALLS = {
   grav:   {name:'重力',   col:'#9a70c8', desc:'当たった場所へ、まわりの敵を引きよせる'},
   wind:   {name:'風',     col:'#9ad8c0', desc:'敵を大きくはじき飛ばす'},
   mirror: {name:'鏡',     col:'#f0d060', desc:'敵の弾に当たると、その弾を消す'},
-  wave:   {name:'波',     notama:true, form:'wave', fo:true, col:'#7ad0ff', desc:'弧のように広がって進み、壁で一度はね返る。まとめて当たる'},
-  aura:   {name:'オーラ', notama:true, form:'aura', fo:true, col:'#c0f07a', desc:'自分のまわりに広がり、近くの敵をずっと削る'},
-  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', desc:'撃った瞬間に敵へ落ち、近くの敵へ飛び移る'},
-  tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', desc:'ゆっくり進み、まわりの敵を引きよせて削る'},
-  sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', desc:'自分のまわりを回り、ふれた敵を削る'},
-  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', desc:'床を走る。壁で止まる。当たった敵はおそくなる'},
-  chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', desc:'当たった敵と、近くの敵2体をつないで切る'},
+  /* cdesc = 新しい形を「色」にしたときの効き目（仮・12/27 春さん「両方」） */
+  wave:   {name:'波',     notama:true, form:'wave', fo:true, col:'#7ad0ff', cdesc:'敵を少し押し流す', desc:'弧のように広がって進み、壁で一度はね返る。まとめて当たる'},
+  aura:   {name:'オーラ', notama:true, form:'aura', fo:true, col:'#c0f07a', cdesc:'当たった所に光の輪が少し残り、敵を削る', desc:'自分のまわりに広がり、近くの敵をずっと削る'},
+  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'当たると、近くの敵へ1回飛び移る', desc:'撃った瞬間に敵へ落ち、近くの敵へ飛び移る'},
+  tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'当たった敵を少し引きよせる', desc:'ゆっくり進み、まわりの敵を引きよせて削る'},
+  sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'敵を少し追いかける', desc:'自分のまわりを回り、ふれた敵を削る'},
+  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'当たった敵をおそくする', desc:'床を走る。壁で止まる。当たった敵はおそくなる'},
+  chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'当たった敵を一瞬つなぎとめる', desc:'当たった敵と、近くの敵2体をつないで切る'},
   seed:   {name:'種',     col:'#a07850', desc:'当たった場所に花が咲き、近くの敵を撃つ'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
