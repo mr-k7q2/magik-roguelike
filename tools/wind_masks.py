@@ -45,8 +45,13 @@ def build(name, spec, dil=6):
         else: w = np.hypot(xx - anc[1], yy - anc[2]); w = w / w[m].max() if m.any() else w
         w = np.clip(w, 0, 1) ** 1.25 * m; take = w > R; R = np.where(take, w, R); G = np.where(take, ph / (2 * np.pi), G); B = np.where(take, st, B)
     img = lambda X, f: Image.fromarray((np.clip(X, 0, 1) * 255).astype(np.uint8)).filter(f)
-    r = img(R, ImageFilter.MaxFilter(2 * (dil // 2) + 1)).filter(ImageFilter.GaussianBlur(dil * .8))   # 先が絵の外へはみ出せるように少し広げてなめらかに
-    g = img(G, ImageFilter.MaxFilter(2 * (dil // 2) + 1)); b = img(B, ImageFilter.MaxFilter(2 * (dil // 2) + 1))
+    # 風下（左）へだけ広げる: 布や髪の先が、大きくたなびいて絵の外へ出られるように（顔や胴の方へは広げない）
+    D = int(W * .09); Rd = R.copy()
+    for k in range(1, D): Rd[:, :-k] = np.maximum(Rd[:, :-k], R[:, k:] * (1 - k / D))
+    r = img(Rd, ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(dil * .6))
+    Gd, Bd = G.copy(), B.copy()
+    for k in range(1, D): Gd[:, :-k] = np.where(Gd[:, :-k] == 0, G[:, k:], Gd[:, :-k]); Bd[:, :-k] = np.maximum(Bd[:, :-k], B[:, k:])
+    g = img(Gd, ImageFilter.MaxFilter(3)); b = img(Bd, ImageFilter.MaxFilter(3))
     out = Image.merge('RGB', (r, g, b)).resize((W // 2, H // 2), Image.BILINEAR); out.save(A + 'wind_' + name + '.webp', lossless=True)
     return np.asarray(r) / 255
 if __name__ == '__main__':

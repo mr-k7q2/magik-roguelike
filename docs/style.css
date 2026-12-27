@@ -242,7 +242,13 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit .cast span.windy img{visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
 .title.rit #rfg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2} /* 手前の砂塵と小石（キャラより前） */
 .scene-c .cband{position:absolute;left:0;display:flex;width:max-content;pointer-events:none;animation:cBand linear infinite}.scene-c .cband img{height:100%;width:auto;flex:none;margin-right:-6%}
-.scene-c .cb-far{top:-3%;height:24%;opacity:.30;animation-duration:150s}.scene-c .cb-mid{top:5%;height:30%;opacity:.42;animation-duration:64s;filter:brightness(.8)}
+.scene-c .cb-far{top:-3%;height:24%;opacity:.34;animation-duration:70s}.scene-c .cb-mid{top:5%;height:30%;opacity:.5;animation-duration:26s;filter:brightness(.7)}
+/* 大きな暗雲の渦: 鏡のまわりをゆっくり回る（鏡の白金の光と対照に） */
+.scene-c .cswirl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 18%,#000 34%,#000 70%,transparent);mask:radial-gradient(closest-side,transparent 18%,#000 34%,#000 70%,transparent);opacity:.95}
+.scene-c .cswirl i{position:absolute;inset:0;animation:swirl 48s linear infinite}.scene-c .cswirl i+i{animation-duration:31s;animation-direction:normal;opacity:.7}
+.scene-c .cswirl img{position:absolute;width:70%;left:15%;top:0;filter:brightness(.42) saturate(.6) contrast(1.1)}.scene-c .cswirl img:nth-child(2){transform:rotate(120deg);transform-origin:50% 155%}.scene-c .cswirl img:nth-child(3){transform:rotate(240deg);transform-origin:50% 155%}
+@keyframes swirl{to{transform:rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){.scene-c .cswirl i{animation:none!important}}.title.rit.scene-c.c-soft .cswirl i{animation:none!important}
 @keyframes cBand{to{transform:translateX(-50%)}}
 .scene-c .choly{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,247,224,.46),rgba(255,232,176,.22) 30%,rgba(255,222,160,.08) 55%,transparent);opacity:calc(.85 + var(--pulse,0)*.15)} /* 雲間からの神聖な光 */
 .scene-c .choly::before{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,244,214,.20) 0 3deg,transparent 3deg 11deg,rgba(255,236,190,.10) 11deg 14deg,transparent 14deg 23deg);-webkit-mask:radial-gradient(closest-side,#000 22%,transparent);mask:radial-gradient(closest-side,#000 22%,transparent);animation:holyRot 90s linear infinite} /* 光芒 */
