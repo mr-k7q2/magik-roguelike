@@ -39,7 +39,7 @@
      const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*.95,t+fade);
      // Start only once decoding succeeds, then stop ordinary music. Protect against stale async loads.
      window.MUS?.stop?.();window.ADAPT?.stop?.();src.start(t+.01);fadeOut(old,fade);
-     current={id,src,g,started:t+.01};return true;
+     current={id,src,g,started:t+.01};if(window.RAREBGM&&RAREBGM.heard)RAREBGM.heard(id);return true;
    }catch(e){console.warn('RAREBGM play',e);return false;}
  }
  function stop({resumeId=null,fade=.3}={}){generation++;fadeOut(current,fade);current=null;decoded=null;if(resumeId&&normalEnabled())window.MUS?.play?.(resumeId);}

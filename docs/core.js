@@ -135,13 +135,13 @@ function fusedEls(x, y){ const a = els(x), b = els(y); /* 新しい形も「色�
 const canFuse = (run, x, y) => !((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (y.e === null || x.e !== null) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、先に選べば色を足せる。進化した玉どうしは極み玉
 /* 合成できない理由（画面に出す）。canFuse と同じ順で調べる */
 function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a = els(x), b = els(y), nm = z => ballName(z);
-  if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷」のあいだは 合成できない';
-  for (const z of [x, y]) { if (z.lv < need) return `${nm(z)}は Lv${need}になってから`; if (els(z).length >= MAXEL) return z.e2 != null ? `極み玉は 属性が${MAXEL}つで いっぱい（色は足せない）` : `${nm(z)}は 属性が${MAXEL}つで いっぱい`; }
-  if (b.some(k => a.includes(k))) return '同じ属性が 入っている';
-  if (a.length + b.length > MAXEL) return `属性が${MAXEL}つを こえる`;
-  if (x.e === null && y.e !== null) return `進化した玉（${nm(y)}）を 先に選ぶと 色を足せる`;
-  if (x.e2 != null || y.e2 != null) return '極み玉に 極み玉は 合成できない';
-  return 'この組み合わせは 合成できない'; }
+  if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷の玉」により合成不可';
+  for (const z of [x, y]) { if (z.lv < need) return `${nm(z)}：Lv${need}以上が必要`; if (els(z).length >= MAXEL) return z.e2 != null ? `極み玉：属性上限${MAXEL}に到達（属性は追加できない）` : `${nm(z)}：属性上限${MAXEL}に到達`; }
+  if (b.some(k => a.includes(k))) return '同一属性は重複不可';
+  if (a.length + b.length > MAXEL) return `属性上限${MAXEL}を超えています`;
+  if (x.e === null && y.e !== null) return `${nm(y)}を先に選択すると属性を追加できます`;
+  if (x.e2 != null || y.e2 != null) return '極み玉同士は合成不可';
+  return 'この組み合わせは合成不可'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
   if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
@@ -156,7 +156,7 @@ function itemPick(run, R){ const ks = Object.keys(D.ITEMS).filter(k => k !== 'mi
 const potCol = (run, k) => { if (!run.pc) { const R = rng(hash(run.seed || 1, 'potion')), ks = Object.keys(D.POTIONS), c = D.PCOLS.map((_, i) => i); run.pc = {}; for (const q of ks) run.pc[q] = c.splice(Math.floor(R() * c.length), 1)[0]; } if (run.pc[k] === undefined) { const used = new Set(Object.values(run.pc)); run.pc[k] = D.PCOLS.findIndex((_, i) => !used.has(i)); } return D.PCOLS[run.pc[k]] || D.PCOLS[0]; }; // 前の版のセーブ（6色で決めた冒険）でも、増えた薬に残りの色をあてる
 const known = (run, k) => (run.known || []).includes(k);
 function itemName(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {name: '？'}).name; if (it.p === 'mix') return 'まぜた薬（' + [it.a, it.b].map(k => known(run, k) ? D.POTIONS[k].name.replace('の薬', '') : potCol(run, k)[2]).join('＋') + '）'; return known(run, it.p) ? D.POTIONS[it.p].name : potCol(run, it.p)[0]; }
-function itemDesc(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {desc: ''}).desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む: ${D.POTIONS[k].drink}／投げる: ${D.POTIONS[k].thr}` : '何の薬か、使うまで分からない'))].join('<br>'); }
+function itemDesc(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {desc: ''}).desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む： ${D.POTIONS[k].drink}／投げる： ${D.POTIONS[k].thr}` : '未鑑定'))].join('<br>'); }
 const itemCol = (run, it) => !isPot(it) ? null : it.p === 'mix' ? potCol(run, it.a)[1] : potCol(run, it.p)[1];
 function identify(run, it){ if (!isPot(it)) return []; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], n = ks.filter(k => !known(run, k)); run.known = [...new Set([...(run.known || []), ...ks])]; return n; }
 function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
@@ -196,12 +196,12 @@ function cards(run, R, n, opt = {}){
   return out;
 }
 function cardInfo(run, c){
-  if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: q.img, name: q.name, tag: 'のろいの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
-  if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `あたらしい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
+  if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: q.img, name: q.name, tag: '呪いの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
+  if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `新しい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉', desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
-  if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（いっぱいで持てない）' : ''), desc: itemDesc(run, c.it)};
+  if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（所持枠満杯）' : ''), desc: itemDesc(run, c.it)};
   if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: D.bombImg(c.t), name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }

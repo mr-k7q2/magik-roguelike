@@ -7,7 +7,7 @@ FACE = {}
 def ok(c, m): print('OK' if c else 'NG', m); bad.append(m) if not c else None
 AP = ['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required']
 HOOK = """()=>{window.__se=[];if(!SFX.__w){const p=SFX.play.bind(SFX);SFX.play=(k,o)=>{__se.push([k,performance.now(),o&&o.n]);return p(k,o)};SFX.__w=1;}
-  window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img'),s=im.src.split('/').pop().split('.')[0];return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,s,e.offsetHeight/(im.naturalHeight||1)/(RIT.GROUPS.find(q=>q.id===e.dataset.g).leap===s?RIT.GROUPS.find(q=>q.id===e.dataset.g).leapK:1)]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
+  window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img'),s=im.src.split('/').pop().split('.')[0];return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,s,e.offsetHeight/(im.naturalHeight||1)/(RIT.GROUPS.find(q=>q.id===e.dataset.g).leap===s?RIT.GROUPS.find(q=>q.id===e.dataset.g).leapK:1),parseFloat(e.style.left)||0,parseFloat(e.style.top)||0]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
 SAFE = """(()=>{const W=innerWidth,H=innerHeight,G=RIT.geometry(W,H),bs=[...document.querySelectorAll('.title .menu .btn')].map(b=>b.getBoundingClientRect()),lg=document.querySelector('.logo').getBoundingClientRect(),hit=(r,q)=>!(r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom);
   return [...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),[x,y]=G.groups[e.dataset.g];return {g:e.dataset.g,n:+e.dataset.n,in:r.left>=-2&&r.right<=W+2&&r.top>=-2&&r.bottom<=H+2,onBtn:bs.some(q=>hit(r,q)),onLogo:hit(r,lg),h:Math.round(r.height),foot:Math.round(Math.abs(r.bottom-y*H)),cx:Math.round(Math.abs((r.left+r.right)/2-x*W))}})})()"""
 OVL = """(()=>{const sp=[...document.querySelectorAll('#cast span'),document.querySelector('.cgate')],M=sp.map(e=>{const im=e.tagName==='IMG'?e:e.querySelector('img'),r=im.getBoundingClientRect(),c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.width/3));c.height=Math.max(1,Math.round(r.height/3));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);return {g:e.dataset.g||'鏡',r,d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}});
@@ -67,11 +67,11 @@ with sync_playwright() as p:
         lift_t = [next((round(f[0] - t0) for f in fly if f[1][i][3].endswith('_lift')), None) for i in (1, 2)]
         ok(all(t is not None and 150 <= t <= 450 for t in lift_t), f'{nm}: 0.18〜0.42秒で立ち上がる {lift_t}')
         gone = fly[-1][1] if fly else []; ok(all(x[2] < .05 for x in gone), f'{nm}: 3組とも鏡の中に消える')
-        A = g.evaluate("(()=>{const r=document.querySelector('#rfx').getBoundingClientRect(),A=RIT.geometry(r.width,r.height);return [...A.c,A.rx,A.ry]})()")
+        A = g.evaluate("(()=>{const r=document.querySelector('#rfx'),A=RIT.geometry(r.offsetWidth,r.offsetHeight);return [...A.c,A.rx,A.ry]})()")  # カメラで寄せる前の座標（2026-12-27: 景色とキャラを同じ倍率で寄せるようにした）
         near = []
         for k, t, n in se:
             if k != 'gateStep': continue
-            f = min(fly, key=lambda f: abs(f[0] - t)); x, y = f[1][n // 3][0], f[1][n // 3][1]; near.append(round((((x - A[0]) / A[2]) ** 2 + ((y - A[1]) / A[3]) ** 2) ** .5, 2))
+            f = min(fly, key=lambda f: abs(f[0] - t)); x, y = f[1][n // 3][5], f[1][n // 3][6]; near.append(round((((x - A[0]) / A[2]) ** 2 + ((y - A[1]) / A[3]) ** 2) ** .5, 2))
         ok(near and max(near) < 1.0, f'{nm}: 音が鳴るときその組は鏡面の中（楕円に対する距離 {near}）')
         # 取り消し: 次の画面が開かなかったとき、タイトルが元どおりになる
         g.evaluate("()=>__g.UI.title()"); g.wait_for_timeout(900); g.evaluate("()=>RIT.enter(()=>{})"); g.wait_for_timeout(1950 + 400 + 1300)

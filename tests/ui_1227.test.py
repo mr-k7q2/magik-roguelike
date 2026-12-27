@@ -12,7 +12,7 @@ with sync_playwright() as p:
     g.click('#bb'); g.wait_for_timeout(250); bs=g.query_selector_all('#modal button.ball'); bs[0].click(); g.wait_for_timeout(120); g.query_selector_all('#modal button.ball')[1].click(); g.wait_for_timeout(200)
     t=g.evaluate("()=>[!!document.getElementById('fu'),document.querySelector('.mix').innerText]")
     ok(t[0] and '毒炎玉' in t[1], f'波→毒炎玉の順でも合成できる {t}')
-    ok('先に選ぶと' not in g.inner_text('#modal'), '順番の説明を出さない')
+    ok('先に選' not in g.inner_text('#modal'), '順番の説明を出さない')
     g.click('#mClose'); g.wait_for_timeout(200)
     # もちもの: アイテムがアーティファクトより上、マップで使うものには「使う」
     first=g.evaluate("()=>{const c=[...document.querySelectorAll('.stat .chip')];return c[2]&&c[2].classList.contains('it')}"); ok(first, 'マップの上の列: アイテムはお金のすぐあと')

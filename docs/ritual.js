@@ -109,7 +109,7 @@ const RIT = (() => {
       if (!soft){
         for (const f of go.cast){
           if (el >= LIFT && !f.lifted && f.lift){ f.lifted = true; swap(f, f.lift, 1); } // 2人・3人の組が立ち上がる（足はそのまま、頭の大きさも同じ倍率）
-          const u = clamp01((el - f.lag) / DUR); if (u <= 0) continue;
+          const u = clamp01((el - f.lag) / DUR); if (u <= 0) { const pr = clamp01((el - (f.lag - 230)) / 230), dir = cx >= f.x ? 1 : -1; if (pr > 0) f.el.style.transform = `translate(-50%,-100%) rotate(${(dir * 7 * pr).toFixed(2)}deg) scale(${(1 + .05 * pr).toFixed(3)},${(1 - .08 * pr).toFixed(3)})`; continue; } /* ふみきりの前に、鏡の方へ体をかたむけて沈む（向きの絵が届くまでの代わり） */
           if (!f.leapt){ f.leapt = true; swap(f, f.leap, f.leapK); f.el.classList.add('launched'); }
           const p = flightPoint(f, {x: cx, y: cy}, u, f.i, A.W, f.end);
           f.el.style.left = p.x + 'px'; f.el.style.top = p.y + 'px'; f.el.style.transform = `translate(-50%,-100%) rotate(${p.tilt}deg) scale(${p.scale})`; f.el.style.opacity = String(p.opacity);
@@ -120,18 +120,23 @@ const RIT = (() => {
       if (el >= go.d - (soft ? 100 : 170) && !go.finalHit){ go.finalHit = true; if (window.SFX) SFX.play('gateFinal'); }
       const e = soft ? k : clamp01((el - 1560) / (go.d - 1560)), R = A.r;
       g.globalCompositeOperation = 'source-over';
-      if (e > 0){ const RR = R * (1 + e * 9), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(255,246,222,' + (.45 * e) + ')'); q.addColorStop(.5, 'rgba(96,84,120,' + (.65 * e) + ')'); q.addColorStop(1, 'rgba(18,10,28,' + e + ')'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); g.fillStyle = '#120a1c'; g.globalAlpha = Math.max(0, e - .6) * 2.5; g.fillRect(0, 0, A.W, A.H); }
-      if (sc && !soft){ sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--rush', Math.sin(Math.PI * k).toFixed(3)); }
-      if (k >= 1 && !go.done){ go.done = true; setTimeout(go.cb, 0); }
+      if (e > 0){ const RR = R * (1 + e * 6), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(255,248,226,' + (.55 * e) + ')'); q.addColorStop(1, 'rgba(255,240,210,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); } /* 鏡の光（暗くしない） */
+      /* 同じカメラで連続ズーム: 景色・雲・キャラ・砂ぼこりを、鏡の中心を軸に同じ倍率で寄せる（2026-12-27 春さん「一瞬もとの景色に戻る・消える」） */
+      if (sc && !soft){ const cam = 1 + Math.pow(e, 1.6) * 3.4; sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--cam', cam.toFixed(4)); sc.style.setProperty('--mx', cx.toFixed(1) + 'px'); sc.style.setProperty('--my', cy.toFixed(1) + 'px'); sc.style.setProperty('--rush', Math.min(1, k * 1.4).toFixed(3)); }
+      if (!soft) { const wf = flashEl(), w0 = go.d - 380; wf.style.opacity = clamp01((el - w0) / 380).toFixed(3); } /* 最後は光で満たしてから次の画面へ（次の画面で光が引く） */
+      if (k >= 1 && !go.done){ go.done = true; const G = go; setTimeout(() => { G.cb(); flashOut(); }, 0); }
       if (go && go.done && el > go.d + 400 && cv.isConnected) restore(sc); // 窓を閉じて戻ったときは、待機にもどす
     }
     const host = cv.parentNode; if (host) host.style.setProperty('--pulse', (beatK * .5 + flash * .5).toFixed(3));
   }
   /* 絵を替える。倍率（px ÷ 元の絵の高さ）× m を保つので、人物の頭の大きさは変わらない。足の位置（下のまん中）もそのまま */
-  function swap(f, name, m){ const im = f.im, pre = f.pre[name]; if (!im || !pre) return; im.src = pre.src; f.el.style.height = ((pre.naturalHeight || f.h / f.k) * f.k * m) + 'px'; }
+  function swap(f, name, m){ const im = f.im, pre = f.pre[name]; if (!im || !pre) return;
+    /* 前の姿を少しのあいだ重ねて消す（ポーズが一瞬で飛ばないように。中間のコマが届いたら、そちらに替える） */ const gh = im.cloneNode(); gh.className = 'ghost'; gh.style.height = f.el.offsetHeight + 'px'; f.el.appendChild(gh); im.style.opacity = '0';
+    im.src = pre.src; f.el.style.height = ((pre.naturalHeight || f.h / f.k) * f.k * m) + 'px';
+    requestAnimationFrame(() => { im.style.transition = 'opacity .16s linear'; im.style.opacity = '1'; gh.style.transition = 'opacity .2s linear'; gh.style.opacity = '0'; setTimeout(() => gh.remove(), 260); }); }
   function restore(sc){ const box = sc.querySelector('#cast'); if (box) box.classList.remove('diving');
     for (const f of go.cast){ f.el.classList.remove('launched'); f.el.classList.toggle('windy', !!f.el._wind && !soft); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity'); if (f.im) f.im.src = f.src; }
-    sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); go = null; dispatchEvent(new Event('resize')); }
+    sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); sc.style.removeProperty('--cam'); { const w = document.getElementById('wflash'); if (w) w.remove(); } go = null; dispatchEvent(new Event('resize')); }
   function collectCast(){ const box = cv.parentNode.querySelector('#cast'); if (!box) return []; box.classList.add('diving');
     return [...box.querySelectorAll('span[data-g]')].map((el, i) => { const gr = GROUPS.find(q => q.id === el.dataset.g), im = el.querySelector('img'), pre = {};
       el.classList.remove('windy');
@@ -155,13 +160,16 @@ const RIT = (() => {
     const w = {el, step, reset: () => { W = 0; H = 0; }}; el._wind = w; winds.push(w); return w;
   }
   function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); fg = o.fg || null; gf = fg ? fg.getContext('2d') : null; soft = !!o.soft || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); first = o.first !== false; fit(); t0 = performance.now(); last = 0; dust = []; fore = []; motes = []; bolt = null; nextBolt = first ? 2.2 : 1.2; go = null; lastBar = -1; winds = winds.filter(w => w.el.isConnected); addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
+  /* 鏡に入ったあとの光。画面の外（body）に置くので、次の画面に切りかわっても残る */
+  function flashEl(){ let w = document.getElementById('wflash'); if (!w) { w = document.createElement('div'); w.id = 'wflash'; w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); } w.style.transition = 'none'; return w; }
+  function flashOut(){ const w = document.getElementById('wflash'); if (!w) return; requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = 'opacity .55s ease-out'; w.style.opacity = '0'; setTimeout(() => { if (w.style.opacity === '0') w.remove(); }, 700); })); }
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); }
   /* 3組が鏡へ入ってから cb。動きを減らす設定は短い暗転だけ。二重タップは無視 */
   function enter(cb){ if (!cv || !raf){ cb(); return; } if (go) return;
     const reduce = soft || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); if (reduce) soft = true;
     go = {t: performance.now(), d: soft ? D_SOFT : D, cb, done: false, cast: soft ? [] : collectCast(), finalHit: false};
     if (window.SFX) SFX.play('gateLift');
-    const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done){ go.done = true; cb(); } }, go.d + 250);
+    const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done){ go.done = true; cb(); flashOut(); } }, go.d + 250);
   }
   return {start, stop, enter, wind, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
