@@ -3,8 +3,9 @@
    「はじめる」で門へ吸いこまれる（0.6秒）。2回目からは短く。白い点滅は使わない。 */
 const RIT = (() => {
   // 絵の中の宝石と渦の位置（元の絵の画素）。縦 1024x1536、横 1536x1024
-  const ART = {
-    tall:{x:.78,y:.19},wide:{x:.79,y:.21}
+  const ART={
+    tall:{gate:[.80,.19],slots:[[.26,.785,.29],[.72,.758,.255],[.29,.477,.16],[.64,.532,.172],[.51,.393,.135],[.76,.532,.168]],mushroom:[.29,.477,.32,'w'],couple:[.70,.532,.180,'h']},
+    wide:{gate:[.795,.195],slots:[[.21,.80,.40],[.56,.79,.33],[.39,.589,.22],[.696,.506,.168],[.61,.488,.14],[.765,.506,.164]],mushroom:[.43,.578,.19,'w'],couple:[.728,.506,.176,'h']} /* 横: キノコが主人公の頭に重なっていたので、少し小さく右の段へ。主人公は少し左（Claude） */
   };
   const GEMS=[[.49,.12,'#c9a2ff'],[.75,.22,'#ffcc66'],[.87,.46,'#9ff0a8'],[.73,.75,'#d6f0ff'],[.43,.87,'#ffe6a2'],[.19,.70,'#7fb0ff'],[.11,.46,'#ff6a6a'],[.26,.22,'#c9a2ff']];
   let cv = null, g = null, raf = 0, t0 = 0, first = true, soft = false, A = null, pts = [], go = null, lastBar = -1, flash = 0, beatK = 0;
@@ -19,10 +20,10 @@ const RIT = (() => {
       opacity:u<.80?1:Math.max(0,(1-u)/.20)};
   }
   function collectCast(){ const box=cv.parentNode.querySelector('#cast'); if(!box)return [];
-    const r=box.getBoundingClientRect();box.classList.add('diving');
-    return [...box.querySelectorAll('span')].map((el,i)=>{const x=el.offsetLeft,y=el.offsetTop;el.classList.add('on');const im=el.querySelector('img');return {el,x,y,i,lag:(8-i)*65,dur:790+(i%3)*45,hit:false,im,src:im&&im.src,swapped:false}; });
+    const r=box.getBoundingClientRect();box.querySelectorAll('.rest-hidden').forEach(e=>e.style.opacity='0');box.classList.add('diving');
+    return [...box.querySelectorAll('span')].map((el,i)=>{const x=el.offsetLeft,y=el.offsetTop;el.classList.add('on');const im=el.querySelector('img');return {el,x,y,i,lag:[690,640,580,510,400,530][i],dur:820,hit:false,im,src:im&&im.src,swapped:false}; });
   } // タイトル曲（SONG.title）の速さ
-  function geometry(w,h){const base=ART[w>h?'wide':'tall'], gw=Math.min(w*(w>h?.20:.37),h*.38),cx=w*base.x,cy=h*base.y;return {W:w,H:h,s:gw/250,c:[cx,cy+gw*.04],r:gw*.28,gems:GEMS.map(([x,y,c])=>[cx+(x-.5)*gw,cy+(y-.5)*gw,c])};}
+  function geometry(w,h){const base=ART[w>h?'wide':'tall'],gw=Math.min(w*(w>h?.20:.37),h*.38),cx=w*base.gate[0],cy=h*base.gate[1];return {W:w,H:h,s:gw/250,gate:[cx,cy],c:[cx,cy+gw*.04],r:gw*.28,slots:base.slots,mushroom:base.mushroom,couple:base.couple,gems:GEMS.map(([x,y,c])=>[cx+(x-.5)*gw,cy+(y-.5)*gw,c])};}
   function fit(){ const r=cv.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g.setTransform(d,0,0,d,0,0);A=geometry(r.width,r.height);}
   const P=(x,y)=>[x,y];
   // 拍: 曲が鳴っていれば曲の時計、鳴っていなければ同じ速さの自前の時計
@@ -44,12 +45,17 @@ const RIT = (() => {
     // 粒: 下から上へ漂う。門に近いほど吸いよせられる
     const want = soft ? 28 : 60; while (pts.length < want) pts.push(spawn(true)); for (const p of pts) { p.y -= p.v / 60; p.x += Math.sin(t * p.w + p.ph) * .25 + (cx - p.x) * .0008 * open; p.l -= 1 / 60; } pts = pts.filter(p => p.l > 0 && p.y > -10);
     for (const p of pts) glow(p.x, p.y, p.r * (1 + .5 * beatK), p.c, Math.min(1, p.l) * p.a);
-    // 9人は一人ずつ、弧を描きながら門の中に遠ざかる。最後の一人が入った後だけ画面を門へ寄せる。
+    // 6人は一人ずつ、弧を描きながら門の中に遠ざかる。最後の一人が入った後だけ画面を門へ寄せる。
     if(go){
       const elapsed=now-go.t, k=clamp01(elapsed/go.d), sc=cv.parentNode;
       if(!soft){
+        // For 0.14s rests stay exactly planted; then sit/straighten; separate into the six standing bodies at .37s, before takeoff.
+        const rests=[...sc.querySelectorAll('.crest')];
+        rests.forEach(el=>{if(!el.dataset.original)el.dataset.original=el.src;if(elapsed>=140&&elapsed<370){if(el.getAttribute('src')!==el.dataset.rise)el.src=el.dataset.rise;if(el.classList.contains('crest-kinoko')){el.style.width='auto';el.style.height=(A.H*.14)+'px';}}if(elapsed>=370)el.style.visibility='hidden';});
         for(const f of go.cast){
-          const u=clamp01((elapsed-f.lag)/f.dur), p=flightPoint(f,{x:cx,y:cy},u,f.i,A.W);
+          if(elapsed<370&&['kinoko','goggle','yuki'].includes(f.el.dataset.ch)){f.el.style.opacity='0';continue;}
+
+          const u=clamp01((elapsed-f.lag)/f.dur);if(u>0.02)f.el.classList.add('launched');const p=flightPoint(f,{x:cx,y:cy},u,f.i,A.W);
           f.el.style.left=p.x+'px';f.el.style.top=p.y+'px';f.el.style.transform='translate(-50%,-50%) rotate('+p.tilt+'deg) scale('+p.scale+')';
           f.el.style.opacity=String(p.opacity);
           if(u>0.09&&!f.swapped&&f.im&&f.el._dive&&f.el._dive.complete&&f.el._dive.naturalWidth>0){f.swapped=true;f.im.src=f.el._dive.src;}
@@ -59,15 +65,15 @@ const RIT = (() => {
         }
       }
       if(elapsed>=go.d-(soft?100:170)&&!go.finalHit){go.finalHit=true;if(window.SFX)SFX.play('gateFinal');}
-      const e=soft?k:clamp01((elapsed-1370)/(go.d-1370));
+      const e=soft?k:clamp01((elapsed-1540)/(go.d-1540));
       g.globalCompositeOperation='source-over';
       if(e>0){const RR=R*(1+e*9),q=g.createRadialGradient(cx,cy,RR*.1,cx,cy,RR);q.addColorStop(0,'rgba(255,236,170,'+(.4*e)+')');q.addColorStop(.5,'rgba(120,60,170,'+(.65*e)+')');q.addColorStop(1,'rgba(18,6,30,'+e+')');g.globalAlpha=1;g.fillStyle=q;g.fillRect(0,0,A.W,A.H);g.fillStyle='#12061e';g.globalAlpha=Math.max(0,e-.6)*2.5;g.fillRect(0,0,A.W,A.H);}
       if(sc&&!soft){sc.style.setProperty('--suck',e.toFixed(3));sc.style.setProperty('--rush',Math.sin(Math.PI*k).toFixed(3));}
       if(k>=1&&!go.done){go.done=true;setTimeout(go.cb,0);}
       if(go.done&&elapsed>go.d+400&&cv.isConnected){ // if a modal was opened and cancelled, restore title.
         const box=sc.querySelector('#cast');if(box)box.classList.remove('diving');
-        for(const f of go.cast){f.el.style.removeProperty('transform');f.el.style.removeProperty('opacity');if(f.im&&f.src)f.im.src=f.src;}
-        sc.style.removeProperty('--suck');sc.style.removeProperty('--rush');go=null;dispatchEvent(new Event('resize'));
+        for(const f of go.cast){f.el.classList.remove('launched');f.el.style.removeProperty('transform');f.el.style.removeProperty('opacity');if(f.im&&f.src)f.im.src=f.src;}
+        sc.querySelectorAll('.crest').forEach(el=>{if(el.dataset.original)el.src=el.dataset.original;el.style.removeProperty('visibility');});sc.style.removeProperty('--suck');sc.style.removeProperty('--rush');go=null;dispatchEvent(new Event('resize'));
       }
 
     }
@@ -77,11 +83,11 @@ const RIT = (() => {
   function spawn(any){ const cols = ['#ffd58a', '#c7a0ff', '#9ff0d0', '#ff9ad0']; return {x: Math.random() * A.W, y: any ? Math.random() * A.H : A.H + 5, v: 12 + Math.random() * 26, w: .6 + Math.random(), ph: Math.random() * 6, r: 2 + Math.random() * 4, a: .25 + Math.random() * .35, c: cols[Math.floor(Math.random() * cols.length)], l: 3 + Math.random() * 5}; }
   function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); soft = !!o.soft; first = o.first !== false; fit(); t0 = performance.now(); pts = []; go = null; lastBar = -1; addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); }
-  /* 9体の個別の飛び込みの後にcb。軽減モードは短いフェード、二重タップは無視。 */
+  /* 6体の個別の飛び込みの後にcb。軽減モードは短いフェード、二重タップは無視。 */
   function enter(cb){ if(!cv||!raf){cb();return;}if(go)return;
     const reduce=soft||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if(reduce)soft=true;
-    go={t:performance.now(),d:soft?350:1740,cb,done:false,cast:soft?[]:collectCast(),finalHit:false};
+    go={t:performance.now(),d:soft?350:1950,cb,done:false,cast:soft?[]:collectCast(),finalHit:false};
     if(window.SFX)SFX.play('gateLift');
     const thisGo=go;setTimeout(()=>{if(go===thisGo&&!go.done){go.done=true;cb();}},go.d+250);
   }

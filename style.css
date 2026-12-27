@@ -229,4 +229,22 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 @media(prefers-reduced-motion:reduce){.scene-c .cworld,.scene-c .rbg,.scene-c .ccloud,.scene-c .cgate,.scene-c .crock,.scene-c .cfront,.title.rit.scene-c .cast span.on img{animation:none!important;transform:none}.scene-c .cgate{transform:translate(-50%,-50%)}}
 
 .title.rit.scene-c.c-soft .cworld,.title.rit.scene-c.c-soft .rbg,.title.rit.scene-c.c-soft .ccloud,.title.rit.scene-c.c-soft .cgate,.title.rit.scene-c.c-soft .crock,.title.rit.scene-c.c-soft .cfront,.title.rit.scene-c.c-soft .cast img{animation:none!important}
-@media(orientation:landscape){.title.rit.scene-c .cfront{width:70vh;left:-6vh;bottom:-30vh}} /* 横: 手前の岩で主人公が隠れないよう、小さく下へ（足もとだけかかる） */
+
+/* 構図C修正版: 足を石の上に固定。離陸まで上下移動禁止。 */
+.title.rit.scene-ground .rbg{transform:none;animation:none}
+.title.rit.scene-ground .rbg img{object-fit:fill}
+.title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%)}
+.scene-ground .cotherworld{position:absolute;display:flex;align-items:end;justify-content:center;gap:1px;transform:translate(-50%,-50%);pointer-events:none;opacity:.70}
+.scene-ground .cotherworld img{height:100%;max-width:30%;object-fit:contain;filter:brightness(.25) sepia(1);opacity:.7}
+.title.rit.scene-ground .cast:not(.diving) span.rest-hidden{opacity:0!important}
+.title.rit.scene-ground .cast span{transform:translate(-50%,-50%);filter:none}
+.title.rit.scene-ground .cast span.on img{animation:groundBreath 3.8s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(1px 1px 1px #34231e88)}
+.title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-2px;left:22%;width:65%;height:6px;background:#2316108a;filter:blur(4px);border-radius:50%;z-index:-1}
+.title.rit.scene-ground .cast.diving img{animation:none!important}
+.scene-ground .crest{position:absolute;display:block;transform:translate(-50%,-100%);pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px #2b1b13b0)}
+.scene-ground .cfront{display:none}
+.title.rit.scene-ground .menu{gap:5px;padding-top:12px}
+.title.rit.scene-ground .go{flex-direction:row;gap:7px}.title.rit.scene-ground .go .btn{flex:1;min-height:46px}
+@keyframes groundBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.006)}}
+@media(prefers-reduced-motion:reduce){.title.rit.scene-ground .cast span.on img{animation:none!important}}
+@media(orientation:landscape){.title.rit.scene-ground .go{flex-direction:column}}
