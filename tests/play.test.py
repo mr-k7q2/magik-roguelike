@@ -59,7 +59,7 @@ with sync_playwright() as p:
     g.tap('.course >> nth=2'); ok(g.evaluate('[__g.UI.run.hard,__g.UI.run.course]') == [True, 'desert'], '高難易度で始まる'); g.reload(); ok('高難易度' in g.locator('#go').inner_text(), 'つづきからにも高難易度と出る')
     g.evaluate("()=>{const {UI,C}=__g,r=C.newRun('forest',7,true);r.balls=[C.mk('fire',2)];r.phase='reward';r.node=r.map[0][0].id;r.reward={gold:9,h:0,cards:[{k:'stat',s:'atk',r:0},{k:'evo',e:3,r:3},{k:'curse',c:'chain',r:4}]};UI.run=r;UI.resume()}"); g.wait_for_timeout(1300)
     ok(g.evaluate("(()=>{const c=document.querySelector('.card.curse'),g=c.querySelector('.good'),b=c.querySelector('.bad'),w=[...document.querySelectorAll('.card')].map(x=>x.getBoundingClientRect());return g.textContent.includes('小玉 +5')&&b.textContent.includes('-18%')&&b.getBoundingClientRect().bottom<=innerHeight&&w.every(q=>Math.abs(q.width-w[0].width)<2&&q.height>110)})()"), 'カースは効果と代償が両方見える')
-    g.tap('.card.curse', force=True); g.wait_for_selector('.mapwrap'); ok(g.evaluate("JSON.parse(localStorage.getItem('mahoudama.run')).curses") == ['chain'], 'カースは保存される'); g.locator('[data-bag]').dispatch_event('click'); ok('移動の速さ -18%' in g.locator('#modal').inner_text(), 'もちもので代償を見返せる'); c.close()
+    g.tap('.card.curse', force=True); g.wait_for_selector('.mapwrap'); ok(g.evaluate("JSON.parse(localStorage.getItem('mahoudama.run')).curses") == ['chain'], 'カースは保存される'); g.locator('[data-bag]').dispatch_event('click'); ok('移動速度 -18%' in g.locator('#modal').inner_text(), 'もちもので代償を見返せる')  # 2026-12-28 文言の直しで「移動の速さ」→「移動速度」; c.close()
     # 図鑑と開発者モード
     c, g = ctx(390, 844, True); cnt = lambda: g.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]")
     ok(g.locator('#devBtn').count() == 0, 'ふつうのURLには開発者メニューが出ない'); g.tap('#zu'); ok(cnt() == [0, 170] and '魔法使い' not in g.locator('#screen').inner_text() and g.locator('.dx img').count() == 0, '図鑑: はじめは全部？で、名前も絵も出ない')
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     d = c.new_page(); d.on('pageerror', lambda e: err.append(str(e))); d.goto(URL.replace('?debug', '?dev=1&debug')); ok(d.locator('#go').count() == 0, '開発者モードに、ふつうの冒険は出てこない'); d.tap('#nw'); d.wait_for_selector('.course'); ok(d.locator('.course:not(.lock)').count() == 7 and d.locator('.diff').count() == 1, '開発者モード: 全コースと高難易度が開いている'); d.tap('#bk'); d.tap('#zu')
     n = [0, 0]
     for k in range(8): d.tap(f'.tabs button >> nth={k}'); q = d.evaluate("[document.querySelectorAll('.dx:not(.no)').length,document.querySelectorAll('.dx').length]"); n = [n[0] + q[0], n[1] + q[1]]
-    ok(n == [640, 640], f'開発者モード: 図鑑が全部開いている {n}'); act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
+    ok(n == [645, 645], f'開発者モード: 図鑑が全部開いている {n}')  # 低確率の強敵3体・禁呪の眼の手・実績で +5（2026-12-28）; act = lambda a: d.evaluate("a=>{if(document.querySelector('#modal').hidden)document.querySelector('#devBtn').click();document.querySelector(`[data-a=\"${a}\"]`).click()}", a)
     for t in ('rest', 'chest', 'event', 'shop'): act('go:' + t); ok(d.evaluate("__g.C.node(__g.UI.run,__g.UI.run.node).type") == t, f'開発者モード: {t} へ飛べる')
     d.tap('#devBtn'); d.select_option('#dRar', '4'); d.select_option('#dEl', '6'); act('reward'); d.wait_for_timeout(300); ok(d.locator('.card.curse').count() == 3, '開発者モード: 報酬のレアリティを指定できる')
     act('go:elite'); d.wait_for_function("__g.Battle.B&&__g.Battle.B.ready"); ok(d.evaluate("[__g.Battle.B.title,__g.Battle.B.god]") == ['鏡の令嬢', True], '開発者モード: エリートの指定と無敵'); act('win'); d.wait_for_selector('.cards .card', timeout=20000); ok(d.locator('.card.curse').count() == 3, '開発者モード: 勝つと指定した報酬が出る')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     g.reload(); g.tap('#se'); g.locator('.sw2[data-k=music]').dispatch_event('click'); g.reload(); g.wait_for_timeout(300); ok(g.evaluate("MUS.on") is False and not g.evaluate("MUS.playing()"), '曲: 設定で切れて、読みこみ直しても切れたまま'); c.close()
     # 図鑑のBGM・効果音: 押すと鳴る。集める数には入らない
     c, g = ctx(390, 844, True); g.touchscreen.tap(200, 400); g.wait_for_timeout(300); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
-    ok(g.locator('.sn[data-s]').count() == 1 and g.locator('.sn[data-s]').first.get_attribute('data-s') == 'title' and g.locator('.sn.no').count() == 22, f'図鑑: BGMは聴いた曲だけ開く（はじめはタイトルだけ）{g.locator(".sn[data-s]").count()}')
+    ok(g.locator('.sn[data-s]').count() == 1 and g.locator('.sn[data-s]').first.get_attribute('data-s') == 'title' and g.locator('.sn.no').count() == 25, f'図鑑: BGMは聴いた曲だけ開く（専用曲3曲を足して25）（はじめはタイトルだけ）{g.locator(".sn[data-s]").count()}')
     g.evaluate(MAKE, ['volcano', 'battle', 1]); g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=20000); g.evaluate("__g.Battle.stop()"); g.reload(); g.tap('text=図鑑'); tot = g.locator('.dexbar b').inner_text(); g.locator('.tabs button', has_text='BGM').click()
     ok(g.locator('.sn[data-s=battle_volcano]').count() == 1, '図鑑: 戦闘で流れた曲が開き、読みこみ直しても残る')
     g.locator('.sn[data-s=battle_volcano]').click(); g.wait_for_timeout(200); ok(g.evaluate("MUS.cur") == 'battle_volcano', '図鑑: 押すとその曲が鳴る');

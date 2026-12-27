@@ -504,7 +504,7 @@ function mobSkill(e){
 }
 function skStep(e, dt){
   const pw = e.skP, p = B.p;
-  if (e.sks.includes('regen') && !e.under && B.t - (e.lhS || 0) > 2.5 && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + e.max * .02 * pw * dt); if (Math.random() < dt * 4) spark(e.x, e.y - e.h * .5, 2, '#7dff9a', 3); }
+  if (e.sks.includes('regen') && !e.under && B.t - (e.lhS || 0) > 2.5 && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + e.max * .02 * pw * dt / (LK ? LK.hp[B.li] : 1)); /* 長期戦でHPを増やしたぶん、再生の割合は下げる（回復する量は前と同じ） */ if (Math.random() < dt * 4) spark(e.x, e.y - e.h * .5, 2, '#7dff9a', 3); }
   if (e.sks.includes('rage') && !e.rg && e.hp < e.max / 2) { e.rg = true; e.spd *= 1.2 + .1 * pw; se('growl'); }
   if (e.rg) e.cd -= dt * (.2 + .1 * pw);
   if (e.sks.includes('blink') && !e.under) { if (e.bkW) { if (B.t >= e.bkW) { e.bkW = 0; e.bkC = rnd(4, 6) / pw; for (let i = 0; i < 30; i++) { const x = p.x + rnd(-4.5, 4.5), y = p.y + rnd(-4.5, 4.5), d = hyp(x - p.x, y - p.y); if (d > 2.2 && d < 4.5 && x > 1.2 && x < CO - 1.2 && y > 1.2 && y < RO - 1.2 && !solid(x, y)) { e.x = x; e.y = y; break; } } fx('fx_dark', e.x, e.y - .4, 1, .4); se('appear'); } }
@@ -585,7 +585,7 @@ const gh = (e, k) => !!e.gims && e.gims.includes(k);
 function gimStep(e, dt){ // ギミックの時間の動き
   if (!e.gims || e.gOff > B.t) return;
   if (!e.chIn && e.born > 1 && ['armor', 'guard', 'regen', 'thorns', 'trail', 'front'].includes(e.gims[0])) { e.chIn = true; chant(e, 'g'); } /* いつも効いているギミックは、出てきたときに一度だけ */
-  if (gh(e, 'regen') && !e.under && B.t - (e.lastHit || 0) > 2.5 && e.hp < e.max) { if (e.rgS !== e.lastHit) { e.rgS = e.lastHit; se('regen'); } e.hp = Math.min(e.max, e.hp + e.max * .022 * dt); if (Math.random() < dt * 5) spark(e.x, e.y - e.h * .5, 2, '#7dff9a', 3); bossHud(); }
+  if (gh(e, 'regen') && !e.under && B.t - (e.lastHit || 0) > 2.5 && e.hp < e.max) { if (e.rgS !== e.lastHit) { e.rgS = e.lastHit; se('regen'); } e.hp = Math.min(e.max, e.hp + e.max * .022 * dt / (LK ? LK.hp[B.li] : 1)); if (Math.random() < dt * 5) spark(e.x, e.y - e.h * .5, 2, '#7dff9a', 3); bossHud(); }
   if (gh(e, 'reflect')) { e.barC = (e.barC ?? 3.5) - dt; if (e.barC <= 0) { e.bar = B.t + 1.6; e.barC = 6.5; chant(e, 'g'); se('shield'); later(1.6, () => { if (B && !e.dead) se('opening'); }); } }
   if (gh(e, 'phase')) { e.phC = (e.phC ?? 4.5) - dt; if (e.phC <= 0 && !e.act) { e.gone = B.t + 1.1; e.phC = 7.5; chant(e, 'g'); se('vanish'); fx('fx_dark', e.x, e.y - .5, 1.6, .4); later(.75, () => { if (B && !e.dead) se('appear'); }); later(1.1, () => { if (!B || e.dead) return; const q = freeSpot(3); e.x = q[0]; e.y = q[1]; fx('fx_dark', e.x, e.y - .5, 1.6, .4); }); } }
   if (gh(e, 'enrage') && !e.rage && !e.rgW && e.hp < e.max * .62) { e.rgW = true; chant(e, 'g'); se('growl'); } /* 怒りの予告: 半分に近づくと、うなる */

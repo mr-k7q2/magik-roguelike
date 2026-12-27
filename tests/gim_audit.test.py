@@ -1,4 +1,5 @@
 # python3 tests/gim_audit.test.py — 監査で見つかったまちがいの回帰テスト（サーバーを 8765 で立ててから）
+# 2026-12-28 文言の直しで「背中！」→「背後！」、「しずめた！」→「鎮圧！」、「分裂を片づけた！」→「分裂撃破！」
 # 1. 前に盾がある敵が技の最中に、正面から当てても「背中！」が出ない。背中から当てたときは出る
 # 2. ガードで防いだ当たりも「当たった」に数える（ボスの必殺技の「見切った！」が出ない）
 import json
@@ -10,7 +11,7 @@ with sync_playwright() as p:
     g.evaluate("""()=>{const {UI,C}=__g,r=C.newRun('glacier',9);r.phase='map';r.layer=2;r.balls=[C.mk('fire',3)];r.items=[];r.hp=60;UI.run=r;const n=r.map.flat().find(n=>n.type==='boss');const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];UI.enter(n.id)}""")
     g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=30000)
     r = g.evaluate("""()=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=true;const e=B.boss;e.born=3;e.hp=e.max=1e6;e.down=0;e.gims=['front'];e.gim='front';e.cd=99;
-      const s=B.slots[0], txt=()=>B.txt.filter(t=>t.v==='背中！').length;
+      const s=B.slots[0], txt=()=>B.txt.filter(t=>t.v==='背後！').length;
       const hit=(dir)=>{const vx=(e.x-B.p.x)*dir, vy=(e.y-B.p.y)*dir; Bt.strike({s:s.s,slot:s,x:e.x,y:e.y,vx,vy,k:1,n:0,t:0,tr:[]}, e);};
       e.act={k:'x',t:0,w:9}; e.bkT=0; const n0=txt(); hit(1); const front=txt()-n0;      // 技の最中に正面から
       e.act=null; e.bkT=0; const n1=txt(); hit(-1); const back=txt()-n1;                // 背中から
@@ -28,8 +29,8 @@ with sync_playwright() as p:
     en = elite('enrage'); sp = elite('split')
     print('怒り', en['warn'], en['mid'], [x for x in en['txt'] if 'しずめ' in str(x) or '怒' in str(x)])
     print('分裂', sp['warn'], sp['mid'], [x for x in sp['txt'] if '分裂' in str(x)])
-    r.update(enW='growl' in en['warn'], enGo='roar' in en['mid'], enOk='しずめた！' in en['txt'] and 'confirm' in en['after'],
-             spW='wobble' in sp['warn'], spGo='squish' in sp['mid'], spOk='分裂を片づけた！' in sp['txt'] and 'confirm' in sp['after'])
+    r.update(enW='growl' in en['warn'], enGo='roar' in en['mid'], enOk='鎮圧！' in en['txt'] and 'confirm' in en['after'],
+             spW='wobble' in sp['warn'], spGo='squish' in sp['mid'], spOk='分裂撃破！' in sp['txt'] and 'confirm' in sp['after'])
     print(json.dumps(r), 'err', err)
     bad = []
     if r['front'] != 0: bad.append('正面から当てて「背中！」が出た')
