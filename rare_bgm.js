@@ -6,6 +6,7 @@
 (() => {
  const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745},'rare_orbit': {name:'四天の視線',end:83.33333333333333},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866}};
  const PATH='audio/rare/';
+ const MIXK=.68; // ふつうの曲（エリート曲 約-24.5dB）と同じくらいの大きさに（専用曲は約3dB大きかった。2026-12-28 実測）
  let current=null, generation=0, volume=.6, encoded=new Map(), decoded=null, decoding=null;
  const valid=id=>Object.prototype.hasOwnProperty.call(INFO,id);
  const ctx=()=>window.SFX?.ctx?.();
@@ -36,13 +37,13 @@
    try{const a=ctx();if(!a)return false;const buffer=await decode(id);if(token!==generation||!normalEnabled())return false;
      const old=current;const src=a.createBufferSource(),g=a.createGain();src.buffer=buffer;src.loop=true;
      src.loopStart=0;src.loopEnd=Math.min(INFO[id].end,buffer.duration);src.connect(g);g.connect(a.destination);
-     const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*.95,t+fade);
+     const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*MIXK,t+fade);
      // Start only once decoding succeeds, then stop ordinary music. Protect against stale async loads.
      window.MUS?.stop?.();window.ADAPT?.stop?.();src.start(t+.01);fadeOut(old,fade);
      current={id,src,g,started:t+.01};if(window.RAREBGM&&RAREBGM.heard)RAREBGM.heard(id);return true;
    }catch(e){console.warn('RAREBGM play',e);return false;}
  }
  function stop({resumeId=null,fade=.3}={}){generation++;fadeOut(current,fade);current=null;decoded=null;if(resumeId&&normalEnabled())window.MUS?.play?.(resumeId);}
- function setVol(v){volume=Math.max(0,Math.min(1,+v||0));if(current){const a=current.src.context;const t=a.currentTime;current.g.gain.cancelScheduledValues(t);current.g.gain.setTargetAtTime(volume*.95,t,.035);}}
+ function setVol(v){volume=Math.max(0,Math.min(1,+v||0));if(current){const a=current.src.context;const t=a.currentTime;current.g.gain.cancelScheduledValues(t);current.g.gain.setTargetAtTime(volume*MIXK,t,.035);}}
  window.RAREBGM={start,stop,prime,setVol,info:INFO,get current(){return current?.id||null;}};
 })();
