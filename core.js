@@ -126,6 +126,15 @@ const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.len
 const canMat = (run, x) => x.lv >= (run.arts.includes('scroll') ? 1 : 2) && els(x).length < MAXEL;
 function fusedEls(x, y){ const a = els(x), b = els(y); if (b.some(k => D.BALLS[k] && D.BALLS[k].fo)) return null; /* 新しいカタチは「形」にしか使えない */ return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
 const canFuse = (run, x, y) => !((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (x.e === null && y.e === null || fused(x, y).e !== null); // 進化した玉は、もっと上の進化にだけ使える
+/* 合成できない理由（画面に出す）。canFuse と同じ順で調べる */
+function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a = els(x), b = els(y), nm = z => ballName(z);
+  if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷」のあいだは 合成できない';
+  for (const z of [x, y]) { if (z.lv < need) return `${nm(z)}は Lv${need}になってから`; if (els(z).length >= MAXEL) return `${nm(z)}は 属性が${MAXEL}つで いっぱい`; }
+  if (b.some(k => D.BALLS[k] && D.BALLS[k].fo)) return `${nm(y)}は「形」にしか使えない` + (a.some(k => D.BALLS[k] && D.BALLS[k].fo) ? '' : '（先に選ぶと 合成できる）');
+  if (b.some(k => a.includes(k))) return '同じ属性が 入っている';
+  if (a.length + b.length > MAXEL) return `属性が${MAXEL}つを こえる`;
+  if (x.e !== null || y.e !== null) return '進化した玉は、進化した玉どうしで「極み玉」にしか ならない';
+  return 'この組み合わせは 合成できない'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, lv}; /* 進化どうし → 極み玉 */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
 function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
 
@@ -205,6 +214,6 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {whyNot, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

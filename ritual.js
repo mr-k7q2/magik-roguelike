@@ -1,100 +1,146 @@
-/* タイトルの儀式（構図C・鏡の門。ti-yo 2026-12-27 14:06〜14:11 春さんの修正）
-   門は宝石のない古い楕円の鏡。鏡面にだけ、銀と淡い金の波紋。門の向こうの人影は出さない。
+/* タイトルの儀式（構図C・神聖な鏡と嵐。ti-yo 2026-12-27 14:06〜14:48 春さんの修正）
+   門は宝石のない神聖な楕円の鏡（光は原画に描き込み済み）。外側に穏やかな光芒と光の粒。門の向こうの人影は出さない。
+   嵐: 暗い雲が速さのちがう層で横へ流れる・遠くの稲光は短く穏やか（全画面の白い点滅はしない）・砂粒と埃の風の線（手前ほど速い）。
    6人は3つの組で待つ（主人公ひとり／炎と氷が肩を貸しあう2人／モカとネコが倒れたキノコを介抱する3人）。
-   「はじめる」で 2人と3人の組が立ち上がり、3組がそれぞれひとかたまりのまま、別の弧で鏡へ飛び込む。組はばらけない。
-   最後の組のあとだけ鏡へ寄る。動きを減らす設定は0.35秒。白い点滅は使わない。 */
+   遠近: 背景の階段の段ごとに、足の高さで大きさが決まる（同じ段なら原画どうしの体格の比のまま、奥の段ほど小さい）。
+   風: 体・足・顔は動かさず、マフラー・マント・髪・帽子の先だけを局所マスク（wind_<絵>.webp）でたなびかせる。風向きは同じ、位相と強さは人ごとにちがう。
+   「はじめる」で 2人と3人の組が立ち上がり、3組がそれぞれひとかたまりのまま、別の弧で鏡へ飛び込む（縮み方は奥行きと鏡までの距離に合わせる）。
+   動きを減らす設定は0.35秒、嵐も風も止める。 */
 const RIT = (() => {
-  // 画面に対する割合。組は [x, 足の y, 大きさ, 'h'=画面の高さに対する高さ / 'w'=画面の幅に対する幅]
+  /* 画面に対する割合。front/back = 手前の床と上の段の足の高さ、r = 上の段の大きさ（手前を1）、mr = 鏡の奥行きでの大きさ。
+     手前の大きさ k0 = min(kw×幅, kh×高さ) ÷ 3人の絵の幅（725）。組は [x, 足の y] */
   const ART = {
-    tall: {gate: [.81, .22], gw: .34, gmaxH: .26, groups: {blue: [.19, .785, .27, 'h'], trio: [.66, .785, .60, 'w'], pair: [.71, .535, .18, 'h']}},
-    wide: {gate: [.81, .22], gw: .15, gmaxH: .34, groups: {blue: [.17, .80, .40, 'h'], trio: [.49, .79, .37, 'w'], pair: [.70, .51, .27, 'h']}},
+    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, front: .785, back: .535, r: .74, mr: .42, groups: {blue: [.20, .785], trio: [.645, .785], pair: [.71, .535]}},
+    wide: {gate: [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, front: .80, back: .51, r: .72, mr: .42, groups: {blue: [.20, .80], trio: [.50, .80], pair: [.71, .51]}},
   };
-  /* 組。members はゲームのキャラの id（主人公は ''）。lift は立ち上がる絵（主人公はなし） */
+  /* 組。members はゲームのキャラの id（主人公は ''）。size は待つ絵の画素。heads は人ごとの頭の幅（原画の画素・目安）。
+     leapK: 飛ぶ絵の倍率（主人公の元の飛び込み絵は、元の立ち絵と同じ高さで同じ頭の大きさになるよう描かれている） */
   const GROUPS = [
-    {id: 'blue', members: [''], wait: 'c_blue_wait', lift: null, leap: 'c_blue_leap', lag: 480},
-    {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_lift', leap: 'c_pair_leap', lag: 590},
-    {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_lift', leap: 'c_trio_leap', lag: 700},
+    {id: 'blue', members: [''], wait: 'hero_ground', lift: null, leap: 'hero_title_c_title_dive', leapK: 476 / 402, lag: 480, size: [393, 476], heads: {'': 145}, wind: 'wind_hero_ground', ws: 1.0, wp: 0},
+    {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_lift', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [539, 483], heads: {goggle: 167, yuki: 135}, wind: 'wind_c_pair_wait', ws: .8, wp: 1.9},
+    {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_lift', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [725, 441], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'wind_c_trio_wait', ws: .9, wp: 3.7},
   ];
-  const MIR = {cx: .445, cy: .515, rx: .315, ry: .37, rot: .14}; // 鏡の絵の中の、鏡面の楕円（絵の幅・高さに対する割合と傾き）
+  const MIRROR = 'c_mirror_sacred', MR = 1384 / 1016;
+  const MIR = {cx: .47, cy: .495, rx: .335, ry: .35, rot: .03}; // 鏡の絵の中の、鏡面の楕円（絵の幅・高さに対する割合と傾き）
   const LIFT = 180, DUR = 820, D = 1950, D_SOFT = 350;
-  let cv = null, g = null, raf = 0, t0 = 0, first = true, soft = false, A = null, pts = [], go = null, lastBar = -1, flash = 0, beatK = 0;
+  let cv = null, g = null, fg = null, gf = null, raf = 0, t0 = 0, last = 0, first = true, soft = false, A = null, dust = [], fore = [], motes = [], go = null, lastBar = -1, flash = 0, beatK = 0, bolt = null, nextBolt = 0, winds = [], windT = 0;
   const BPM = 72; // タイトル曲（SONG.title）の速さ
-  const clamp01 = v => Math.max(0, Math.min(1, v));
-  /* 組ごとの弧。進み u で、鏡の中心へ近づきながら小さくなる。テストのため純粋な関数 */
-  function flightPoint(start, target, progress, index, width){
-    const u = clamp01(progress), q = u * u * (3 - 2 * u), wave = Math.sin(Math.PI * u);
+  const clamp01 = v => Math.max(0, Math.min(1, v)), rnd = (a, b) => a + Math.random() * (b - a);
+  /* 組ごとの弧。進み u で鏡の中心へ。大きさは遠近どおり（endScale は鏡の奥行きでの大きさ÷その組の大きさ）、最後に鏡の中へ吸いこまれて消える。テストのため純粋な関数 */
+  function flightPoint(start, target, progress, index, width, endScale = .45){
+    const u = clamp01(progress), q = u * u * (3 - 2 * u), wave = Math.sin(Math.PI * u), inn = Math.pow(clamp01((u - .78) / .22), 1.5);
     return {x: start.x + (target.x - start.x) * q + (index - 1) * width * .07 * wave,
       y: start.y + (target.y - start.y) * q - Math.max(30, width * (.10 + index * .035)) * wave,
-      scale: 1 - .93 * q, tilt: (target.x >= start.x ? 1 : -1) * (10 + index * 6) * wave,
+      scale: 1 / (1 + q * (1 / endScale - 1)) * (1 - .9 * inn), tilt: (target.x >= start.x ? 1 : -1) * (10 + index * 6) * wave,
       opacity: u < .80 ? 1 : Math.max(0, (1 - u) / .20)};
   }
-  /* 鏡の位置と大きさ（画面の px）。鏡は縦長なので、高さに上限 */
+  /* 段の大きさ: 足の高さ y の段での倍率（手前の床が1） */
+  const depthAt = (b, y) => 1 + (y - b.front) / (b.back - b.front) * (b.r - 1);
+  /* 鏡と組の位置と大きさ（画面の px）。groups[id] = [x割合, 足のy割合, k（原画1画素あたりの px）] */
   function geometry(w, h){
-    const base = ART[w > h ? 'wide' : 'tall'], ratio = 1377 / 1012;
-    let gw = w * base.gw; if (gw * ratio > h * base.gmaxH) gw = h * base.gmaxH / ratio;
-    const gh = gw * ratio, cx = w * base.gate[0], cy = h * base.gate[1];
-    const mc = [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh];
-    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: mc, rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), groups: base.groups};
+    const b = ART[w > h ? 'wide' : 'tall'];
+    let gw = w * b.gw; if (gw * MR > h * b.gmaxH) gw = h * b.gmaxH / MR;
+    const gh = gw * MR, cx = w * b.gate[0], cy = h * b.gate[1], k0 = Math.min(b.kw * w, b.kh * h) / 725;
+    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y]]) => [id, [x, y, k0 * depthAt(b, y)]]));
+    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, mr: b.mr, depth: y => depthAt(b, y), groups};
   }
-  function fit(){ const r = cv.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); g.setTransform(d, 0, 0, d, 0, 0); A = geometry(r.width, r.height); }
+  function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
   // 拍: 曲が鳴っていれば曲の時計、鳴っていなければ同じ速さの自前の時計
   function beat(now){ const m = window.MUS && MUS.pos ? MUS.pos() : null; if (m !== null && m !== undefined) return m / 4; return (now - t0) / 1000 * BPM / 60; }
-  function glow(x, y, r, col, a){ if (a <= 0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = Math.min(1, a); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-  /* 鏡面の波紋: 楕円で切り抜いて、その内側だけに銀と淡い金の輪。枠は照らさない。押すと入口が動き出す（速い波紋と渦） */
+  function glow(c, x, y, r, col, a){ if (a <= 0 || r <= 0) return; const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, a); c.fillStyle = q; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+  /* 鏡面の波紋: 鏡の絵に光は描いてあるので、ふだんはごく薄く。押すと入口が動き出す（速い波紋と渦） */
   function ripples(t, open, rush){
     const [cx, cy] = A.c; g.save(); g.translate(cx, cy); g.rotate(A.rot); g.beginPath(); g.ellipse(0, 0, A.rx, A.ry, 0, 0, Math.PI * 2); g.clip();
-    const sp = .28 + rush * 1.6, n = 5;
-    for (let k = 0; k < n; k++){ const ph = (((t * sp + k / n) % 1) + 1) % 1; g.beginPath(); g.ellipse(0, A.ry * .05, A.rx * ph, A.ry * ph * .82, 0, 0, Math.PI * 2);
-      g.strokeStyle = k % 2 ? '#f6e7c2' : '#dfe8f2'; g.lineWidth = Math.max(1, A.rx * .035 * (1 - ph)); g.globalAlpha = open * (1 - ph) * (.10 + .05 * beatK + .07 * flash + .25 * rush); g.stroke(); }
-    if (rush > 0){ const rot = t * 2.2; for (let k = 0; k < 3; k++){ g.beginPath(); for (let i = 0; i <= 36; i++){ const u = i / 36, a = rot + k * 2.09 + u * 3.6, x = Math.cos(a) * A.rx * u, y = Math.sin(a) * A.ry * u; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = '#eef2f8'; g.lineWidth = A.rx * .03; g.globalAlpha = .18 * rush; g.stroke(); } }
-    g.restore(); glow(cx, cy, A.r * (.55 + .1 * flash), '#f3efe2', open * (.05 + .05 * beatK + .06 * flash + .18 * rush));
+    const sp = .22 + rush * 1.6, n = 4;
+    for (let k = 0; k < n; k++){ const ph = (((t * sp + k / n) % 1) + 1) % 1; g.beginPath(); g.ellipse(0, A.ry * .12, A.rx * ph, A.ry * ph * .45, 0, 0, Math.PI * 2);
+      g.strokeStyle = k % 2 ? '#fff1cf' : '#f4f6fb'; g.lineWidth = Math.max(1, A.rx * .03 * (1 - ph)); g.globalAlpha = open * (1 - ph) * (.05 + .04 * beatK + .05 * flash + .3 * rush); g.stroke(); }
+    if (rush > 0){ const rot = t * 2.2; for (let k = 0; k < 3; k++){ g.beginPath(); for (let i = 0; i <= 36; i++){ const u = i / 36, a = rot + k * 2.09 + u * 3.6, x = Math.cos(a) * A.rx * u, y = Math.sin(a) * A.ry * u; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = '#fffaf0'; g.lineWidth = A.rx * .03; g.globalAlpha = .2 * rush; g.stroke(); } }
+    g.restore();
   }
+  /* 遠くの稲光: 空の奥で短く2回、やわらかく光る。鏡のそばと画面全体には出さない */
+  function lightning(t){
+    if (soft) return;
+    if (!bolt && t > nextBolt){ const x = rnd(.08, .55) * A.W, y = rnd(.04, .22) * A.H, p = [[x, y]]; let px = x, py = y; for (let i = 0; i < 7; i++){ px += rnd(-14, 14) * A.s; py += rnd(8, 16) * A.s; p.push([px, py]); } bolt = {t, x, y, p}; nextBolt = t + rnd(6, 11); }
+    if (!bolt) return; const e = t - bolt.t; if (e > .36){ bolt = null; return; }
+    const a = Math.max(0, 1 - e / .12) * .9 + (e > .16 ? Math.max(0, 1 - (e - .16) / .2) * .6 : 0);
+    g.globalCompositeOperation = 'lighter'; glow(g, bolt.x, bolt.y + 30 * A.s, Math.min(A.W, A.H) * .32, '#c9c2ea', a * .16);
+    g.beginPath(); bolt.p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = '#f0ecff'; g.lineWidth = 1.3 * Math.max(.6, A.s); g.globalAlpha = a * .45; g.stroke();
+  }
+  // 風の粒: 奥の埃はゆっくり、中の砂粒、手前（キャラの前）の砂塵と小石は速い。すべて右（鏡）から左へ
+  const mkDust = (any, layer) => { const near = layer === 2, mid = layer === 1, v = near ? rnd(380, 640) : mid ? rnd(120, 230) : rnd(40, 80);
+    return {L: layer, x: any ? rnd(0, A.W) : A.W + rnd(5, 60), y: near ? rnd(.55, 1) * A.H : mid ? rnd(.35, .95) * A.H : rnd(.15, .7) * A.H, v: v * Math.max(.6, A.W / 600), w: rnd(0, 6), r: near ? rnd(1.6, 3.6) : rnd(.7, 1.8), a: near ? rnd(.25, .45) : mid ? rnd(.18, .32) : rnd(.08, .16), streak: Math.random() < (near ? .35 : .2), rock: near && Math.random() < .4, rot: rnd(0, 6), c: Math.random() < .5 ? '#d8c3a0' : '#b9a58a'}; };
+  function drawDust(c, list, dt, t){ for (const p of list){ p.x -= p.v * dt; p.y += Math.sin(t * 2 + p.w) * .3; p.rot += dt * 6;
+      c.globalAlpha = p.a; if (p.streak){ c.strokeStyle = p.c; c.lineWidth = p.r * .6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.v * .07, p.y - 1); c.stroke(); }
+      else if (p.rock){ c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = '#4a3a33'; c.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); c.restore(); }
+      else { c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); } } }
   function frame(now){
     if (!cv || !cv.isConnected) { stop(); return; } raf = requestAnimationFrame(frame);
-    const t = Math.max(0, (now - t0) / 1000), T1 = first ? 1.0 : .2, b = beat(now), bar = Math.floor(b / 4), bf = b - Math.floor(b); if (bar !== lastBar) { lastBar = bar; if (t > T1) flash = 1; } flash = Math.max(0, flash - 1 / 60 * 1.6); beatK = Math.pow(1 - bf, 3);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, A.W, A.H);
+    const dt = Math.min(.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
+    const t = Math.max(0, (now - t0) / 1000), T1 = first ? 1.0 : .2, b = beat(now), bar = Math.floor(b / 4), bf = b - Math.floor(b); if (bar !== lastBar) { lastBar = bar; if (t > T1) flash = 1; } flash = Math.max(0, flash - dt * 1.6); beatK = Math.pow(1 - bf, 3);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, A.W, A.H); if (gf) { gf.globalAlpha = 1; gf.clearRect(0, 0, A.W, A.H); }
     const dark = first ? Math.max(0, 1 - Math.max(0, t - .2) / 1.1) : Math.max(0, 1 - t / .25); if (dark > 0) { g.fillStyle = '#0c0418'; g.globalAlpha = dark * .88; g.fillRect(0, 0, A.W, A.H); }
-    g.globalCompositeOperation = 'lighter';
     const open = clamp01((t - T1 * .6) / .6), el = go ? now - go.t : 0, rush = go ? clamp01(el / 500) : 0;
+    lightning(t);
+    g.globalCompositeOperation = 'source-over';
+    if (!soft){ const want = [26, 34]; for (let L = 0; L < 2; L++){ let n = dust.filter(p => p.L === L).length; while (n++ < want[L]) dust.push(mkDust(t < .1, L)); } dust = dust.filter(p => p.x > -80); drawDust(g, dust, dt, t);
+      if (gf){ while (fore.length < 16) fore.push(mkDust(t < .1, 2)); fore = fore.filter(p => p.x > -80); gf.globalCompositeOperation = 'source-over'; drawDust(gf, fore, dt, t); } }
+    g.globalCompositeOperation = 'lighter';
     ripples(t, open, rush);
-    // 粒: 下から上へ。色は銀と淡い金だけ（宝石に見えないように）
-    const want = soft ? 24 : 50; while (pts.length < want) pts.push(spawn(true)); for (const p of pts) { p.y -= p.v / 60; p.x += Math.sin(t * p.w + p.ph) * .25 + (A.c[0] - p.x) * .0008 * open; p.l -= 1 / 60; } pts = pts.filter(p => p.l > 0 && p.y > -10);
-    for (const p of pts) glow(p.x, p.y, p.r * (1 + .4 * beatK), p.c, Math.min(1, p.l) * p.a);
+    // 鏡のまわりの光の粒: 白金色で、ゆっくり昇って消える
+    const wantM = soft ? 8 : 22; while (motes.length < wantM) motes.push({x: A.c[0] + rnd(-1.3, 1.3) * A.gw * .7, y: A.c[1] + rnd(-.4, 1.1) * A.gh * .6, v: rnd(6, 16), l: rnd(2, 5), r: rnd(1.2, 2.8) * Math.max(.7, A.s), a: rnd(.25, .5), ph: rnd(0, 6)});
+    for (const p of motes){ p.y -= p.v * dt; p.x += Math.sin(t + p.ph) * .15; p.l -= dt; glow(g, p.x, p.y, p.r * 2.6, '#fff3cf', Math.min(1, p.l) * p.a * open); } motes = motes.filter(p => p.l > 0);
+    if (!go && !soft && winds.length && now - windT > 33){ windT = now; for (const w of winds) if (w.el.isConnected) w.step(t); }
     if (go){
       const k = clamp01(el / go.d), sc = cv.parentNode, [cx, cy] = A.c;
       if (!soft){
         for (const f of go.cast){
-          if (el >= LIFT && !f.lifted && f.lift){ f.lifted = true; swap(f, f.lift); } // 2人・3人の組が立ち上がる（足はそのまま、頭の大きさも同じ倍率）
+          if (el >= LIFT && !f.lifted && f.lift){ f.lifted = true; swap(f, f.lift, 1); } // 2人・3人の組が立ち上がる（足はそのまま、頭の大きさも同じ倍率）
           const u = clamp01((el - f.lag) / DUR); if (u <= 0) continue;
-          if (!f.leapt){ f.leapt = true; swap(f, f.leap); f.el.classList.add('launched'); }
-          const p = flightPoint(f, {x: cx, y: cy}, u, f.i, A.W);
+          if (!f.leapt){ f.leapt = true; swap(f, f.leap, f.leapK); f.el.classList.add('launched'); }
+          const p = flightPoint(f, {x: cx, y: cy}, u, f.i, A.W, f.end);
           f.el.style.left = p.x + 'px'; f.el.style.top = p.y + 'px'; f.el.style.transform = `translate(-50%,-100%) rotate(${p.tilt}deg) scale(${p.scale})`; f.el.style.opacity = String(p.opacity);
-          if (u < 1){ for (let h = 1; h < 4; h++){ const v = flightPoint(f, {x: cx, y: cy}, Math.max(0, u - h * .03), f.i, A.W); glow(v.x, v.y - f.h * .5 * v.scale, (6 + h * 3) * A.s, '#e9eef5', .16 * (1 - u)); } }
+          if (u < 1){ for (let h = 1; h < 4; h++){ const v = flightPoint(f, {x: cx, y: cy}, Math.max(0, u - h * .03), f.i, A.W, f.end); glow(g, v.x, v.y - f.h * .5 * v.scale, (6 + h * 3) * A.s, '#fff4dc', .16 * (1 - u)); } }
           if (u >= .95 && !f.hit){ f.hit = true; if (window.SFX) SFX.play('gateStep', {n: f.i * 3}); } // 組ごとに1回（3組で6人）
         }
       }
       if (el >= go.d - (soft ? 100 : 170) && !go.finalHit){ go.finalHit = true; if (window.SFX) SFX.play('gateFinal'); }
       const e = soft ? k : clamp01((el - 1560) / (go.d - 1560)), R = A.r;
       g.globalCompositeOperation = 'source-over';
-      if (e > 0){ const RR = R * (1 + e * 9), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(240,236,224,' + (.4 * e) + ')'); q.addColorStop(.5, 'rgba(96,84,120,' + (.65 * e) + ')'); q.addColorStop(1, 'rgba(18,10,28,' + e + ')'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); g.fillStyle = '#120a1c'; g.globalAlpha = Math.max(0, e - .6) * 2.5; g.fillRect(0, 0, A.W, A.H); }
+      if (e > 0){ const RR = R * (1 + e * 9), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(255,246,222,' + (.45 * e) + ')'); q.addColorStop(.5, 'rgba(96,84,120,' + (.65 * e) + ')'); q.addColorStop(1, 'rgba(18,10,28,' + e + ')'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); g.fillStyle = '#120a1c'; g.globalAlpha = Math.max(0, e - .6) * 2.5; g.fillRect(0, 0, A.W, A.H); }
       if (sc && !soft){ sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--rush', Math.sin(Math.PI * k).toFixed(3)); }
       if (k >= 1 && !go.done){ go.done = true; setTimeout(go.cb, 0); }
       if (go && go.done && el > go.d + 400 && cv.isConnected) restore(sc); // 窓を閉じて戻ったときは、待機にもどす
     }
     const host = cv.parentNode; if (host) host.style.setProperty('--pulse', (beatK * .5 + flash * .5).toFixed(3));
   }
-  /* 絵を替える。表示の倍率（px ÷ 元の絵の高さ）を保つので、人物の頭の大きさは変わらない。足の位置（下のまん中）もそのまま */
-  function swap(f, name){ const im = f.im, pre = f.pre[name]; if (!im || !pre) return; im.src = pre.src; if (pre.naturalHeight) f.el.style.height = (pre.naturalHeight * f.k) + 'px'; }
+  /* 絵を替える。倍率（px ÷ 元の絵の高さ）× m を保つので、人物の頭の大きさは変わらない。足の位置（下のまん中）もそのまま */
+  function swap(f, name, m){ const im = f.im, pre = f.pre[name]; if (!im || !pre) return; im.src = pre.src; f.el.style.height = ((pre.naturalHeight || f.h / f.k) * f.k * m) + 'px'; }
   function restore(sc){ const box = sc.querySelector('#cast'); if (box) box.classList.remove('diving');
-    for (const f of go.cast){ f.el.classList.remove('launched'); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity'); if (f.im) f.im.src = f.src; }
+    for (const f of go.cast){ f.el.classList.remove('launched'); f.el.classList.toggle('windy', !!f.el._wind && !soft); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity'); if (f.im) f.im.src = f.src; }
     sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); go = null; dispatchEvent(new Event('resize')); }
   function collectCast(){ const box = cv.parentNode.querySelector('#cast'); if (!box) return []; box.classList.add('diving');
     return [...box.querySelectorAll('span[data-g]')].map((el, i) => { const gr = GROUPS.find(q => q.id === el.dataset.g), im = el.querySelector('img'), pre = {};
+      el.classList.remove('windy');
       if (gr.lift){ const p = new Image(); p.src = el.dataset.lift; pre[gr.lift] = p; } { const p = new Image(); p.src = el.dataset.leap; pre[gr.leap] = p; }
-      const k = el.offsetHeight / (im.naturalHeight || el.offsetHeight || 1);
-      return {el, im, src: im.src, i, x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, k, lag: gr.lag, lift: gr.lift, leap: gr.leap, pre, lifted: false, leapt: false, hit: false}; }); }
-  function spawn(any){ const cols = ['#f1e6c8', '#dde6ef', '#e8dcc0']; return {x: Math.random() * A.W, y: any ? Math.random() * A.H : A.H + 5, v: 10 + Math.random() * 22, w: .6 + Math.random(), ph: Math.random() * 6, r: 2 + Math.random() * 3.5, a: .18 + Math.random() * .25, c: cols[Math.floor(Math.random() * cols.length)], l: 3 + Math.random() * 5}; }
-  function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); soft = !!o.soft; first = o.first !== false; fit(); t0 = performance.now(); pts = []; go = null; lastBar = -1; addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
+      const k = el.offsetHeight / (im.naturalHeight || gr.size[1]), d = A.groups[gr.id] ? A.depth(A.groups[gr.id][1]) : 1;
+      return {el, im, src: im.src, i, x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, k, lag: gr.lag, lift: gr.lift, leap: gr.leap, leapK: gr.leapK, end: A.mr / d, pre, lifted: false, leapt: false, hit: false}; }); }
+  /* 風でたなびく局所アニメ。待つ絵を canvas に写し、マスクのある画素だけを風下へずらして描きなおす（逆写像なので穴はあかない）。
+     マスクのない画素（顔・胴・足）は元の絵のまま一切動かない */
+  function wind(el, maskUrl, ws, wp){
+    const im = el.querySelector('img'), cvs = document.createElement('canvas'); cvs.className = 'wind'; el.appendChild(cvs);
+    const mask = new Image(); mask.src = maskUrl; let src = null, out = null, list = null, W = 0, H = 0; const ctx = cvs.getContext('2d');
+    const build = () => { if (!im.complete || !im.naturalWidth || !mask.complete || !mask.naturalWidth) return false; const d = Math.min(1.5, devicePixelRatio || 1), w = Math.round(el.offsetWidth * d), h = Math.round(el.offsetHeight * d); if (w < 4 || h < 4) return false; if (w === W && h === H && src) return true;
+      W = w; H = h; cvs.width = w; cvs.height = h; const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d', {willReadFrequently: true});
+      x.drawImage(im, 0, 0, w, h); src = x.getImageData(0, 0, w, h); x.clearRect(0, 0, w, h); x.drawImage(mask, 0, 0, w, h); const m = x.getImageData(0, 0, w, h).data;
+      out = new ImageData(new Uint8ClampedArray(src.data), w, h); const L = []; for (let i = 0; i < w * h; i++){ const r = m[i * 4]; if (r > 6) L.push(i, r / 255, m[i * 4 + 1] / 255 * Math.PI * 2, m[i * 4 + 2] / 255); } list = Float32Array.from(L); return true; };
+    const step = t => { if (!build()) return; const s = src.data, o = out.data, A0 = W * .028 * ws, gust = .72 + .2 * Math.sin(t * .7) + .12 * Math.sin(t * 1.9 + 1.3), om = 5.2;
+      for (let n = 0; n < list.length; n += 4){ const i = list[n], wv = list[n + 1], ph = list[n + 2] + wp, st = list[n + 3], x = i % W, y = (i - x) / W, a = A0 * wv * st * gust;
+        const dx = a * (.62 + .38 * Math.sin(om * t + ph + x * .045)), dy = a * .32 * Math.sin(om * 1.35 * t + ph * 1.3 + y * .05);
+        const sx = Math.round(x + dx), sy = Math.round(y + dy), j = i * 4; if (sx < 0 || sy < 0 || sx >= W || sy >= H){ o[j + 3] = 0; continue; } const k = (sy * W + sx) * 4; o[j] = s[k]; o[j + 1] = s[k + 1]; o[j + 2] = s[k + 2]; o[j + 3] = s[k + 3]; }
+      ctx.putImageData(out, 0, 0); };
+    const w = {el, step, reset: () => { W = 0; H = 0; }}; el._wind = w; winds.push(w); return w;
+  }
+  function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); fg = o.fg || null; gf = fg ? fg.getContext('2d') : null; soft = !!o.soft || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); first = o.first !== false; fit(); t0 = performance.now(); last = 0; dust = []; fore = []; motes = []; bolt = null; nextBolt = first ? 2.2 : 1.2; go = null; lastBar = -1; winds = winds.filter(w => w.el.isConnected); addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); }
   /* 3組が鏡へ入ってから cb。動きを減らす設定は短い暗転だけ。二重タップは無視 */
   function enter(cb){ if (!cv || !raf){ cb(); return; } if (go) return;
@@ -103,6 +149,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done){ go.done = true; cb(); } }, go.d + 250);
   }
-  return {start, stop, enter, ART, GROUPS, MIR, geometry, flightPoint, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now())}; }};
+  return {start, stop, enter, wind, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;
