@@ -4,10 +4,10 @@
 const RIT = (() => {
   // 絵の中の宝石と渦の位置（元の絵の画素）。縦 1024x1536、横 1536x1024
   const ART={
-    tall:{gate:[.80,.19],slots:[[.26,.785,.29],[.72,.758,.255],[.29,.477,.16],[.64,.532,.172],[.51,.393,.135],[.76,.532,.168]],mushroom:[.29,.477,.32,'w'],couple:[.70,.532,.180,'h']},
-    wide:{gate:[.795,.195],slots:[[.21,.80,.40],[.56,.79,.33],[.39,.589,.22],[.696,.506,.168],[.61,.488,.14],[.765,.506,.164]],mushroom:[.43,.578,.19,'w'],couple:[.728,.506,.176,'h']} /* 横: キノコが主人公の頭に重なっていたので、少し小さく右の段へ。主人公は少し左（Claude） */
+    tall:{gate:[.80,.19],slots:[[.26,.785,.29],[.72,.758,.255],[.29,.477,.16],[.575,.532,.157],[.51,.393,.135],[.82,.532,.157]],mushroom:[.29,.477,.32,'w'],couple:[.70,.532,.180,'h']},
+    wide:{gate:[.795,.195],slots:[[.21,.80,.40],[.56,.79,.33],[.39,.589,.22],[.665,.506,.158],[.61,.488,.14],[.805,.506,.158]],mushroom:[.43,.578,.19,'w'],couple:[.728,.506,.176,'h']} /* 横: キノコが主人公の頭に重なっていたので、少し小さく右の段へ。主人公は少し左（Claude） */
   };
-  const GEMS=[[.49,.12,'#c9a2ff'],[.75,.22,'#ffcc66'],[.87,.46,'#9ff0a8'],[.73,.75,'#d6f0ff'],[.43,.87,'#ffe6a2'],[.19,.70,'#7fb0ff'],[.11,.46,'#ff6a6a'],[.26,.22,'#c9a2ff']];
+  const GEMS=[[.50,.12,'#c9a2ff'],[.735,.20,'#ffcc66'],[.855,.442,'#9ff0a8'],[.72,.718,'#d6f0ff'],[.414,.855,'#ffe6a2'],[.176,.73,'#7fb0ff'],[.10,.50,'#ff6a6a'],[.22,.265,'#c9a2ff']];
   let cv = null, g = null, raf = 0, t0 = 0, first = true, soft = false, A = null, pts = [], go = null, lastBar = -1, flash = 0, beatK = 0;
   const BPM = 72;
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -36,12 +36,12 @@ const RIT = (() => {
     // 最初の暗さ
     const dark = first ? Math.max(0, 1 - Math.max(0, t - .2) / 1.1) : Math.max(0, 1 - t / .25); if (dark > 0) { g.fillStyle = '#0c0418'; g.globalAlpha = dark * .88; g.fillRect(0, 0, A.W, A.H); }
     g.globalCompositeOperation = 'lighter';
-    const [cx, cy] = P(...A.c), R = A.r * A.s, open = clamp01((t - T0[1]) / .5);
+    const [cx, cy] = P(...A.c), R = A.r, open = clamp01((t - T0[1]) / .5);
     // 門の渦: ゆっくり回る光の腕（拍で少し明るく、小節の頭でふくらむ）
-    if (open > 0) { g.save(); g.beginPath(); g.arc(cx, cy, R * 1.02, 0, Math.PI * 2); g.clip(); const rot = t * .55 + b * .02; for (let k = 0; k < 4; k++) { g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, a = rot + k * Math.PI / 2 + u * 4.2, rr = R * (.08 + u * .95); i ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.strokeStyle = k % 2 ? '#ffe9a0' : '#a8ffd8'; g.lineWidth = R * .07; g.lineCap = 'round'; g.globalAlpha = open * (.16 + .08 * beatK + .18 * flash); g.stroke(); } g.restore();
-      glow(cx, cy, R * (.55 + .12 * flash), '#fff1b8', open * (.35 + .15 * beatK + .3 * flash)); }
+    if (open > 0) { g.save(); g.beginPath(); g.arc(cx, cy, R * 1.02, 0, Math.PI * 2); g.clip(); const rot = t * .55 + b * .02; for (let k = 0; k < 4; k++) { g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, a = rot + k * Math.PI / 2 + u * 4.2, rr = R * (.08 + u * .95); i ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.strokeStyle = k % 2 ? '#ffe9a0' : '#a8ffd8'; g.lineWidth = R * .034; g.lineCap = 'round'; g.globalAlpha = open * (.075 + .045 * beatK + .065 * flash); g.stroke(); } g.restore();
+      glow(cx, cy, R * (.45 + .08 * flash), '#fff1b8', open * (.10 + .11 * beatK + .12 * flash)); }
     // 宝石: 円に沿って順に点灯。拍ごとに1つずつ強く光る
-    A.gems.forEach(([x, y, col], i) => { const on = clamp01((t - T0[0] - (T0[1] - T0[0]) * i / A.gems.length) / .18); if (on <= 0) return; const [X, Y] = P(x, y), hot = (Math.floor(b) % A.gems.length) === i ? beatK : 0; glow(X, Y, 34 * A.s * (2.6 + hot * 1.4 + flash * .6), col, on * (.7 + .3 * hot + .25 * flash)); glow(X, Y, 34 * A.s * 1.1, col, on * (.55 + .35 * hot)); glow(X, Y, 12 * A.s * 2.2, '#fff8e0', on * (.45 + .45 * hot)); });
+    A.gems.forEach(([x, y, col], i) => { const on = clamp01((t - T0[0] - (T0[1] - T0[0]) * i / A.gems.length) / .18); if (on <= 0) return; const [X, Y] = P(x, y), hot = (Math.floor(b) % A.gems.length) === i ? beatK : 0; glow(X, Y, 13 * A.s * (1.35 + hot * .65 + flash * .35), col, on * (.11 + .13 * hot + .08 * flash)); glow(X, Y, 11 * A.s, col, on * (.10 + .12 * hot)); glow(X, Y, 5 * A.s, '#fff8e0', on * (.10 + .14 * hot)); });
     // 粒: 下から上へ漂う。門に近いほど吸いよせられる
     const want = soft ? 28 : 60; while (pts.length < want) pts.push(spawn(true)); for (const p of pts) { p.y -= p.v / 60; p.x += Math.sin(t * p.w + p.ph) * .25 + (cx - p.x) * .0008 * open; p.l -= 1 / 60; } pts = pts.filter(p => p.l > 0 && p.y > -10);
     for (const p of pts) glow(p.x, p.y, p.r * (1 + .5 * beatK), p.c, Math.min(1, p.l) * p.a);
