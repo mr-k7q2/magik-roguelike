@@ -18,5 +18,16 @@ with sync_playwright() as p:
         ok(all(x[2] for x in r['specs']), f'{nm}: 色の効き目が入っている {r["specs"]}')
         ok(r['dmg'] > 0 or r['state'] != 'play', f'{nm}: 敵にダメージが入る（{r["dmg"]}・{r["state"]}）')
         g.close()
+    # 光の輪は同時に4枚まで（オーラの色＋レーザー・分かれる玉）
+    g = b.new_page(viewport={'width': 390, 'height': 844}); g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(700)
+    g.evaluate("()=>{const {UI,C}=__g;const r=C.newRun('forest',5);r.phase='map';r.layer=2;r.balls=[{b:'laser',c:'aura',e:null,lv:4},{b:'split',c:'aura',e:null,lv:4}];r.items=[];r.hp=99;UI.run=r;const n=r.map.flat().find(n=>n.type==='battle');UI.enter(n.id)}")
+    g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'", timeout=30000); g.evaluate("()=>{window.requestAnimationFrame=()=>0}")
+    hz = g.evaluate("()=>{const Bt=__g.Battle,B=Bt.B;B.god=true;B.manual=true;B.bot=window.__bot||null;let m=0;for(let i=0;i<60*25&&Bt.B===B;i++){Bt.tick(1/60);m=Math.max(m,B.hz.filter(h=>h.mine&&h.pool).length)}return m}")
+    ok(hz <= 4, f'光の輪は同時に4枚まで（最大 {hz}）'); g.close()
+    # セーブ: 色を足した進化の玉が、つづきからでも同じ
+    g = b.new_page(viewport={'width': 390, 'height': 844}); g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(700)
+    g.evaluate("()=>{const r=__g.C.newRun('forest',3);r.phase='map';r.balls=[{b:'fire',c:'bomb',x:[],e:5,add:['wind'],lv:3},{b:'wave',c:'tornado',e:null,lv:2}];localStorage.setItem('mahoudama.run',JSON.stringify(r));localStorage.setItem('mahoudama.meta',JSON.stringify({c:{},tut:true}))}")
+    g.reload(); g.wait_for_timeout(1200); g.click('#go'); g.wait_for_timeout(2800)
+    nm = g.evaluate("__g.UI.run.balls.map(x=>__g.C.ballName(x))"); ok(nm == ['風の爆炎玉', '竜巻の波'], f'セーブして つづきからでも同じ玉 {nm}'); g.close()
     b.close()
 print('失敗', len(bad), bad)

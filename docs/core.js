@@ -109,7 +109,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l, form: D.BALLS[l[0]] && D.BALLS[l[0]].form || (l[0] === 'laser' ? 'beam' : l[0] === 'blade' ? 'spin' : 'ball')}; /* 土台の属性で、撃つカタチが決まる */
   const add = (el, i) => {
     if (D.BALLS[el] && D.BALLS[el].fo) { if (!i) return; /* 新しい形: 1つ目なら形だけ、2つ目からは色の効き目（仮の数値） */
-      if (el === 'wave') o.wind = Math.max(o.wind, .45 + .05 * L); if (el === 'aura') o.pool = true; if (el === 'bolt') o.chain += 1; if (el === 'tornado') o.grav = Math.max(o.grav, 1.0 + .1 * L);
+      if (el === 'wave') o.wind = Math.max(o.wind, .45 + .05 * L); if (el === 'aura' && !o.pool) o.pool = 'aura'; /* 小さな光の輪（月の進化の輪より小さく弱い） */ if (el === 'bolt') o.chain += 1; if (el === 'tornado') o.grav = Math.max(o.grav, 1.0 + .1 * L);
       if (el === 'sat') o.home += .9 + .2 * L; if (el === 'quake') o.ice += .3 + .04 * L; if (el === 'chain') o.freeze += .06 + .02 * L; return; }
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;

@@ -12,7 +12,7 @@ with sync_playwright() as p:
             try: g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=15000)
             except Exception: print('止まった', kind, k, err[-2:], g.evaluate("()=>[!!__g.Battle.B, __g.Battle.B&&__g.Battle.B.state, document.querySelector('#screen').innerText.slice(0,80)]")); raise
             r=g.evaluate("""([k,pk])=>{const Bt=__g.Battle,B=Bt.B;Bt.paused=true;B.god=false;for(let i=0;i<120;i++) Bt.tick(1/60); const n0=B.run.items.length; if(k==='emberh') B.hp=1; for(let i=0;i<5;i++) B.eb.push({x:B.p.x+1,y:B.p.y,vx:-.2,vy:0,r:.2,t:0,l:9,dead:false,dmg:5});
-              if(pk) Bt.useItem(0,'throw'); else Bt.useItem(0,'use'); const used=B.run.items.length<n0; for(let i=0;i<600&&Bt.B===B;i++){ Bt.tick(1/60); if(i%120===0) Bt.draw(); } Bt.paused=false; return {used, left:B.run.items.length}}""",[k, kinds[k]=='potion'])
+              if(pk) Bt.useItem(0,'throw'); else Bt.useItem(0,'use'); const used=B.run.items.length<n0; for(let i=0;i<600&&Bt.B===B;i++){ Bt.tick(1/60); if(i%120===0&&Bt.B===B) Bt.draw(); } Bt.paused=false; return {used, left:B.run.items.length}}""",[k, kinds[k]=='potion'])
             if kind=='elite': res[k]=r['used']
             g.evaluate("()=>__g.Battle.stop()")
     # マップで使うもの

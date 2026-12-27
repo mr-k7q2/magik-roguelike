@@ -293,7 +293,7 @@ function strike(b, e){
   if (s.eater && !(b.ht > B.t)) { b.ht = B.t + 1; const x = e.x, y = e.y; for (const q of B.en) if (!q.dead && !q.big && hyp(q.x - x, q.y - y) < 2.6) move(q, (x - q.x) * .5, (y - q.y) * .5, q.br); B.fx.push({k: 'ring', x, y, t: 0, l: .8, col: '#5a3a8a', r: 2.6}); later(.8, () => { if (!B) return; B.fx.push({k: 'boom', x, y, t: 0, l: .4, r: 1.3}); for (const q of B.en) if (!q.dead && hyp(q.x - x, q.y - y) < 1.3 + q.r) hurt(q, s.dmg * 2.5, {sub: true}); }); }
   if (s.genesis) for (const q of B.en) if (!q.dead && hyp(q.x - e.x, q.y - e.y) < 1.8 + q.r) { q.burn = Math.max(q.burn, s.dmg * .4); q.burnT = 3; q.poi = Math.min(5, q.poi + 1); q.poiD = Math.max(q.poiD, s.dmg * .1); q.poiT = 5; q.slow = 2; q.slowK = .5; if (q !== e) hurt(q, d * .3, {sub: true}); }
   if (s.end && !(b.et > B.t)) { b.et = B.t + .3; for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.5 + q.r) { if (!q.big) move(q, (e.x - q.x) * .5, (e.y - q.y) * .5, q.br); hurt(q, d * .5, {sub: true}); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .3, col: '#801828', r: 2.5}); }
-  if (s.pool && !(b.pt > B.t)) { b.pt = B.t + .8; B.hz.push({mine: true, x: e.x, y: e.y, r: .95, warn: 0, t: 0, dur: 2.4, tick: 0, dmg: s.dmg * .32, k: 'fire'}); }
+  if (s.pool && !(b.pt > B.t) && B.hz.filter(h => h.mine && h.pool).length < 4) { /* 光の輪（床）は同時に4枚まで: 何度も当たる形（レーザー・分かれる玉）で増えすぎないように（12/27 実測で最大14枚） */ b.pt = B.t + .8; B.hz.push({pool: true, mine: true, x: e.x, y: e.y, r: s.pool === 'aura' ? .7 : .95, warn: 0, t: 0, dur: 2.4, tick: 0, dmg: s.dmg * (s.pool === 'aura' ? .2 : .32), k: 'fire'}); }
 }
 /* 属性の組み合わせ（Magickaの考え方）。敵の状態×玉の属性で、強い反応が起きる。
    凍った敵：炎でとける（濡れる）・ほかの玉で砕ける。燃えている敵＋氷：蒸気（まわりにも当たり、濡れる）。
@@ -774,7 +774,7 @@ function ebul(b){ const id = B.co.id, x = X(b.x), y = Y(b.y - LIFT * .6), r = b.
   else if (id === 'mirror') { g.rotate(t * .7); g.beginPath(); g.moveTo(r * 1.5, 0); g.lineTo(-r * .8, r * 1.1); g.lineTo(-r * .5, -r * 1.2); g.closePath(); const gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, c); g.fillStyle = gr; edge(); }
   else { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = c; edge(); g.strokeStyle = 'rgba(120,60,0,.6)'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, r * .62, t, t + 4); g.stroke(); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(-r * .3, -r * .3, r * .3, 0, TAU); g.fill(); } // 砂漠: 回る砂の玉
   g.restore(); return true; }
-function draw(){
+function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれても何もしない
   const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H); g.translate(sx, sy); const p = B.p;
   // 床の予告
   for (const h of B.hz){ const on = h.t > h.warn, k = h.warn ? clamp(h.t / h.warn, 0, 1) : 1, col = h.mine ? '255,140,50' : '255,70,60'; g.fillStyle = `rgba(${col},${on ? .4 : .16})`; g.strokeStyle = `rgba(${col},.9)`; g.lineWidth = 2.5; g.beginPath(); g.arc(X(h.x), Y(h.y), h.r * T, 0, TAU); g.fill(); if (!h.mine) g.stroke(); if (!on) { g.beginPath(); g.arc(X(h.x), Y(h.y), h.r * T * k, 0, TAU); g.fillStyle = `rgba(${col},.28)`; g.fill(); } if (h.mine) glow('#ff9a3a', h.x, h.y, h.r * 1.1, .5); }
