@@ -4,7 +4,7 @@
 // start() at the encounter reveal. On leaving or defeating the rare enemy,
 // stop({resumeId:ordinarySong}). The next normal scene may call MUS.play itself.
 (() => {
- const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745},'rare_orbit': {name:'四天の視線',end:83.33333333333333},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866}};
+ const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745,bpm:124},'rare_orbit': {name:'四天の視線',end:83.33333333333333,bpm:144},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866,bpm:148}};
  const PATH='audio/rare/';
  const MIXK=.68; // ふつうの曲（エリート曲 約-24.5dB）と同じくらいの大きさに（専用曲は約3dB大きかった。2026-12-28 実測）
  let current=null, generation=0, volume=.6, encoded=new Map(), decoded=null, decoding=null;
@@ -45,5 +45,6 @@
  }
  function stop({resumeId=null,fade=.3}={}){generation++;fadeOut(current,fade);current=null;decoded=null;if(resumeId&&normalEnabled())window.MUS?.play?.(resumeId);}
  function setVol(v){volume=Math.max(0,Math.min(1,+v||0));if(current){const a=current.src.context;const t=a.currentTime;current.g.gain.cancelScheduledValues(t);current.g.gain.setTargetAtTime(volume*MIXK,t,.035);}}
- window.RAREBGM={start,stop,prime,setVol,info:INFO,get current(){return current?.id||null;}};
+ /* 曲の時計（16分音符の数）。心音などを拍に合わせる */ const clock=()=>{if(!current)return null;const a=current.src.context,step=60/INFO[current.id].bpm/4;const t=a.currentTime-current.started;return t>=0?{pos:(t%INFO[current.id].end)/step,step}:null};
+ window.RAREBGM={start,stop,prime,setVol,clock,info:INFO,get current(){return current?.id||null;}};
 })();
