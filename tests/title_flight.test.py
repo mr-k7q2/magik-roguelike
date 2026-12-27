@@ -10,7 +10,7 @@ HOOK = """()=>{window.__se=[];if(!SFX.__w){const p=SFX.play.bind(SFX);SFX.play=(
   window.__fly=[];const tick=()=>{if(!document.querySelector('#cast'))return;__fly.push([performance.now(),[...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),im=e.querySelector('img'),s=im.src.split('/').pop().split('.')[0];return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),+getComputedStyle(e).opacity,s,e.offsetHeight/(im.naturalHeight||1)/(RIT.GROUPS.find(q=>q.id===e.dataset.g).leap===s?RIT.GROUPS.find(q=>q.id===e.dataset.g).leapK:1)]})]);requestAnimationFrame(tick)};requestAnimationFrame(tick)}"""
 SAFE = """(()=>{const W=innerWidth,H=innerHeight,G=RIT.geometry(W,H),bs=[...document.querySelectorAll('.title .menu .btn')].map(b=>b.getBoundingClientRect()),lg=document.querySelector('.logo').getBoundingClientRect(),hit=(r,q)=>!(r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom);
   return [...document.querySelectorAll('#cast span')].map(e=>{const r=e.getBoundingClientRect(),[x,y]=G.groups[e.dataset.g];return {g:e.dataset.g,n:+e.dataset.n,in:r.left>=-2&&r.right<=W+2&&r.top>=-2&&r.bottom<=H+2,onBtn:bs.some(q=>hit(r,q)),onLogo:hit(r,lg),h:Math.round(r.height),foot:Math.round(Math.abs(r.bottom-y*H)),cx:Math.round(Math.abs((r.left+r.right)/2-x*W))}})})()"""
-OVL = """(()=>{const sp=[...document.querySelectorAll('#cast span')],M=sp.map(e=>{const im=e.querySelector('img'),r=im.getBoundingClientRect(),c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.width/3));c.height=Math.max(1,Math.round(r.height/3));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);return {g:e.dataset.g,r,d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}});
+OVL = """(()=>{const sp=[...document.querySelectorAll('#cast span'),document.querySelector('.cgate')],M=sp.map(e=>{const im=e.tagName==='IMG'?e:e.querySelector('img'),r=im.getBoundingClientRect(),c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.width/3));c.height=Math.max(1,Math.round(r.height/3));const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);return {g:e.dataset.g||'鏡',r,d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}});
  const A=(m,px,py)=>{const u=Math.floor((px-m.r.left)/3),v=Math.floor((py-m.r.top)/3);return u>=0&&v>=0&&u<m.w&&v<m.h&&m.d[(v*m.w+u)*4+3]>128};const out=[];
  for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++){const a=M[i],b=M[j];let both=0,na=0,nb=0;for(let py=Math.min(a.r.top,b.r.top);py<Math.max(a.r.bottom,b.r.bottom);py+=3)for(let px=Math.min(a.r.left,b.r.left);px<Math.max(a.r.right,b.r.right);px+=3){const p=A(a,px,py),q=A(b,px,py);na+=p;nb+=q;both+=p&&q;}out.push([a.g,b.g,Math.round(1000*both/Math.max(1,Math.min(na,nb)))/10])}return out})()"""
 WIND = """async()=>{const out=[];for(const el of document.querySelectorAll('#cast span')){const c=el.querySelector('canvas.wind');if(!c){out.push([el.dataset.g,{still:-1,move:0}]);continue;}const x=c.getContext('2d'),a=x.getImageData(0,0,c.width,c.height).data;await new Promise(r=>setTimeout(r,450));const b=x.getImageData(0,0,c.width,c.height).data;
@@ -30,13 +30,11 @@ with sync_playwright() as p:
         ok(not any(x['onBtn'] for x in s), f'{nm}: ボタンに重ならない {[x["g"] for x in s if x["onBtn"]]}')
         ok(not any(x['onLogo'] for x in s), f'{nm}: ロゴに重ならない {[x["g"] for x in s if x["onLogo"]]}')
         ok(min(x['h'] for x in s) >= 50, f'{nm}: いちばん奥の組も小さすぎない（{min(x["h"] for x in s)}px）')
-        o = g.evaluate(OVL); ok(not [x for x in o if x[2] > 5], f'{nm}: 組どうしの絵（人の形）が重ならない（5%まで） {o}')
+        o = g.evaluate(OVL); ok(not [x for x in o if x[2] > 5], f'{nm}: 組どうし・組と鏡の絵（形）が重ならない（5%まで） {o}')
 
         # 遠近と顔の大きさ: 同じ段（手前の床）の4人は原画の体格の比のまま、上の段の2人は奥行きの分だけ小さい
-        fz = g.evaluate("(()=>{const G=RIT.geometry(innerWidth,innerHeight),o={};for(const q of RIT.GROUPS){const k=G.groups[q.id][2];for(const [m,h] of Object.entries(q.heads))o[m||'hero']=[Math.round(k*h),q.id]}return {o,r:G.groups.pair[2]/G.groups.trio[2],eq:G.groups.blue[2]/G.groups.trio[2]}})()")
-        front = [v[0] for v in fz['o'].values() if v[1] != 'pair']; back = [v[0] for v in fz['o'].values() if v[1] == 'pair']
-        ok(abs(fz['eq'] - 1) < 1e-6 and max(front) / min(front) < 1.3, f'{nm}: 手前の床の4人は同じ倍率（顔の幅 px {[(k, v[0]) for k, v in fz["o"].items()]}）')
-        ok(.6 < fz['r'] < .85 and max(back) < max(front), f'{nm}: 上の段の2人は奥行きの分だけ小さい（倍率 {fz["r"]:.2f}）')
+        fz = g.evaluate("(()=>{const G=RIT.geometry(innerWidth,innerHeight),o={};for(const q of RIT.GROUPS){const k=G.groups[q.id][2];for(const [m,h] of Object.entries(q.heads))o[m||'hero']=[Math.round(k*h),q.id]}const y=id=>G.groups[id][1],k=id=>G.groups[id][2];return {o,hb:k('blue')/k('trio'),pr:k('pair')/k('trio'),order:y('blue')>y('trio')&&y('trio')>y('pair')}})()")
+        ok(fz['order'] and 1.03 < fz['hb'] < 1.25 and .6 < fz['pr'] < .85, f'{nm}: 遠近 主人公（いちばん手前）{fz["hb"]:.2f}倍 ＞ 3人組 1 ＞ 上の段の2人 {fz["pr"]:.2f}倍（顔の幅 px {[(k, v[0]) for k, v in fz["o"].items()]}）')
         FACE[nm] = fz['o']
         # 風: マスクの外（顔・胴・足）は1画素も動かず、マフラー・マント・髪・帽子の先だけが動く。風の絵はその子の中（同じ深さ）、手前の砂塵はキャラより前
         wd = g.evaluate(WIND)

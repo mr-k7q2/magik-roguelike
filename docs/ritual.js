@@ -7,11 +7,12 @@
    「はじめる」で 2人と3人の組が立ち上がり、3組がそれぞれひとかたまりのまま、別の弧で鏡へ飛び込む（縮み方は奥行きと鏡までの距離に合わせる）。
    動きを減らす設定は0.35秒、嵐も風も止める。 */
 const RIT = (() => {
-  /* 画面に対する割合。front/back = 手前の床と上の段の足の高さ、r = 上の段の大きさ（手前を1）、mr = 鏡の奥行きでの大きさ。
-     手前の大きさ k0 = min(kw×幅, kh×高さ) ÷ 3人の絵の幅（725）。組は [x, 足の y] */
+  /* 画面に対する割合。depth = [足の y, 大きさ] の点（3人組の床を1）。足が下（手前）ほど大きく、上の段（奥）ほど小さい。点のあいだは直線でつなぐ。
+     mr = 鏡の奥行きでの大きさ。基準の大きさ k0 = min(kw×幅, kh×高さ) ÷ 3人の絵の幅（725）。組は [x, 足の y]。
+     主人公はいちばん手前、3人組は少し奥の床、2人組は上の段（横の画面では鏡に重ならないよう左寄り） */
   const ART = {
-    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, front: .785, back: .535, r: .74, mr: .42, groups: {blue: [.20, .785], trio: [.645, .785], pair: [.71, .535]}},
-    wide: {gate: [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, front: .80, back: .51, r: .72, mr: .42, groups: {blue: [.20, .80], trio: [.50, .80], pair: [.71, .51]}},
+    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.535, .74], [.775, 1], [.825, 1.14]], mr: .42, groups: {blue: [.20, .825], trio: [.645, .775], pair: [.71, .535]}},
+    wide: {gate: [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.51, .72], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.64, .51]}},
   };
   /* 組。members はゲームのキャラの id（主人公は ''）。size は待つ絵の画素。heads は人ごとの頭の幅（原画の画素・目安）。
      leapK: 飛ぶ絵の倍率（主人公の元の飛び込み絵は、元の立ち絵と同じ高さで同じ頭の大きさになるよう描かれている） */
@@ -23,6 +24,7 @@ const RIT = (() => {
   const MIRROR = 'c_mirror_sacred', MR = 1384 / 1016;
   const MIR = {cx: .47, cy: .495, rx: .335, ry: .35, rot: .03}; // 鏡の絵の中の、鏡面の楕円（絵の幅・高さに対する割合と傾き）
   const LIFT = 180, DUR = 820, D = 1950, D_SOFT = 350;
+  let floorMax = 1, floorX = 0; // 足の高さの上限（ボタンの上端）と、それをかける横の範囲（ボタンの左端より右に体がかかる組だけ）。castOn が決める
   let cv = null, g = null, fg = null, gf = null, raf = 0, t0 = 0, last = 0, first = true, soft = false, A = null, dust = [], fore = [], motes = [], go = null, lastBar = -1, flash = 0, beatK = 0, bolt = null, nextBolt = 0, winds = [], windT = 0;
   const BPM = 72; // タイトル曲（SONG.title）の速さ
   const clamp01 = v => Math.max(0, Math.min(1, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -34,14 +36,14 @@ const RIT = (() => {
       scale: 1 / (1 + q * (1 / endScale - 1)) * (1 - .9 * inn), tilt: (target.x >= start.x ? 1 : -1) * (10 + index * 6) * wave,
       opacity: u < .80 ? 1 : Math.max(0, (1 - u) / .20)};
   }
-  /* 段の大きさ: 足の高さ y の段での倍率（手前の床が1） */
-  const depthAt = (b, y) => 1 + (y - b.front) / (b.back - b.front) * (b.r - 1);
+  /* 段の大きさ: 足の高さ y での倍率（3人組の床が1） */
+  const depthAt = (b, y) => { const P = b.depth; if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) return P[i - 1][1] + (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]) * (P[i][1] - P[i - 1][1]); const [a, b2] = P.slice(-2); return b2[1] + (y - b2[0]) / (b2[0] - a[0]) * (b2[1] - a[1]); };
   /* 鏡と組の位置と大きさ（画面の px）。groups[id] = [x割合, 足のy割合, k（原画1画素あたりの px）] */
   function geometry(w, h){
     const b = ART[w > h ? 'wide' : 'tall'];
     let gw = w * b.gw; if (gw * MR > h * b.gmaxH) gw = h * b.gmaxH / MR;
     const gh = gw * MR, cx = w * b.gate[0], cy = h * b.gate[1], k0 = Math.min(b.kw * w, b.kh * h) / 725;
-    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y]]) => [id, [x, y, k0 * depthAt(b, y)]]));
+    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y0]]) => { const y = x + .14 > floorX ? Math.min(y0, floorMax) : y0; return [id, [x, y, k0 * depthAt(b, y)]]; }));
     return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, mr: b.mr, depth: y => depthAt(b, y), groups};
   }
   function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
@@ -149,6 +151,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done){ go.done = true; cb(); } }, go.d + 250);
   }
-  return {start, stop, enter, wind, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, wind, setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;

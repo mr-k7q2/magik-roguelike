@@ -14,7 +14,7 @@ for(const [w,h] of [[390,844],[360,640],[1280,720],[844,390]]){
     const i=R.GROUPS.findIndex(q=>q.id===id), from={x:x*w,y:y*h}, to={x:g.c[0],y:g.c[1]}, end=g.mr/g.depth(y), a=R.flightPoint(from,to,0,i,w,end), b=R.flightPoint(from,to,1,i,w,end), m=R.flightPoint(from,to,.7,i,w,end);
     ok(m.scale<1&&m.scale>end*.9, '遠近どおりに縮む '+id);
     ok(Math.abs(a.x-from.x)<1e-6&&Math.abs(a.y-from.y)<1e-6&&Math.abs(b.x-to.x)<1e-6&&Math.abs(b.y-to.y)<1e-6&&b.opacity===0&&b.scale<.1, 'flight '+id); }
-  ok(g.groups.blue[2]===g.groups.trio[2] && g.groups.pair[2]<g.groups.trio[2], '同じ段は同じ倍率・上の段は小さい'); ok(g.groups.pair[1]<g.groups.trio[1], '上の段は奥');
+  ok(g.groups.blue[2]>g.groups.trio[2] && g.groups.pair[2]<g.groups.trio[2], '手前ほど大きく、上の段ほど小さい'); ok(g.groups.pair[1]<g.groups.trio[1], '上の段は奥');
   console.log('OK 鏡と3組・遠近', w, h);
 }
 const src=require('fs').readFileSync(__dirname+'/../docs/ritual.js','utf8'); ok(!/GEMS|gems/.test(src), '宝石の描画は消した'); ok(R.MIRROR==='c_mirror_sacred', '神聖な鏡の絵'); console.log('OK 宝石なし');
