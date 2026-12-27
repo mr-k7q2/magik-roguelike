@@ -54,6 +54,10 @@
         lp.frequency.setValueAtTime(ghost ? 500 : 1300, t); lp.frequency.exponentialRampToValueAtTime(ghost ? 200 : 260, t + Math.min(d, .2)); const g = env(t, (ghost ? .16 : .4) * v, .004, ghost ? .04 : d * .9);
         const g2 = a.createGain(); g2.gain.value = .5; o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); out(g); },
       sub(t, n, d, v = 1){ const o = osc('sine', note(n), t, t + d + .3), g = env(t, .4 * v, .03, .25, Math.max(0, d - .1)); o.connect(g); out(g); },
+      riseSub(t, n, d, v = 1){ // ブレイク後半: 重低音はリズムなし、3小節かけて戻る。最後はドロップの余白を残す
+        const o = osc('sine', note(n), t, t + d + .02), g = a.createGain();
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.25 * v, t + d * .72);
+        g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(g); out(g); },
       b808(t, n, d, v = 1, slide = 0, scoop = 0){ // 強く歪ませた808。scoop=下からすくい上げる（スワッグベース）
         const f = note(n), e = t + d + .15, o = osc('sine', scoop ? f * 2 ** (-scoop / 12) : f * 2.2, t, e), w = shape(G.hard), lp = filt('lowpass', 1800), pre = a.createGain(); pre.gain.value = .9;
         o.frequency.exponentialRampToValueAtTime(f, t + (scoop ? .09 : .05)); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
@@ -152,9 +156,51 @@
   // ---- 曲の型。S = 曲の設計。1コマ（16分音符）ごとに呼ばれる
   // K: キック 'x'強 'o'弱 / S: スネア 'x' / G: ゴースト 'g' / H: ハット 'x'強 'o'弱 'O'開き / B: ベース [コマ, ルートからの半音, 長さ, 'g'ゴースト・'s'すくい上げ]、半音のかわりに 'ap'=次のコードへ寄る
   const at = (arr, k) => Array.isArray(arr) ? arr[k % arr.length] : arr;
+  // 低域は常時ではなく展開を作るために使う。洞窟の深い響きと火山の重いリズムは個性として維持。
+  const LOW_MIX = {
+    battle_forest: [.58, .43], battle_cave: [.88, .83], battle_desert: [.68, .50],
+    battle_glacier: [.55, .40], battle_volcano: [.82, .70], battle_space: [.52, .45], battle_mirror: [.60, .50]
+  };
+  const LOW_DRUM = new Set(['kick','deepKick','hardKick','taiko','doum']);
+  const LOW_BASS = new Set(['bass','sub','b808','fmBass','reese','triBass','acid','ukgSub','swag','dist']);
+  function lowMix(K, S, F, c) {
+    if (!F || !LOW_MIX[S.id] || F.s === 'chorus' || F.s === 'break') return K; // サビは従来の太さ
+    const [kick,bass] = LOW_MIX[S.id], soft = F.s === 'intro' || F.s === 'rest';
+    const step = F.s === 'B' ? .20 : 0;
+    const k = soft ? kick * .72 : Math.min(1, kick + step * .6);
+    const b = soft ? bass * .65 : Math.min(1, bass + step);
+    const punct = c.heat >= 2 && c.i === 0 && F.bi % 4 === 0;
+    return new Proxy(K, {get(target, key) {
+      const fn = target[key]; if (typeof fn !== 'function') return fn;
+      const ix = LOW_DRUM.has(key) ? 1 : LOW_BASS.has(key) ? 3 : -1;
+      if (ix < 0) return fn;
+      return (...args) => {
+        // コンボの大きい区切りだけ太いキックを一発。常時ハードキックで埋めない。
+        const g = LOW_DRUM.has(key) ? (punct ? 1 : k) : b;
+        args[ix] = (args[ix] === undefined ? 1 : args[ix]) * g;
+        return fn(...args);
+      };
+    }});
+  }
+  // 背後でずっと刻む共通音をなくす：曲の拍子・材質と、そのフレーズの役割で余白を設計。
+  function textureHit(S,F,c,ins) {
+    if (!F || !LOW_MIX[S.id]) return true;
+    const {i,n}=c, b=F.bi%4, big=F.s==='chorus', late=big&&F.k>=8;
+    // 同じ16分列を敷かない。固有打楽器/水滴/ベルは別に生かす。
+    if (F.s==='intro' || F.s==='rest') return b===3 && i>=n-4 && i%2===0;
+    if (S.id==='battle_forest') return b!==3 && (i===2||i===6||i===10||(late&&i===12)); // 木のログが主役、シェイカーは合間だけ
+    if (S.id==='battle_cave') return (big||b===1) && (i===5||i===15||(late&&i===18)); // 水滴とリムに空間を譲る
+    if (S.id==='battle_desert') return big && b%2===0 && (i===3||i===11); // ダルブッカ・指シンバルに刻みを任せる
+    if (S.id==='battle_glacier') return b%2===0 && (i===0||i===4||i===8||(late&&i===10)); // 氷晶の点描、3連感
+    if (S.id==='battle_volcano') return (b!==3||late) && (i===2||i===6||i===10||i===14||(late&&i%4===3));
+    if (S.id==='battle_space') return big && b%2===1 && (i===6||i===14); // 普段の拍を薄く
+    if (S.id==='battle_mirror') return (big||b===2) && (b%2===0 ? i===3||i===9 : i===7||i===13); // 左右の返事
+    return true;
+  }
   function groove(S){
     return (K, c) => {
       const {i, n, b8, cyc, t, dt, R} = c, P = S.prog.length, F = MUS.form && !S.boss && S.mel ? formAt(c.bar) : null, tr = F ? F.tr : 0, ch = tr ? shift(c.ch, tr) : c.ch, nx = tr ? shift(c.nx, tr) : c.nx, heat0 = Math.max(c.heat, S.boss ? 1 : 0), heat = F && (F.s === 'break' || F.s === 'intro') ? 0 : heat0, hum = () => .85 + R() * .3;
+      K = lowMix(K, S, F, c);
       if (n !== S.n) return brk(S, K, c); // ボス: 拍子がかわる小節
       const O = F && ORCH[S.id] ? ORCH[S.id][Math.max(0, Math.min(2, (MUS.floor || 1) - 1))] : null; if (F) orch(S, K, c, ch, F, O);
       if (F && F.s === 'break') return brkForm(S, K, c, ch, F); // 長い形式: 本当のブレイク（ドラムとベースを抜く）
@@ -166,11 +212,11 @@
         if (S.boss && i === 0) K.hardKick(t, .8);
         if (fill) { K.snare(t, .3 + (i - n + 6) * .12); if (i === n - 1) K.snare(t + dt / 2, .9); }
         else { const sp = S.nodrum ? '....x.......x...' : at(S.S, b8); if (sp[i] === 'x') (S.clap ? K.clap : (K[S.snT] || K.snare))(t, hum()); else if (S.G && S.G[i] === 'g' && R() < .55) K.snare(t, .22 + R() * .15, true); }
-        if (!fill){ const hp = S.nodrum ? '..o...o...o...o.' : at(S.H, b8), h = hp[i]; if (h && h !== '.' && !(O && O.drum < 1 && h !== 'x' && R() > O.drum)) (K[S.hatT] || K.hat)(t, (h === 'x' ? .9 : .5) * hum(), h === 'O'); if (heat >= 2 && i % 2 === 1 && R() < .5) K.hat(t + dt / 2, .35); }
+        if (!fill){ const hp = S.nodrum ? '..o...o...o...o.' : at(S.H, b8), h = hp[i]; if (h && h !== '.' && !(O && O.drum < 1 && h !== 'x' && R() > O.drum) && textureHit(S,F,c,S.hatT||'hat')) (K[S.hatT] || K.hat)(t, (h === 'x' ? .9 : .5) * hum(), h === 'O'); if (heat >= 2 && i % 2 === 1 && R() < .5 && (!F || !LOW_MIX[S.id] || (chorus && F.k>=8 && i>=n-4))) K.hat(t + dt / 2, .35); }
       }
       if (S.shaker && !intro) K.shaker(t, i % 4 === 2 ? 1 : .5);
       const thinA = F && F.s === 'A' && O && O.X && O.X.thinA; /* A は薄く（そのコースの音色を決める打楽器は残し、足しの打楽器と和音の刻みの半分を抜く）。サビとの差を、音量ではなく編成でつける */
-      if (S.perc && !(calm && !S.calmKick)) for (const [nm, pat, x] of S.perc){ if (thinA && (thinA.perc || []).includes(nm)) continue; const q = pat[i % pat.length]; if (q !== '.') K[nm](t, q === 'X' ? 1 : .6, x === 'dt' ? dt * 2 : x); } // コースのパーカッション
+      if (S.perc && !(calm && !S.calmKick)) for (const [nm, pat, x] of S.perc){ if (thinA && (thinA.perc || []).includes(nm)) continue; const q = pat[i % pat.length]; if (q !== '.' && (nm !== 'click' || textureHit(S,F,c,nm))) K[nm](t, q === 'X' ? 1 : .6, x === 'dt' ? dt * 2 : x); } // コースのパーカッション
       // ベース
       const bp = at(S.B, b8), L = bp.find(x => x[0] === i), r = ch.r, has808 = S.b808 && (cyc >= 1 || S.boss) && !calm;
       if (L && !(intro && i > n / 2 && b8 < 2)){
@@ -196,7 +242,7 @@
           let mm = (inv ? 2 * S.axis - m : m) + tr; if (F ? chorus && F.k >= 8 : cyc % 4 === 2) mm += 12; if (cyc % 2 === 0 && cc === ph[ph.length - 1][0]) mm += 2; if (b8 >= P / 2 && cc === 0) mm -= 2;
           mm = fit(mm, ch, d * dt, cc === ph[ph.length - 1][0], S.tension); // 和音とにごらないように整え、フレーズの終わりは和音の音に着地させる
           const pan = S.mirror ? (inv ? .75 : -.75) : .1, lv = S.lead || 'lead';
-          const mv = chorus ? 1.3 : F && F.s === 'intro' ? .7 : 1; if (lv === 'vox') K.vox(t, mm, d * dt, mv, pan, cc); else K[lv](t, mm, d * dt, mv, pan);
+          const mv = chorus ? 1.3 : F && F.s === 'intro' ? .7 : (F && LOW_MIX[S.id] ? 1.13 : 1); if (lv === 'vox') K.vox(t, mm, d * dt, mv, pan, cc); else K[lv](t, mm, d * dt, mv, pan);
           if (chorus && O && O.X && O.X.oct) K[O.X.oct](t, [mm - 12], d * dt * 1.15, .6, -pan * .5); /* サビ: メロディを1オクターブ下で重ねて、中域を厚く */
           if (chorus && K.bell) K.bell(t + dt * (b8 % 2 ? 2 : 0), mm + 12, d * dt * .8, b8 % 2 ? .4 : .22, -pan); /* サビ: 高い音の応答（奇数小節は返事、偶数小節は重ね） */
           if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ50: 重いリードが重なる
@@ -226,13 +272,42 @@
     battle_mirror: {thinA: {perc: []}, oct: 'choir', hi: 'shimmer', mid: 'strings', fill: 'hml', rh: [['shaker', 'x.xx.xx.x.xx.xx.', .4], ['clap', '......x.......x.', .45]]},
   };
   for (const [id, X] of Object.entries(CHX)) for (const o of ORCH[id]) o.X = X;
+  // サビの装飾は音数を足し続けない。主旋律の余白に返答、後半に音域を開き、最後に着地。
+  const CH_DECOR = {
+    battle_forest: ['wind','pizz','strings'],    // 笛と木の刻み、弦で開く
+    battle_cave: ['bell','wind','choir'],        // 滴のきらめき、息、空洞に広がる声
+    battle_desert: ['pizz','bell','strings'],    // 弦の速い返し、指シンバル
+    battle_glacier: ['bell','pizz','shimmer'],   // 氷片のような分散、透明な残響
+    battle_volcano: ['brass','pizz','strings'],  // 金管の応答、弦の推進
+    battle_space: ['shimmer','wind','choir'],    // すべる浮遊音、遠い応答
+    battle_mirror: ['bell','pizz','shimmer']     // 鏡の左右で交互に応答
+  };
+  function chorusDecor(S,K,c,ch,F) {
+    const D=CH_DECOR[S.id]; if (!D || F.s !== 'chorus') return;
+    const {i,n,t,dt,b8}=c, late=F.k>=8, phase=F.bi%4, gap=phase===3, start=Math.floor(n*.60), pan=(F.bi%2?-.53:.53);
+    const chv=ch.v, upper=chv.map(x=>x+12+(late?12:0)), idx=(F.bi+Math.floor(i/2))%upper.length;
+    // 4小節ごと：休符を使った2音の返事、後半だけ3音。鏡は交互の定位。
+    if (gap && (i===start || i===start+2 || (late && i===start+4 && i<n-1))) {
+      const ins=phase===3 ? D[late?1:0] : D[0], nn=upper[idx], d=dt*(late?2:3), v=late?.58:.44;
+      if(ins==='wind') K.wind(t,nn,d,v,pan);
+      else if(ins==='pizz') K.pizz(t,nn,v,pan);
+      else if(ins==='bell') K.bell(t,nn,d,v*.7,pan);
+      else K[ins](t,[nn],d,v,pan);
+    }
+    // 前半は2小節に一度、後半は主題の空白裏で上の合奏が開く。低い和音は重ねない。
+    if (i===0 && ((late && phase%2===0) || (!late && phase===2))) {
+      const ns=chv.slice(1).map(x=>x+(late?24:12));
+      K[D[2]](t,ns,dt*n*.9,late?.58:.36);
+    }
+  }
   function orch(S, K, c, ch, F, O){ const {i, n, t, dt, b8, R} = c; if (!O) return; const sec = F.s, big = sec === 'chorus', soft = sec === 'intro' || sec === 'rest';
-    if (big && O.X) { const X = O.X; for (const [ins, pat, v, nn] of X.rh || []) { const q = pat[i % pat.length]; if (q === '.') continue; const vv = v * (q === 'X' ? 1.3 : 1) * Math.max(.7, O.drum || 1); if (ins === 'tom') K.tom(t, nn || 45, vv); else if (ins === 'conga') K.conga(t, vv, nn || 57); else K[ins](t, vv); } /* サビだけのリズム（手で打つ打楽器）。音量ではなく刻みで前へ */
+    chorusDecor(S, K, c, ch, F);
+    if (big && O.X) { const X = O.X; for (const [ins, pat, v, nn] of X.rh || []) { const q = pat[i % pat.length]; if (q === '.' || (ins === 'shaker' && !textureHit(S,F,c,ins))) continue; const vv = v * (q === 'X' ? 1.3 : 1) * Math.max(.7, O.drum || 1); if (ins === 'tom') K.tom(t, nn || 45, vv); else if (ins === 'conga') K.conga(t, vv, nn || 57); else K[ins](t, vv); } /* サビだけのリズム（手で打つ打楽器）。音量ではなく刻みで前へ */
       if (X.hi && F.k >= 8 && i === 0) K[X.hi](t, ch.v.slice(1, 4).map(x => x + 24), dt * n, .5);
       if (X.mid && i === 0) K[X.mid](t, ch.v.map(x => x + 12), dt * n * 1.1, F.k >= 8 ? .55 : .45); /* サビ: 中域にのばす和音 */
       if (X.fill && b8 % 2 === 1 && i >= n - X.fill.length) { const q = X.fill[i - (n - X.fill.length)]; if (q !== '.') K.tom(t, q === 'h' ? 50 : q === 'm' ? 45 : 40, .5); } } /* 2小節ごとのタムの連打で、次へつなぐ */ /* サビ後半: 高い帯域に長い和音。前半より一段厚く */
     if (O.pad && i === 0 && !(sec === 'A' && F.bi % 2)) K[O.pad](t, O.pad === 'choir' || O.pad === 'shimmer' ? ch.v.slice(0, 3) : ch.v, dt * n * (sec === 'break' ? 1.6 : 1), big ? .9 : soft ? .45 : .65); // 和音の楽器
-    if (O.cm && (sec === 'B' || big) && S.mel){ const ph = S.mel[(b8 + 1) % S.mel.length], j = Math.floor(n / 2); for (const [cc, m, d] of ph) if ((cc + j) % n === i) { const mm = fit(m - 12 + (F.tr || 0), ch, d * dt, false, S.tension); if (O.cm === 'strings' || O.cm === 'brass' || O.cm === 'shimmer') K[O.cm](t, [mm], d * dt * 1.2, .55); else K[O.cm](t, mm, d * dt, big ? .7 : .55, .4); } } // 対旋律: 次のフレーズを半小節ずらして、1オクターブ下で
+    if (O.cm && (sec === 'B' || big) && S.mel){ const ph = S.mel[(b8 + 1) % S.mel.length], j = Math.floor(n / 2); for (const [cc, m, d] of ph) if ((cc + j) % n === i) { const mm = fit(m - (big && F.k >= 8 ? 0 : 12) + (F.tr || 0), ch, d * dt, false, S.tension); if (O.cm === 'strings' || O.cm === 'brass' || O.cm === 'shimmer') K[O.cm](t, [mm], d * dt * 1.2, .55); else K[O.cm](t, mm, d * dt, big ? .7 : .55, .4); } } // 対旋律: 次のフレーズを半小節ずらして、1オクターブ下で
     if (O.low && big && i === 0 && b8 % 2 === 0) K[O.low](t, [ch.r + 12, ch.r + 19], dt * n * 1.8, .8); // サビの低い金管
     if (O.hit && (big || F.last) && i === 0 && (b8 % 4 === 0 || F.last)) K[O.hit](t, F.last ? 1 : .8); // 区切りの大太鼓
     if (O.riff && (big || sec === 'B') && S.groups) { for (const g of S.groups) if (g === i) K[O.riff](t, ch.r + 24 + (i === S.groups[S.groups.length - 1] ? 7 : 0), dt * 1.5, .9); } // 3層目: 拍のまとまりの頭に歪んだリフ
@@ -245,6 +320,11 @@
   function brkForm(S, K, c, ch, F){ const {i, n, t, dt, b8} = c; // ブレイク: 和音を長くのばし、主題の切れはしだけ。最後の小節は予兆（スネアの連打とふくらむ音）
     if (i === 0) { K.pad(t, ch.v, dt * n, 1.3); if (K.rhodes && F.bi % 2 === 0) K.rhodes(t, ch.v, dt * n * 1.6, .8); if (K.swell && F.bi === F.len - 2) K.swell(t, dt * n * 2, [ch.v[0], ch.v[2] || ch.v[0]], .7); }
     const ph = S.mel[b8 % S.mel.length]; for (const [cc, m, d] of ph.slice(0, F.bi % 2 ? 1 : 3)) if (cc === i) K[S.lead || 'lead'](t, fit(m, ch, d * dt, true), d * dt * 1.5, .75, .2); /* 主題の最初の数音だけ */
+    if (LOW_MIX[S.id] && F.bi >= 3 && i === 0) {
+      const root = ch.r < 35 ? ch.r + 12 : ch.r;
+      const a = (S.id === 'battle_cave' ? [ .15, .29, .50 ] : [ .10, .25, .48 ])[F.bi - 3];
+      K.riseSub(t, root, dt * (n - (F.last ? 2 : .5)), a);
+    }
     if (F.last && i >= n - 6) K.snare(t, .25 + (i - n + 6) * .12); }
   // 和音の音（ルート＋上の音）の半音上は、長く鳴らすとにごる。半音下げて和音の音にする。tension の曲は短い音のにごりだけ残す
   function fit(n, ch, sec, end, tension){
@@ -401,7 +481,7 @@
   }
   // 確かめ用: 鳴らさずに、どの楽器がいつどの音を出すかを書き出す（音符のデータで、和音とのぶつかりを調べる）
   function trace(id, bars, h = 0){
-    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d) => { const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
+    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d, v) => { const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), ...(LOW_DRUM.has(name) ? {velocity: x} : (LOW_BASS.has(name) || name === 'riseSub') ? {velocity: v} : {}), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
     for (let t = 0; c.bar < bars; t += S.step) stepOnce(S, K, c, t, R, h);
     return ev;
   }
