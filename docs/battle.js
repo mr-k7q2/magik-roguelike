@@ -621,7 +621,7 @@ const RPAT = {
     go(e){ const f = B.forbid; if (!f) return; se('sp_go'); B.shake = Math.max(B.shake, .6); glare('#ff2a2a', .5, .4); const p = B.p, inR = hyp(p.x - f.x, p.y - f.y) < f.R, safe = f.safe.some(s => hyp(p.x - s[0], p.y - s[1]) < s[2]); if (inR && !safe) damage(15, e); else { B.mikN = (B.mikN || 0) + 1; } f.boom = B.t; },
     end(e){ e.downT = B.t + 2.5; e.open2 = B.t + 2.5; se('opening'); setTimeout(() => { if (B) B.forbid = null; }, 300); }},
   /* 仮面の魔導書: 頁の刃（3冊から5枚ずつ。一度だけ戻ってくる） */
-  r_pages: {w: 1.0, glow: '#ffd27a', go(e){ for (const p of RARE_PT.maskbook) { const [x, y] = rPt(e, p), a = Math.atan2(B.p.y - y, B.p.x - x); for (let i = -2; i <= 2; i++) shoot(x, y, a + i * .22, 2.7, {dmg: 6, l: 4.5, ex: {ret: 1.05}}); } se('shoot'); }},
+  r_pages: {w: 1.0, glow: '#ffd27a', go(e){ for (const p of RARE_PT.maskbook) { const [x, y] = rPt(e, p), a = Math.atan2(B.p.y - y, B.p.x - x); for (let i = -3; i <= 3; i++) shoot(x, y, a + i * .19, 2.7, {dmg: 6, l: 4.5, ex: {ret: 1.05}}); } se('shoot'); }},
   /* 仮面の魔導書: 書き取り（床の文字の帯が1.2秒後に燃える） */
   r_letters: {w: .5, glow: '#ffb050', go(e){ const n = e.hp < e.max / 2 ? 3 : 2; for (let k = 0; k < n; k++) { const vert = (k + (e.pi || 0)) % 2, c = vert ? clamp(B.p.x + (k - 1) * 2.4, 1.5, CO - 1.5) : clamp(B.p.y + (k - 1) * 2.6, 2, RO - 2); for (let j = 0; j < 9; j++) { const x = vert ? c : 1.2 + j * (CO - 2.4) / 8, y = vert ? 1.8 + j * (RO - 3.6) / 8 : c; if (!solid(x, y)) zone(x, y, .62, 1.2, .35, 8, 'fire'); } } }},
   /* 四つ眼の術師: 視線の光線（生きている眼から1本ずつ） */
@@ -629,7 +629,7 @@ const RPAT = {
   /* 四つ眼の術師: 眼の檻（4つの光が四隅でつながって回る。すき間が1つ） */
   r_cage: {w: 1.2, dur: 4.2, glow: '#ff6a6a', wind(e, a){ a.cx = clamp(B.p.x, 3, CO - 3); a.cy = clamp(B.p.y, 4, RO - 4); a.gap = Math.floor(rnd(4)); a.o = rnd(TAU); se('warn'); }, tick(e, a, dt){ a.o += dt * .55; const P = rCage(a); for (let i = 0; i < 4; i++) { if (i === a.gap) continue; const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % 4]; if (segD(B.p.x, B.p.y, x1, y1, x2, y2) < .3) damage(9, e); } }},
   /* 四つ眼の術師: 凝視（扇の中は遅くなり、最後に弾がはじける） */
-  r_gaze: {w: 1.2, dur: 2.0, glow: '#ff9a3a', wind(e, a){ a.a0 = toP(e); a.sw = rnd() < .5 ? 1 : -1; }, tick(e, a){ const k = (a.t - a.w) / 2, an = a.a0 + a.sw * Math.sin(k * Math.PI) * .7; a.an = an; const dx = B.p.x - e.x, dy = B.p.y - e.y, l = hyp(dx, dy), d = Math.abs(((Math.atan2(dy, dx) - an + Math.PI * 3) % TAU) - Math.PI); if (l < 6.5 && d < .42) B.p.slow = Math.max(B.p.slow || 0, .25); }, end(e){ for (let i = 0; i < 10; i++) shoot(e.x, e.y - .6, i / 10 * TAU, 2.6, {dmg: 6}); se('shoot'); }},
+  r_gaze: {w: 1.2, dur: 2.0, glow: '#ff9a3a', wind(e, a){ a.a0 = toP(e); a.sw = rnd() < .5 ? 1 : -1; }, tick(e, a){ const k = (a.t - a.w) / 2, an = a.a0 + a.sw * Math.sin(k * Math.PI) * .7; a.an = an; const dx = B.p.x - e.x, dy = B.p.y - e.y, l = hyp(dx, dy), d = Math.abs(((Math.atan2(dy, dx) - an + Math.PI * 3) % TAU) - Math.PI); if (l < 6.5 && d < .42) B.p.slow = Math.max(B.p.slow || 0, .25); }, end(e){ for (let i = 0; i < 16; i++) shoot(e.x, e.y - .6, i / 16 * TAU, 2.6, {dmg: 6}); se('shoot'); }},
 };
 for (const [k, v] of Object.entries(RPAT)) PAT[k] = v;
 const rCage = a => [0, 1, 2, 3].map(i => [a.cx + Math.cos(a.o + i * Math.PI / 2) * 3.1, a.cy + Math.sin(a.o + i * Math.PI / 2) * 3.1]);
@@ -653,10 +653,10 @@ function stepRare(e, dt, k, d){
     if (e.leaving) { rareLeave(e); return; }
     if (e.downT > B.t) { e.img = q.poses.down; return; }
   }
-  if (e.rare === 'eyemage') for (const s of rEyes(e)) { const p = rPt(e, s.ep); s.x = p[0]; s.y = p[1] + .25; if (s.under && B.t > s.reT) { s.under = false; s.hp = s.max; se('appear'); } }
-  const n = e.rare === 'maskbook' ? 1 : e.rare === 'wanderer' ? (e.hp < e.max * .5 ? 3 : 2) : half ? 2 : 1; let busy = false;
+  if (e.rare === 'eyemage') for (const s of rEyes(e)) { const p = rPt(e, s.ep); s.x = p[0]; s.y = p[1] + .25; if (s.under && B.t > s.reT) { s.under = false; s.hp = s.max; se('appear'); } if (!s.under && e.born > 1.5) { s.sT = (s.sT ?? rnd(2.2)) - dt; if (s.sT < .4 && !s.wn) s.wn = 1; if (s.sT <= 0) { s.sT = 2.2; s.wn = 0; const a = Math.atan2(B.p.y - s.y, B.p.x - s.x); for (const d of [-.18, 0, .18]) shoot(s.x, s.y, a + d, 3, {dmg: 6}); } } } /* 眼の小さな弾（予告は瞳の赤い光 0.4秒） */
+  const n = e.rare === 'maskbook' ? (e.hp < e.max * .5 ? 2 : 1) : e.rare === 'wanderer' ? (e.hp < e.max * .5 ? 3 : 2) : half ? 3 : 2; let busy = false;
   for (let i = 0; i < e.slots.length; i++) { const sl = e.slots[i], a = sl.act;
-    if (a) { busy = true; const P = PAT[a.k]; a.t += dt; if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); sl.act = null; sl.cd = (e.rare === 'maskbook' ? 1.3 : e.rare === 'wanderer' ? .6 : 1.2) * rnd(.85, 1.15); if (e.rare === 'maskbook') { e.open2 = B.t + 2; se('opening'); } } } continue; }
+    if (a) { busy = true; const P = PAT[a.k]; a.t += dt; if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); sl.act = null; sl.cd = (e.rare === 'maskbook' ? .95 : e.rare === 'wanderer' ? .6 : .75) * rnd(.85, 1.15); /* 2026-12-28 測定で弱かったので間を短く */ if (e.rare === 'maskbook') { e.open2 = B.t + 2; se('opening'); } } } continue; }
     if (i >= n) continue; sl.cd -= dt * (B.T && B.T.cdBig || 1) ** .5; if (sl.cd > 0 || e.born < 1.2) continue;
     if (i >= 1 && e.slots[i - 1].act && e.slots[i - 1].act.t < e.slots[i - 1].act.w * .5) { sl.cd = .3; continue; } // 2つ目からは、前の予告のあとから重ねる
     let key = q.pats[(e.pi = (e.pi || 0) + 1) % q.pats.length];
@@ -686,7 +686,7 @@ function rareDrawOver(){
     if (a.k === 'r_gaze' && !w && a.an !== undefined) { g.save(); g.globalAlpha = .28; g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(X(e.x), Y(e.y - .6)); g.arc(X(e.x), Y(e.y - .6), 6.5 * T, a.an - .42, a.an + .42); g.closePath(); g.fill(); g.restore(); }
     else if (a.k === 'r_gaze' && w) { const an = a.a0; g.save(); g.globalAlpha = .12 + .14 * (a.t / a.w); g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(X(e.x), Y(e.y - .6)); g.arc(X(e.x), Y(e.y - .6), 6.5 * T, an - .42, an + .42); g.closePath(); g.fill(); g.restore(); }
   }
-  if (e.rare === 'eyemage') for (const s of rEyes(e)) if (s.under) fx('fx_dark', s.x, s.y - .3, .35, .05);
+  if (e.rare === 'eyemage') for (const s of rEyes(e)) { if (s.under) fx('fx_dark', s.x, s.y - .3, .35, .05); else if (s.wn) glow('#ff3030', s.x, s.y - .25, .5, .6 + .3 * Math.sin(B.t * 30)); }
 }
 /* 特別アーティファクト「禁呪の眼の手」: 8秒ごとに、近くの敵3体へ呪いの光 */
 function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play') return; if ((B.fbA = (B.fbA || 0) + dt) < 8) return; B.fbA = 0; const p = B.p, s = B.slots[0] ? B.slots[0].s : null, l = B.en.filter(e => !e.dead && !e.under && !e.peace).sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y)).slice(0, 3); if (!l.length) return; se('dark'); for (const e of l) { B.fx.push({k: 'bolt', x: p.x, y: p.y - .4, x2: e.x, y2: e.y - .5, t: 0, l: .3, sd: rnd(99), col: '#ff4a6a'}); hurt(e, (s ? s.dmg : 10) * 3, {sub: true}); } glow('#ff3a5a', p.x, p.y - .5, 1.2, .8); }
