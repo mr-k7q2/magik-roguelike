@@ -486,7 +486,9 @@
     return ev;
   }
   const lv = n => n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0;
-  const MUS = {form: false, floor: 1, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
+  /* 3層それぞれの曲名（ti-yo 案・図鑑に出す候補）。同じ主題が層ごとに変わる */
+  const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊']};
+  const MUS = {form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
     play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer, pos: () => (timer && clk && ac && ac.state === 'running' ? Math.max(0, (ac.currentTime - clk.t0) / clk.step) : null)}; /* 曲の時計（16分音符の数）: タイトルの絵を拍に合わせる */
   window.MUS = MUS;

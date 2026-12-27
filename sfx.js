@@ -75,6 +75,9 @@
     dodge: (a, o, t) => { noise(a, o, t, .28, {v: .16, f: 1200, to: 6000, type: 'bandpass', Q: 2}); arp(a, o, t + .08, [91, 98, 103], .05, .35, {type: 'sine', v: .09}); },
     growl: (a, o, t) => { noise(a, o, t, .55, {v: .07, f: 240, to: 160, type: 'lowpass'}); tone(a, o, t, 58, .55, {type: 'sawtooth', v: .07, to: 70, q: 260, at: .12}); }, // 怒りの予告: 低いうなり（怒りの叫びより小さく短い）
     wobble: (a, o, t) => { for (let i = 0; i < 4; i++) tone(a, o, t + i * .07, i % 2 ? 360 : 290, .07, {type: 'sine', v: .06}); }, // 分裂の予告: ぷるぷる
+    gateLift: (a,o,t) => { noise(a,o,t,.75,{v:.07,f:700,to:5000,type:'bandpass',Q:1.8}); tone(a,o,t,note(53),.75,{type:'triangle',v:.075,to:note(65),at:.20}); },
+    gateStep: (a,o,t,p) => { const n=[72,76,79,81,84,88,91,93,96][Math.min(8,Math.max(0,p.n||0))]; noise(a,o,t,.09,{v:.035,f:3500,to:1100,type:'bandpass'}); tone(a,o,t,note(n),.19,{type:'triangle',v:.065,to:note(n+4)}); },
+    gateFinal: (a,o,t) => { tone(a,o,t,78,.60,{type:'sine',v:.26,to:39}); noise(a,o,t,.22,{v:.13,f:2200,to:380}); [72,79,84,88].forEach((n,i)=>tone(a,o,t+i*.035,note(n),.85,{type:'triangle',v:.065,at:.012})); },
     gate: (a, o, t) => { noise(a, o, t, .42, {v: .1, f: 900, to: 5200, type: 'bandpass', Q: 2}); tone(a, o, t, note(55), .5, {type: 'sawtooth', v: .05, to: note(67), q: 900, at: .25}); tone(a, o, t + .4, 62, .55, {type: 'sine', v: .32, to: 38}); noise(a, o, t + .4, .14, {v: .2, f: 1800, to: 300}); [74, 79, 86].forEach((n, i) => tone(a, o, t + .42 + i * .03, note(n), 1.3, {type: 'triangle', v: .08, at: .01})); }, /* タイトルの決定: 立ち上がり → 質感のある打撃 → 余韻 */
     confirm: (a, o, t) => { tone(a, o, t, note(79), .18, {type: 'triangle', v: .14}); tone(a, o, t + .09, note(86), .4, {type: 'triangle', v: .16}); tone(a, o, t + .09, note(98), .3, {type: 'sine', v: .05}); },
     shoot: (a, o, t) => tone(a, o, t, 1250, .07, {type: 'triangle', v: .09, to: 560}),
