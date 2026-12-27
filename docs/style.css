@@ -199,8 +199,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 構図C：空から救いの門。独立した奥行きレイヤーにカメラの運動を与える。 */
 .title.rit.scene-c{background:#211b24}
-.scene-c .cworld{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;transform:scale(calc(1 + var(--suck,0)*1.05));transform-origin:78% 19%}
-.title.rit.scene-c .rbg{transform:scale(1.035);transform-origin:78% 19%;animation:cCamera 18s ease-in-out infinite alternate}
+.scene-c .cworld{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;transform:scale(calc(1 + var(--suck,0)*1.05));transform-origin:81% 22%}
+.title.rit.scene-c .rbg{transform:scale(1.035);transform-origin:81% 22%;animation:cCamera 18s ease-in-out infinite alternate}
 .title.rit.scene-c .rbg img{object-position:78% 19%}
 .scene-c .ccloud,.scene-c .cgate,.scene-c .crock,.scene-c .cfront{position:absolute;pointer-events:none;object-fit:contain;display:block}
 .scene-c .ccloud-dark{width:78%;left:-16%;top:0%;opacity:.65;animation:cCloudDark 22s ease-in-out infinite alternate}
@@ -233,18 +233,20 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 構図C修正版: 足を石の上に固定。離陸まで上下移動禁止。 */
 .title.rit.scene-ground .rbg{transform:none;animation:none}
 .title.rit.scene-ground .rbg img{object-fit:fill}
-.title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%)}
-.scene-ground .cotherworld{position:absolute;display:flex;align-items:end;justify-content:center;gap:1px;transform:translate(-50%,-50%);pointer-events:none;opacity:.70}
-.scene-ground .cotherworld img{height:100%;max-width:30%;object-fit:contain;filter:brightness(.25) sepia(1);opacity:.7}
-.title.rit.scene-ground .cast:not(.diving) span.rest-hidden{opacity:0!important}
-.title.rit.scene-ground .cast span{transform:translate(-50%,-50%);filter:none}
+.title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #1b121a99);animation:mGateIn 1.2s ease-out both}
+@keyframes mGateIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.title.rit.scene-ground .cast span{transform:translate(-50%,-100%);filter:none;transform-origin:50% 100%}
 .title.rit.scene-ground .cast span.on img{animation:groundBreath 3.8s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(1px 1px 1px #34231e88)}
-.title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-2px;left:22%;width:65%;height:6px;background:#2316108a;filter:blur(4px);border-radius:50%;z-index:-1}
+.title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-3px;left:12%;width:76%;height:7px;background:#2316108a;filter:blur(4px);border-radius:50%;z-index:-1}
 .title.rit.scene-ground .cast.diving img{animation:none!important}
-.scene-ground .crest{position:absolute;display:block;transform:translate(-50%,-100%);pointer-events:none;z-index:2;filter:drop-shadow(0 2px 3px #2b1b13b0)}
 .scene-ground .cfront{display:none}
 .title.rit.scene-ground .menu{gap:5px;padding-top:12px}
 .title.rit.scene-ground .go{flex-direction:row;gap:7px}.title.rit.scene-ground .go .btn{flex:1;min-height:46px}
 @keyframes groundBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.006)}}
 @media(prefers-reduced-motion:reduce){.title.rit.scene-ground .cast span.on img{animation:none!important}}
 @media(orientation:landscape){.title.rit.scene-ground .go{flex-direction:column}}
+
+/* 音が止められているときの最初の画面（タップしてはじめる） */
+.tapstart{position:fixed;inset:0;z-index:60;border:0;margin:0;padding:0 0 calc(18vh + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;background:linear-gradient(transparent 40%,rgba(18,10,28,.72));color:#fff4dc;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tapstart b{font-size:clamp(20px,5.6vw,30px);letter-spacing:.08em;text-shadow:0 2px 6px #120a1c;animation:tapBlink 2.2s ease-in-out infinite}.tapstart small{font-size:13px;opacity:.75}
+@keyframes tapBlink{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.tapstart b{animation:none}}

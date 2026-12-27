@@ -7,7 +7,7 @@ tunes = sys.argv[1].split(',') if len(sys.argv) > 1 else ['', 'C']
 COS = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror']
 bad = []
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader'])
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     for tu in tunes:
         g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
         g.goto('http://localhost:8765/?debug' + ('&tune=' + tu if tu else '')); g.wait_for_timeout(800)

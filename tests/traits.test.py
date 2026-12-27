@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 bad = []
 CH = [('', 'fire'), ('yuki', 'ice'), ('kinoko', 'poison'), ('luna', 'moon'), ('goggle', 'bomb'), ('neko', 'blade'), ('hoshi', 'star'), ('mocha', 'seed'), ('curse', 'fire')]
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required']); g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
     g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(800); g.add_script_tag(path='/home/claude/magik-roguelike/tests/bot.js'); g.evaluate("()=>{SFX.on=false;MUS.on=false;}")
     for ch, ball in CH:
         g.evaluate("""([ch,ball])=>{const {UI,C,D}=__g,r=C.newRun('forest',11);r.phase='map';r.layer=2;r.char=ch;r.bomb=D.CHARS.find(c=>c.id===ch).bomb;r.balls=[C.mk(ball,4),C.mk('fire',3)];r.items=[];r.hp=99;UI.run=r;const n=r.map.flat().find(n=>n.type==='battle'&&n.r>0);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q.id;r.path=[q.id];UI.enter(n.id)}""", [ch, ball])

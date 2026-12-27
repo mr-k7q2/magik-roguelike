@@ -6,7 +6,7 @@ GONE = "!document.querySelector('.title')||!document.getElementById('modal').hid
 def ok(c, m): print('OK' if c else 'NG', m); bad.append(m) if not c else None
 MAKE = """([c,t,god])=>{const {UI,C}=__g,r=C.newRun(c,7);r.phase='map';r.balls=[C.mk('fire',2),C.mk('ice',2)];const n=r.map.flat().find(n=>n.type===t);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];r.gold=123;r.hp=55;UI.run=r;UI.enter(n.id)}"""
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=swiftshader', '--disable-background-networking']); err = []
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--use-gl=swiftshader', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required']); err = []
     def ctx(w, h, touch): c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(URL); return c, g
     c, g = ctx(390, 844, True); cdp = c.new_cdp_session(g)
     def touch(t, pts): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})

@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 bad = []
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required']); g = b.new_page(viewport={'width': 390, 'height': 844}); err = []; g.on('pageerror', lambda e: err.append(str(e)))
     g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(800); g.evaluate("()=>{SFX.on=false;MUS.on=false;}")
     for ch in ['yuki', 'hoshi', 'neko', 'curse', 'goggle']:
         g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(600); g.evaluate("()=>{SFX.on=false;MUS.on=false;}")

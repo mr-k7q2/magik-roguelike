@@ -5,7 +5,7 @@ U='http://localhost:8765/?debug'; bad=[]
 SET="""(a)=>{const {UI,C}=__g;const r=C.newRun('forest',a.s);r.layer=3;r.phase='map';r.balls=['poison','fire','moon','ice','thunder'].map(e=>C.mk(e,2));r.curses=['hunger','greed'];r.items=[{p:'heal'}];r.gold=200;r.hp=60;r.evForce=a.id;UI.run=r;}"""
 GO="""()=>{const {UI,C}=__g;const r=UI.run;const n=r.map.flat().find(q=>q.type==='event');r.pos=null;r.path=[];C.enter(r,n.id);UI.resume?UI.resume():0;}"""
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader'])
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     g=b.new_context(viewport={'width':390,'height':844}).new_page(); g.on('pageerror',lambda e:bad.append(str(e)))
     g.goto(U); g.wait_for_timeout(700)
     for ev,nops in [('bonealtar',4),('ashaltar',4),('pilgrim',4),('grave',4),('bell',4)]:

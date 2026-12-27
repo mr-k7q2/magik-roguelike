@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 bad = []
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader'])
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     for vw, vh in [(320, 568), (390, 844), (1280, 720)]:
         g = b.new_context(viewport={'width': vw, 'height': vh}, is_mobile=vw < 800, has_touch=True).new_page()
         g.goto('http://localhost:8765/?dev=1&debug'); g.wait_for_timeout(900); g.evaluate("()=>{SFX.on=false;MUS.on=false;}")

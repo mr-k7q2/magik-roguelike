@@ -3,7 +3,7 @@ import json
 from playwright.sync_api import sync_playwright
 NEW = "growl wobble armorhit deflect appear regen backstab mikiri beat tel lunge opening punish dodge confirm brk down crumble burst sp_warn sp_go sp_hit trap danger roll blank rx item drink throw curse dark evolve ultimate pickup steal gulp pop roar vanish squish clank thorn".split()
 def run(p):
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader']); g=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True).new_page(); err=[]; g.on('pageerror', lambda e: err.append(str(e)))
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required']); g=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True).new_page(); err=[]; g.on('pageerror', lambda e: err.append(str(e)))
     g.goto('http://localhost:8765/?dev=1&debug'); g.wait_for_timeout(1500); g.evaluate("()=>{window.__snd=new Set(); SFX.log=k=>window.__snd.add(k)}")
     go=lambda co,kind,items,lay=2,balls="['fire','ice','thunder']": (g.evaluate("""([co,kind,items,lay,balls])=>{const {UI,C}=__g,r=C.newRun(co,9);r.phase='map';r.layer=lay;r.balls=balls.map(k=>C.mk(k,3));r.items=items;r.hp=60;UI.run=r;const n=r.map.flat().find(n=>n.type===kind&&n.r>0)||r.map.flat().find(n=>n.type===kind);const q=r.map.flat().find(q=>q.next.includes(n.id));r.pos=q?q.id:null;r.path=q?[q.id]:[];UI.enter(n.id)}""",[co,kind,items,lay,eval(balls)]), g.wait_for_function("__g.Battle.B&&__g.Battle.B.state==='play'&&__g.Battle.B.ready", timeout=30000))
     # ボス: ブレイク・柱・かけら・必殺技・ギミック

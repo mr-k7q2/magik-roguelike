@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import sys
 U='http://localhost:8765/?dev=1&debug'; bad=[]; shots=[]
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader'])
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     g=b.new_context(viewport={'width':390,'height':844}).new_page(); g.on('pageerror',lambda e:bad.append(str(e)))
     g.goto(U); g.wait_for_timeout(600)
     n0=g.evaluate("()=>__g.D.ELITES.length")

@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import sys
 bad=[]; ok=lambda c,m: (print(('OK ' if c else 'NG ')+m), c or bad.append(m))
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader'])
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     g=b.new_context(viewport={'width':360,'height':780},is_mobile=True,has_touch=True).new_page(); g.on('pageerror',lambda e:bad.append(str(e)))
     g.goto('http://localhost:8765/?debug'); g.wait_for_timeout(600); g.evaluate("()=>localStorage.clear()"); g.reload(); g.wait_for_timeout(600)
     # レジェンドのカードは、描き直しても印と動きが残る（前は最初に配ったときだけ付いていた）

@@ -49,30 +49,27 @@ addEventListener('pointerup', e => { const b = e.target.closest && e.target.clos
 
 // ---------- タイトル ----------
 let titleSeen = false, gateGo = false;
-const TITLE_CAST_ORDER=['','mocha','kinoko','goggle','neko','yuki'];
-const OTHER_WORLD_CAST=['luna','hoshi','curse'];
-/* The six travellers wait on solid steps. The other three are glimpses beyond the gate. */
+/* タイトルの6人は3つの組で待つ（RIT.GROUPS）。組ごとに1枚の絵で、足（下のまん中）を段の上に置く */
 function castOn(ft){const box=$('cast');if(!box||!window.RIT)return;const all=[...box.children], art=box.parentNode;
   const lay=()=>{if(!box.isConnected){removeEventListener('resize',lay);return;}if(RIT.state.go)return;
     const r=box.getBoundingClientRect(),G=RIT.geometry(r.width,r.height);
-    all.forEach((el,i)=>{const [x,y,h]=G.slots[i],im=el.querySelector('img'),ratio=im&&im.naturalHeight?im.naturalWidth/im.naturalHeight:.85;
-      const hh=Math.min(h*r.height,(r.width>r.height?.30:.43)*r.width/ratio);el.classList.add('on');el.style.left=x*r.width+'px';el.style.top=(y*r.height-hh/2)+'px';el.style.height=hh+'px';el.style.zIndex=String(10+Math.round(y*100));el.style.setProperty('--tilt','0deg');el.style.setProperty('--dl',(i*.025+(ft?.30:0))+'s');
+    all.forEach((el,i)=>{const [x,y,s,unit]=G.groups[el.dataset.g],im=el.querySelector('img'),ratio=im&&im.naturalHeight?im.naturalWidth/im.naturalHeight:1;
+      const hh=unit==='w'?s*r.width/ratio:s*r.height;el.classList.add('on');el.style.left=x*r.width+'px';el.style.top=y*r.height+'px';el.style.height=hh+'px';el.style.zIndex=String(10+Math.round(y*100));el.style.setProperty('--dl',(i*.05+(ft?.30:0))+'s');
     });
-    const moon=art.querySelector('.cgate'), w=G.r/.28;
-    Object.assign(moon.style,{left:G.gate[0]+'px',top:G.gate[1]+'px',width:w+'px'});
-    const world=art.querySelector('.cotherworld');
-    Object.assign(world.style,{left:G.gate[0]+'px',top:(G.gate[1]+w*.09)+'px',width:w*.56+'px',height:w*.18+'px'});
-    const place=(cl,spec)=>{const el=art.querySelector(cl);const [x,y,h,unit]=spec;el.style.left=x*r.width+'px';el.style.top=y*r.height+'px';if(unit==='w'){el.style.width=h*r.width+'px';el.style.height='auto';}else{el.style.height=h*r.height+'px';el.style.width='auto';}};
-    place('.crest-kinoko',G.mushroom);place('.crest-pair',G.couple);
-  };lay();art.querySelectorAll('.crest').forEach(el=>{const pre=new Image();pre.src=el.dataset.rise;el._pre=pre;});all.forEach(el=>{const im=el.querySelector('img');if(im&&!im.complete)im.addEventListener('load',()=>{if(!RIT.state.go)lay();},{once:true});if(im&&im.dataset.dive){const preload=new Image();preload.src=im.dataset.dive;el._dive=preload;}});addEventListener('resize',lay);const iv=setInterval(()=>{if(!box.isConnected){clearInterval(iv);removeEventListener('resize',lay)}},1000);
+    const m=art.querySelector('.cgate');Object.assign(m.style,{left:G.gate[0]+'px',top:G.gate[1]+'px',width:G.gw+'px'});
+  };lay();all.forEach(el=>{const im=el.querySelector('img');if(im&&!im.complete)im.addEventListener('load',()=>{if(!RIT.state.go)lay();},{once:true});el._pre=[el.dataset.lift,el.dataset.leap].filter(Boolean).map(u=>{const p=new Image();p.src=u;return p;});});addEventListener('resize',lay);const iv=setInterval(()=>{if(!box.isConnected){clearInterval(iv);removeEventListener('resize',lay)}},1000);
 }
+/* 開いた瞬間はブラウザの決まりで音が出せない。音が止められているときだけ、最初に「タップしてはじめる」を出し、さわったら曲と入りの演出をはじめる */
+function tapGate(ft, go){ const a = window.SFX && SFX.ctx ? SFX.ctx() : null; if (!ft || !SFX.on || !a || a.state === 'running') { go(); return; }
+  const el = document.createElement('button'); el.id = 'tap'; el.className = 'tapstart'; el.innerHTML = '<b>タップしてはじめる</b><small>音が出ます</small>'; $('screen').appendChild(el);
+  el.onclick = () => { el.remove(); MUS.play('title'); go(); }; }
 function title(){ MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
-  page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt=""><img class="cgate" src="${url('title_c_gate')}" alt=""><div class="cotherworld">${OTHER_WORLD_CAST.map(id=>`<img src="${url(D.heroImg(id)+'_title_c')}" alt="">`).join('')}</div><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${D.CHARS.filter(c=>TITLE_CAST_ORDER.includes(c.id)).sort((a,b)=>TITLE_CAST_ORDER.indexOf(a.id)-TITLE_CAST_ORDER.indexOf(b.id)).map(c => `<span data-ch="${c.id}" class="${['kinoko','yuki','goggle'].includes(c.id)?'rest-hidden':'grounded'}"><img src="${url(D.heroImg(c.id)+'_ground')}" data-dive="${url(D.heroImg(c.id)+'_title_c_title_dive')}" alt=""></span>`).join('')}</div><img class="crest crest-kinoko" src="${url('ground_kinoko_rest')}" data-rise="${url('ground_kinoko_rise')}" alt=""><img class="crest crest-pair" src="${url('ground_pair_rest')}" data-rise="${url('ground_pair_rise')}" alt=""><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo">リトル<br>ヘックス<small class="en">${D.SUB}</small></h1></div></div><div class="menu"><div class="go">
+  page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt=""><img class="cgate" src="${url('c_mirror')}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${url(q.lift)}"` : ''} data-leap="${url(q.leap)}"><img src="${url(q.wait)}" alt=""></span>`).join('')}</div><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo">リトル<br>ヘックス<small class="en">${D.SUB}</small></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go">つづきから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">あたらしくはじめる</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
     <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title rit scene-c scene-ground' + (ft ? ' ft' : '') + (set.soft ? ' c-soft' : ''));
-  if (window.RIT) { RIT.start($('rfx'), {first: ft, soft: set.soft}); castOn(ft); }
-  const gate = f => () => { if (gateGo) return; gateGo = true; const done = () => { gateGo = false; f(); }; if (window.RIT) RIT.enter(done); else {SFX.play('gate');done();} }; /* 6人が立ち上がって門へ飛び込んでから次へ。 */
+  if (window.RIT) { RIT.start($('rfx'), {first: ft, soft: set.soft}); castOn(ft); tapGate(ft, () => RIT.start($('rfx'), {first: ft, soft: set.soft})); }
+  const gate = f => () => { if (gateGo) return; gateGo = true; const done = () => { gateGo = false; f(); }; if (window.RIT) RIT.enter(done); else {SFX.play('gate');done();} }; /* 3組（6人）が鏡へ飛び込んでから次へ。 */
   if (run) $('go').onclick = gate(resume); $('nw').onclick = () => { if (run) confirmBox('いまの冒険は消えます。新しくはじめますか？', 'はじめる', gate(courses)); else if (!meta.tut) gate(() => tutorial(courses))(); else gate(courses)(); };
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
