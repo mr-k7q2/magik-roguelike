@@ -196,3 +196,37 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 @media(orientation:landscape){.title.rit .rbg img{object-position:50% 50%}.title.rit .rbg{transform-origin:72% 40%}.title.rit .sky{left:3vw;right:auto;top:calc(3vh + var(--sat))}.title.rit .logo{font-size:clamp(34px,min(6.5vw,12vh),88px)}.title.rit .menu{background:none;padding-top:0}}
 @media (prefers-reduced-motion:reduce){.title.rit .cast img{animation:none}.title.rit .logo{animation-duration:.2s}}
 .sfl{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px 34px}.sfl .sf{font:inherit;font-size:13px;font-weight:800;padding:5px 9px;border-radius:999px;border:2px solid #b89a74;background:#fff8ec;color:var(--ink);cursor:pointer}.sfl .sf small{margin-right:4px;color:#8a6a4a;font-weight:900}
+
+/* 構図C：空から救いの門。独立した奥行きレイヤーにカメラの運動を与える。 */
+.title.rit.scene-c{background:#211b24}
+.scene-c .cworld{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;transform:scale(calc(1 + var(--suck,0)*1.05));transform-origin:78% 19%}
+.title.rit.scene-c .rbg{transform:scale(1.035);transform-origin:78% 19%;animation:cCamera 18s ease-in-out infinite alternate}
+.title.rit.scene-c .rbg img{object-position:78% 19%}
+.scene-c .ccloud,.scene-c .cgate,.scene-c .crock,.scene-c .cfront{position:absolute;pointer-events:none;object-fit:contain;display:block}
+.scene-c .ccloud-dark{width:78%;left:-16%;top:0%;opacity:.65;animation:cCloudDark 22s ease-in-out infinite alternate}
+.scene-c .ccloud-light{width:60%;right:-8%;top:-1%;opacity:.45;animation:cCloudLight 20s ease-in-out infinite alternate}
+.scene-c .cgate{width:37%;max-width:38vh;left:78%;top:19%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 14px #f8bf73);animation:cGateIn 1.4s ease-out both}
+.scene-c .crock{opacity:.75;filter:drop-shadow(0 9px 8px #24192288);animation:cRubble 6s ease-in-out infinite alternate}
+.scene-c .cr1{width:15%;left:2%;top:46%;--r:-17deg}
+.scene-c .cr2{width:10%;left:91%;top:48%;--r:8deg;animation-delay:-2s}
+.scene-c .cr3{width:8%;left:56%;top:35%;--r:-26deg;animation-delay:-4s}
+.scene-c .cfront{width:100%;left:-18%;bottom:-26%;z-index:2;opacity:.92;transform:translate(calc(-12% * var(--rush,0)),calc(18% * var(--rush,0)));filter:brightness(.62);animation:cForeground 12s ease-in-out infinite alternate}
+.title.rit.scene-c .cast span{filter:drop-shadow(0 4px 8px #211a2388)}
+.title.rit.scene-c .cast span.on img{animation:cCast 3.3s ease-in-out infinite;animation-delay:calc(var(--dl,0s)*-4)}
+.title.rit.scene-c .cast.diving img{animation:none!important}
+.title.rit.scene-c .sky{left:5%;right:34%;top:calc(2vh + var(--sat));text-align:left}
+.title.rit.scene-c .logo{font-size:clamp(30px,9.2vw,72px);text-align:left;line-height:.93;filter:drop-shadow(0 2px 1px #221823) drop-shadow(0 0 9px #5b3624)}
+.title.rit.scene-c .logo small.en{font-size:.30em}
+.title.rit.scene-c .menu{background:linear-gradient(transparent,rgba(31,23,28,.89) 42%)}
+@media(orientation:landscape){.scene-c .cworld{transform-origin:79% 21%}.scene-c .cgate{width:20%;max-width:38vh;left:79%;top:21%}.title.rit.scene-c .rbg{transform-origin:79% 21%}.scene-c .ccloud-dark{width:54%;top:-8%}.scene-c .ccloud-light{width:37%;top:-7%}.scene-c .cr1{width:10%}.scene-c .cr2{width:7%}.scene-c .cr3{width:5%}.scene-c .cfront{width:65%;left:-13%;bottom:-36%}.title.rit.scene-c .sky{right:auto}.title.rit.scene-c .logo{font-size:clamp(32px,min(5.3vw,12vh),76px)}.title.rit.scene-c .menu{background:none}}
+@keyframes cCamera{0%{transform:scale(1.035) translate(0,0)}100%{transform:scale(1.09) translate(-.6%,.7%)}}
+@keyframes cCloudDark{from{transform:translate(-6%,1%) scale(1.03)}to{transform:translate(9%,-5%) scale(1.12)}}
+@keyframes cCloudLight{from{transform:translate(8%,4%) scale(.95)}to{transform:translate(-10%,-6%) scale(1.05)}}
+@keyframes cGateIn{from{opacity:.05;transform:translate(-50%,-50%) scale(.78);filter:blur(6px) drop-shadow(0 0 22px #fbd18a)}to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:drop-shadow(0 0 14px #f8bf73)}}
+@keyframes cRubble{from{transform:translate(0,0) rotate(var(--r))}to{transform:translate(-24%,18%) rotate(calc(var(--r) + 10deg))}}
+@keyframes cForeground{from{margin-left:0}to{margin-left:4%}}
+@keyframes cCast{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){.scene-c .cworld,.scene-c .rbg,.scene-c .ccloud,.scene-c .cgate,.scene-c .crock,.scene-c .cfront,.title.rit.scene-c .cast span.on img{animation:none!important;transform:none}.scene-c .cgate{transform:translate(-50%,-50%)}}
+
+.title.rit.scene-c.c-soft .cworld,.title.rit.scene-c.c-soft .rbg,.title.rit.scene-c.c-soft .ccloud,.title.rit.scene-c.c-soft .cgate,.title.rit.scene-c.c-soft .crock,.title.rit.scene-c.c-soft .cfront,.title.rit.scene-c.c-soft .cast img{animation:none!important}
+@media(orientation:landscape){.title.rit.scene-c .cfront{width:70vh;left:-6vh;bottom:-30vh}} /* 横: 手前の岩で主人公が隠れないよう、小さく下へ（足もとだけかかる） */

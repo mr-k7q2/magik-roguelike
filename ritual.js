@@ -4,9 +4,9 @@
 const RIT = (() => {
   // 絵の中の宝石と渦の位置（元の絵の画素）。縦 1024x1536、横 1536x1024
   const ART = {
-    tall: {w:1024,h:1536,c:[737,600],r:146,ox:.80,oy:.36,gems:[[706,414,'#c9a2ff'],[824,414,'#ffcc66'],[875,517,'#9ff0a8'],[826,651,'#d6f0ff'],[555,713,'#ff6a6a'],[537,602,'#7fb0ff'],[591,488,'#ffa6d0']]},
-    wide: {w:1536,h:1024,c:[1100,410],r:145,ox:.50,oy:.50,gems:[[1077,240,'#c9a2ff'],[1180,247,'#ffcc66'],[1245,332,'#9ff0a8'],[1196,453,'#d6f0ff'],[959,487,'#ff6a6a'],[925,400,'#7fb0ff'],[971,309,'#ffa6d0']]},
+    tall:{x:.78,y:.19},wide:{x:.79,y:.21}
   };
+  const GEMS=[[.49,.12,'#c9a2ff'],[.75,.22,'#ffcc66'],[.87,.46,'#9ff0a8'],[.73,.75,'#d6f0ff'],[.43,.87,'#ffe6a2'],[.19,.70,'#7fb0ff'],[.11,.46,'#ff6a6a'],[.26,.22,'#c9a2ff']];
   let cv = null, g = null, raf = 0, t0 = 0, first = true, soft = false, A = null, pts = [], go = null, lastBar = -1, flash = 0, beatK = 0;
   const BPM = 72;
   const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -14,16 +14,17 @@ const RIT = (() => {
   function flightPoint(start, target, progress, index, width) {
     const u=clamp01(progress), q=u*u*(3-2*u), wave=Math.sin(Math.PI*u);
     return {x:start.x+(target.x-start.x)*q+(index%3-1)*width*.075*wave,
-      y:start.y+(target.y-start.y)*q-Math.max(24,width*(.12+index%3*.035))*wave,
+      y:start.y+(target.y-start.y)*q-Math.max(24,width*(.07+index%3*.025))*wave,
       scale:1-.92*q, tilt:(target.x>=start.x?1:-1)*(18+index%3*8)*wave,
       opacity:u<.80?1:Math.max(0,(1-u)/.20)};
   }
   function collectCast(){ const box=cv.parentNode.querySelector('#cast'); if(!box)return [];
     const r=box.getBoundingClientRect();box.classList.add('diving');
-    return [...box.querySelectorAll('span')].map((el,i)=>{const x=el.offsetLeft,y=el.offsetTop;el.classList.add('on');const im=el.querySelector('img');return {el,x,y,i,lag:i*55,dur:710+(i%3)*35,hit:false,im,src:im&&im.src,swapped:false}; });
+    return [...box.querySelectorAll('span')].map((el,i)=>{const x=el.offsetLeft,y=el.offsetTop;el.classList.add('on');const im=el.querySelector('img');return {el,x,y,i,lag:(8-i)*65,dur:790+(i%3)*45,hit:false,im,src:im&&im.src,swapped:false}; });
   } // タイトル曲（SONG.title）の速さ
-  function fit(){ const r = cv.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); g.setTransform(d, 0, 0, d, 0, 0); A = ART[r.width > r.height ? 'wide' : 'tall']; const s = Math.max(r.width / A.w, r.height / A.h); A.s = s; A.dx = (r.width - A.w * s) * A.ox; A.dy = (r.height - A.h * s) * A.oy; A.W = r.width; A.H = r.height; }
-  const P = (x, y) => [A.dx + x * A.s, A.dy + y * A.s];
+  function geometry(w,h){const base=ART[w>h?'wide':'tall'], gw=Math.min(w*(w>h?.20:.37),h*.38),cx=w*base.x,cy=h*base.y;return {W:w,H:h,s:gw/250,c:[cx,cy+gw*.04],r:gw*.28,gems:GEMS.map(([x,y,c])=>[cx+(x-.5)*gw,cy+(y-.5)*gw,c])};}
+  function fit(){ const r=cv.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1); cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);g.setTransform(d,0,0,d,0,0);A=geometry(r.width,r.height);}
+  const P=(x,y)=>[x,y];
   // 拍: 曲が鳴っていれば曲の時計、鳴っていなければ同じ速さの自前の時計
   function beat(now){ const m = window.MUS && MUS.pos ? MUS.pos() : null; if (m !== null && m !== undefined) return m / 4; return (now - t0) / 1000 * BPM / 60; }
   function glow(x, y, r, col, a){ if (a <= 0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = Math.min(1, a); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
@@ -51,22 +52,22 @@ const RIT = (() => {
           const u=clamp01((elapsed-f.lag)/f.dur), p=flightPoint(f,{x:cx,y:cy},u,f.i,A.W);
           f.el.style.left=p.x+'px';f.el.style.top=p.y+'px';f.el.style.transform='translate(-50%,-50%) rotate('+p.tilt+'deg) scale('+p.scale+')';
           f.el.style.opacity=String(p.opacity);
-          if(u>0.035&&!f.swapped&&f.im&&f.el._dive&&f.el._dive.complete&&f.el._dive.naturalWidth>0){f.swapped=true;f.im.src=f.el._dive.src;}
+          if(u>0.09&&!f.swapped&&f.im&&f.el._dive&&f.el._dive.complete&&f.el._dive.naturalWidth>0){f.swapped=true;f.im.src=f.el._dive.src;}
 
           if(u>0&&u<1){g.globalCompositeOperation='lighter';const c=A.gems[f.i%A.gems.length][2];for(let h=1;h<5;h++){const v=flightPoint(f,{x:cx,y:cy},Math.max(0,u-h*.025),f.i,A.W);glow(v.x,v.y,(5+h*2)*A.s,c,.24*(1-u));}}
           if(u>=.95&&!f.hit){f.hit=true; if(window.SFX)SFX.play('gateStep',{n:f.i});}
         }
       }
       if(elapsed>=go.d-(soft?100:170)&&!go.finalHit){go.finalHit=true;if(window.SFX)SFX.play('gateFinal');}
-      const e=soft?k:clamp01((elapsed-1160)/(go.d-1160));
+      const e=soft?k:clamp01((elapsed-1370)/(go.d-1370));
       g.globalCompositeOperation='source-over';
       if(e>0){const RR=R*(1+e*9),q=g.createRadialGradient(cx,cy,RR*.1,cx,cy,RR);q.addColorStop(0,'rgba(255,236,170,'+(.4*e)+')');q.addColorStop(.5,'rgba(120,60,170,'+(.65*e)+')');q.addColorStop(1,'rgba(18,6,30,'+e+')');g.globalAlpha=1;g.fillStyle=q;g.fillRect(0,0,A.W,A.H);g.fillStyle='#12061e';g.globalAlpha=Math.max(0,e-.6)*2.5;g.fillRect(0,0,A.W,A.H);}
-      if(sc&&!soft)sc.style.setProperty('--suck',e.toFixed(3));
+      if(sc&&!soft){sc.style.setProperty('--suck',e.toFixed(3));sc.style.setProperty('--rush',Math.sin(Math.PI*k).toFixed(3));}
       if(k>=1&&!go.done){go.done=true;setTimeout(go.cb,0);}
       if(go.done&&elapsed>go.d+400&&cv.isConnected){ // if a modal was opened and cancelled, restore title.
         const box=sc.querySelector('#cast');if(box)box.classList.remove('diving');
         for(const f of go.cast){f.el.style.removeProperty('transform');f.el.style.removeProperty('opacity');if(f.im&&f.src)f.im.src=f.src;}
-        sc.style.removeProperty('--suck');go=null;dispatchEvent(new Event('resize'));
+        sc.style.removeProperty('--suck');sc.style.removeProperty('--rush');go=null;dispatchEvent(new Event('resize'));
       }
 
     }
@@ -80,10 +81,10 @@ const RIT = (() => {
   function enter(cb){ if(!cv||!raf){cb();return;}if(go)return;
     const reduce=soft||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if(reduce)soft=true;
-    go={t:performance.now(),d:soft?350:1420,cb,done:false,cast:soft?[]:collectCast(),finalHit:false};
+    go={t:performance.now(),d:soft?350:1740,cb,done:false,cast:soft?[]:collectCast(),finalHit:false};
     if(window.SFX)SFX.play('gateLift');
     const thisGo=go;setTimeout(()=>{if(go===thisGo&&!go.done){go.done=true;cb();}},go.d+250);
   }
-  return {start, stop, enter, ART, flightPoint, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, lit: A ? A.gems.length : 0, bar: lastBar, beat: beat(performance.now())}; }};
+  return {start, stop, enter, ART, geometry, flightPoint, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, lit: A ? A.gems.length : 0, bar: lastBar, beat: beat(performance.now())}; }};
 })();
 window.RIT = RIT;
