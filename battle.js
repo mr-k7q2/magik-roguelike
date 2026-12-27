@@ -707,6 +707,11 @@ function stepBig(e, dt, k, d){
   }
   look(e, mx, dt); if (d < e.r + .25 && !(a && PAT[a.k].air && a.t < a.w) && !(e.gone > B.t)) damage(e.touch, e);
 }
+/* 心音を曲の拍に合わせる。いま鳴っている曲（ふつうの曲・専用曲）の16分音符の時計から、HPが少ないほど細かい拍で鳴らす。曲がないときは時間で */
+function musClock(){ if (window.RAREBGM && RAREBGM.current && RAREBGM.clock) { const c = RAREBGM.clock(); if (c) return c; } if (window.MUS && MUS.on && MUS.pos && MUS.step) { const p = MUS.pos(), s = MUS.step(); if (p != null && s) return {pos: p, step: s}; } return null; }
+function heartStep(r, dt){ const want = r < .1 ? .45 : r < .2 ? .56 : .7, c = musClock();
+  if (c) { let k = 2, best = 1e9; for (const q of [2, 4, 8, 16, 32]) { const d = q * c.step; if (d >= .4 && Math.abs(d - want) < best) { best = Math.abs(d - want); k = q; } } const i = Math.floor(c.pos / k); if (i !== B.hbIdx) { if (B.hbIdx !== undefined) { B.hbAt = B.t; se('beat'); } B.hbIdx = i; } B.hbSync = k * c.step; return; } /* 拍の細かさは、ねらいの間隔にいちばん近いもの。最初は次の拍まで待つ */
+  B.hbSync = 0; if ((B.hbT = (B.hbT ?? 0) - dt) <= 0) { B.hbT = want; B.hbAt = B.t; se('beat'); } }
 const PINCH = .3; /* ピンチの境目（最大HPの3割）。2026-12-28 春さん */
 const bigHit = () => !!(B.forbid || (B.boss && B.boss.act && /^sp_/.test(B.boss.act.k))); /* 大技（ボスの必殺技・禁呪）は重いまま */
 function damage(n, src){
@@ -726,7 +731,7 @@ function tick(dt){
   if (B.stop > 0) { B.stop -= dt; return; }
   if (B.state === 'play') grow(dt);
   for (const a of B.amb) ambStep(a, dt);
-  { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0 && (B.hbT = (B.hbT ?? 0) - dt) <= 0) { B.hbT = r < .1 ? .5 : r < .2 ? .64 : .8; B.hbAt = B.t; se('beat'); } } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
+  { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
   const p = B.p;
   if (B.state === 'intro') { if (B.st > introT()) { B.state = 'play'; B.st = 0; } }

@@ -4,7 +4,7 @@
 (() => {
   let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
   const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
-  let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .5, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
+  let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .38, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
@@ -21,6 +21,14 @@
     if (q) { const f2 = a.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = q; s.connect(f2); f2.connect(g); } else s.connect(g);
     g.connect(o); s.start(t); s.stop(t + d + .02);
   }
+  /* 心音の波形（1回だけ作る）: 胸に響く低い「どくん」（S1）と、少し短い「とん」（S2）。
+     低音を強く、そのうえで少しだけひずませて倍音を足し、スマホの小さなスピーカーでも聞こえるようにする。ファイルは使わない */
+  let hb = null; function heartBuf(a){ if (hb && hb.sampleRate === a.sampleRate) return hb; const sr = a.sampleRate, n = Math.round(sr * .62), b = a.createBuffer(1, n, sr), d = b.getChannelData(0); let ns = 0, lp = 0, seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 * 2 - 1;
+    const thump = (t0, f0, f1, dec, v) => { let ph = 0, ph2 = 0; for (let i = Math.round(t0 * sr); i < n; i++) { const t = i / sr - t0; if (t > dec * 7) break; const env = (1 - Math.exp(-t / .006)) * Math.exp(-t / dec), f = f1 + (f0 - f1) * Math.exp(-t / .045); ph += f / sr; ph2 += f * 2.02 / sr; d[i] += v * env * (Math.sin(ph * 6.2832) + .34 * Math.sin(ph2 * 6.2832)); } };
+    thump(.0, 78, 44, .085, 1); thump(.012, 160, 96, .03, .22); thump(.215, 92, 56, .06, .78); thump(.223, 190, 120, .022, .18);
+    for (let i = 0; i < n; i++) { const t = i / sr, e = Math.exp(-t / .03) + .7 * (t > .215 ? Math.exp(-(t - .215) / .02) : 0); ns = ns * .93 + rnd() * .07; d[i] += ns * e * .55; } /* 胸の中のこもった音 */
+    let pk = 0; for (let i = 0; i < n; i++) { const x = Math.tanh(d[i] * 2.1) / Math.tanh(2.1); lp += (x - lp) * .22; d[i] = lp; pk = Math.max(pk, Math.abs(lp)); } for (let i = 0; i < n; i++) d[i] *= .9 / (pk || 1); /* 少しひずませて倍音を足し、こもらせる */
+    return hb = b; }
   let nb = null; const noiseBuf = a => { if (nb && nb.sampleRate === a.sampleRate) return nb; nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return nb; };
   function noise(a, o, t, d, {v = .3, f = 2000, to = 0, type = 'lowpass', Q = 1} = {}){
     const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf(a); fl.type = type; fl.Q.value = Q; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + d);
@@ -66,7 +74,7 @@
     regen: (a, o, t) => { arp(a, o, t, [79, 83, 86], .07, .3, {type: 'sine', v: .05}); },
     backstab: (a, o, t) => { noise(a, o, t, .1, {v: .2, f: 3200, to: 800}); tone(a, o, t, 130, .2, {type: 'triangle', v: .16, to: 60}); tone(a, o, t + .06, note(91), .25, {type: 'triangle', v: .1}); },
     mikiri: (a, o, t) => { noise(a, o, t, .45, {v: .12, f: 600, to: 7000, type: 'bandpass', Q: 1.5}); arp(a, o, t + .05, [79, 86, 91, 98], .06, .5, {type: 'triangle', v: .14}); tone(a, o, t + .3, note(103), .7, {type: 'sine', v: .07}); },
-    beat: (a, o, t) => { const th = (s, v) => { tone(a, o, s, 110, .16, {type: 'sine', v, to: 46}); tone(a, o, s, 190, .07, {type: 'triangle', v: v * .4, to: 95}); noise(a, o, s, .05, {v: v * .35, f: 420, type: 'lowpass'}); }; th(t, .42); th(t + .18, .3); }, // 心音（どくん、どくん）。スマホのスピーカーでも聞こえるように、少し高い音と、ふくらむ音を重ねる（2026-12-28 春さん）
+    beat: (a, o, t) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = heartBuf(a); g.gain.value = .95; s.connect(g); g.connect(o); s.start(t); }, // 心音（どくん、どくん）。録音のような心音を、その場で波形から作る（2026-12-28 春さん）
     // 雑魚の攻撃の4段: 構え（細く上がるうなり）→ 発動（風を切る音）→ すき（明るい鈴）→ 成功（重い手ごたえ）
     tel: (a, o, t) => { tone(a, o, t, 220, .32, {type: 'sawtooth', v: .045, to: 520, q: 1400, at: .08}); noise(a, o, t, .3, {v: .035, f: 900, to: 3200, type: 'bandpass', Q: 6}); },
     lunge: (a, o, t) => { noise(a, o, t, .22, {v: .22, f: 3800, to: 500, type: 'bandpass', Q: 1.2}); tone(a, o, t, 180, .18, {type: 'triangle', v: .12, to: 70}); },
