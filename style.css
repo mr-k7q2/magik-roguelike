@@ -294,3 +294,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 鏡のまわりの雲の渦は、キャラより前に（2人がもやの下＝奥になる。春さん 2026-12-28「レイヤーを下に」） */
 .title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
+
+/* 入場: 寄るにつれて消す（チカチカしないように。2026-12-28 実機の動画で確認） */
+.title.rit .cmist{opacity:calc(.82 * var(--fade,1))}.title.rit .clight{opacity:var(--fade,1)}.title.rit #rfg{opacity:var(--fade,1)}
+#wflash{background:radial-gradient(circle at 70% 30%,#fffaf0,#fff3dc 60%,#fbe9cc)}
+.title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 寄るとき、描き直さずに絵をそのまま大きくする */
