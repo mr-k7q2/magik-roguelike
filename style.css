@@ -291,3 +291,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 鏡の光はキャラの前に（後ろにあると、床と足の間だけ明るくなって浮いて見える。春さん 2026-12-28） */
 .title.rit .clight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
 .title.rit .clight .choly{opacity:calc(.6 + var(--pulse,0)*.12)}
+
+/* 鏡のまわりの雲の渦は、キャラより前に（2人がもやの下＝奥になる。春さん 2026-12-28「レイヤーを下に」） */
+.title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
