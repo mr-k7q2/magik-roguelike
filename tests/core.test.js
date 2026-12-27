@@ -42,7 +42,7 @@ D.ELITES.forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach((_, i) => ok(h
   const P = C.derive(r), one = C.spec(C.mk('fire', 2), P).dmg; ok(C.spec(z, P).dmg > one * 4, '4属性の玉は、玉4つより強い');
   const a = C.mk('fire', 2), b = C.mk('fire', 2); ok(!C.canFuse(r, a, b), '同じ属性は重ねない');
   ok(C.slots(r) === 6, '枠は6から'); r.arts.push('pouch', 'bag'); r.room = 9; ok(C.slots(r) === 10, '枠は最大10');
-  const e = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(!C.canFuse(r, e, C.mk('star', 2)), '進化した玉は上の進化がないと重ねない'); }
+  const e = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(C.canFuse(r, e, C.mk('star', 2)) && C.fused(e, C.mk('star', 2)).add[0] === 'star', '進化した玉に色を足せる（12/27 春さん）'); ok(!C.canFuse(r, C.mk('star', 2), e), '基本の玉を先に選ぶと、進化した玉は色にならない'); }
 // 曲: メロディが和音の半音上で長くにごらない（緊張がねらいの火山・鏡は0.3秒未満だけ許す）
 { const MC = require('../tools/music_check.js'); for (const id of MC.songs.filter(k => !['clear', 'over'].includes(k))){ const bad = MC.check(id), tense = /volcano|mirror/.test(id); ok(bad.filter(b => !tense || b.d >= .3).length === 0, `曲のにごり ${id} ${bad.length}`); } }
 // エリートとボス: 全員がギミックを持ち、ボスは必殺技を持つ。コースのエリートの絵がある
