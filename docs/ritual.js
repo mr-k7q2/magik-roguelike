@@ -122,8 +122,8 @@ const RIT = (() => {
       g.globalCompositeOperation = 'source-over';
       if (e > 0){ const RR = R * (1 + e * 6), q = g.createRadialGradient(cx, cy, RR * .1, cx, cy, RR); q.addColorStop(0, 'rgba(255,248,226,' + (.55 * e) + ')'); q.addColorStop(1, 'rgba(255,240,210,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 0, A.W, A.H); } /* 鏡の光（暗くしない） */
       /* 同じカメラで連続ズーム: 景色・雲・キャラ・砂ぼこりを、鏡の中心を軸に同じ倍率で寄せる（2026-12-27 春さん「一瞬もとの景色に戻る・消える」） */
-      if (sc && !soft){ const pre = clamp01((el - 450) / 1150), sm = pre * pre * (3 - 2 * pre), e2 = clamp01((el - 1150) / (go.d - 1150)), cam = 1 + .28 * sm + Math.pow(e2, 2.2) * 3.1; /* 飛び立つころから、ゆっくり寄りはじめ、鏡に入るところで速める（急に寄らない。2026-12-28 春さん） */ sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--cam', cam.toFixed(4)); sc.style.setProperty('--mx', cx.toFixed(1) + 'px'); sc.style.setProperty('--my', cy.toFixed(1) + 'px'); sc.style.setProperty('--rush', Math.min(1, k * 1.4).toFixed(3)); }
-      if (!soft) { const wf = flashEl(), w0 = go.d - 380; wf.style.opacity = clamp01((el - w0) / 380).toFixed(3); } /* 最後は光で満たしてから次の画面へ（次の画面で光が引く） */
+      if (sc && !soft){ const pre = clamp01((el - 450) / 1150), sm = pre * pre * (3 - 2 * pre), e2 = clamp01((el - 1150) / (go.d - 1150)), cam = 1 + .2 * sm + Math.pow(e2, 2.2) * 1.05; /* 寄るのは2.25倍まで（大きくしすぎると、スマホで絵の表示が崩れる） */ /* 飛び立つころから、ゆっくり寄りはじめ、鏡に入るところで速める（急に寄らない。2026-12-28 春さん） */ sc.style.setProperty('--suck', e.toFixed(3)); sc.style.setProperty('--cam', cam.toFixed(4)); sc.style.setProperty('--fade', (1 - clamp01(e2 * 1.6)).toFixed(3)); /* 寄るにつれて、雲の渦・光の筋・手前の雨を消す（大きくなって画面を暗くおおわないように） */ sc.style.setProperty('--mx', cx.toFixed(1) + 'px'); sc.style.setProperty('--my', cy.toFixed(1) + 'px'); sc.style.setProperty('--rush', Math.min(1, k * 1.4).toFixed(3)); }
+      if (!soft) { const wf = flashEl(), w0 = go.d - 520; wf.style.opacity = Math.max(+wf.style.opacity || 0, clamp01((el - w0) / 520)).toFixed(3); } /* 光は明るくなる一方（途中で暗く戻らない） */ /* 最後は光で満たしてから次の画面へ（次の画面で光が引く） */
       if (k >= 1 && !go.done){ go.done = true; const G = go; setTimeout(() => { G.cb(); flashOut(); }, 0); }
       if (go && go.done && el > go.d + 400 && cv.isConnected) restore(sc); // 窓を閉じて戻ったときは、待機にもどす
     }
@@ -131,12 +131,13 @@ const RIT = (() => {
   }
   /* 絵を替える。倍率（px ÷ 元の絵の高さ）× m を保つので、人物の頭の大きさは変わらない。足の位置（下のまん中）もそのまま */
   function swap(f, name, m){ const im = f.im, pre = f.pre[name]; if (!im || !pre) return;
-    /* 前の姿を少しのあいだ重ねて消す（ポーズが一瞬で飛ばないように。中間のコマが届いたら、そちらに替える） */ const gh = im.cloneNode(); gh.className = 'ghost'; gh.style.height = f.el.offsetHeight + 'px'; f.el.appendChild(gh); im.style.opacity = '0';
-    im.src = pre.src; f.el.style.height = ((pre.naturalHeight || f.h / f.k) * f.k * m) + 'px';
-    requestAnimationFrame(() => { im.style.transition = 'opacity .16s linear'; im.style.opacity = '1'; gh.style.transition = 'opacity .2s linear'; gh.style.opacity = '0'; setTimeout(() => gh.remove(), 260); }); }
+    /* 前の姿を重ねたまま、新しい絵の準備（デコード）ができてから入れかえる。スマホで一瞬なにも映らない（表示と非表示が高速で切りかわる）のを防ぐ。2026-12-28 実機の動画で確認 */
+    if (f.sw) f.sw.forEach(x => x.remove()); const gh = im.cloneNode(); gh.className = 'ghost'; gh.style.height = f.el.offsetHeight + 'px'; f.el.appendChild(gh); f.sw = [gh];
+    const dec = x => (x && x.decode ? x.decode() : Promise.resolve()).catch(() => {});
+    dec(pre).then(() => { im.style.transition = 'none'; im.style.opacity = '0'; im.src = pre.src; f.el.style.height = ((pre.naturalHeight || f.h / f.k) * f.k * m) + 'px'; return dec(im); }).then(() => requestAnimationFrame(() => { im.style.transition = 'opacity .14s linear'; im.style.opacity = '1'; gh.style.transition = 'opacity .18s linear'; gh.style.opacity = '0'; setTimeout(() => gh.remove(), 240); })); }
   function restore(sc){ const box = sc.querySelector('#cast'); if (box) box.classList.remove('diving');
-    for (const f of go.cast){ f.el.classList.remove('launched'); f.el.classList.toggle('windy', !!f.el._wind && !soft); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity'); if (f.im) f.im.src = f.src; }
-    sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); sc.style.removeProperty('--cam'); { const w = document.getElementById('wflash'); if (w) w.remove(); } go = null; dispatchEvent(new Event('resize')); }
+    for (const f of go.cast){ if (f.sw) f.sw.forEach(x => x.remove()); if (f.im) { f.im.style.opacity = ''; f.im.style.transition = ''; } f.el.classList.remove('launched'); f.el.classList.toggle('windy', !!f.el._wind && !soft); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity'); if (f.im) f.im.src = f.src; }
+    sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); sc.style.removeProperty('--cam'); sc.style.removeProperty('--fade'); { const w = document.getElementById('wflash'); if (w) w.remove(); } go = null; dispatchEvent(new Event('resize')); }
   function collectCast(){ const box = cv.parentNode.querySelector('#cast'); if (!box) return []; box.classList.add('diving');
     return [...box.querySelectorAll('span[data-g]')].map((el, i) => { const gr = GROUPS.find(q => q.id === el.dataset.g), im = el.querySelector('img'), pre = {};
       el.classList.remove('windy');
@@ -162,7 +163,7 @@ const RIT = (() => {
   function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); fg = o.fg || null; gf = fg ? fg.getContext('2d') : null; soft = !!o.soft || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); first = o.first !== false; fit(); t0 = performance.now(); last = 0; dust = []; fore = []; motes = []; bolt = null; nextBolt = first ? 2.2 : 1.2; go = null; lastBar = -1; winds = winds.filter(w => w.el.isConnected); addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
   /* 鏡に入ったあとの光。画面の外（body）に置くので、次の画面に切りかわっても残る */
   function flashEl(){ let w = document.getElementById('wflash'); if (!w) { w = document.createElement('div'); w.id = 'wflash'; w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); } w.style.transition = 'none'; return w; }
-  function flashOut(){ const w = document.getElementById('wflash'); if (!w) return; requestAnimationFrame(() => requestAnimationFrame(() => { w.style.transition = 'opacity .55s ease-out'; w.style.opacity = '0'; setTimeout(() => { if (w.style.opacity === '0') w.remove(); }, 700); })); }
+  function flashOut(){ const w = document.getElementById('wflash'); if (!w) return; setTimeout(() => requestAnimationFrame(() => { w.style.transition = 'opacity .7s ease-in-out'; w.style.opacity = '0'; setTimeout(() => { if (w.style.opacity === '0') w.remove(); }, 800); }), 260); } /* 次の画面が出きってから、ゆっくり引く */
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', fit); }
   /* 3組が鏡へ入ってから cb。動きを減らす設定は短い暗転だけ。二重タップは無視 */
   function enter(cb){ if (!cv || !raf){ cb(); return; } if (go) return;
