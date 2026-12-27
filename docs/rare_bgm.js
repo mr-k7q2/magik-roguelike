@@ -1,0 +1,48 @@
+'use strict';
+// Little Hexes rare encounter original BGM player (for the existing SFX AudioContext).
+// Keep ordinary MUS scheduling untouched. Call prime() around floor entry, then
+// start() at the encounter reveal. On leaving or defeating the rare enemy,
+// stop({resumeId:ordinarySong}). The next normal scene may call MUS.play itself.
+(() => {
+ const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745},'rare_orbit': {name:'四天の視線',end:83.33333333333333},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866}};
+ const PATH='audio/rare/';
+ let current=null, generation=0, volume=.6, encoded=new Map(), decoded=null, decoding=null;
+ const valid=id=>Object.prototype.hasOwnProperty.call(INFO,id);
+ const ctx=()=>window.SFX?.ctx?.();
+ const normalEnabled=()=>window.MUS?.on !== false;
+ const exts=()=>document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')?['ogg','m4a']:['m4a','ogg'];
+ async function bytes(id,ext){
+   const key=id+'.'+ext;
+   if(!encoded.has(key)) encoded.set(key, fetch(PATH+key).then(r=> {if(!r.ok)throw Error('BGM '+r.status);return r.arrayBuffer();}).catch(e=>{encoded.delete(key);throw e;}));
+   return encoded.get(key);
+ }
+ async function decode(id){
+   if(decoded?.id===id)return decoded.buffer;
+   if(decoding?.id===id)return decoding.p;
+   const a=ctx();if(!a)throw Error('AudioContext unavailable');
+   const obj={id,p:null};obj.p=(async()=>{let error;for(const ext of exts())try{
+     const b=await a.decodeAudioData((await bytes(id,ext)).slice(0));
+     if(decoding===obj)decoded={id,buffer:b};return b;
+   }catch(e){error=e;} throw error;})().finally(()=>{if(decoding===obj)decoding=null;});decoding=obj;return obj.p;
+ }
+ function fadeOut(old,sec=.25){if(!old)return;const a=old.src.context;const t=a.currentTime;
+   old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+sec);
+   try{old.src.stop(t+sec+.02);}catch(_){}old.src.onended=()=>{old.src.disconnect();old.g.disconnect();};
+ }
+ async function prime(id,{decodeNow=false}={}){if(!valid(id))return false;try{if(decodeNow)await decode(id);else await bytes(id,exts()[0]);return true;}catch(e){console.warn('RAREBGM prime',e);return false;}}
+ async function start(id,{fade=.2}={}){
+   if(!valid(id)||!normalEnabled())return false;if(current?.id===id)return true;
+   const token=++generation;
+   try{const a=ctx();if(!a)return false;const buffer=await decode(id);if(token!==generation||!normalEnabled())return false;
+     const old=current;const src=a.createBufferSource(),g=a.createGain();src.buffer=buffer;src.loop=true;
+     src.loopStart=0;src.loopEnd=Math.min(INFO[id].end,buffer.duration);src.connect(g);g.connect(a.destination);
+     const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*.95,t+fade);
+     // Start only once decoding succeeds, then stop ordinary music. Protect against stale async loads.
+     window.MUS?.stop?.();window.ADAPT?.stop?.();src.start(t+.01);fadeOut(old,fade);
+     current={id,src,g,started:t+.01};return true;
+   }catch(e){console.warn('RAREBGM play',e);return false;}
+ }
+ function stop({resumeId=null,fade=.3}={}){generation++;fadeOut(current,fade);current=null;decoded=null;if(resumeId&&normalEnabled())window.MUS?.play?.(resumeId);}
+ function setVol(v){volume=Math.max(0,Math.min(1,+v||0));if(current){const a=current.src.context;const t=a.currentTime;current.g.gain.cancelScheduledValues(t);current.g.gain.setTargetAtTime(volume*.95,t,.035);}}
+ window.RAREBGM={start,stop,prime,setVol,info:INFO,get current(){return current?.id||null;}};
+})();
