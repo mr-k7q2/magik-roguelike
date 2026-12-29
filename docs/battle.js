@@ -1361,7 +1361,7 @@ function newGoal(e){ // 撃ちやすい場所へ動く
 }
 /* ---------- 新しい雑魚の動き（2026-12-26）。どれも予告（線・印・光・輪）を出してから攻撃する ---------- */
 function stepRole(e, dt, d){
-  const dA = B.T && B.T.rng ? d / B.T.rng : d, owPressure=B.co.id==='overworld'&&B.depth===3; // 攻撃を始める間合いだけ広げる（離れる距離は変えない）
+  const dA = B.T && B.T.rng ? d / B.T.rng : d, owPressure=B.co.id==='overworld'&&(B.depth===3||(B.hard&&B.depth===2)); // 攻撃を始める間合いだけ広げる（離れる距離は変えない）
   if (e.rs !== e.rsW) { e.rsW = e.rs; const k = e.rs && e.rs.k; if (k === 'tel' || k === 'wind') se('tel'); else if (k === 'dash') se('lunge'); else if (k === 'open') se('opening'); } /* 構え・発動・すきの音 */
   const p = B.p, r = e.nr, to = [(p.x - e.x) / (d || 1), (p.y - e.y) / (d || 1)], path = () => step(B.flow, e.x, e.y) || to, away = [-to[0], -to[1]], side = [-to[1] * (Math.sin(e.t * .7) > 0 ? 1 : -1), to[0] * (Math.sin(e.t * .7) > 0 ? 1 : -1)];
   const keep = (lo, hi) => d < lo ? away : d > hi ? path() : side; // 間合いをとる
@@ -1743,7 +1743,7 @@ function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play'
 function stepBig(e, dt, k, d){
   gimStep(e, dt);
   const a = e.act, half = e.hp < e.max / 2; let mx = 0, my = 0;
-  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?.56:1) * rnd(.85, 1.2); } } }
+  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2); } } }
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
@@ -1815,6 +1815,19 @@ function apexFracture(){
   B.apexFractures=(B.apexFractures||0)+1;
 }
 // 裂け目の試練だけの危険床。予告時間を確保し、3歩以内の逃げ先が1つは残る組み合わせだけを選ぶ。
+// 事象圏: 敵が生きている間だけ、現在地と進行先に実体化の予告。必ず近くに逃げ先を残す。
+function owCausalWake(){
+  if(B.apex||B.co.id!=='overworld'||!(B.depth===3||(B.hard&&B.depth===2))||B.t<(B.owWakeAt||4.5)||!B.en.some(e=>!e.dead&&!e.peace))return;
+  B.owWakeAt=B.t+(B.hard?3.6:4.8);
+  if(B.en.some(e=>!e.dead&&e.big?.id==='ow_final_threat'))return;
+  const p=B.p,r=1.45,f=flow(p.x,p.y),safe=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
+  let marks=[[p.x,p.y]];
+  const canEscape=()=>safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30));
+  if(!canEscape())return;
+  const a=Math.atan2(p.ldy||0,p.ldx||0),dir=[Math.cos(a),Math.sin(a)];
+  for(const sign of [1,-1]){const x=p.x+dir[0]*2.4*sign,y=p.y+dir[1]*2.4*sign;if(!bodyClear(x,y,.2))continue;marks.push([x,y]);if(!canEscape())marks.pop();}
+  for(const [x,y] of marks){zone(x,y,r,1.35,.44,B.hard?25:21,'dark');const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
+}
 function trialFracture(){
   const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
   B.trialFractureAt=B.t+q.interval;
@@ -1867,7 +1880,7 @@ function tick(dt){
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
