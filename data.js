@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.30.0';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.31.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -767,15 +767,17 @@ for(const q of BOSS_RARE)medal('rare_boss_'+q.id,q.name+'の討伐',q.name+'を�
 medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1],'rooms','node_rift','spd',.03);
 medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
 const ASCENSION = [
- {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25},
- {id:'count',name:'群勢',desc:'通常戦の敵数 +30%（最低1体増加）',img:'node_battle',factor:1.30},
- {id:'bullet',name:'疾弾',desc:'敵の弾の速度 +20%',img:'b_accel',factor:1.2},
- {id:'rate',name:'猛攻',desc:'敵の攻撃間隔カウント +20%速く進む（予告時間は維持）',img:'b_thunder',factor:1.2},
- {id:'move',name:'疾走',desc:'敵の通常移動速度 +15%',img:'b_wind',factor:1.15},
- {id:'damage',name:'破壊',desc:'敵の攻撃ダメージ +20%',img:'ic_bomb',factor:1.2}
+ {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25,pts:2},
+ {id:'count',name:'群勢',desc:'通常戦の敵数 +30%（最低1体増加）',img:'node_battle',factor:1.30,pts:3},
+ {id:'bullet',name:'疾弾',desc:'敵の弾の速度 +20%',img:'b_accel',factor:1.2,pts:2},
+ {id:'rate',name:'猛攻',desc:'敵の攻撃間隔カウント +20%速く進む（予告時間は維持）',img:'b_thunder',factor:1.2,pts:2},
+ {id:'move',name:'疾走',desc:'敵の通常移動速度 +15%',img:'b_wind',factor:1.15,pts:1},
+ {id:'damage',name:'破壊',desc:'敵の攻撃ダメージ +20%',img:'ic_bomb',factor:1.2,pts:3}
 ];
+const ASC_LEGACY=ASCENSION.map(q=>q.id);
+const ASC_TARGETS=[4,8,13,18,30];
 for(const q of ASCENSION) medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
-for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'アセンション'+n+'以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
+for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'基本試練'+n+'種以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
 // 絵の発見状態は md_番号で保存されているので、新項目は旧項目の後ろに追加。
 medal('w_overworld','境界を越えし者','オーバーワールドをクリア',[1,3,8],'course','card_overworld','atk');
 medal('h_overworld','混沌を生きる者','オーバーワールドを高難易度でクリア',[1,3,8],'course','card_overworld','atk');
@@ -783,6 +785,18 @@ medal('asc_overworld','外界の試練','オーバーワールドをアセンシ
 for(let l=1;l<=3;l++)medal('boss_overworld_'+l,'外界 第'+l+'層の覇者','オーバーワールドの第'+l+'層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
 medal('char_ion','イオンの旅路','イオンでコースをクリア',[1,3,8],'character','hero_ion_cheer','hp');
 medal('charhard_ion','イオンの伝説','イオンで高難易度をクリア',[1,3,8],'character','hero_ion','atk');
+// 既存の実績番号をずらさないため追加試練・ポイント実績は末尾に置く。
+ASCENSION.push(
+ {id:'poor',name:'空の財布',desc:'初期所持金 -20',img:'ar_purse',pts:2,unlock:4},
+ {id:'restless',name:'眠れない夜',desc:'休憩マスの回復量が半分（玉強化は同じ）',img:'ar_moon',pts:3,unlock:8},
+ {id:'scarcity',name:'物価高騰',desc:'ショップの価格 +25%',img:'ar_coin',pts:3,unlock:8},
+ {id:'narrow',name:'狭き門',desc:'戦闘の通常報酬3択が2択になる（専用の宝は維持）',img:'frame_rare',pts:4,unlock:13},
+ {id:'silence',name:'契約なき旅',desc:'出発時に旅の契約を選べない',img:'ar_book',pts:2,unlock:18},
+ {id:'eliteworld',name:'精鋭の世界',desc:'全層の通常戦マスがエリート戦に変化（報酬は通常戦相当）',img:'node_elite',pts:6,unlock:18}
+);
+for(const q of ASCENSION.filter(q=>q.unlock))medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
+for(const n of ASC_TARGETS)medal('asc_points_'+n,'試練の証 '+n,'アセンション '+n+'pt以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
+medal('asc_overworld_30hard','混沌の絶対者','オーバーワールドを高難易度・アセンション30ptでクリア',[1],'challenge','card_overworld','atk',.05);
 // 実績で憶えた旅の契約。次の冒険の出発時に最大3枚を引き、1枚だけ選ぶ。
 const OMENS = {
  twin:{name:'双星の誓い',img:'ar_bells',key:'w_forest',tier:1,good:'初期玉を異なる候補から2個選ぶ',bad:'玉の威力 -10%'},
@@ -791,8 +805,9 @@ const OMENS = {
  trader:{name:'旅商人の証書',img:'ar_tmap',key:'visit_shop',tier:2,good:'初期所持金 +70',bad:'ショップの価格 +15%'},
  spectrum:{name:'七色の星図',img:'ar_shard',key:'fourcolor',tier:1,good:'所持する異なる玉の属性1種ごとに威力 +3%（最大24%）',bad:'移動速度 -5%'},
  solitary:{name:'孤高の旅路',img:'ar_backw',key:'bossno',tier:1,good:'玉が2個以下の間、玉の威力 +25%',bad:'最大HP -5'},
+ supplies:{name:'旅支度の贈り物',img:'ar_pouch',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発',bad:'初期所持金 -15'},
  herbal:{name:'薬師の帳',img:'ar_journal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）',bad:'移動速度 -5%'}
 };
-const API = {OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
