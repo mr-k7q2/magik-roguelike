@@ -359,7 +359,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   const evoFx = e => {
     if (e === 0) o.pool = true; if (e === 1) { o.freeze += .15; o.split += .5; o.shard = true; } if (e === 2) { o.spd *= 1.4; o.chain += 2; } if (e === 3) { o.burn *= 2; o.poison *= 2; }
     if (e === 4) { o.grow *= 1.6; o.growCap=3.4; o.sure = 3; } if (e === 5) { o.boom *= 1.65; o.dmg *= 1.15; } if (e === 6) { o.home *= 2.2; o.freeze += .15; } if (e === 7) { o.poison *= 1.8; o.spread = true; }
-    const k = D.EVOS[e].k; if (k) { o[k] = true; if (k === 'fang') o.vamp = 1; if (k === 'sword') o.r = .36; if (k === 'queen') { o.bug = Math.max(o.bug, .7); o.bugP = true; } if (k === 'meteor') o.accel *= 1.5; if (k === 'eternal') o.pierce = true; } // 第2弾の進化
+    const k = D.EVOS[e].k; if (k) { o[k] = true; if (k === 'fang') o.vamp = 1; if (k === 'sword') o.r = .36; if (k === 'queen') { o.bug = Math.max(o.bug, .7); o.bugP = true; } if (k === 'meteor') o.accel *= 1.5; if (k === 'eternal') o.pierce = true; if(k==='neutronStar'){o.pierce=true;o.spd*=1.12;} } // 第2弾の進化
   };
   if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
   if (P.trait==='ion') o.dmg*=1+.08*Math.min(3,Math.max(0,l.length-1));
@@ -372,7 +372,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
-const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
+const evoSet = l => {const same=e=>e.els.length===l.length&&e.els.length>2&&e.els.every(k=>l.includes(k));const branch=D.EVOS.findIndex(e=>e.baseOnly===l[0]&&same(e));return branch>=0?branch:D.EVOS.findIndex(e=>!e.baseOnly&&same(e));}; // 明示した形分岐だけ優先。それ以外は従来の順序不問レシピ。
 const canMat = (run, x) => !!x && x.lv >= (run.arts.includes('scroll') ? 1 : 2) && (els(x).length < MAXEL || (x.e2==null&&formRank(x)>0&&formRank(x)<3));
 const formMerge = (x,y) => sameForm(x,y)&&x.e2==null&&y.e2==null&&(x.e==null||y.e==null||x.e===y.e)&&Math.max(formRank(x),formRank(y))<3;
 function fusedEls(x, y){ const a = els(x), b = els(y); if(formMerge(x,y)){const l=[...new Set([...a,...b])];return l.length<=MAXEL?l:null;} return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }

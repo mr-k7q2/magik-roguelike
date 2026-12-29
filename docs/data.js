@@ -99,6 +99,16 @@ EVOS.push(
   {els:['grav','blade','vamp','bomb'],     a:'grav', b:'blade',  k:'end', name:'終焉の玉',         col:'#801828', desc:'命中時、周囲の敵を引き寄せて斬る'},
   {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', name:'永遠のブーメラン', col:'#ffd860', desc:'10秒間、戻らず敵から敵へ飛び続ける'},
 );
+// 第3弾はセーブ互換のため末尾に追加（22〜28）。既存ID・レシピ・画像を動かさない。
+EVOS.push(
+  {a:'laser', b:'echo', k:'echoBeam', name:'残響光線', col:'#ae95e6', desc:'光線の同じ実軌道を0.35秒後に威力48%で再照射。残響は再連鎖しない（別の形では命中の残響）'},
+  {a:'tornado', b:'grav', k:'vortexCore', name:'渦の核', col:'#8673ce', desc:'強い吸引。消滅時に周囲へ収縮爆発、吸引・命中した異なる敵の数で威力と範囲上昇（最大8体分）'},
+  {a:'barrier', b:'deflect', k:'reversalShield', name:'逆襲の鏡盾', col:'#c1dff4', desc:'敵弾を実際に防御・吸収するごとに蓄積。3発で近くの敵最大3体へ反撃（障壁自体は1発分）'},
+  {a:'egg', b:'clock', k:'timeCocoon', name:'時の繭', col:'#8dbebc', desc:'寄生中に宿主を減速し、2秒後に3回の孵化衝撃。宿主ごと1回、死亡時は通常どおり移動'},
+  {a:'comet', b:'rainbow', k:'prismaticTrail', name:'彗光の軌跡', col:'#9ce5d9', desc:'実際の反射ごとにその後の残光威力+25%、寿命+0.18秒（最大5反射）。残光は通常攻撃を再発動しない'},
+  {a:'laser', b:'fire', els:['laser','fire','poison'], k:'radiationBeam', name:'放射熱線', col:'#ffad68', desc:'幅広い高温の光線で炎と毒を付与。照射終了後も同じ実軌道に0.85秒熱が残り、触れた敵に継続ダメージ（別の形では命中後に遅れて熱が広がる）'},
+  {a:'star', b:'moon', els:['star','moon','grav'], baseOnly:'star', k:'neutronStar', name:'中性子星弾', col:'#e1d8ff', desc:'星を形にした時だけ進化。高会心・追尾する貫通弾の命中点から、3拍の重力脈動で周囲最大4体を攻撃（0.8秒に1回）'},
+);
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
 // 合成大成功：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
 const JACKPOTS = {
