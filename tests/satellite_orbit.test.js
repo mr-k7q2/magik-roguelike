@@ -68,9 +68,9 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
    }
    return nodes;
   }
-  let nodes=check();const hits=nodes.map(n=>target(n.x,n.y));advance();assert(hits.every(e=>e.hp<e.max),'every visible satellite has contact damage');assert.equal(center.hp,center.max,'crossed paths do not fill their interior');
+  let nodes=check();capture('sat-rank-clean-'+rank+'-'+a.toFixed(2));const hits=nodes.map(n=>target(n.x,n.y));advance();assert(hits.every(e=>e.hp<e.max),'every visible satellite has contact damage');assert.equal(center.hp,center.max,'crossed paths do not fill their interior');
   B.aim=a+1;B.p.x+=.1;advance();check();assert.equal(f.a,a);
-  ellipseCalls.length=0;Bt.draw();if(!native){const traces=ellipseCalls.filter(q=>Math.abs(q[2]/q[3]-2.4/.9)<1e-9);for(const theta of offsets.map(x=>a+x))assert(traces.some(q=>Math.abs(q[4]-theta)<1e-9),'drawn ellipse has the same angle as collision');}
+  ellipseCalls.length=0;Bt.draw();capture('sat-rank-'+rank+'-'+a.toFixed(2));if(!native){const traces=ellipseCalls.filter(q=>Math.abs(q[2]/q[3]-2.4/.9)<1e-9);for(const theta of offsets.map(x=>a+x))assert(traces.some(q=>Math.abs(q[4]-theta)<1e-9),'drawn ellipse has the same angle as collision');}
   for(let j=0;j<=budget;j++){
    const n=check()[j%(rank*2)],b=shot(n.x,n.y);B.eb=[b];advance();assert.equal(!!b.dead,j<budget);B.eb=[];if(j<budget)advance(28);
   }
