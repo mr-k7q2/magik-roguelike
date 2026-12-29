@@ -67,3 +67,8 @@ mem.set('mahoudama.dev.selectedSlot','1');
 mem.set('mahoudama.dev.meta',JSON.stringify({c:{w_forest:8,w_mirror:1},tut:true}));
 b=boot(true);assert.equal(C.opened(b.ui.meta),D.COURSES.length);assert.equal(b.ui.meta.c.w_forest,8);assert.equal(b.ui.meta.c.w_overworld,1);assert.deepEqual([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')),normalBefore);
 console.log('OK old developer save gets new course access without modifying normal saves');
+
+// Course ratings are display labels, not raw tuning multipliers; endgame has bigger steps.
+b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 8/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 10/);
+b.ui.set.hard=true;b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 15/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 20/);
+console.log('OK mirror and Overworld displayed ratings 8/10 and 15/20');
