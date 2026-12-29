@@ -726,17 +726,20 @@ for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar'
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
 /* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
 const CHARS = [
-  {id: '',       name: 'まほう使い', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ'},
-  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉で一定確率で凍結。凍結すると周囲も短時間凍る'},
-  {id: 'kinoko', name: 'キノコ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を撃破すると胞子で周囲にも毒'},
-  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発命中時、一定確率で小さな追加爆発'},
-  {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
+  {id: '',       name: 'リタ', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ'},
+  {id: 'yuki',   name: 'スニェルヴュル', ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉で一定確率で凍結。凍結すると周囲も短時間凍る'},
+  {id: 'kinoko', name: 'ンバルカ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を撃破すると胞子で周囲にも毒'},
+  {id: 'goggle', name: 'ポッポ',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発命中時、一定確率で小さな追加爆発'},
+  {id: 'neko',   name: 'ネロ', fullName:'ネロ・アルフォンス・ミュスカ・バルタザール・フォン・ノクス・デ・ラ・シャトル', ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
   {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊壁を壊すとHP +2・種の小玉生成。壁からのアイテム出現率上昇'},
-  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
-  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
-  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
+  {id: 'hoshi',  name: 'エシュレン',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
+  {id: 'luna',   name: 'イシュメル',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
+  {id: 'curse',  name: 'ネスヴォル',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
   {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'移動速度1.5倍・玉威力2倍／速度+50%／範囲+60%・追加発射・玉は最低Lv3・再生バリア（1.5秒）・ブラックホールで敵弾を吸引。追加属性ごとに直接威力+8%（最大+24%）。アセンション達成・実績は対象外。幼少期のイオンは追加属性ボーナスのみで達成可能。'},
 ];
+const CHAR_SPELLS={hoshi:{text:'esh ren ka',meaning:'星よ、巡れ'},luna:{text:'ish mel ka',meaning:'鏡よ、返せ'},curse:{text:'neth vor ka',meaning:'影よ、虚ろになれ'}};
+const ION_GLYPHS='\uE200\uE201\uE202';
+const charName=id=>CHARS.find(c=>c.id===(id||''))?.name||CHARS[0].name;
 /* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
 const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダメージ -25%', crown:'戦闘開始時 HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵弾の速度 -20%',
   hunger:'戦闘開始時 HP +4', shackle:'合成時、結果のLv +1', frenzy:'反射回数 +3', ghost:'敵弾の速度 -13%', thorn:'アイテム所持上限 +2', swarm:'戦闘中の敵数 -20%',
@@ -845,6 +848,6 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {assetUrl, ASSET_REVISIONS, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

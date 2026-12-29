@@ -8,7 +8,7 @@ const els=new Map(),mem=new Map(),noop=()=>{},el=()=>({innerHTML:'',hidden:false
 const getElementById=k=>{if(!els.has(k))els.set(k,el());return els.get(k);};
 const stub=()=>new Proxy({}, {get:(o,k)=>o[k]||noop});
 const ctx={D,C,document:{getElementById,querySelectorAll:()=>[],addEventListener:noop,createElement:el},localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},addEventListener:noop,matchMedia:()=>({matches:false}),location:{search:'?debug'},SFX:{vol:noop,play:noop},MUS:stub(),ADAPT:stub(),FX:stub(),Battle:{},setTimeout:noop,console};ctx.window=ctx;
-vm.createContext(ctx);vm.runInContext(src,ctx);
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(require.resolve('../docs/chant.js'),'utf8'),ctx);vm.runInContext(src,ctx);
 const ui=ctx.__g.UI,tabs=ui.dexTabs(),ids=groups=>Array.from(groups.flatMap(g=>g[1]).map(x=>x.k));
 const allkeys=tabs.flatMap(t=>ids(t[1]));assert.equal(new Set(allkeys).size,allkeys.length);
 for(const c of D.COURSES){
@@ -37,3 +37,8 @@ assert.deepEqual(ids(chars[1]),D.CHARS.filter(c=>C.charUnlocked(ui.meta,c.id)).m
 const achs=ui.dexTabs().find(t=>t[0]==='実績');const idsA=ids(achs[1]);
 for(const [i,a] of D.ACH.entries())assert.equal(idsA.includes('md_'+i),C.achievementVisible(ui.meta,a));
 console.log('OK character codex and achievement IDs appear only after character unlock');
+
+// The language reference has its own tab, no completion counter or secret names before unlock.
+const lang=ui.dexTabs().length, count=ui.dexTabs().flatMap(t=>ids(t[1])).length;ui.dex(lang);assert(screen().includes('>言語</button>'));assert(screen().includes('ネヴラ語'));assert(screen().includes('言葉の組み立て'));assert(screen().includes(ctx.CHANT.NEVRA.enc('esh')));assert(!screen().includes('異界の文字'));for(const q of ['hoshi','luna','curse','ion'])assert(!screen().includes(D.charName(q)));
+ui.meta.c={...ui.meta.c,w_space:1,boss_mirror_1:1,w_mirror:1,w_overworld:1};ui.dex(lang);for(const q of ['hoshi','luna','curse','ion'])assert(screen().includes(D.charName(q)));assert(screen().includes(D.ION_GLYPHS));assert(screen().includes('異界の文字'));assert(ui.dexTabs().flatMap(t=>ids(t[1])).length>=count);assert.equal(Object.keys(ctx.CHANT.NEVRA.MAP).length,26);assert(D.CHAR_SPELLS.hoshi.text==='esh ren ka');
+const charsUnlocked=ui.dexTabs().find(t=>t[0]==='キャラ')[1].flatMap(g=>g[1]);assert(charsUnlocked.find(q=>q.k==='ch_ion').n.includes(D.ION_GLYPHS));assert(charsUnlocked.find(q=>q.k==='ch_neko').t.includes(D.CHARS.find(c=>c.id==='neko').fullName));assert.equal(D.ION_GLYPHS.length,3);console.log('OK language tab, canonical spell names, otherworld glyphs, late-only discoveries and long formal name');

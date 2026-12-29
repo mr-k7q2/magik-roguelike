@@ -32,8 +32,8 @@ const snapshot=JSON.stringify(r);
 const legend=staticEls.screen.querySelectorAll('[data-map-detail]').filter(q=>q.dataset.mapDetail!=='hero');
 assert.equal(legend.length,Object.keys(D.NODES).length);
 for(const el of legend){click(el);assert(staticEls.modal.innerHTML.includes('<h1>'+D.NODES[el.dataset.mapDetail]+'</h1>'));click(document.getElementById('mClose'));}
-click(staticEls.screen.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='hero'));assert.match(staticEls.modal.innerHTML,/キノコ/);assert.match(staticEls.modal.innerHTML,/毒の霧/);assert.match(staticEls.modal.innerHTML,/彗星の波/);click(document.getElementById('mClose'));
-delegated(staticEls.screen.querySelector('[data-bag]'));assert.match(staticEls.modal.innerHTML,/character-summary/);assert.match(staticEls.modal.innerHTML,/所持玉 2/);assert.match(staticEls.modal.innerHTML,/キノコ/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(r),snapshot);
+click(staticEls.screen.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='hero'));assert.match(staticEls.modal.innerHTML,/ンバルカ/);assert.match(staticEls.modal.innerHTML,/毒の霧/);assert.match(staticEls.modal.innerHTML,/彗星の波/);click(document.getElementById('mClose'));
+delegated(staticEls.screen.querySelector('[data-bag]'));assert.match(staticEls.modal.innerHTML,/character-summary/);assert.match(staticEls.modal.innerHTML,/所持玉 2/);assert.match(staticEls.modal.innerHTML,/ンバルカ/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(r),snapshot);
 let a;for(let i=1;i<200;i++){a=C.newRun('mirror',i);if(a.map.flat().some(n=>n.type==='altar'))break;}
 a.phase='map';a.char='kinoko';a.balls=[C.mk('wave',3),C.mk('seed',4)];const n=a.map.flat().find(n=>n.type==='altar');a.pos=a.map.flat().find(q=>q.next.includes(n.id))?.id||null;a.path=a.pos?[a.pos]:[];UI.run=a;UI.enter(n.id);const snap=JSON.stringify(a);
 delegated(staticEls.screen.querySelector('[data-orb-peek]'));assert.match(staticEls.modal.innerHTML,/波 Lv3/);assert.match(staticEls.modal.innerHTML,/種玉 Lv4/);click(document.getElementById('mClose'));
