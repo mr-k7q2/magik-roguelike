@@ -7,6 +7,9 @@ const NEVRA = (() => {
   // 発音記号は便宜的な音の記録。文字自体を地球のアルファベットに対応させない。
   const VOWELS=['a','e','i','o','u','æ','ø','ə','ɯ'];
   const SOUNDS={æ:'口を広く開き、前寄りのアとエの間の音をもつ母音',ø:'舌をエの位置に保ち、唇を丸める母音',ə:'舌を口の中央に置く、力を抜いた母音',ɯ:'舌を奥へ置き、唇を丸めないウ寄りの母音',ŋ:'舌の奥で息を止めて鼻へ抜く鼻音',ɬ:'舌先を上の歯茎に置き、舌の両脇から無声の息を出す摩擦音'};
+  // 音素のIPA表記。ラテン文字や英語の綴りを読んでいるのではなく、音の転記。
+  const PHONEMES=Object.fromEntries(Object.keys(MAP).filter(k=>k!=='sep').map(k=>[k,({y:'j',sh:'ʃ',th:'θ',kh:'x',ch:'tʃ',r:'ɾ'})[k]||k]));
+  const phonemic=s=>s.toLowerCase().replace(/-/g,'').replace(/sh|th|kh|ch|aa|ee|ii|oo|uu|ææ|øø|əə|ɯɯ|ai|ei|ae|[a-zæøəɯŋɬ]/g,k=>k.length===2&&k[0]===k[1]?k[0]+'ː':k==='ai'||k==='ei'?k+'̯':k==='ae'?'a.e':PHONEMES[k]||k);
   const enc = s => s.toLowerCase().replace(/-/g, '').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g, k => String.fromCharCode(0xE100 + (MAP[k] ?? MAP.sep)));
   const KANA = {a: 'ア', e: 'エ', i: 'イ', o: 'オ', u: 'ウ', æ:'ア',ø:'オ',ə:'ウ',ɯ:'ウ'};
   /* 読み（だいたいのカタカナ）: 図鑑用 */
@@ -18,7 +21,7 @@ const NEVRA = (() => {
     const novel=[...(c||''),...(v||'')].filter(k=>Object.hasOwn(SOUNDS,k));
     return (c==='ŋ'&&!v?'ン':((T[cv] || T[''])[vv] || '')) + long + (v && v.length > 1 && v[1] !== v[0] ? KANA[v[1]] : '')+(novel.length?'['+novel.join('')+']':'');
   })).join('・');
-  return {enc, read, MAP,VOWELS,SOUNDS};
+  return {enc, read, MAP,VOWELS,SOUNDS,PHONEMES,phonemic};
 })();
 
 /* [日本語のセリフ] か [ネヴラ語, 意味]。sp = 必殺技の前、g = ギミックの発動の前（または登場のとき） */
@@ -118,5 +121,34 @@ function chantOf(name, kind, course, gim){
   return {n: r, m: `${CH_NN[n] || '影'}よ、${v[1]}`, g: NEVRA.enc(r)};
 }
 let ok = false; try { document.fonts.load('40px Nevra', '\uE100').then(f => { ok = f.length > 0; }).catch(() => {}); } catch (e) {} /* 読めないときはローマ字 */
-const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ',en:'複数',na:'〜の／と',du:'〜の中に',ne:'否定',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間'};
-window.CHANT = {NEVRA, LEXICON: NEVRA_LEXICON, T: CH_T, chantOf, get fontOk(){ return ok; }};
+const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ・祈願／誓願',en:'複数（-en）／我ら（古い集合的呼びかけ）',na:'〜の／と',du:'〜の中に／場所',ne:'否定',ves:'呪い・誓いの拘束',velin:'眠り（名詞）',vel:'眠る',veir:'解き放つ',suul:'凍てつく、凍らせる',shel:'冷たい',zura:'赤い、灼けた',mi:'わたし（単数）',ti:'あなた（単数）',sa:'その者（第三人称単数）',sær:'水',hal:'家、住まい',fena:'友、親しい人',dær:'食物、食事',pøt:'道、通り道',nɯra:'日、昼',zəŋ:'夜',tæl:'取り引き、交換',ɬen:'文字を書く、記録する',məl:'見る、気づく',dar:'与える、渡す',næv:'話す、ことば',ta:'目的格（-ta）',ri:'与格（-ri）',ki:'道具格（-ki）',va:'進行相（-va）',tu:'完結相（-tu）',il:'過去（-il）',ir:'未来（-ir）',ha:'疑問（文末）',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間'};
+
+// Reconstructed everyday grammar. Attested older chants remain immutable; new syntax fills gaps rather than rewriting them.
+const NEVRA_GRAMMAR={
+ origin:'鏡の崩壊以前、森・砂の地・洞窟を結ぶ交易路の集落で暮らしていた諸族の自然言語。家族の会話、交換、治療、契約を担った。離散後は地方語に分かれたが、古い書物と祭文に共通語の姿が残った。',
+ phonology:'9母音・22子音。音節は原則 (C)(C)V(V)(C)。初頭の二子音は主に破裂音＋流音、例えば drun。語末は鼻音・流音・一部の摩擦/閉鎖音。ai、ei は二重母音、ae は別母音の連続。同一母音の連続は長母音。語根の後ろから2番目の音節に主強勢、単音節語はその音節。接辞は通常、語根の強勢を動かさない。',
+ morphology:'膠着的。名詞句は語幹／修飾句＋複数 -en＋格。主語は無標、目的格 -ta、受け手 -ri、道具格 -ki。動詞は 語幹＋相（-va 進行、-tu 完結）＋時制（-il 過去、-ir 未来、無標 非過去）。名詞の性・冠詞・動詞の人称変化はない。',
+ syntax:'普通の文は主語–目的語–動詞（SOV）。名詞の後に形容詞を置く。A na B は「BのA」、または「AとB」。場所は名詞句＋du、否定 ne は動詞の前。疑問 ha、命令／祈願 ka は文末。',
+ register:'日常語は時制・格・人称を使う。儀礼語では呼びかけの名詞、動詞、ka を残し、格や時制や主語をしばしば省略する。mi ... ka は自身の誓願、en は我らの集団的な呼びかけ。',
+ writing:'初期の木札の短い切り目は、紙や布に筆を走らせる書記法へ移行した。低い接続線で語内の文字を連ね、語間を空ける。似た字には後世の書記が補助点と短線を加え、32符号の区別が確立した。補助点は音や魔力を足す記号ではなく字形の一部。',
+ pronouns:[{form:'mi',meaning:'わたし'},{form:'ti',meaning:'あなた'},{form:'sa',meaning:'その者'},{form:'mi-en',meaning:'わたしたち'},{form:'ti-en',meaning:'あなたたち'},{form:'sa-en',meaning:'その者たち'},{form:'en',meaning:'我ら（古い集合的呼びかけ）'}],
+ particles:[{form:'-en',meaning:'名詞句の複数'},{form:'-ta',meaning:'直接目的語'},{form:'-ri',meaning:'受け手・行き先'},{form:'-ki',meaning:'道具・手段'},{form:'na',meaning:'連体・並列'},{form:'du',meaning:'場所（後置）'},{form:'ne',meaning:'否定（動詞前）'},{form:'-va',meaning:'進行相'},{form:'-tu',meaning:'完結相'},{form:'-il',meaning:'過去'},{form:'-ir',meaning:'未来'},{form:'ha',meaning:'疑問（文末）'},{form:'ka',meaning:'命令・祈願（文末）'}],
+ examples:[
+  {text:'mi sær-ta hara',meaning:'私は水を集める。',gloss:'私 水-目的格 集める',register:'日常'},
+  {text:'ti hal du vel-va',meaning:'あなたは家で眠っている。',gloss:'あなた 家 場所 眠る-進行',register:'日常'},
+  {text:'mi fena-en-ta məl-il',meaning:'私は友人たちを見かけた。',gloss:'私 友-複数-目的格 見る-過去',register:'日常'},
+  {text:'ti mi-ri sær-ta dar-ir',meaning:'あなたは私に水を渡すだろう。',gloss:'あなた 私-与格 水-目的格 渡す-未来',register:'日常'},
+  {text:'sa thal-ki ɬen-tu-il',meaning:'その者は石を使って記録し終えた。',gloss:'その者 石-道具格 書く-完結-過去',register:'日常'},
+  {text:'sa hal du ne vel',meaning:'その者は家では眠らない。',gloss:'その者 家 場所 否定 眠る',register:'日常'},
+  {text:'ti hal du vel ha',meaning:'あなたは家で眠るのか。',gloss:'あなた 家 場所 眠る 疑問',register:'日常'},
+  {text:'fena na mi',meaning:'私の友。',gloss:'友 連体 私',register:'名詞句'},
+  {text:'esh meni-en',meaning:'小さな星々。',gloss:'星 小さい-複数',register:'名詞句'},
+  {text:'mira hara ka',meaning:'命よ、集まれ。',gloss:'命 集まる 祈願',register:'儀礼・既存'},
+  {text:'mira ne vor ka',meaning:'命よ、消えるな。',gloss:'命 否定 消える 祈願',register:'儀礼・既存'},
+  {text:'mi ne vor ka',meaning:'我は決して消えぬ。',gloss:'私 否定 消える 誓願',register:'儀礼・既存'},
+  {text:'esh ren ka',meaning:'星よ、巡れ。',gloss:'星 巡る 祈願',register:'儀礼・確定名の由来'},
+  {text:'ish mel ka',meaning:'鏡よ、返せ。',gloss:'鏡 返す 祈願',register:'儀礼・確定名の由来'},
+  {text:'neth vor ka',meaning:'影よ、虚ろになれ。',gloss:'影 虚ろになる 祈願',register:'儀礼・確定名の由来'},
+ ],
+};
+window.CHANT = {NEVRA, NEVRA_GRAMMAR, GRAMMAR:NEVRA_GRAMMAR, LEXICON: NEVRA_LEXICON, T: CH_T, chantOf, get fontOk(){ return ok; }};
