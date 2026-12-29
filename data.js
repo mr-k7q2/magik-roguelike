@@ -1,90 +1,90 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.3';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.4';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
 const UNLOCKABLE_BALLS = {
-  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成の大当たりを発見'
+  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成大成功を発見'
 };
 const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS, ...Object.keys(BALL_UNLOCKS)];
 const BALLS = {
-  moon:   {name:'月',   col:'#f5d9a8', desc:'敵を追尾する'},
-  fire:   {name:'炎',   col:'#ff7a3a', desc:'命中した敵を燃焼させる'},
-  ice:    {name:'氷',   col:'#9fdcff', desc:'敵を減速させ、一定確率で凍結させる'},
-  thunder:{name:'雷',   col:'#ffdc4a', desc:'近くの敵に電撃が連鎖する'},
-  pierce: {name:'針',   col:'#b377f0', desc:'敵を貫通する'},
-  split:  {name:'双子', col:'#9be8cc', desc:'命中時に小玉を生成する'},
+  moon:   {name:'月',   col:'#f5d9a8', desc:'敵を追尾'},
+  fire:   {name:'炎',   col:'#ff7a3a', desc:'命中した敵を燃焼'},
+  ice:    {name:'氷',   col:'#9fdcff', desc:'減速・一定確率で凍結'},
+  thunder:{name:'雷',   col:'#ffdc4a', desc:'近くの敵へ電撃が連鎖'},
+  pierce: {name:'針',   col:'#b377f0', desc:'敵を貫通'},
+  split:  {name:'双子', col:'#9be8cc', desc:'命中時に小玉を放つ'},
   bomb:   {name:'爆弾', col:'#ff9a5a', desc:'命中時に範囲爆発'},
-  poison: {name:'毒',   col:'#9be03a', desc:'毒を重ね、継続ダメージを与える'},
-  star:   {name:'星',   col:'#ffc83a', desc:'会心率が高い'},
-  rainbow:{name:'虹',   col:'#ff9ad0', desc:'反射するたびに威力が上がる'},
+  poison: {name:'毒',   col:'#9be03a', desc:'毒を重ねて継続ダメージ'},
+  star:   {name:'星',   col:'#ffc83a', desc:'高い会心率'},
+  rainbow:{name:'虹',   col:'#ff9ad0', desc:'反射ごとに威力上昇'},
   vamp:   {name:'吸血',   col:'#e0505a', desc:'命中時、一定確率でHP回復'},
-  accel:  {name:'加速',   col:'#ff9a4a', desc:'反射のたびに速度と威力が上がる'},
+  accel:  {name:'加速',   col:'#ff9a4a', desc:'反射ごとに加速・威力上昇'},
   laser:  {name:'レーザー', notama:true, col:'#8ac8ff', desc:'超高速の貫通光線'},
-  bug:    {name:'虫',     col:'#8aa850', desc:'命中時、敵を追尾する小さな虫を生む'},
-  rang:   {name:'ブーメラン', col:'#c08ae0', desc:'遠くまで飛んで戻る。往復ともに攻撃判定あり'},
-  blade:  {name:'刃',     notama:true, col:'#7a8ac8', desc:'敵を貫通する斬撃。会心時は2連撃'},
-  grav:   {name:'重力',   col:'#9a70c8', desc:'着弾点に周囲の敵を引き寄せる'},
+  bug:    {name:'虫',     col:'#8aa850', desc:'命中時、追尾する小さな虫を放つ'},
+  rang:   {name:'ブーメラン', col:'#c08ae0', desc:'遠くまで飛び、往復で攻撃'},
+  blade:  {name:'刃',     notama:true, col:'#7a8ac8', desc:'貫通斬撃・会心時2連撃'},
+  grav:   {name:'重力',   col:'#9a70c8', desc:'着弾点に敵を引き寄せる'},
   wind:   {name:'風',     col:'#9ad8c0', desc:'敵を大きく吹き飛ばす'},
   mirror: {name:'鏡',     col:'#f0d060', desc:'接触した敵弾を消す'},
   /* cdesc = 新しい形を「色」にしたときの効き目（仮・12/27 春さん「両方」） */
-  wave:   {name:'波',     notama:true, form:'wave', fo:true, col:'#7ad0ff', cdesc:'敵を軽く押し流す', desc:'弧状の波が敵をまとめて攻撃し、壁で一度反射する'},
-  aura:   {name:'オーラ', notama:true, form:'aura', fo:true, col:'#c0f07a', cdesc:'着弾点に光の輪を残し、継続ダメージを与える', desc:'周囲の敵に継続ダメージを与える'},
-  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中時、近くの敵1体に電撃が連鎖する', desc:'発射と同時に落雷し、周囲の敵に連鎖する'},
-  tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'命中時に小さな竜巻を発生させ、周囲の敵を引き寄せる', desc:'ゆっくり進む竜巻で敵を引き寄せ、継続ダメージを与える'},
-  sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'緩やかに敵を追尾する', desc:'周囲を旋回し、接触した敵に継続ダメージ'},
-  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'発射地点から前方に弧状に広がる地割れの波。壁でその方向だけ止まり、命中した敵を減速させる'},
-  chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
-  seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
-  echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},
-  clock:{name:'時', col:'#84c6e9', desc:'命中地点の周囲2.2マスの敵弾を1.2秒、速度45%にする（0.6秒に1回）'},
-  deflect:{name:'磁針', col:'#d25173', desc:'命中地点の周囲2.6マスから敵弾1発を吸収し、玉の威力65%で敵に反撃（0.55秒に1回）'},
-  comet:{name:'彗星', col:'#60d6cc', desc:'壁や敵で反射するたび速度・威力上昇（5回まで）。図形の色なら命中ごとに威力上昇（5段階まで）'},
-  seal:{name:'封印', col:'#936ac7', desc:'命中した敵の新たな攻撃・ギミックを0.9秒封印（再発動まで2.6秒）。ボス・エリートは0.4秒、再発動4.5秒'},
-  resonance:{name:'共鳴', col:'#e8a36d', desc:'命中時、発射待ちの別の玉1つの再発射を0.7秒早める（0.6秒に1回）'},
-  barrier:{name:'バリア', col:'#78d8d0', desc:'発射するたびにバリアを張り、次に当たる敵の弾を1発だけ防ぐ（重複しない）'},
+  wave:   {name:'波',     notama:true, form:'wave', fo:true, col:'#7ad0ff', cdesc:'敵を軽く押し流す', desc:'弧状の波で複数の敵を攻撃。壁で1回反射'},
+  aura:   {name:'オーラ', notama:true, form:'aura', fo:true, col:'#c0f07a', cdesc:'着弾点の光の輪で継続ダメージ', desc:'周囲に継続ダメージ'},
+  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中時、近くの敵1体に電撃が連鎖', desc:'発射時に落雷し、周囲の敵へ連鎖'},
+  tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'命中時、小竜巻で周囲の敵を引き寄せる', desc:'ゆっくり進む竜巻で敵を吸引・継続ダメージ'},
+  sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'緩やかに追尾', desc:'旋回し、接触した敵に継続ダメージ'},
+  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中時に減速', desc:'前方に弧状の地割れ。壁でその方向だけ止まり、命中時に減速'},
+  chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中時に短時間拘束', desc:'命中した敵と近くの2体を鎖で切り裂く'},
+  seed:   {name:'種',     col:'#a07850', desc:'着弾点に花が咲き、近くの敵を撃つ'},
+  echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵へ0.35秒後に残響（威力40%、0.45秒に1回）'},
+  clock:{name:'時', col:'#84c6e9', desc:'命中地点から2.2マス内の敵弾を1.2秒間、速度45%に（0.6秒に1回）'},
+  deflect:{name:'磁針', col:'#d25173', desc:'命中地点から2.6マス内の敵弾1発を吸収・威力65%で反撃（0.55秒に1回）'},
+  comet:{name:'彗星', col:'#60d6cc', desc:'反射するほど加速・強化（最大5回）'},
+  seal:{name:'封印', col:'#936ac7', desc:'命中時、新たな攻撃・ギミックを0.9秒封印（再発動2.6秒）。ボス・エリートは0.4秒（再発動4.5秒）'},
+  resonance:{name:'共鳴', col:'#e8a36d', desc:'命中時、発射待ちの別の玉1つを0.7秒早く発射（0.6秒に1回）'},
+  barrier:{name:'バリア', col:'#78d8d0', desc:'発射ごとにバリアを張り、次の敵弾1発を防ぐ（重複なし）'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
 const EVOS = [
   {a:'fire',   b:'bomb',    ordered:true, name:'溶岩玉',   col:'#ff6a2a', desc:'着弾点に溶岩を残す'},
-  {a:'ice',    b:'split',   name:'双晶玉',   col:'#b8ecff', desc:'氷片が飛び散り、敵を凍結させやすい'},
-  {a:'thunder',b:'pierce',  name:'雷槍玉',   col:'#ffe24a', desc:'高速で貫通し、電撃を連鎖させる'},
+  {a:'ice',    b:'split',   name:'双晶玉',   col:'#b8ecff', desc:'飛び散る氷片で凍結しやすい'},
+  {a:'thunder',b:'pierce',  name:'雷槍玉',   col:'#ffe24a', desc:'高速貫通・連鎖電撃'},
   {a:'poison', b:'fire',    name:'毒炎玉',   col:'#8fe04a', desc:'毒と炎のダメージが2倍'},
-  {a:'rainbow',b:'star',    name:'流れ星玉', col:'#ffb0e0', desc:'3回反射すると必ず会心'},
-  {a:'bomb',   b:'fire',    ordered:true, name:'爆炎玉',   col:'#ffa040', desc:'広範囲に爆発を起こす'},
-  {a:'moon',   b:'ice',     name:'氷月玉',   col:'#a8c8ff', desc:'高い追尾性能で敵を凍結させる'},
-  {a:'pierce', b:'poison',  name:'毒針玉',   col:'#b070f0', desc:'敵を貫通して猛毒を付与。撃破時に毒が広がる'},
+  {a:'rainbow',b:'star',    name:'流れ星玉', col:'#ffb0e0', desc:'3回反射で必ず会心'},
+  {a:'bomb',   b:'fire',    ordered:true, name:'爆炎玉',   col:'#ffa040', desc:'広範囲に爆発'},
+  {a:'moon',   b:'ice',     name:'氷月玉',   col:'#a8c8ff', desc:'強い追尾と凍結'},
+  {a:'pierce', b:'poison',  name:'毒針玉',   col:'#b070f0', desc:'貫通して猛毒を付与、撃破時に拡散'},
 ];
 // 第2弾の進化（注文書の14個）。k は効き目の名前
 EVOS.push(
-  {a:'thunder', b:'rang',   k:'tour', name:'巡りの雷玉',   col:'#ffe45a', desc:'命中するたび別の敵へ連鎖し、全員に命中してから戻る'},
-  {a:'ice',     b:'grav',   k:'zero', name:'絶対零度玉',   col:'#bfe8ff', desc:'命中時、周囲の敵を一斉に凍結させる'},
-  {a:'vamp',    b:'blade',  k:'fang', name:'吸血鬼の牙玉', col:'#d0303a', desc:'貫通斬撃。命中するたびHP回復'},
-  {a:'laser',   b:'blade',  k:'sword', name:'光の剣玉',     col:'#c8ecff', desc:'巨大な光の剣で前方を薙ぎ払う'},
-  {a:'wind',    b:'thunder',k:'storm', name:'嵐の玉',       col:'#8ad0ff', desc:'吹き飛ばした敵に落雷する'},
-  {a:'bug',     b:'poison', k:'queen', name:'虫の女王玉',   col:'#9ad040', desc:'毒の虫の群れを生み出す'},
-  {a:'seed',    b:'rainbow',k:'garden', name:'花園の玉',     col:'#ffa8d8', desc:'反射するたび、その場に花を咲かせる'},
-  {a:'accel',   b:'star',   k:'meteor', name:'加速流星玉',   col:'#ffc860', desc:'速度に応じて会心率上昇。最高速では必ず会心'},
-  {els:['fire','ice','thunder'],           a:'fire', b:'ice',    k:'trio', name:'三重奏の玉',       col:'#ff9a60', desc:'命中するたび炎・氷・雷を交互に発動'},
-  {els:['grav','moon','star'],             a:'grav', b:'moon',   k:'eater', name:'星喰いの玉',       col:'#5a3a8a', desc:'ブラックホールで敵を吸引し、大ダメージを与える'},
+  {a:'thunder', b:'rang',   k:'tour', name:'巡りの雷玉',   col:'#ffe45a', desc:'命中ごとに別の敵へ連鎖し、全員に当たると帰還'},
+  {a:'ice',     b:'grav',   k:'zero', name:'絶対零度玉',   col:'#bfe8ff', desc:'命中時、周囲を一斉凍結'},
+  {a:'vamp',    b:'blade',  k:'fang', name:'吸血鬼の牙玉', col:'#d0303a', desc:'貫通斬撃・命中ごとにHP回復'},
+  {a:'laser',   b:'blade',  k:'sword', name:'光の剣玉',     col:'#c8ecff', desc:'巨大な光の剣で前方を薙ぐ'},
+  {a:'wind',    b:'thunder',k:'storm', name:'嵐の玉',       col:'#8ad0ff', desc:'吹き飛ばした敵に落雷'},
+  {a:'bug',     b:'poison', k:'queen', name:'虫の女王玉',   col:'#9ad040', desc:'毒の虫の群れを放つ'},
+  {a:'seed',    b:'rainbow',k:'garden', name:'花園の玉',     col:'#ffa8d8', desc:'反射地点に花を咲かせる'},
+  {a:'accel',   b:'star',   k:'meteor', name:'加速流星玉',   col:'#ffc860', desc:'速度に応じて会心率上昇、最高速で必ず会心'},
+  {els:['fire','ice','thunder'],           a:'fire', b:'ice',    k:'trio', name:'三重奏の玉',       col:'#ff9a60', desc:'命中ごとに炎・氷・雷を交互に発動'},
+  {els:['grav','moon','star'],             a:'grav', b:'moon',   k:'eater', name:'星喰いの玉',       col:'#5a3a8a', desc:'ブラックホールで敵を吸引・大ダメージ'},
   {els:['mirror','split','rainbow'],       a:'mirror', b:'split',k:'maze', name:'鏡の迷宮玉',       col:'#f0e0a0', desc:'消した敵弾を自分の玉に変える'},
-  {els:['fire','ice','thunder','poison'],  a:'fire', b:'ice',    k:'genesis', name:'創世の玉',         col:'#fff0c0', desc:'命中した敵とその周囲に全属性の効果を付与'},
-  {els:['grav','blade','vamp','bomb'],     a:'grav', b:'blade',  k:'end', name:'終焉の玉',         col:'#801828', desc:'命中時、周囲の敵を引き寄せて切り刻む'},
+  {els:['fire','ice','thunder','poison'],  a:'fire', b:'ice',    k:'genesis', name:'創世の玉',         col:'#fff0c0', desc:'命中した敵と周囲に全属性効果'},
+  {els:['grav','blade','vamp','bomb'],     a:'grav', b:'blade',  k:'end', name:'終焉の玉',         col:'#801828', desc:'命中時、周囲の敵を引き寄せて斬る'},
   {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', name:'永遠のブーメラン', col:'#ffd860', desc:'10秒間、戻らず敵から敵へ飛び続ける'},
 );
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
-// 合成大当たり：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
+// 合成大成功：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
 const JACKPOTS = {
-  blizzard: {base:'tornado', colors:['ice','thunder'], name:'白雷の吹雪', desc:'親竜巻の3回目の命中で、全属性を引き継ぐ小竜巻を1つ放つ（1発射につき1回）'},
+  blizzard: {base:'tornado', colors:['ice','thunder'], name:'白雷の吹雪', desc:'竜巻の3回目の命中で全属性を継ぐ小竜巻1つ（1発射1回）'},
   prism: {base:'laser', colors:['mirror','split'], name:'万華鏡光線', desc:'親レーザーの初命中から、全属性を引き継ぐ小レーザー2本が左右に発生（1発射につき1回）'},
-  sanctuary: {base:'aura', colors:['barrier','vamp'], name:'祝福の聖域', desc:'発射時に張ったバリアが敵弾を防ぐとHP +2（1.5秒に1回まで）'},
-  rootquake: {base:'quake', colors:['grav','seed'], name:'根脈の地鳴り', desc:'初命中で近くの敵4体を引き寄せ、5秒間攻撃する種を植える（1発射につき1回）'},
-  wildfire: {base:'wave', colors:['wind','fire'], name:'紅蓮の大波', desc:'初命中地点の周囲2.8マスの敵弾を最大8発消す（1発射につき1回）'},
-  venom: {base:'sat', colors:['poison','star'], name:'毒星の環', desc:'3回目の命中で、周囲の敵4体に毒を3つ付与する（1発射につき1回）'}
+  sanctuary: {base:'aura', colors:['barrier','vamp'], name:'祝福の聖域', desc:'発射時のバリアで敵弾を防ぐとHP +2（1.5秒に1回）'},
+  rootquake: {base:'quake', colors:['grav','seed'], name:'根脈の地鳴り', desc:'初命中で近くの敵4体を吸引、5秒間攻撃する種を植える（1発射1回）'},
+  wildfire: {base:'wave', colors:['wind','fire'], name:'紅蓮の大波', desc:'初命中地点から2.8マス内の敵弾を最大8発消去（1発射1回）'},
+  venom: {base:'sat', colors:['poison','star'], name:'毒星の環', desc:'3回目の命中で周囲の敵4体に毒3つ（1発射1回）'}
 };
 const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';
@@ -100,70 +100,81 @@ const STATS = {
   regen:{name:'ひとやすみ',   img:'fx_heal',   v:[2,4,6,9],         t:v=>`戦闘終了時 HP +${v}`},
   bomb: {name:'ばくだん',     img:'ic_bomb',   v:[1,1,2,3],         t:v=>`戦闘中の爆弾上限 +${v}`, min:1},
 };
+// 裂け目は取得済み段階ではなく、次に獲得する段階を試す。
+const RIFT_TRIALS = [
+  {name:'屈折の試練',hp:1.10,bullet:1.30,bounce:2,count:1,interval:10,marks:1,warning:1.5,radius:1.15,damage:8},
+  {name:'分光の試練',hp:1.18,bullet:1.40,bounce:3,count:1.10,interval:8,marks:2,warning:1.4,radius:1.2,damage:10},
+  {name:'虹の試練',hp:1.25,bullet:1.50,bounce:3,count:1.20,interval:6.5,marks:3,warning:1.3,radius:1.25,damage:12},
+];
+const PRISM_EFFECTS = [
+  {name:'屈折',cooldown:10,desc:'敵の弾が当たると1発を無効化（10秒に1回）'},
+  {name:'分光',cooldown:2.5,damage:18,desc:'本体の玉が命中すると基礎18の追加ダメージ（2.5秒に1回）'},
+  {name:'虹の護り',threshold:.35,heal:12,inv:1.5,desc:'被弾後HP35%以下でHP12回復・1.5秒無敵（1戦1回、致死ダメージでは発動しない）'},
+];
 const ARTS = {
   boots: {name:'羽のブーツ',   img:'ar_boots',  r:1, desc:'移動速度 +20%'},
   heart: {name:'大きなハート', img:'ar_heart',  r:1, desc:'最大HP +25（増加分回復）'},
   shield:{name:'まもりの盾',   img:'ar_shield', r:2, desc:'各戦闘の初回被弾を無効化'},
   key:   {name:'金のカギ',     img:'ar_key',    r:1, desc:'宝箱から2つ選べる'},
-  book:  {name:'星の魔導書',   img:'ar_book',   r:2, desc:'高レアリティのカード出現率上昇'},
+  book:  {name:'星の魔導書',   img:'ar_book',   r:2, desc:'高レアカードの出現率上昇'},
   glass: {name:'砂時計',       img:'ar_glass',  r:2, desc:'敵弾の速度 -20%'},
   coin:  {name:'幸運のコイン', img:'ar_coin',   r:1, desc:'獲得金貨 +50%'},
-  charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'力尽きたとき、一度だけ最大HPの60%で復活し敵弾を消す'},
+  charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'力尽きると最大HP60%で復活・敵弾消去（1回限り）'},
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘終了時 HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1から合成可能'},
-  pouch: {name:'拡張のポーチ', img:'ar_pouch', r:2, desc:'玉の枠 +1・新しく獲得する玉のLv +1'},
-  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +2。次のマップで好きなLv3の玉を2回選べる（満杯なら玉を強化）'},
+  pouch: {name:'拡張のポーチ', img:'ar_pouch', r:2, desc:'玉の枠 +1・獲得する玉のLv +1'},
+  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +2。次のマップで好きなLv3の玉を2回選択（満杯なら強化）'},
   // 第2弾（注文書の30個）。レア度は仮
-  first:  {name:'先手の羽根',     img:'ar_first', r:1, desc:'戦闘ごとに最初の主玉3命中が必ず会心'},
-  backw:  {name:'背水のお守り',   img:'ar_backw', r:2, desc:'HP50%以下のとき威力 +40%'},
+  first:  {name:'先手の羽根',     img:'ar_first', r:1, desc:'毎戦、主玉の最初の3命中が会心'},
+  backw:  {name:'背水のお守り',   img:'ar_backw', r:2, desc:'HP50%以下で威力 +40%'},
   neck:   {name:'ボスの首飾り',   img:'ar_neck', r:2, desc:'ボス戦開始時にHP全回復'},
   ribbon: {name:'長いリボン',     img:'ar_ribbon', r:1, desc:'コンボ維持時間 +1.5秒'},
   tree:   {name:'金のなる木',     img:'ar_tree', r:1, desc:'戦闘終了時に金貨 +8'},
   ticket: {name:'割引券',         img:'ar_ticket', r:1, desc:'ショップの価格 -25%'},
   egg:    {name:'ふしぎな卵',     img:'ar_egg', r:2, desc:'3戦ごとに玉1つのLv +1'},
-  clock:  {name:'止まった時計',   img:'ar_clock', r:2, desc:'戦闘開始から3秒間、敵の動きを止める'},
+  clock:  {name:'止まった時計',   img:'ar_clock', r:2, desc:'戦闘開始時、敵を3秒間停止'},
   spike:  {name:'とげの鎧',       img:'ar_spike', r:1, desc:'衝突した敵に威力に応じた反撃（基礎25）'},
   iron:   {name:'鉄の心臓',       img:'ar_iron', r:1, desc:'最大HP +20、移動 -5%'},
   bombbag:{name:'予備の爆弾袋',   img:'ar_bombbag', r:1, desc:'爆弾 +1'},
-  powder: {name:'火薬の指輪',     img:'ar_powder', r:2, desc:'爆弾の爆発範囲が広がる'},
+  powder: {name:'火薬の指輪',     img:'ar_powder', r:2, desc:'爆弾の爆発範囲拡大'},
   /* 2026-12-27 爆弾ビルド（春さん）。絵: ti-yo 第10弾。数字は仮 */
-  fuse:   {name:'長い導火線',     img:'ar_fuse', r:1, desc:'爆弾の補充に必要な撃破数・コンボ数を軽減'},
+  fuse:   {name:'長い導火線',     img:'ar_fuse', r:1, desc:'爆弾補充の必要撃破数・コンボ数を軽減'},
   keg:    {name:'火薬だる',       img:'ar_keg', r:2, desc:'爆弾の威力 +60%・爆発範囲 +15%'},
-  shrap:  {name:'はじける破片',   img:'ar_shrap', r:2, desc:'爆発時、8方向に玉を発射する'},
+  shrap:  {name:'はじける破片',   img:'ar_shrap', r:2, desc:'爆発時、8方向に玉を放つ'},
   twin:   {name:'ふたごの火種',   img:'ar_twin', r:3, desc:'爆発の0.5秒後、威力75%・範囲80%の追加爆発'},
-  fang:   {name:'狩人の牙',       img:'ar_fang', r:1, desc:'敵を5体撃破するごとにHP +2'},
+  fang:   {name:'狩人の牙',       img:'ar_fang', r:1, desc:'5体撃破ごとにHP +2'},
   orb:    {name:'水晶玉',         img:'ar_orb', r:1, desc:'会心率 +10%'},
   moon2:  {name:'二つ目の月',     img:'ar_moon2', r:1, desc:'小玉 +1'},
   spring: {name:'ばね',           img:'ar_spring', r:1, desc:'反射回数 +2'},
-  tseed:  {name:'雷の種',         img:'ar_tseed', r:2, desc:'3回命中するごとに電撃を発動'},
-  drum:   {name:'戦の太鼓',       img:'ar_drum', r:2, desc:'戦闘開始から10秒間、威力 +50%'},
+  tseed:  {name:'雷の種',         img:'ar_tseed', r:2, desc:'3命中ごとに電撃'},
+  drum:   {name:'戦の太鼓',       img:'ar_drum', r:2, desc:'戦闘開始後10秒間、威力 +50%'},
   tmap:   {name:'宝の地図',       img:'ar_tmap', r:2, desc:'宝箱から選べる数 +1'},
   purse:  {name:'欲ばりの財布',   img:'ar_purse', r:2, desc:'所持金100ごとに威力 +5%'},
   mshield:{name:'鏡の盾',         img:'ar_mshield', r:3, desc:'3秒ごとに近くの敵弾を最大2発反射'},
   shard:  {name:'星のかけら',     img:'ar_shard', r:2, desc:'レア以上の報酬出現率上昇'},
   pot:    {name:'錬金術の釜',     img:'ar_pot', r:2, desc:'合成時に最大HP +3'},
-  whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化がLv +2になる'},
-  hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常のエリート戦の宝に未所持レジェンドを1つ保証（残りがある限り）'},
-  forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光を放つ（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
-  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1'},
-  gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力が2倍'},
+  whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化 Lv +2'},
+  hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常エリートの宝に未所持レジェンド1つ確定（残りがある場合）'},
+  forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに近くの敵3体を呪いの光で攻撃（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
+  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1。段階1：'+PRISM_EFFECTS[0].desc+'／段階2：'+PRISM_EFFECTS[1].desc+'／段階3：'+PRISM_EFFECTS[2].desc+'。効果は累積し、回復補正は有効。'},
+  gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
-  bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉の発射時、30%の確率で同じ玉を追加発射'},
+  bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉発射時、30%で同じ玉を追加発射'},
   journal:{name:'冒険者の手帳',   img:'ar_journal', r:1, desc:'新しい玉を獲得するたびHP +5'},
 };
 // アイテムの薬（Muse の調査から。2026-12-26 春さんの判断で作る。数値は仮）
 // 薬は、使うまで何の薬か分からない（未鑑定）。色と中身の組み合わせは、冒険ごとに変わる。飲むか投げるかで効き方がちがう
 const POTIONS = {
-  heal:    {name:'回復の薬', drink:'HPを30%回復',              thr:'着弾点に回復の泉を5秒間生成'},
+  heal:    {name:'回復の薬', drink:'HPを30%回復',              thr:'着弾点に5秒間、回復の泉'},
   power:   {name:'力の薬',   drink:'15秒、玉の威力 +60%',       thr:'着弾点で範囲爆発'},
   haste:   {name:'速さの薬', drink:'15秒間、移動速度・玉の速度 +35%', thr:'着弾範囲の敵を減速'},
   ice:     {name:'氷の薬',   drink:'8秒間、被ダメージ50%軽減', thr:'着弾範囲の敵を凍結'},
   poison:  {name:'毒の薬',   drink:'HP -12',          thr:'着弾点に毒霧を残す'},
-  thunder: {name:'雷の薬',   drink:'10秒間、命中するたび電撃を発動',    thr:'着弾点から周囲の敵に電撃が連鎖'},
-  fire:    {name:'炎の薬',   drink:'10秒間、全ての玉に燃焼効果を付与',  thr:'着弾点を6秒間燃焼させる'},
-  magnet:  {name:'磁石の薬', drink:'10秒間、玉に追尾効果を付与', thr:'着弾点に周囲の敵を吸引'},
-  mist:    {name:'霧の薬',   drink:'4秒間、姿を消して無敵になる', thr:'着弾範囲の敵の射撃を6秒間封じる'},
-  giant:   {name:'巨人の薬', drink:'12秒間、玉が大きく重くなる',  thr:'着弾範囲の敵を縮小し、HPを25%減らす'},
+  thunder: {name:'雷の薬',   drink:'10秒間、命中ごとに電撃',    thr:'着弾点から周囲の敵に電撃が連鎖'},
+  fire:    {name:'炎の薬',   drink:'10秒間、すべての玉に燃焼効果',  thr:'着弾点を6秒間燃焼させる'},
+  magnet:  {name:'磁石の薬', drink:'10秒間、玉が追尾', thr:'着弾点に周囲の敵を吸引'},
+  mist:    {name:'霧の薬',   drink:'4秒間、姿を消して無敵', thr:'着弾範囲の敵の射撃を6秒封印'},
+  giant:   {name:'巨人の薬', drink:'12秒間、玉が大きく重くなる',  thr:'着弾範囲の敵を縮小・HP -25%'},
 };
 // アイテム（2026-12-26 春さんの決定で「消耗品」から改名し、約50種に）。持てるのは3つ。数値は仮
 // kind: potion=薬（使うまで分からない、飲む／投げる） battle=戦闘の道具（押すとすぐ効く） map=マップで使う passive=持っているだけで効く
@@ -173,56 +184,56 @@ const ITEMS = {
   smoke:   {kind:'battle', grp:'戦闘の道具', name:'けむり玉',     desc:'4秒間、敵弾の狙いを逸らす'},
   ward:    {kind:'battle', grp:'戦闘の道具', name:'まもりの札',   desc:'被ダメージを2回無効化'},
   sand:    {kind:'battle', grp:'戦闘の道具', name:'止まり砂',     desc:'敵と敵弾を2秒間停止'},
-  shardi:  {kind:'battle', grp:'戦闘の道具', name:'鏡のかけら',   desc:'全ての敵弾を自分の玉に変え、敵へ返す'},
-  springs: {kind:'battle', grp:'戦闘の道具', name:'ばね靴',       desc:'10秒間、回避の待ち時間を無効化し、無敵時間を延長'},
+  shardi:  {kind:'battle', grp:'戦闘の道具', name:'鏡のかけら',   desc:'すべての敵弾を玉に変えて反撃'},
+  springs: {kind:'battle', grp:'戦闘の道具', name:'ばね靴',       desc:'10秒間、回避の待ち時間なし・無敵時間延長'},
   whistle: {kind:'battle', grp:'戦闘の道具', name:'呼び笛',       desc:'戦闘中、小玉 +4'},
-  barrel:  {kind:'battle', grp:'戦闘の道具', name:'火薬だる',     desc:'足元に設置。2秒後、爆弾より広い爆発（爆弾消費なし）'},
-  pinseed: {kind:'battle', grp:'戦闘の道具', name:'くす玉の種',   desc:'くす玉を3つ召喚。撃破すると小玉に変わり、敵へ飛ぶ'},
+  barrel:  {kind:'battle', grp:'戦闘の道具', name:'火薬だる',     desc:'設置2秒後に爆弾より広く爆発（爆弾消費なし）'},
+  pinseed: {kind:'battle', grp:'戦闘の道具', name:'くす玉の種',   desc:'くす玉3つを召喚。撃破すると小玉で敵を攻撃'},
   caltrop: {kind:'battle', grp:'戦闘の道具', name:'まきびし',     desc:'周囲にまきびしを8秒間設置。踏んだ敵にダメージと減速'},
-  rod:     {kind:'battle', grp:'戦闘の道具', name:'雷のくい',     desc:'足元に設置し、8秒間、近くの敵に落雷'},
-  sprout:  {kind:'battle', grp:'戦闘の道具', name:'花の苗',       desc:'周囲に敵を射撃する花を3つ召喚'},
+  rod:     {kind:'battle', grp:'戦闘の道具', name:'雷のくい',     desc:'足元に設置し、8秒間近くの敵に落雷'},
+  sprout:  {kind:'battle', grp:'戦闘の道具', name:'花の苗',       desc:'周囲に射撃する花3つを召喚'},
   rage:    {kind:'battle', grp:'戦闘の道具', name:'怒りの面',     desc:'HP -10。10秒間、玉の威力2倍'},
-  soulb:   {kind:'battle', grp:'戦闘の道具', name:'魂吸いの鈴',   desc:'10秒間、敵を撃破するたびHP +3'},
+  soulb:   {kind:'battle', grp:'戦闘の道具', name:'魂吸いの鈴',   desc:'10秒間、敵撃破ごとにHP +3'},
   chain:   {kind:'battle', grp:'戦闘の道具', name:'重りの鎖',     desc:'ボス・エリートを3秒間拘束'},
   seal:    {kind:'battle', grp:'戦闘の道具', name:'封じの呪符',   desc:'8秒間、ボス・エリートのギミックを封じる'},
   scope:   {kind:'battle', grp:'戦闘の道具', name:'ねらいの眼鏡', desc:'10秒間、会心率 +50%'},
-  quick:   {kind:'battle', grp:'戦闘の道具', name:'つばめの羽',   desc:'10秒間、玉の帰還速度と発射頻度が上昇'},
-  stars:   {kind:'battle', grp:'戦闘の道具', name:'星の砂',       desc:'画面内の全ての敵に12個の星を降らせる'},
-  decoy:   {kind:'battle', grp:'戦闘の道具', name:'身代わり人形', desc:'足元に設置。8秒間、敵弾を人形へ誘導'},
-  feather: {kind:'passive', grp:'戦闘の道具', name:'よみがえりの羽', desc:'所持中に力尽きると、一度だけ最大HPの30%で復活。復活後は消滅'},
+  quick:   {kind:'battle', grp:'戦闘の道具', name:'つばめの羽',   desc:'10秒間、玉の帰還・発射が速くなる'},
+  stars:   {kind:'battle', grp:'戦闘の道具', name:'星の砂',       desc:'画面内すべての敵へ星12個を降らせる'},
+  decoy:   {kind:'battle', grp:'戦闘の道具', name:'身代わり人形', desc:'設置した人形に8秒間、敵弾を誘導'},
+  feather: {kind:'passive', grp:'戦闘の道具', name:'よみがえりの羽', desc:'所持中に力尽きると最大HP30%で復活（1回限り、使用後消滅）'},
   loupe:   {kind:'map', grp:'探索とお金', name:'鑑定のルーペ', desc:'所持中の薬を全て鑑定'},
   cat:     {kind:'map', grp:'探索とお金', name:'まねき猫',     desc:'次のショップで全品半額'},
-  ckey:    {kind:'map', grp:'探索とお金', name:'宝箱のかぎ',   desc:'宝箱を開け、アーティファクト1つを獲得'},
+  ckey:    {kind:'map', grp:'探索とお金', name:'宝箱のかぎ',   desc:'宝箱からアーティファクト1つを獲得'},
   amulet:  {kind:'map', grp:'探索とお金', name:'旅のお守り',   desc:'次の戦闘中、被ダメージ50%軽減'},
   whet2:   {kind:'map', grp:'探索とお金', name:'小さな砥石',   desc:'玉1つのLv +1'},
-  morph:   {kind:'map', grp:'探索とお金', name:'へんげの粉',   desc:'基本玉1つを未所持の基本玉に変換。Lvは引き継ぐ'},
-  reroll:  {kind:'map', grp:'探索とお金', name:'引き直しの札', desc:'次の報酬カードを1回引き直せる'},
+  morph:   {kind:'map', grp:'探索とお金', name:'へんげの粉',   desc:'基本玉1つを未所持の基本玉に変える（Lv維持）'},
+  reroll:  {kind:'map', grp:'探索とお金', name:'引き直しの札', desc:'次の報酬カードを1回引き直す'},
   goldbag: {kind:'map', grp:'探索とお金', name:'金貨のふくろ', desc:'金貨50枚に交換'},
-  oldmap:  {kind:'map', grp:'探索とお金', name:'古い地図',     desc:'次の宝箱の中身が、ひとつ増える'},
+  oldmap:  {kind:'map', grp:'探索とお金', name:'古い地図',     desc:'次の宝箱の中身 +1'},
   candle:  {kind:'map', grp:'探索とお金', name:'祈りのろうそく', desc:'カース1つを解除'},
   fruit:   {kind:'map', grp:'探索とお金', name:'命の木の実',   desc:'最大HP +8'},
-  pot:     {kind:'map', grp:'組み合わせ', name:'合成の壺',     desc:'薬2つを合成し、両方の効果を持つ「まぜた薬」を生成。一度きりの使用'},
-  mix:     {kind:'potion', grp:'組み合わせ', name:'まぜた薬', desc:'合成の壺で作成。2種類の薬の効果を同時発動'},
-  catal:   {kind:'battle', grp:'組み合わせ', name:'属性の触媒',   desc:'10秒間、融解・感電などの属性反応が条件なしで発動し、威力1.5倍'},
+  pot:     {kind:'map', grp:'組み合わせ', name:'合成の壺',     desc:'薬2つを合成して両方の効果を持つ薬に（1回限り）'},
+  mix:     {kind:'potion', grp:'組み合わせ', name:'まぜた薬', desc:'合成の壺で作る薬。2種類の効果が同時発動'},
+  catal:   {kind:'battle', grp:'組み合わせ', name:'属性の触媒',   desc:'10秒間、属性反応（融解・感電など）が無条件で発動・威力1.5倍'},
   fusec:   {kind:'map',    grp:'組み合わせ', name:'合成の触媒',   desc:'次の合成結果のLv +1'},
-  rain:    {kind:'battle', grp:'組み合わせ', name:'雨雲',         desc:'周囲の敵を濡らす。雷属性で感電'},
-  oil:     {kind:'battle', grp:'組み合わせ', name:'油のつぼ',     desc:'周囲の敵に油を付与。炎属性で引火・爆発'},
-  incense: {kind:'battle', grp:'組み合わせ', name:'毒の香',       desc:'10秒間、命中時の毒付与数が2になる'},
+  rain:    {kind:'battle', grp:'組み合わせ', name:'雨雲',         desc:'周囲の敵を濡らす（雷で感電）'},
+  oil:     {kind:'battle', grp:'組み合わせ', name:'油のつぼ',     desc:'周囲の敵に油を付与（炎で引火・爆発）'},
+  incense: {kind:'battle', grp:'組み合わせ', name:'毒の香',       desc:'10秒間、命中時に毒2つ付与'},
   twin:    {kind:'battle', grp:'組み合わせ', name:'写し身の札',   desc:'戦闘中、最も強い玉を1つ複製'},
   fuse:    {kind:'battle', grp:'組み合わせ', name:'ボムの芯',     desc:'戦闘中、爆弾 +2'},
   // 不穏な品: 灰の世界から流れついた、力と代償の品
-  ashcup:  {kind:'battle', grp:'不穏な品', dark:true, name:'灰の聖杯',   desc:'現在HPを半減。戦闘中、玉の威力 +60%'},
-  bonebell:{kind:'battle', grp:'不穏な品', dark:true, name:'骨の鈴',     desc:'通常敵のHPを半減。代償としてボス・エリートが怒り状態になる'},
-  eyejar:  {kind:'map',    grp:'不穏な品', dark:true, name:'目玉の瓶',   desc:'カース1つを受け、レジェンドカード1枚を獲得'},
-  hollow:  {kind:'battle', grp:'不穏な品', dark:true, name:'虚ろの仮面', desc:'8秒間、姿を消して敵の狙いを外す。効果終了時HP -8'},
+  ashcup:  {kind:'battle', grp:'不穏な品', dark:true, name:'灰の聖杯',   desc:'現在HP半減、戦闘中の玉の威力 +60%'},
+  bonebell:{kind:'battle', grp:'不穏な品', dark:true, name:'骨の鈴',     desc:'通常敵のHP半減、ボス・エリートは怒り状態'},
+  eyejar:  {kind:'map',    grp:'不穏な品', dark:true, name:'目玉の瓶',   desc:'カース1つを受け、レジェンドカード1枚獲得'},
+  hollow:  {kind:'battle', grp:'不穏な品', dark:true, name:'虚ろの仮面', desc:'8秒間、姿を消して敵の狙いを外す（終了時HP -8）'},
   bloodink:{kind:'map',    grp:'不穏な品', dark:true, name:'血のインク', desc:'最大HP -10。玉1つのLv +2'},
-  emberh:  {kind:'battle', grp:'不穏な品', dark:true, name:'残り火の心臓', desc:'HP10%以下で使用可能。HPを50%まで回復し、5秒間無敵'},
+  emberh:  {kind:'battle', grp:'不穏な品', dark:true, name:'残り火の心臓', desc:'HP10%以下で使用可。HP50%まで回復・5秒間無敵'},
 };
 for (const [k, q] of Object.entries(POTIONS)) Object.assign(ITEMS[k], q);
 const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'], ['緑の薬', '#5ac06a', '緑'], ['黄色い薬', '#e0c040', '黄'], ['紫の薬', '#a05ae0', '紫'], ['白い薬', '#d8d8e0', '白'], ['だいだい色の薬', '#f0903a', '橙'], ['桃色の薬', '#f29ac8', '桃'], ['水色の薬', '#7ad8e8', '水'], ['黒い薬', '#4a4458', '黒']];
 const ITEM_MAX = 3; // 持てるアイテムの数
 // 合成の壺: 薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる（使いきり）
-const POT = {name:'合成の壺', desc:'薬2つを合成し、両方の効果を持つ「まぜた薬」を生成。一度きりの使用'};
+const POT = {name:'合成の壺', desc:'薬2つを合成して両方の効果を持つ薬に（1回限り）'};
 // 爆弾（通常8個＋レジェンド専用メテオ）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
 const BOMBS = {
   ice:      {name:'氷の爆弾',     desc:'爆発範囲の敵を凍結'},
@@ -232,8 +243,8 @@ const BOMBS = {
   sand:     {name:'時の砂時計',   desc:'敵と敵弾を3秒間停止'},
   flower:   {name:'癒しの花',     desc:'爆発せず、HPを回復'},
   firework: {name:'花火',         desc:'小規模な爆発を連続発生'},
-  barrier:  {name:'鏡の結界',     desc:'一定時間、敵弾を反射する結界を展開'},
-  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り注ぎ、着弾範囲の敵に連続してダメージを与える', r:3, img:'b_meteor'},
+  barrier:  {name:'鏡の結界',     desc:'一定時間、敵弾を反射する結界'},
+  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り、着弾範囲に連続ダメージ', r:3, img:'b_meteor'},
   /* キャラの初めの爆弾（2026-12-27。報酬やお店には出ない。絵は仮） */
   starf:    {name:'星花',         desc:'通常より広範囲に爆発', ch: true, img: 'bo_firework'},
   stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true, img: 'bo_hole'},
@@ -244,30 +255,29 @@ const BOMBS = {
 const bombImg = k => (BOMBS[k] && BOMBS[k].img) || 'bo_' + k;
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
 const CURSES = {
-  heart: {name:'こわれた心',   good:'玉の威力 +70%',                 bad:'最大HP -30'},
-  chain: {name:'重い鎖',       good:'小玉 +5',         bad:'移動速度 -18%'},
-  eye:   {name:'見つめる目',   good:'会心率 +30%',               bad:'被ダメージ +25%'},
-  crown: {name:'いばらの冠',   good:'玉の威力 +45%・玉の速度 +15%',  bad:'戦闘開始時 HP -6'},
-  flame: {name:'黒い炎',       good:'全ての玉に燃焼効果・威力 +25%', bad:'HP回復量50%減少'},
-  star:  {name:'堕ちた星',     good:'持っている玉すべて Lv +1',       bad:'敵のHP +20%'},
-  blood: {name:'血のしずく',   good:'敵を倒すたび HP +1',            bad:'最大HP -20'},
-  mirror:{name:'ゆがんだ鏡',   good:'反射回数 +6・玉の速度 +25%', bad:'敵弾の速度 +25%'},
-  // 2026-12-26 追加（16種）。灰の世界のしるし。強い力と、それに見合う代償。詰みにならないよう、HPは1で止まり、最大HPは30より下がらない
-  hunger: {grp:'体と回復',   name:'飢えた玉',     good:'敵撃破時に HP +2',              bad:'戦闘開始時 HP -4'},
-  shackle:{grp:'玉',         name:'枷の玉',       good:'玉の威力 +50%',                    bad:'玉の合成不可（進化カードは獲得可能）'},
-  frenzy: {grp:'玉',         name:'狂える星',     good:'玉の速度 +40%',                    bad:'反射回数 -3'},
-  ghost:  {grp:'動きと守り', name:'亡霊のしるし', good:'回避の待ち時間50%短縮・無敵時間延長', bad:'敵弾の速度 +15%'},
-  thorn:  {grp:'動きと守り', name:'茨の契約',     good:'被弾時、周囲の敵に受けたダメージの2倍を返す', bad:'アイテム所持上限2'},
-  swarm:  {grp:'敵',         name:'群れの呪い',   good:'敵撃破時に お金 +1',            bad:'戦闘中の敵数 +30%'},
-  wrath:  {grp:'敵',         name:'怒りの残り火', good:'エリート・ボスの獲得金貨2倍',          bad:'エリート・ボスが開幕から怒り状態'},
-  hunted: {grp:'敵',         name:'狩られる者',   good:'宝箱からの選択数 +1',            bad:'第2層以降、毎戦闘で盗っ人が2体出現'},
-  lamp:   {grp:'時と闇',     name:'消えかけの灯', good:'玉の威力 +35%',                    bad:'危険床の予告時間短縮'},
-  sand:   {grp:'時と闇',     name:'砕けた砂時計', good:'玉の威力 +40%',                    bad:'戦闘90秒経過後、毎秒HP -1（最低1）'},
-  night:  {grp:'時と闇',     name:'長い夜',       good:'会心率 +25%',                  bad:'周囲が暗転し、視界が狭まる'},
-  mask:   {grp:'時と闇',     name:'白い仮面',     good:'エリートのギミックを無効化',        bad:'ボスの必殺技が3回に増加'},
-  greed:  {grp:'灰の契約',   name:'欲深き指輪',   good:'獲得金貨 +80%',                bad:'休憩時の回復不可（玉強化は可能）'},
-  oath:   {grp:'灰の契約',   name:'灰の誓い',     good:'高レアリティのカード出現率が大幅上昇',      bad:'戦闘ごとに最大HP -2（最低30）'},
-  echo:   {grp:'灰の契約',   name:'反響する爆弾', good:'爆弾の威力2倍',                  bad:'爆弾使用時に敵弾を消去できない'},
+  heart: {name:'こわれた心', good:'玉の基礎威力 +35%', bad:'最大HP -40'},
+  chain: {name:'重い鎖', good:'小玉 +2', bad:'移動速度 -28%'},
+  eye: {name:'見つめる目', good:'会心率 +12%', bad:'被ダメージ +40%（防御補正 -40pt）'},
+  crown: {name:'いばらの冠', good:'玉の基礎威力 +20%・玉の速度 +10%', bad:'戦闘開始時 HP -12（最低1）'},
+  flame: {name:'黒い炎', good:'全ての玉に弱い燃焼効果・基礎威力 +10%', bad:'休憩・回復薬等の回復量75%減少（固定回復は対象外）'},
+  star: {name:'堕ちた星', good:'取得時、持っている玉すべて Lv +1', bad:'全ての敵のHP +60%'},
+  blood: {name:'血のしずく', good:'敵撃破時 HP +1（1戦最大6）', bad:'最大HP -30'},
+  mirror:{name:'ゆがんだ鏡', good:'反射回数 +3・玉の速度 +10%', bad:'敵弾の速度 +60%'},
+  hunger: {grp:'体と回復',name:'飢えた玉',good:'敵撃破時 HP +2（1戦最大6）',bad:'戦闘開始時 HP -10（最低1）'},
+  shackle:{grp:'玉',name:'枷の玉',good:'玉の基礎威力 +30%',bad:'玉の合成不可（進化カードは獲得可能）'},
+  frenzy:{grp:'玉',name:'狂える星',good:'玉の速度 +25%',bad:'反射回数 -5（最低2）'},
+  ghost:{grp:'動きと守り',name:'亡霊のしるし',good:'回避の待ち時間0.75秒→0.55秒・無敵時間0.36秒→0.44秒',bad:'敵弾の速度 +50%'},
+  thorn:{grp:'動きと守り',name:'茨の契約',good:'被弾時、一番近い敵に受けたダメージの1.5倍を返す',bad:'アイテム所持上限1（現在の所持品は消えない）'},
+  swarm:{grp:'敵',name:'群れの呪い',good:'通常敵撃破時 金貨 +1',bad:'通常戦の敵数 +60%・通常敵HP +20%'},
+  wrath:{grp:'敵',name:'怒りの残り火',good:'エリート・途中ボスの獲得金貨 +50%',bad:'エリート・ボスのHP +20%・開幕から怒り状態（移動速度も+30%）'},
+  hunted:{grp:'敵',name:'狩られる者',good:'宝箱からの選択数 +1',bad:'第2層以降の戦闘勝利時、所持金の20%を失う／通常戦に追加で盗っ人2体（異端者・裂け目戦を除く）'},
+  lamp:{grp:'時と闇',name:'消えかけの灯',good:'玉の基礎威力 +15%',bad:'危険床の予告時間半減（0.35秒以下はそのまま）・危険床の威力 +25%'},
+  sand:{grp:'時と闇',name:'砕けた砂時計',good:'玉の基礎威力 +20%',bad:'戦闘45秒経過後、0.5秒ごとにHP -1（最低1）'},
+  night:{grp:'時と闇',name:'長い夜',good:'会心率 +12%',bad:'周囲が強く暗転・視界が狭まる／被ダメージ +15%（防御補正 -15pt）'},
+  mask:{grp:'時と闇',name:'白い仮面',good:'エリートのギミックを無効化',bad:'最大HP -12・ボスの必殺技が3回に増加'},
+  greed:{grp:'灰の契約',name:'欲深き指輪',good:'獲得金貨 +35%',bad:'休憩で回復不可・ショップの価格 +30%（玉強化は可能）'},
+  oath:{grp:'灰の契約',name:'灰の誓い',good:'高レアリティのカード出現率上昇',bad:'戦闘勝利ごとに最大HP -4（30以下からは減少しない）'},
+  echo:{grp:'灰の契約',name:'反響する爆弾',good:'爆弾の威力 +40%',bad:'爆弾使用時に敵弾を消去できず、HP -3（最低1）'}
 };
 for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
 // 高難易度限定の上位契約。カースとは別枠（所持・抽選・図鑑も別）。取得は任意・その冒険中は解除不可。
@@ -694,21 +704,21 @@ for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id;
 /* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
 const CHARS = [
   {id: '',       name: 'まほう使い', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ'},
-  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉が一定確率で凍結を付与。凍結時、周囲の敵も短時間凍る'},
-  {id: 'kinoko', name: 'キノコ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を撃破すると、胞子が周囲の敵に毒を付与'},
-  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中、8秒ごとに月の小玉 +1（最大3）'},
-  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発命中時、一定確率で小規模な追加爆発'},
+  {id: 'yuki',   name: 'ユキ',       ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉で一定確率で凍結。凍結すると周囲も短時間凍る'},
+  {id: 'kinoko', name: 'キノコ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を撃破すると胞子で周囲にも毒'},
+  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
+  {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発命中時、一定確率で小さな追加爆発'},
   {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
   {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
-  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊可能な壁を壊すとHP +2、種の小玉を生成。壁からのアイテム出現率上昇'},
+  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊壁を壊すとHP +2・種の小玉生成。壁からのアイテム出現率上昇'},
   {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
-  {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'玉に重ねた追加属性1つにつき直接威力 +8%（最大 +24%）'},
+  {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'追加属性1つごとに玉の直接威力 +8%（最大 +24%）'},
 ];
 /* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
 const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダメージ -25%', crown:'戦闘開始時 HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵弾の速度 -20%',
   hunger:'戦闘開始時 HP +4', shackle:'合成時、結果のLv +1', frenzy:'反射回数 +3', ghost:'敵弾の速度 -13%', thorn:'アイテム所持上限 +2', swarm:'戦闘中の敵数 -20%',
-  wrath:'エリートとボスの HP -12%', hunted:'盗っ人が出現しない・戦闘獲得金貨 +20%', lamp:'危険床の予告時間延長', sand:'戦闘90秒経過後、3秒ごとにHP +1（最大10）', night:'視界狭窄を無効化・会心率 +5%',
-  mask:'ボスの必殺技が1回減少', greed:'休憩の回復量 +50%', oath:'戦闘ごとに最大HP +1（最大20）', echo:'爆弾所持上限 +1'};
+  wrath:'エリートとボスの HP -12%', hunted:'盗っ人が出現せず所持金の没収なし・戦闘獲得金貨 +20%', lamp:'危険床の予告時間延長', sand:'戦闘90秒経過後、3秒ごとにHP +1（最大10）', night:'視界狭窄を無効化・会心率 +5%',
+  mask:'最大HP減少なし・ボスの必殺技が1回減少', greed:'通常価格で買い物・休憩の回復量 +50%', oath:'戦闘ごとに最大HP +1（最大20）', echo:'爆弾の弾消し復活・HP消費なし・爆弾所持上限 +1'};
 
 /* 動き方（2026-12-27）。run: 移動中に6コマの絵（k は立ち絵との大きさ合わせ）。bob: 上下のゆれ [幅, 速さ]。fly: 足が地面につかない */
 const MOVE = {ion:{kind:'float',bob:[.045,1.7],fly:true},'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
@@ -808,6 +818,6 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
