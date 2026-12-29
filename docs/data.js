@@ -657,9 +657,14 @@ BL.overworld=[
 ];
 for(const b of BL.overworld.flat())NOTE[b.img]=b.note;
 BOSSES.overworld=BL.overworld[2];
-// The explicit developer picker lists rare bosses only in the final layer.
-function bossPool(course,layer){const normal=BL[course]?.[layer-1]||[];return layer===3&&course!=='overworld'?[...normal,...BOSS_RARE]:normal.slice();}
-function pickBoss(course,layer,baseRoll,rareRoll,forced=-1){const normal=BL[course][layer-1];if(forced>=0){const pool=bossPool(course,layer);return pool[forced%pool.length];}
+// Difficulty-specific story finales. Planned for Overworld: mentor (normal), opposing presence (hard).
+// Leave unregistered until the encounter data and assets are approved. Existing BL bosses remain DEV/lab-selectable.
+const NORMAL_FINAL_BOSSES={}, HARD_FINAL_BOSSES={};
+for(const b of [...Object.values(NORMAL_FINAL_BOSSES),...Object.values(HARD_FINAL_BOSSES)])NOTE[b.img]=b.note;
+function fixedFinalBoss(course,layer,hard=false){return layer===3?(hard?HARD_FINAL_BOSSES:NORMAL_FINAL_BOSSES)[course]||null:null;}
+function specialFinalBosses(course){return [NORMAL_FINAL_BOSSES[course],HARD_FINAL_BOSSES[course]].filter(Boolean);}
+function bossPool(course,layer,hard=false){const fixed=fixedFinalBoss(course,layer,hard), normal=BL[course]?.[layer-1]||[];if(fixed)return [...normal,fixed];return layer===3&&course!=='overworld'?[...normal,...BOSS_RARE]:normal.slice();}
+function pickBoss(course,layer,baseRoll,rareRoll,forced=-1,hard=false){const fixed=fixedFinalBoss(course,layer,hard), normal=BL[course][layer-1];if(forced>=0){const pool=bossPool(course,layer,hard);return pool[forced%pool.length];}if(fixed)return fixed;
   if(layer===3&&course!=='overworld'&&rareRoll>=0&&rareRoll<RARE_BOSS_RATE*BOSS_RARE.length)return BOSS_RARE[Math.min(BOSS_RARE.length-1,Math.floor(rareRoll/RARE_BOSS_RATE))];
   return normal[Math.min(normal.length-1,Math.floor(baseRoll*normal.length))];}
 // エリートとボスのギミック（1体に1つ）。ボスはそれに加えて必殺技を持つ
@@ -1275,6 +1280,6 @@ const EN_FLAVOR = {
   el_l3_organ:"雲の管には、それぞれ異なる風の音が残る。かつて雨を呼ぶために吹かれた調べだが、その終わりだけが失われた。",
   el_l3_sphere:"深淵の液滴は器の形を覚えない。形を与えた者の影ばかり、表面の奥へ沈んでいく。",
 };
-const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -16,7 +16,7 @@ for(const c of D.COURSES){
  const expected=[1,2,3].flatMap(L=>[...(L===1?['shot','rush']:[]),...(D.EXTRA[c.id]||[]).filter(q=>q.layer===L).map(q=>q.id)]).map(k=>'en_'+c.id+'_'+k);
  assert.deepEqual(ids([g[0]]),expected);
  assert.deepEqual(ids([g[1]]),[...(D.ELITE_C[c.id]||[])].sort((a,b)=>a.layer-b.layer).map(q=>'el_'+q.id));
- assert.deepEqual(ids([g[2]]),D.BL[c.id].flat().map(b=>b.img));
+ assert.deepEqual(ids([g[2]]),[...D.BL[c.id].flat().map(b=>b.img),...D.specialFinalBosses(c.id).map(b=>b.img)]);
 }
 for(const t of tabs.slice(0,3))assert.deepEqual(Array.from(t[1].slice(0,D.COURSES.length).map(g=>g[2])),D.COURSES.map(c=>c.id));
 assert.deepEqual(ids(tabs[1][1].filter(g=>g[2]==='common')),D.ELITE_LAYERS.flat().map(e=>e.img));
@@ -28,6 +28,14 @@ ui.dex(0,'forest');assert.match(screen(),/value="forest" selected/);assert.match
 getElementById('dexCourse').onchange({target:{value:'cave'}});assert.match(screen(),/value="cave" selected/);assert.match(screen(),/data-k="en_cave_shot"/);assert(!screen().includes('data-k="en_forest_shot"'));assert.equal(ui.meta.zn.length,0);
 ui.dex(2);assert.match(screen(),/value="cave" selected/);assert.match(screen(),/<h2 class="dh">洞窟/);assert(!screen().includes('<h2 class="dh">森'));
 getElementById('dexCourse').onchange({target:{value:'all'}});assert.equal((screen().match(/<h2 class="dh">/g)||[]).length,D.COURSES.length+1);assert(!screen().includes('<h2 class="dh">1層目'));
+const hardFixture={...D.BL.overworld[2][0],img:'test_hard_boss',name:'test exclusive'};
+const previousHard=D.HARD_FINAL_BOSSES.overworld;D.HARD_FINAL_BOSSES.overworld=hardFixture;D.NOTE[hardFixture.img]='test battle guidance';D.EN_FLAVOR[hardFixture.img]='test diary content';
+let hardRow=ui.dexTabs()[2][1].find(g=>g[2]==='overworld')[1].find(e=>e.k===hardFixture.img);
+assert(hardRow&&!hardRow.ok&&hardRow.t.includes('高難易度限定')&&hardRow.t.includes(D.NOTE[hardFixture.img])&&hardRow.t.includes(D.EN_FLAVOR[hardFixture.img]));
+ui.dex(2,'overworld');assert(!screen().includes(hardFixture.name));assert(!screen().includes(D.EN_FLAVOR[hardFixture.img]));
+ui.meta.z[hardFixture.img]=1;hardRow=ui.dexTabs()[2][1].find(g=>g[2]==='overworld')[1].find(e=>e.k===hardFixture.img);assert(hardRow.ok);
+ui.dex(2,'overworld');assert(screen().includes('data-k="'+hardFixture.img+'"'));assert(!screen().includes(D.EN_FLAVOR[hardFixture.img]));
+delete ui.meta.z[hardFixture.img];delete D.NOTE[hardFixture.img];delete D.EN_FLAVOR[hardFixture.img];if(previousHard)D.HARD_FINAL_BOSSES.overworld=previousHard;else delete D.HARD_FINAL_BOSSES.overworld;
 console.log('OK course-first enemy/elite/boss ordering, complete unique roster, filter, discovery counts, and cross-tab selection');
 
 
