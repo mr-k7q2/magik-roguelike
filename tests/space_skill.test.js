@@ -32,9 +32,9 @@ async function init(co,layer,kind,hard=false){
    const [B,e]=await init('space',layer,kind,hard);const hp=B.hp;
    advance();assert.equal(B.rw.length,1);const w=B.rw[0];assert(w.space);assert.equal(w.dmg,raw);assert.equal(w.th,.55);assert.equal(w.x,5.5);assert.equal(w.y,5.5);
    e.cd=0;
-   for(let i=1;i<60;i++){advance();assert.equal(w.x,5.5);assert.equal(w.y,5.5);if(i<59){assert(!w.live);assert.equal(B.hp,hp);assert(!e.act);assert(!e.wind);}}
+   for(let i=1;i<60;i++){advance();assert.equal(w.x,5.5);assert.equal(w.y,5.5);if(i<59){assert(!w.live);assert.equal(B.hp,hp);assert(!e.act);assert(!e.wind);}if(i===30&&layer===1&&kind==='battle'&&!hard)capture('01-orbit-preview');}
    assert(w.live);assert(e.waveClear>B.t+2);assert(!e.act);assert(!e.wind);
-   while(w.r<4.65)advance();B.p.rollCd=0;assert(Bt.roll(0,0));while(!w.hit)advance();
+   while(w.r<4.65)advance();if(layer===1&&kind==='battle'&&!hard)capture('02-orbit-live');B.p.rollCd=0;assert(Bt.roll(0,0));while(!w.hit)advance();
    assert.equal(B.hp,hp);assert(B.justN>0);assert(!e.act);assert(!e.wind);
    Bt.stop();
  }
@@ -49,12 +49,12 @@ async function init(co,layer,kind,hard=false){
  // Three locked launch directions are previewed for .62s and all are actual visible bullets.
  for(const [co,layer,count] of [['space',1,3],['space',2,3],['space',3,1],['forest',1,1]]){
    const [B,e]=await init(co,layer,'battle');e.wvC=1e6;e.cd=0;advance();assert(e.wind>0);
-   const ang=e.spaceAim;if(count===3){assert(Number.isFinite(ang));assert.equal(e.wind,.62);B.p.x=6.5;advance(20);assert.equal(e.spaceAim,ang);assert(!B.eb.length);Bt.draw();assert(e.wind>0);}
+   const ang=e.spaceAim;if(count===3){assert(Number.isFinite(ang));assert.equal(e.wind,.62);B.p.x=6.5;advance(20);assert.equal(e.spaceAim,ang);assert(!B.eb.length);Bt.draw();if(layer===1)capture('03-volley-preview');assert(e.wind>0);}
    for(let i=0;i<50&&!B.eb.length;i++)advance();
    assert.equal(B.eb.length,count);if(count===3){const [left,mid,right]=B.eb;
      assert(mid.home>0);assert.equal(left.home,0);assert.equal(right.home,0);assert.equal(left.r,.13);assert.equal(mid.r,.16);
      const angle=b=>Math.atan2(b.vy,b.vx);assert(Math.abs(angle(left)-ang+.44)<1e-8);assert(Math.abs(angle(right)-ang-.44)<1e-8);
-     assert(!Number.isFinite(e.spaceAim));
+     assert(!Number.isFinite(e.spaceAim));if(layer===1){advance(23);capture('04-volley-live');}
    }Bt.stop();
  }
  console.log('PASS Space L1/L2 rings and volley: identical warning/hit geometry, no overlapping casts, genuine dodge/counter, one caster at a time, three locked separated launch vectors, normal+hard, no L3 or other-course changes.');
