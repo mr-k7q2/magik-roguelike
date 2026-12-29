@@ -29,3 +29,11 @@ getElementById('dexCourse').onchange({target:{value:'cave'}});assert.match(scree
 ui.dex(2);assert.match(screen(),/value="cave" selected/);assert.match(screen(),/<h2 class="dh">洞窟/);assert(!screen().includes('<h2 class="dh">森'));
 getElementById('dexCourse').onchange({target:{value:'all'}});assert.equal((screen().match(/<h2 class="dh">/g)||[]).length,D.COURSES.length+1);assert(!screen().includes('<h2 class="dh">1層目'));
 console.log('OK course-first enemy/elite/boss ordering, complete unique roster, filter, discovery counts, and cross-tab selection');
+
+
+// Hidden character entries are not shown even as grayed-out previews.
+const chars=ui.dexTabs().find(t=>t[0]==='キャラ');
+assert.deepEqual(ids(chars[1]),D.CHARS.filter(c=>C.charUnlocked(ui.meta,c.id)).map(c=>'ch_'+(c.id||'hero')));
+const achs=ui.dexTabs().find(t=>t[0]==='実績');const idsA=ids(achs[1]);
+for(const [i,a] of D.ACH.entries())assert.equal(idsA.includes('md_'+i),C.achievementVisible(ui.meta,a));
+console.log('OK character codex and achievement IDs appear only after character unlock');

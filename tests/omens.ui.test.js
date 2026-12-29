@@ -37,7 +37,7 @@ function boot(dev=false){
  const el=()=>({innerHTML:'',hidden:true,style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},dataset:{},querySelectorAll:()=>[],querySelector:()=>null,append:noop,addEventListener(k,f){this['ev_'+k]=f;},click(){(this.onclick||this.ev_click||noop)({target:this});}});
  const getElementById=k=>{if(k==='cast')return null;if(!els.has(k))els.set(k,el());return els.get(k);};
  const screen=getElementById('screen');screen.firstChild=el();screen.querySelector=q=>q==='.mapscroll'?el():null;
- const sel=q=>{let vals=[];const s=screen.innerHTML;if(q==='.course:not(.lock)')vals=[...s.matchAll(/data-c="([^"]+)"/g)].map(m=>['c',m[1]]);else if(q==='.chr:not(:disabled)')vals=[...s.matchAll(/<button class="chr[^"]*"[^>]*data-ch="([^"]*)"/g)].filter(m=>!m[0].includes('disabled')).map(m=>['ch',m[1]]);else if(q==='[data-omen]')vals=[...s.matchAll(/data-omen="([^"]+)"/g)].map(m=>['omen',m[1]]);else if(q==='.card')vals=[...s.matchAll(/<button class="card /g)].map((m,i)=>['index',String(i)]);else return [];
+ const sel=q=>{let vals=[];const s=screen.innerHTML;if(q==='.diff .seg button')vals=[...s.matchAll(/data-h="([01])"/g)].map(m=>['h',m[1]]);else if(q==='.course:not(.lock)')vals=[...s.matchAll(/data-c="([^"]+)"/g)].map(m=>['c',m[1]]);else if(q==='.chr:not(:disabled)')vals=[...s.matchAll(/<button class="chr[^"]*"[^>]*data-ch="([^"]*)"/g)].filter(m=>!m[0].includes('disabled')).map(m=>['ch',m[1]]);else if(q==='[data-omen]')vals=[...s.matchAll(/data-omen="([^"]+)"/g)].map(m=>['omen',m[1]]);else if(q==='.card')vals=[...s.matchAll(/<button class="card /g)].map((m,i)=>['index',String(i)]);else return [];
  return vals.map(([k,v])=>{const e=el();e.dataset[k]=v;handlers.set(q+':'+v,e);return e;});};
  const stub=()=>new Proxy({}, {get:(o,k)=>o[k]||noop});
  const ctx={C,D,Image:class{set src(v){}decode(){return Promise.resolve();}},document:{getElementById,querySelectorAll:sel,querySelector:()=>null,addEventListener:noop,createElement:el,body:el(),title:''},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>{if(fail&&k==='mahoudama.run')throw Error('quota');mem.set(k,v);},removeItem:k=>mem.delete(k)},location:{search:dev?'?dev=1&debug':'?debug'},addEventListener:noop,removeEventListener:noop,matchMedia:()=>({matches:false}),innerWidth:390,innerHeight:844,SFX:{vol:noop,play:noop},MUS:stub(),ADAPT:stub(),FX:stub(),RIT:{MIRROR:'m',GROUPS:[],start:noop,enter:cb=>cb()},Battle:{active:false},setTimeout:noop,console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
@@ -64,3 +64,18 @@ console.log('OK real title/routing/reload: twin choice, first and second ball, r
 // Developer mode has all contracts in its candidate pool; normal progress stays unchanged.
 reset({});mem.set('mahoudama.dev.opt',JSON.stringify({omen:'trader'}));b=boot(true);start(b);assert.equal(b.ui.run.unlockedOmens.length,8);assert.equal(C.omenDeal(b.ui.run)[0],'trader');assert.match(b.screen(),/旅商人の証書/);assert(!mem.has('mahoudama.run'));assert.equal(C.unlockedOmens(JSON.parse(mem.get('mahoudama.meta'))).length,0);
 console.log('OK DEV full pool and forced candidate isolated from normal save');
+
+
+// User's progressive reveal: hard-mode button shows ascension immediately below the difficulty selector.
+reset({w_space:1});const m=JSON.parse(mem.get('mahoudama.meta'));m.ascension=['hp','bullet'];mem.set('mahoudama.meta',JSON.stringify(m));b=boot();b.click('nw');
+assert(!b.screen().includes('id="ascOpen"'));b.on('.diff .seg button','1');let page=b.screen();assert(page.includes('id="ascOpen"'));assert(page.indexOf('class="diff"')<page.indexOf('id="ascOpen"'));assert(page.indexOf('id="ascOpen"')<page.indexOf('class="courses"'));assert.match(page,/アセンション 4pt/);
+b.on('.diff .seg button','0');assert(!b.screen().includes('id="ascOpen"'));b.on('.course:not(.lock)','forest');assert.equal(b.ui.run.hard,false);assert.equal(b.ui.run.ascension.length,0);assert.equal(C.ascPts(b.ui.meta.ascension),4);
+reset({w_space:1});mem.set('mahoudama.meta',JSON.stringify(m));b=boot();b.click('nw');b.on('.diff .seg button','1');b.on('.course:not(.lock)','forest');assert(b.ui.run.hard);assert.equal(C.ascPts(b.ui.run.ascension),4);
+// No hidden characters in the chooser: no disabled portraits, names, abilities, or bomb spoilers.
+for(const c of [{},{w_space:1},{w_space:1,boss_mirror_1:1},{w_space:1,w_mirror:1},{w_space:1,w_mirror:1,w_overworld:1}]){
+ reset(c);b=boot();b.click('nw');b.on('.course:not(.lock)','forest');const h=b.screen();
+ const want=D.CHARS.filter(q=>C.charUnlocked(b.ui.meta,q.id));assert.deepEqual([...h.matchAll(/data-ch="([^"]*)"/g)].map(q=>q[1]),want.map(q=>q.id));assert(!h.includes('解放条件'));assert(!h.includes('locked-char'));
+ for(const q of D.CHARS.filter(q=>!C.charUnlocked(b.ui.meta,q.id))){assert(!h.includes(q.name));assert(!h.includes('assets/'+D.heroImg(q.id)+'.webp'));}
+ b.ui.title();b.click('ac');const ac=b.screen();assert(!ac.includes('id="ascOpen"'));for(const q of D.CHARS.filter(q=>!C.charUnlocked(b.ui.meta,q.id))){assert(!ac.includes(q.name+'の旅路'));assert(!ac.includes(q.name+'の伝説'));assert(!ac.includes('assets/'+D.heroImg(q.id)+'.webp'));}
+}
+console.log('OK actual mode toggle, hidden ascension on normal, preserved saved trials, and character spoiler gating across story unlock stages');

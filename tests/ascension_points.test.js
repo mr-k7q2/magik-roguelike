@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const clone=x=>JSON.parse(JSON.stringify(x)),fresh=()=>C.normalizeMeta({c:{},perks:[]}),noop=()=>{};
 const old=D.ASC_LEGACY,all=D.ASCENSION.map(q=>q.id);assert.equal(old.length,6);assert.equal(all.length,12);assert.equal(C.ascPts(old),13);assert.equal(C.ascPts(all),30);assert(!C.ascEffectiveIds(all).includes('count'));const endgame={course:'overworld',hard:true,ascension:all};const ev=C.achievementClear(endgame);assert(ev.some(e=>e[0]==='asc_overworld_30hard'));assert(!ev.some(e=>e[0]==='asc_mod_count'||e[0]==='asc_level_6'));assert(!C.achievementClear({...endgame,hard:false}).some(e=>e[0]==='asc_overworld_30hard'));assert.equal(D.ACH.findIndex(a=>a.k==='charhard_ion'),154);
 let m=fresh();for(const k of old)assert(C.ascOpen(m,k));for(const k of all.filter(k=>!old.includes(k)))assert(!C.toggleAsc(m,k));
-assert.equal(C.ascGoal(m),4);assert(C.toggleAsc(m,'hp'));assert(C.toggleAsc(m,'bullet'));let r=C.configureRun(C.newRun('forest',1),m);
+assert.equal(C.ascGoal(m),4);assert(C.toggleAsc(m,'hp'));assert(C.toggleAsc(m,'bullet'));let r=C.configureRun(C.newRun('forest',1,true),m);
 assert.equal(C.ascPts(r.ascension),4);let rec=C.recordAscClear(m,r);assert.deepEqual(rec.unlocked,['poor']);assert.equal(m.ascRecords.forest,4);assert.equal(C.ascGoal(m),8);assert(C.toggleAsc(m,'poor'));
 for(const [k,n] of C.achievementClear(r))C.count(m,k,n);
 assert(m.c.asc_points_4===1&&m.c.asc_level_1===1&&!m.c.asc_level_3);
@@ -14,9 +14,9 @@ assert.equal(m.ascBest,30);assert.equal(C.ascGoal(m),null);assert.equal(C.unlock
 const snapshot=clone(m);r.ascension=['move'];C.recordAscClear(m,r);assert.equal(m.ascBest,snapshot.ascBest);assert.equal(m.ascRecords.forest,snapshot.ascRecords.forest);
 let legacy=C.normalizeMeta({c:{asc_level_6:1},ascension:['hp','damage'],perks:[]});assert.equal(legacy.ascBest,13);assert.deepEqual(legacy.ascension,['hp','damage']);assert.equal(legacy.c.asc_points_13,1);assert.equal(legacy.c.asc_points_18,undefined);assert(C.unlockedOmens(legacy).includes('supplies'));const oldcopy=clone(legacy);C.normalizeMeta(legacy);assert.deepEqual(legacy,oldcopy);
 const three=C.normalizeMeta({c:{asc_level_3:1}});assert.equal(three.ascBest,5);assert(C.ascOpen(three,'poor'));assert(!C.ascOpen(three,'scarcity'));
-assert(C.toggleAsc(fresh(),'eliteworld',true));let dm=fresh();dm.ascension=all;assert.equal(C.configureRun(C.newRun('forest',1),dm,false,true).ascension.length,12);assert.equal(C.configureRun(C.newRun('forest',1),dm,false,false).ascension.length,6);
+assert(C.toggleAsc(fresh(),'eliteworld',true));let dm=fresh();dm.ascension=all;assert.equal(C.configureRun(C.newRun('forest',1,true),dm,false,true).ascension.length,12);assert.equal(C.configureRun(C.newRun('forest',1,true),dm,false,false).ascension.length,6);assert.equal(C.configureRun(C.newRun('forest',1,false),dm,false,false).ascension.length,0);
 // Real starting modifiers and source snapshot.
-let q=C.configureRun(C.newRun('forest',22),{c:{w_forest:1},ascBest:30,ascension:['eliteworld','poor','silence','scarcity','narrow','restless']},false);q.char='';q.gold+=5;assert(C.prepareAscRun(q));assert.equal(q.gold,15);assert(!C.prepareAscRun(q));assert.equal(q.gold,15);
+let q=C.configureRun(C.newRun('forest',22,true),{c:{w_forest:1},ascBest:30,ascension:['eliteworld','poor','silence','scarcity','narrow','restless']},false);q.char='';q.gold+=5;assert(C.prepareAscRun(q));assert.equal(q.gold,15);assert(!C.prepareAscRun(q));assert.equal(q.gold,15);
 assert.equal(C.shopPrice(100,q),125);q.omen='trader';assert.equal(C.shopPrice(100,q),144);delete q.omen;assert.equal(C.ascRestAmount(q,C.derive(q)),14);assert.equal(C.ascRewardCount(q),2);assert(C.omenDeal(q).length===0);assert(C.chooseInitialBall(q,C.initialBallChoices(q)[0].b));assert.equal(q.balls.length,1);
 // For each map seed and all layers, converted nodes, original routes and guaranteed facilities unchanged.
 for(let seed=0;seed<300;seed++){
@@ -58,7 +58,7 @@ console.log('OK real ended and ascension screen paths: reward parity, narrowed c
 const coSrc=ui.slice(ui.indexOf('function courses(){'),ui.indexOf('/* キャラ選択'));
 const cm=fresh();cm.c=Object.fromEntries(D.COURSES.map(q=>['w_'+q.id,1]));cm.ascBest=30;cm.ascension=all;
 let ch='',nodesC=new Map();const cc=vm.createContext({C,D,meta:cm,set:{hard:true},DEV:false,page:x=>ch=x,img:k=>'<img src="assets/'+k+'.webp">',scr:{classList:{toggle:noop}},on:noop,title:noop,$:k=>{if(!nodesC.has(k))nodesC.set(k,{});return nodesC.get(k)}});
-vm.runInContext(coSrc+';courses();',cc);assert.match(ch,/ultimate-badge">終極試練/);assert.match(ch,/ultimate-warning/);assert.match(ch,/難易度 20/);assert(ch.indexOf('class="courses"')<ch.indexOf('id="ascOpen"'));assert(ch.indexOf('data-c="overworld"')<ch.indexOf('id="ascOpen"'));assert(ch.indexOf('class="diff"')<ch.indexOf('id="ascOpen"'));cc.set.hard=false;vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));cc.set.hard=true;cm.ascension=all.filter(k=>k!=='eliteworld');vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));
+vm.runInContext(coSrc+';courses();',cc);assert.match(ch,/ultimate-badge">終極試練/);assert.match(ch,/ultimate-warning/);assert.match(ch,/難易度 20/);assert(ch.indexOf('class="courses"')>ch.indexOf('id="ascOpen"'));assert(ch.indexOf('data-c="overworld"')>ch.indexOf('id="ascOpen"'));assert(ch.indexOf('class="diff"')<ch.indexOf('id="ascOpen"'));cc.set.hard=false;vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));assert(!ch.includes('id="ascOpen"'));assert.equal(C.ascPts(cm.ascension),30);cc.set.hard=true;cm.ascension=all.filter(k=>k!=='eliteworld');vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));
 console.log('OK actual course selection shows ultimate label at high difficulty 30pts only');
 
 // Actual resting page applies the displayed half-recovery; actual reward reroll keeps the two-card limit.

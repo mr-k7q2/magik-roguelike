@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.1';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.2';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -765,7 +765,7 @@ medal('altar_paid','代償の覚悟','代償の祭壇で供物を捧げる',[1,5
 for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'rooms',q.img,'luck',.03);
 for(const q of BOSS_RARE)medal('rare_boss_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'combat',q.img,'atk',.03);
 medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1],'rooms','node_rift','spd',.03);
-medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
+medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','cu_heart','hp');
 const ASCENSION = [
  {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25,pts:2},
  {id:'count',name:'群勢',desc:'通常戦の敵数 +30%（最低1体増加）',img:'node_battle',factor:1.30,pts:3},
