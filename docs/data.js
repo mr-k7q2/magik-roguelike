@@ -725,11 +725,11 @@ const CHARS = [
   {id: '',       name: 'まほう使い', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ'},
   {id: 'yuki',   name: 'ユキ',       ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉で一定確率で凍結。凍結すると周囲も短時間凍る'},
   {id: 'kinoko', name: 'キノコ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を撃破すると胞子で周囲にも毒'},
-  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
   {id: 'goggle', name: 'ゴーグル',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発命中時、一定確率で小さな追加爆発'},
   {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
-  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊壁を壊すとHP +2・種の小玉生成。壁からのアイテム出現率上昇'},
+  {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
+  {id: 'luna',   name: 'ルナ',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
   {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
   {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'移動速度1.5倍・玉威力2倍／速度+50%／範囲+60%・追加発射・玉は最低Lv3・再生バリア（1.5秒）・ブラックホールで敵弾を吸引。追加属性ごとに直接威力+8%（最大+24%）。アセンション達成・実績は対象外。幼少期のイオンは追加属性ボーナスのみで達成可能。'},
 ];

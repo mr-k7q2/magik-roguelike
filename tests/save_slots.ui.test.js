@@ -80,3 +80,12 @@ const ionLegacy={...legacyRun,char:'ion',ionMode:'power',balls:[C.mk('fire',1),C
 const prePower={...legacyRun,char:'ion',bomb:'hole',balls:[C.mk('fire',1)]};mem.set(rkey(1),JSON.stringify(prePower));b=boot();assert(!C.ionPower(b.ui.run));assert.equal(b.ui.run.balls[0].lv,1);
 const chooseMode=(mode)=>{mem.set(rkey(2),JSON.stringify(C.newRun('forest',770)));mem.set(mkey(2),JSON.stringify({c:{w_overworld:1}}));mem.set('mahoudama.selectedSlot','2');b=boot();b.click('go');assert.match(b.screen(),/イオンの姿/);b.click(mode==='normal'?'ionNormal':'ionPower');assert.match(b.screen(),mode==='normal'?/hero_ion_young\.webp/:/hero_ion\.webp/);b.char('ion');assert.equal(b.ui.run.ionMode,mode);assert.equal(get(rkey(2)).ionMode,mode);b=boot();assert.equal(b.ui.run.ionMode,mode);};
 chooseMode('normal');chooseMode('power');console.log('OK character-select mode toggle, per-run reload, legacy normal eligibility');
+
+// Character list follows the story sequence; Ion's toggle belongs immediately before Ion.
+const idsFrom=html=>[...html.matchAll(/data-ch="([^"]*)"/g)].map(m=>m[1]);
+const order=['','yuki','kinoko','goggle','neko','mocha','hoshi','luna','curse','ion'];
+assert.deepEqual(D.CHARS.map(c=>c.id),order);
+for(const [progress,expected] of [[{},order.slice(0,6)],[{w_space:1},order.slice(0,7)],[{w_space:1,boss_mirror_1:1},order.slice(0,8)],[{w_space:1,boss_mirror_1:1,w_mirror:1},order.slice(0,9)],[{w_space:1,boss_mirror_1:1,w_mirror:1,w_overworld:1},order]]){
+ mem.set(rkey(2),JSON.stringify(C.newRun('forest',900)));mem.set(mkey(2),JSON.stringify({c:progress}));mem.set('mahoudama.selectedSlot','2');b=boot();b.click('go');const html=b.screen();assert.deepEqual(idsFrom(html),expected);if(progress.w_overworld){assert(html.indexOf('data-ch="curse"')<html.indexOf('id="ionNormal"'));assert(html.indexOf('id="ionNormal"')<html.indexOf('data-ch="ion"'));}else assert(!html.includes('id="ionNormal"'));
+}
+console.log('OK six initial characters, three story unlocks, then Ion with adjacent mode switch');
