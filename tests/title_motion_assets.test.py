@@ -30,6 +30,12 @@ for g in d['groups']:
             with Image.open(MOTION/(g['wait']+'.webp')) as still:
                 a=still.getchannel('A').point(lambda x:255 if x>128 else 0)
             assert set(g['windOrder'])=={0,1,7}
+            # Both boots stay on the floor during reach AND after actual contact.
+            for name in ['hero_title_ground_reach','hero_title_ground_catch']:
+                with Image.open(MOTION/(name+'.webp')) as grounded:
+                    a2=grounded.getchannel('A').point(lambda x:255 if x>128 else 0)
+                    assert abs(a2.getbbox()[3]-a.getbbox()[3])<=3,(name,a2.getbbox(),a.getbbox())
+            assert [n for _,n in g['poses']][:3]==['hero_title_ground_reach','hero_title_ground_catch','hero_title_mount_broom']
             b=frames[0].getchannel('A').point(lambda x:255 if x>128 else 0)
             sa,wb=a.getbbox(),b.getbbox()
             assert abs((wb[1]*scale+dy)-sa[1])<4

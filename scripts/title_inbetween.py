@@ -12,7 +12,7 @@ A=Path('docs/assets/title-motion-v2')
 OUT=A/'inbetween'
 OUT.mkdir(exist_ok=True)
 GROUPS={
- 'blue':(['hero_ground','hero_title_crouch','hero_title_push','hero_title_rise','hero_title_reach_broom','hero_title_catch_broom','hero_title_mount_broom','hero_title_c_title_dive'],'hero_ground_wind_sheet',[0,0,1,1,7,7,1,0],560,480),
+ 'blue':(['hero_ground','hero_title_ground_reach','hero_title_ground_catch','hero_title_mount_broom','hero_title_c_title_dive'],'hero_ground_wind_sheet',[0,0,1,1,7,7,1,0],560,480),
  'pair':(['c_pair_wait','c_pair_rise','c_pair_turn','c_pair_push','c_pair_leap'],'c_pair_wait_wind_sheet',list(range(8)),660,500),
  'trio':(['c_trio_wait','c_trio_rise','c_trio_turn','c_trio_push','c_trio_leap'],'c_trio_wait_wind_sheet',list(range(8)),730,480),
 }
@@ -81,7 +81,7 @@ def source(n):return Image.open(A/(n+'.webp')).convert('RGBA')
 def generate():
  for group,(poses,wind,order,w,h) in GROUPS.items():
   for i,(a,b) in enumerate(zip(poses,poses[1:])):
-   for j,im in enumerate(mix(premul(source(a)),premul(source(b)),group=='blue' and i==4),1):save(im,OUT/f'{group}_pose{i}_{j}.webp')
+   for j,im in enumerate(mix(premul(source(a)),premul(source(b)),group=='blue' and i==1),1):save(im,OUT/f'{group}_pose{i}_{j}.webp')
   sheet=source(wind);strips=[Image.new('RGBA',(w*8,h)) for _ in range(2)]
   cache={}
   for i,a in enumerate(order):

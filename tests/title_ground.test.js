@@ -19,3 +19,11 @@ for(const [w,h] of [[390,844],[360,640],[1280,720],[844,390]]){
 }
 const src=require('fs').readFileSync(__dirname+'/../docs/ritual.js','utf8'); ok(!/GEMS|gems/.test(src), '宝石の描画は消した'); ok(R.MIRROR==='c_mirror_sacred', '神聖な鏡の絵'); console.log('OK 宝石なし');
 const ui=require('fs').readFileSync(__dirname+'/../docs/ui.js','utf8'); ok(!/cotherworld|OTHER_WORLD|crest|c_blue_/.test(ui+src), '向こうの人影・休む姿・使わない主人公の絵は出ない'); ok(R.GROUPS[0].wait==='hero_ground'&&R.GROUPS[0].leap==='hero_title_c_title_dive', '主人公は元の姿'); console.log('OK 人影なし');
+
+// Short landscape menu begins to the right of the pair's visible silhouette.
+R.setFloor(.40,.735);
+const short=R.geometry(844,390);ok(short.groups.pair[1]===R.ART.wide.groups.pair[1],'pair stays on the ruined-city terrace when menu is beside it');
+R.setFloor(.4,.68);ok(R.geometry(844,390).groups.pair[1]===.4,'protect against genuinely overlapping menu');
+R.setFloor(.70,.02);const small=R.geometry(360,640);ok(small.groups.blue[1]<=.70&&small.groups.trio[1]<=.70,'portrait menu still excludes feet');
+R.setFloor(1,0);
+console.log('OK portrait menu protection and landscape terrace anchor');
