@@ -626,3 +626,6 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 .mix button.out{appearance:none;color:inherit;border:none;background:transparent;padding:0;font:inherit;cursor:pointer}
 
 .secret-orb{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border:2px dashed #ad9272;border-radius:50%;background:#e7d6b9;color:#957957;font-size:30px}
+
+/* Boss diary: both portraits are shown only after the recorded defeat. */
+.dex-past-tabs{display:flex;gap:8px;margin:8px 0 12px}.dex-past-tabs>.btn{flex:1;min-width:0;margin:0;padding:9px;font-size:14px}.dex-past-tabs>[aria-selected="true"]{background:var(--ink);color:var(--paper)}

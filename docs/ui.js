@@ -349,6 +349,7 @@ function fight(){
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = run.layer || 1; /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
 function ended(r){
+  if(!labSession&&C.recordBossPast(meta,run,r)){meta.z||={};meta.z[r.bossKey]=1;meta.zn=[...new Set([...(meta.zn||[]),r.bossKey])];saveMeta();}
   const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); C.mergeFightStats(run, r); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
@@ -695,7 +696,17 @@ function dex(i, course = dexCourse){
     <div class="tabs" role="tablist">${T.map((t, k) => `<button role="tab" aria-selected="${k === i}">${t[0]}<small>${num(flat(t))}/${flat(t).length}</small>${fresh(t) && k !== i ? '<i></i>' : ''}</button>`).join('')}<button role="tab" aria-selected="false">言語</button><button role="tab" aria-selected="false">BGM</button><button role="tab" aria-selected="false">効果音</button></div>
     ${coursePicker}${shown.map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${num(l)}/${l.length}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy" ${x.im === 'ic_potion' ? 'style="filter:grayscale(1) brightness(1.55)"' : ''}><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : x.requirement ? `<button class="dx no" disabled aria-label="未解放：${x.requirement}"><span>？</span><b>未解放</b><small>${x.requirement}</small></button>` : (/^(f_|evo_)/.test(x.im) ? `<button class="dx no sil" disabled aria-label="未発見"><img src="${url(x.im)}" alt="" loading="lazy"><b>？？？</b></button>` : '<button class="dx no" disabled aria-label="未発見"><span>？</span><b>？？？</b></button>')).join('')}</div>`).join('')}`);
   $('bk').onclick = title; on('.tabs button', (e, k) => { dex(k); }); if (courseTab) $('dexCourse').onchange = e => dex(i,e.target.value); const l = shown.flatMap(g=>g[1]); if (l.some(x => zn.has(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
-  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); open(`${head(x.n)}<div class="dxbig ${x.k.startsWith('cu_') ? 'cu' : ''}">${img(x.im)}</div><div class="dxt">${x.t}</div>`); $('mClose').onclick = close; });
+  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); if(x?.ok)dexDetail(x); });
+}
+function dexDetail(x,pastPage=false){
+  if(!x?.ok)return;
+  const memory=C.bossPast(x.k), unlocked=C.bossPastUnlocked(meta,x.k);pastPage=!!(pastPage&&unlocked);
+  const tabs=unlocked?`<div class="dex-past-tabs" role="tablist" aria-label="姿の切り替え"><button class="btn" id="dexCurrent" role="tab" aria-selected="${!pastPage}">現在の姿</button><button class="btn" id="dexPast" role="tab" aria-selected="${pastPage}">かつての姿</button></div>`:'';
+  const author=C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記';
+  const t=pastPage?`<section class="dex-observation"><b>${author}</b><p>${memory.diary}</p></section>`:x.t;
+  open(`${head(pastPage&&memory.name?enemyName(memory.name):x.n)}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?memory.img:x.im)}</div><div class="dxt">${t}</div>`);
+  $('mClose').onclick=close;
+  if(unlocked){$('dexCurrent').onclick=()=>dexDetail(x,false);$('dexPast').onclick=()=>dexDetail(x,true);}
 }
 
 // ---------- 開発者モード ----------
