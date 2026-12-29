@@ -8,9 +8,11 @@ function hash(...p){ let h = 2166136261; for (const c of p.join('|')) { h ^= c.c
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const course = id => D.COURSES.find(c => c.id === id);
+const finalLayer=run=>typeof run==='string'?D.courseFinalLayer(run):run?.legacyFinalLayer===3?3:D.courseFinalLayer(run?.course);
 
 // ---- 枝分かれマップ: rows[0] が入口、rows[ROWS] がボス。node = {id,r,c,type,next[]}
-function makeMap(seed, layer = 1){
+function makeMap(seed, layer = 1, cid){
+  if(layer===4&&cid==='overworld')return [[{id:'prep-rest',r:0,c:0,type:'rest',next:['boss']},{id:'prep-shop',r:0,c:2,type:'shop',next:['boss']},{id:'prep-workshop',r:0,c:4,type:'workshop',next:['boss']}],[{id:'boss',r:1,c:2,type:'boss',next:[]}]];
   const R = rng(layer > 1 ? hash(seed, 'map', layer) : hash(seed, 'map')), at = Array.from({length: ROWS}, () => Array(COLS).fill(null)), edges = Array.from({length: ROWS}, () => []);
   const get = (r, c) => at[r][c] || (at[r][c] = {id: r + '-' + c, r, c, type: 'battle', next: []});
   const starts = [];
@@ -72,10 +74,10 @@ function finalShop(rows){
 }
 // 旧版の途中セーブは選んだ道や報酬を変えずにショップだけ追加。既に最終ボスへ入っていたらその戦いを維持。
 function upgradeMap(run){
-  const changed=ascMap(run);if(!run||run.layer!==3||!run.map||run.node==='boss'||run.pos==='boss')return changed;
+  let changed=ascMap(run);if(run?.course==='overworld'&&run.layer===3&&D.courseFinalLayer('overworld')===4&&!run.legacyFinalLayer&&(run.rewindCheckpoint||run.rewindPending||run.rewindUsed)){run.legacyFinalLayer=3;changed=true;}if(!run||run.layer!==3||!run.map||run.node==='boss'||run.pos==='boss')return changed;
   return finalShop(run.map)||changed;
 }
-const totalRooms = run => (ROWS + 1) * D.LAYERS.length + ((run.layer || 1) < 3 || run.map.length > ROWS + 1 ? 1 : 0);
+const totalRooms = run => (ROWS + 1) * 3 + ((run.layer || 1) < 3 || run.layer===4 || run.map.length > ROWS + 1 ? 1 : 0) + (finalLayer(run)===4?2:0);
 const node = (run, id) => run.map.flat().find(n => n.id === id);
 function choices(run){ // いま選べるノード
   if (run.phase === 'node' || run.phase === 'reward') return [run.node];
@@ -194,7 +196,7 @@ function storyKind(meta,run,event){
  if(run.course==='mirror' && l===1 && !charUnlocked(meta,'luna')){
    const k=event==='beforeBoss'?'lunaPrison':'lunaRescue';return meta.storySeen?.[k]?null:k;
  }
- if(event==='victory' && l>=D.LAYERS.length){
+ if(event==='victory' && l>=finalLayer(run)){
    if(run.course==='space'&&!charUnlocked(meta,'hoshi')&&!meta.storySeen?.hoshi)return 'hoshi';
    if(run.course==='mirror'&&!charUnlocked(meta,'curse'))return 'curse';
    if(run.course==='overworld'&&!charUnlocked(meta,'ion'))return 'ion';
@@ -420,7 +422,7 @@ function takePreDrinks(run){ const q = pendingDrinks(run); delete run.preDrinks;
 function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
 // One time rewind per adventure. Checkpoints are plain save data, never a live Battle object.
 const copyRun=r=>JSON.parse(JSON.stringify(r));
-function rewindEligible(run){return !!(run&&!run.rewindUsed&&run.layer===3&&Array.isArray(run.map)&&node(run,run.node)?.type==='boss');}
+function rewindEligible(run){return !!(run&&!run.rewindUsed&&run.layer===finalLayer(run)&&Array.isArray(run.map)&&node(run,run.node)?.type==='boss');}
 function rewindCheckpoint(run,seed,big){
   if(!rewindEligible(run)||run.rewindPending)return null;
   const before=copyRun(run);delete before.rewindCheckpoint;delete before.rewindPending;delete before.rewindRetry;
@@ -432,7 +434,7 @@ function rewindLoss(run,r){
 }
 function restoreRewind(run){
   if(!rewindLoss(run,run?.rewindPending))return null;
-  const cp=run.rewindCheckpoint,r=copyRun(cp.before);r.rewindUsed=true;
+  const cp=run.rewindCheckpoint,r=copyRun(cp.before);r.rewindUsed=true;if(run.legacyFinalLayer===3)r.legacyFinalLayer=3;
   r.rewindRetry={seed:cp.seed,big:cp.big,bossKey:cp.bossKey,course:r.course,layer:r.layer,node:r.node};r.phase='rewindRetry';return r;
 }
 function newRun(cid, seed, hard = false){
@@ -530,7 +532,7 @@ function eliteArtCards(run,R,used=new Set()){
 const price = (c, run) => shopPrice([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1),run); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
-function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; ascMap(run); }
+function nextLayer(run){ if((run.layer||1)>=finalLayer(run))return false;run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer,run.course); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; ascMap(run);return true; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 // 特別な部屋。確定処理は1つの同期トランザクションで行い、UIから即座に保存する。
 const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
@@ -619,6 +621,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

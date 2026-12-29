@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const base=path.resolve(__dirname,'../docs'),native=process.env.NATIVE_CANVAS==='1',nc=native?require('@napi-rs/canvas'):null,noop=()=>{},grad={addColorStop:noop,setTransform:noop};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const fixture={...D.BL.overworld[2][0],id:'test_master',name:'TEST CURRENT',img:'hero_ion_young',past:{img:'hero_ion',name:'TEST PAST',diary:'TEST PAST DIARY'},gim:'armor',gims:['armor']};
-D.NORMAL_FINAL_BOSSES.overworld=fixture;D.NOTE[fixture.img]='TEST MECHANICS';D.EN_FLAVOR[fixture.img]='TEST CURRENT DIARY';
+D.NORMAL_FINAL_BOSSES.overworld=fixture;D.HARD_FINAL_BOSSES.overworld={...D.BL.overworld[2][1],name:'test hard finale'};D.NOTE[fixture.img]='TEST MECHANICS';D.EN_FLAVOR[fixture.img]='TEST CURRENT DIARY';
 function boot(dev,stored){
  const mem=stored||new Map();if(!stored)for(const prefix of ['mahoudama.','mahoudama.dev.']){
   const r=C.newRun('cave',6621);r.char='yuki';r.balls=[C.mk('ice',3)];r.phase='map';r.hp=51;
@@ -31,7 +31,7 @@ function boot(dev,stored){
 async function ready(b){for(let i=0;i<1000&&!b.Battle.B?.ready;i++)await new Promise(r=>setTimeout(r,4));assert(b.Battle.B?.ready,'actual lab Battle.start completed');b.Battle.B.manual=true;return b.Battle.B;}
 function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
-function finalRun(){const r=C.newRun('overworld',913);r.layer=3;r.map=C.makeMap(r.seed,3);r.balls=[C.mk('fire',2)];r.hp=70;r.char='';r.phase='map';return r;}
+function finalRun(){const r=C.newRun('overworld',913);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.balls=[C.mk('fire',2)];r.hp=70;r.char='';r.phase='map';r.pos='prep-rest';r.path=['prep-rest'];return r;}
 function bossId(r){return r.map.flat().find(n=>n.type==='boss').id;}
 function openDetail(b){b.UI.dex(2,'overworld');b.detail(fixture.img);}
 function noPast(b){assert(!b.modal().includes('dexPast'));assert(!b.modal().includes('TEST PAST DIARY'));assert(!b.modal().includes('TEST PAST</h1>'));}
@@ -56,6 +56,6 @@ function noPast(b){assert(!b.modal().includes('dexPast'));assert(!b.modal().incl
  // DEV actual forced victory does not count, including the force-win path in main adventure.
  const u=finalRun();d.UI.run=u;d.UI.enter(bossId(u));B=await ready(d);ticks(d,180);d.Battle.force(true);ticks(d,240);assert(!d.Battle.active);assert(!C.bossPastUnlocked(d.UI.meta,fixture.img));
  // Lab actual defeat is also isolated from persistent/active adventure records.
- d.UI.title();const before=d.snapshot();d.click('labEntry');d.change('labCo','overworld');d.change('labLayer',3);d.change('labTarget','boss');d.change('labEnemy',D.bossPool('overworld',3,false).indexOf(fixture));d.click('labStart');B=await ready(d);ticks(d,180);B.boss.gOff=B.t+20;d.Battle.hurt(B.boss,1e12,{dot:true,src:C.ballStat(B.run.balls[0])});ticks(d,240);assert.match(d.screen(),/実験結果/);d.click('labLeave');assert.deepEqual(d.snapshot(),before);assert(!C.bossPastUnlocked(d.UI.meta,fixture.img));
+ d.UI.title();const before=d.snapshot();d.click('labEntry');d.change('labCo','overworld');d.change('labLayer',4);d.change('labTarget','boss');d.change('labEnemy',D.bossPool('overworld',4,false).indexOf(fixture));d.click('labStart');B=await ready(d);ticks(d,180);B.boss.gOff=B.t+20;d.Battle.hurt(B.boss,1e12,{dot:true,src:C.ballStat(B.run.balls[0])});ticks(d,240);assert.match(d.screen(),/実験結果/);d.click('labLeave');assert.deepEqual(d.snapshot(),before);assert(!C.bossPastUnlocked(d.UI.meta,fixture.img));
  console.log('PASS actual adventure victory, loss, DEV force, DEV sighting, lab defeat, current/past navigation and slot/reload isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

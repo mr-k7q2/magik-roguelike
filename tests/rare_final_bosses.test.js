@@ -33,13 +33,13 @@ const bodyClear=(B,e)=>{
  const ordinary={...D.BL.overworld[2][1],id:'test_exclusive_normal',name:'test exclusive normal'};
  const prior=D.HARD_FINAL_BOSSES.overworld, priorNormal=D.NORMAL_FINAL_BOSSES.overworld;
  D.HARD_FINAL_BOSSES.overworld=fixture;D.NORMAL_FINAL_BOSSES.overworld=ordinary;
- for(const co of D.COURSES)for(let l=1;l<=3;l++)for(const hard of [false,true]){
-  const pool=D.bossPool(co.id,l,hard),exclusive=co.id==='overworld'&&l===3, fixed=hard?fixture:ordinary;
-  if(exclusive){assert.deepEqual(pool,[...D.BL.overworld[2],fixed]);assert.strictEqual(D.pickBoss(co.id,l,.95,.01,-1,hard),fixed);assert.strictEqual(D.pickBoss(co.id,l,.95,.01,2,hard),fixed);assert.strictEqual(D.pickBoss(co.id,l,.95,.01,0,hard),D.BL.overworld[2][0]);}
+ for(const co of D.COURSES)for(let l=1;l<=D.courseFinalLayer(co.id);l++)for(const hard of [false,true]){
+  const pool=D.bossPool(co.id,l,hard),exclusive=co.id==='overworld'&&l===4, fixed=hard?fixture:ordinary;
+  if(exclusive){assert.deepEqual(pool,[fixed]);assert.strictEqual(D.pickBoss(co.id,l,.95,.01,-1,hard),fixed);assert.strictEqual(D.pickBoss(co.id,l,.95,.01,0,hard),fixed);}
   else{assert(!pool.includes(fixture)&&!pool.includes(ordinary));assert(![ordinary,fixture].includes(D.pickBoss(co.id,l,.95,.01,-1,hard)));}
  }
  for(const hard of [false,true]){
-  const r=C.newRun('overworld',321,hard);r.layer=3;r.map=C.makeMap(r.seed,3);r.balls=[C.mk('fire',2)];r.hp=70;
+  const r=C.newRun('overworld',321,hard);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.balls=[C.mk('fire',2)];r.hp=70;
   const node=r.map.flat().find(n=>n.type==='boss');r.node=node.id;
   await Bt.start({run:r,node,big:-1,P:C.derive(r),seed:42,set:{auto:false,soft:true},onSeen:noop,onEnd:noop});
   const B=Bt.B;assert.strictEqual(B.waves[0][0].big,hard?fixture:ordinary);for(let j=0;j<180&&!B.boss;j++)Bt.tick(1/30);

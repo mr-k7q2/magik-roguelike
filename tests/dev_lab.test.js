@@ -56,12 +56,12 @@ b.change('labMode','basic');b.change('labChar','ion');b.change('labLv',1);b.chan
  b.click('labConfigure');b.change('labTarget','boss');b.change('labEnemy',1);b.click('labStart');B=await ready(b);assert.equal(B.title,D.bossPool(B.co.id,1)[1].name);ticks(b,180);b.click('btnPause');b.click('labLeave');assert.match(b.screen(),/続きから/);assert(!b.Battle.active);assert.deepEqual(clone(b.UI.run),initialRun);assert.deepEqual(clone(b.UI.meta),initialMeta);assert.deepEqual(clone(b.UI.set),initialSettings);assert.deepEqual(b.snapshot(),initial);assert.equal(b.writes.length,writes,'no localStorage write during lab');
  // Synthetic hard final roster, scoped exclusively to the real lab difficulty control.
  const fixture={...D.BL.overworld[2][0],id:'test_exclusive',name:'test exclusive'};
- const prior=D.HARD_FINAL_BOSSES.overworld;D.HARD_FINAL_BOSSES.overworld=fixture;
- b.click('labEntry');b.change('labCo','overworld');b.change('labLayer',3);b.change('labTarget','boss');
- assert(!b.screen().includes(fixture.name));b.change('labHard',1);assert(b.screen().includes(fixture.name));b.change('labEnemy',D.bossPool('overworld',3,true).indexOf(fixture));b.click('labStart');B=await ready(b);
+ const prior=D.HARD_FINAL_BOSSES.overworld,priorNormal=D.NORMAL_FINAL_BOSSES.overworld;D.HARD_FINAL_BOSSES.overworld=fixture;D.NORMAL_FINAL_BOSSES.overworld={...D.BL.overworld[2][1],name:'test normal finale'};
+ b.click('labEntry');b.change('labCo','overworld');b.change('labLayer',4);b.change('labTarget','boss');
+ assert(!b.screen().includes(fixture.name));b.change('labHard',1);assert(b.screen().includes(fixture.name));b.change('labEnemy',D.bossPool('overworld',4,true).indexOf(fixture));b.click('labStart');B=await ready(b);
  assert.equal(B.run.hard,true);assert.equal(B.title,fixture.name);ticks(b,180);assert.strictEqual(B.boss.big,fixture);
  b.click('btnPause');b.click('labConfigure');b.change('labHard',0);assert(!b.screen().includes(fixture.name));b.click('labExit');assert.deepEqual(b.snapshot(),initial);
- if(prior)D.HARD_FINAL_BOSSES.overworld=prior;else delete D.HARD_FINAL_BOSSES.overworld;
+ if(prior)D.HARD_FINAL_BOSSES.overworld=prior;else delete D.HARD_FINAL_BOSSES.overworld;if(priorNormal)D.NORMAL_FINAL_BOSSES.overworld=priorNormal;else delete D.NORMAL_FINAL_BOSSES.overworld;
  // DEV menu entry also works; production saved run remains separate and no lab persistent config survives exit.
  b.click('devBtn');assert.match(b.modal(),/実験室/);b.click('devLab');assert.match(b.screen(),/実験室/);b.click('labExit');assert.deepEqual(b.snapshot(),initial);
  console.log('PASS DEV lab UI entry, secret/evo/ultimate level selection, independent battle, dummy HP/attack, retry/result, exact selected elite, no persisted or in-memory run/meta/settings mutations; production gated');
