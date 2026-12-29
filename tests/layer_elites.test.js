@@ -56,6 +56,16 @@ const bodyClear=(B,e)=>{
  assert.equal(got.size,24);assert.equal(actualSig.size,16);assert(effects>=28,'signature attacks generate actual attack objects');
  // Verify rare replacement still wins when explicitly forced and course-specific remains available.
  for(const [l,id] of [[1,'maskbook'],[2,'eyemage']]){const r=C.newRun('forest',6);r.layer=l;r.forceRare=id;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:0,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert.equal(Bt.B.rare,id);assert.equal(Bt.B.waves[0][0].big.id,id);Bt.stop();}
+ // Transformed Ascension elite nodes keep the rare roll tied to actual elite slots.
+ for(const [l,id] of [[1,'maskbook'],[2,'eyemage']]){
+  const nd={id:'trial-test',r:3,type:'elite'};
+  let seed=1;while(C.rng(C.hash(seed,nd.id,'rare',l-1))()>=D.RARE[id].p)seed++;
+  for(const [trial,forced] of [[false,false],[true,false],[true,true]]){
+   const r=C.newRun('forest',seed);r.layer=l;r.node=nd.id;r.balls=[C.mk('fire',2)];if(forced)r.forceRare=id;
+   await Bt.start({run:r,node:{...nd,trialElite:trial},big:-1,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});
+   assert.equal(Bt.B.rare||null,trial&&!forced?null:id);Bt.stop();
+  }
+ }
  const r=C.newRun('forest',5);r.layer=3;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:D.ELITE_LAYERS[2].length,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert(expectedC.has(Bt.B.waves[0][0].big.id));Bt.stop();
  console.log('OK '+runs+' real Battle VM runs, 24 common elites, 16 signature attacks, '+effects+' signature effect checks, exact layer pools across 8 courses, clear wall bounds, rare/course spawns, existing HP +10%');console.log(JSON.stringify(diagnostics));
 })().catch(e=>{console.error(e);process.exitCode=1;});
