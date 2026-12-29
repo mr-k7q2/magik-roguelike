@@ -4,7 +4,7 @@
 // start() at the encounter reveal. On leaving or defeating the rare enemy,
 // stop({resumeId:ordinarySong}). The next normal scene may call MUS.play itself.
 (() => {
- const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745,bpm:124},'rare_orbit': {name:'四天の視線',end:83.33333333333333,bpm:144},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866,bpm:148}};
+ const INFO = {'rare_masked': {name:'仮面は頁をめくる',end:81.29031746031745,bpm:124},'rare_orbit': {name:'四天の視線',end:83.33333333333333,bpm:144},'rare_wanderer': {name:'禁呪の行軍',end:77.83784580498866,bpm:148},'rare_exile': {name:'灰の放浪者',end:87.27271875,bpm:132},'rare_towerknight': {name:'塔の剣と呪い',end:85.71428125,bpm:112},'rare_nighthunter': {name:'夜を喰らう狩人',end:75.78946875,bpm:152},'rare_storykeeper': {name:'炉辺の語り部',end:80,bpm:108}};
  const PATH='audio/rare/';
  const MIXK=.68; // ふつうの曲（エリート曲 約-24.5dB）と同じくらいの大きさに（専用曲は約3dB大きかった。2026-12-28 実測）
  let current=null, generation=0, volume=.6, encoded=new Map(), decoded=null, decoding=null;
