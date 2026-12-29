@@ -63,6 +63,16 @@
     tornado: (a, o, t, m) => noise(a, o, t, .09, {v: .04 * m, f: 900, to: 400, type: 'bandpass', Q: 3}),
     sat: (a, o, t, m) => tone(a, o, t, note(100), .06, {type: 'triangle', v: .035 * m}),
     quake: (a, o, t, m) => tone(a, o, t, 80, .1, {type: 'sine', v: .08 * m, to: 50}),
+    // 追加属性は一発ずつ聞き分けられる短い固有音。
+    barrier: (a,o,t,m) => tone(a,o,t,1180,.12,{type:'sine',v:.04*m,to:1740}),
+    echo: (a,o,t,m) => {tone(a,o,t,760,.07,{type:'sine',v:.039*m});tone(a,o,t+.055,760,.08,{type:'sine',v:.018*m});},
+    clock: (a,o,t,m) => {tone(a,o,t,1700,.025,{type:'triangle',v:.027*m});tone(a,o,t+.043,1050,.03,{type:'triangle',v:.025*m});},
+    deflect: (a,o,t,m) => tone(a,o,t,940,.09,{type:'triangle',v:.044*m,to:430}),
+    comet: (a,o,t,m) => {noise(a,o,t,.10,{v:.04*m,f:2700,to:700,type:'bandpass',Q:2});tone(a,o,t,1100,.12,{type:'sine',v:.028*m,to:480});},
+    seal: (a,o,t,m) => tone(a,o,t,190,.12,{type:'triangle',v:.04*m,to:70}),
+    resonance: (a,o,t,m) => {tone(a,o,t,620,.12,{type:'sine',v:.04*m});tone(a,o,t+.03,930,.11,{type:'sine',v:.025*m});},
+    egg: (a,o,t,m) => {tone(a,o,t,480,.10,{type:'triangle',v:.055*m,to:140});noise(a,o,t,.04,{v:.026*m,f:800,to:400});},
+    virus: (a,o,t,m) => {tone(a,o,t,280,.07,{type:'triangle',v:.04*m,to:540});tone(a,o,t+.04,460,.08,{type:'sine',v:.033*m,to:210});},
     chain: (a, o, t, m) => { tone(a, o, t, 1900, .04, {type: 'square', v: .02 * m, q: 2500}); tone(a, o, t + .03, 2300, .04, {type: 'square', v: .018 * m, q: 2500}); },
   };
   const layer = (a, o, t, p) => { const f = p && EL[p.el]; if (!f) return; const m = p.evo ? 1.4 : 1; f(a, o, t + .004, m); if (p.evo) tone(a, o, t + .03, note(108), .08, {type: 'sine', v: .02}); }; /* 進化した玉は、上に小さなきらめき */
@@ -109,7 +119,9 @@
     elite: (a, o, t) => { tone(a, o, t, 98, .6, {type: 'sawtooth', v: .1, q: 600, at: .04}); tone(a, o, t + .12, 146.8, .5, {type: 'triangle', v: .14}); },
     win: (a, o, t) => { arp(a, o, t, [72, 76, 79], .09, .2, {type: 'square', v: .06, q: 3000}); tone(a, o, t + .27, note(84), .6, {type: 'square', v: .07, q: 3000}); tone(a, o, t + .27, note(76), .6, {type: 'triangle', v: .12}); },
     lose: (a, o, t) => arp(a, o, t, [67, 63, 60, 55], .16, .32, {type: 'triangle', v: .26}),
-    clear: (a, o, t) => { arp(a, o, t, [60, 64, 67, 72, 76, 79], .075, .3, {type: 'square', v: .1, q: 3200}); [72, 76, 79, 84].forEach(n => tone(a, o, t + .5, note(n), 1.1, {type: 'triangle', v: .15, at: .02})); noise(a, o, t + .5, .5, {v: .06, f: 7000, type: 'highpass'}); },
+    clear: (a, o, t) => { // ファンファーレと喧嘩しない、短い金色の光とトロフィーのきらめき（Dの和音）
+      noise(a,o,t,.38,{v:.095,f:3600,type:'highpass'});[74,81,86].forEach((n,i)=>tone(a,o,t+.027*i,note(n),.43-i*.06,{type:'triangle',v:.085,at:.014}));tone(a,o,t+.17,note(98),.3,{type:'sine',v:.05,at:.01});
+    },
     hitmax: (a, o, t, p) => { const f = note([96, 100, 103][(p.n || 0) % 3]); tone(a, o, t, f, .3, {type: 'sine', v: .14}); tone(a, o, t, f * 2.76, .14, {type: 'sine', v: .05}); tone(a, o, t, f / 2, .12, {type: 'triangle', v: .1}); noise(a, o, t, .05, {v: .08, f: 7000, type: 'highpass'}); }, // 当たりのあと: 鈴のような音
     awakening: (a,o,t,p) => { const lv=Math.max(1,Math.min(3,Math.floor((p.n||100)/100))), ns=[72,79,84,88,91,96].slice(0,2+lv); arp(a,o,t,ns,.085,.22,{type:'triangle',v:.15}); const end=t+ns.length*.085; [72,79,84,88].slice(0,lv+1).forEach(n=>tone(a,o,end,note(n),.45+lv*.17,{type:'sine',v:.12,at:.018})); if(lv===3){noise(a,o,end,.4,{v:.06,f:7000,type:'highpass'});tone(a,o,end,82,.6,{type:'sine',v:.14,to:55});} },
     limitbreak: (a,o,t) => { arp(a,o,t,[57,64,69,76,81],.06,.25,{type:'triangle',v:.18}); tone(a,o,t+.3,note(81),.65,{type:'sine',v:.2}); },
