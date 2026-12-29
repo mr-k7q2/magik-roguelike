@@ -236,10 +236,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #1b121a99);animation:mGateIn 1.2s ease-out both}
 @keyframes mGateIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .title.rit.scene-ground .cast span{transform:translate(-50%,-100%);filter:none;transform-origin:50% 100%}
-.title.rit.scene-ground .cast span.on img{animation:none;filter:drop-shadow(1px 1px 1px #34231e88)} /* 体ごと揺らさない（風は wind の canvas で布と髪だけ） */
+.title.rit.scene-ground .cast span.on img{animation:none;filter:drop-shadow(1px 1px 1px #34231e88)} /* 体ごと揺らさない（風は8枚の描き下ろし） */
 .title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-.6%;left:var(--sl,12%);width:var(--sw,76%);height:max(5px,6%);background:radial-gradient(closest-side,#1a0f0bcc,#1a0f0b55 60%,transparent);border-radius:50%;z-index:-1} /* 足もとの影（接地） */
 .title.rit.scene-ground .cast span[data-g=blue]{--sl:20%;--sw:62%}.title.rit.scene-ground .cast span[data-g=pair]{--sl:8%;--sw:84%}.title.rit.scene-ground .cast span[data-g=trio]{--sl:2%;--sw:96%}
-.title.rit .cast span.windy img{visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
+.title.rit .cast span.windy img:not(.broom){visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
 .title.rit #rfg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2} /* 手前の砂塵と小石（キャラより前） */
 .scene-c .cband{position:absolute;left:0;display:flex;width:max-content;pointer-events:none;animation:cBand linear infinite}.scene-c .cband img{height:100%;width:auto;flex:none;margin-right:-6%}
 .scene-c .cb-far{top:-3%;height:24%;opacity:.34;animation-duration:70s}.scene-c .cb-mid{top:5%;height:30%;opacity:.5;animation-duration:26s;filter:brightness(.7)}
@@ -324,3 +324,11 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .weapon-meter{height:7px;border-radius:6px;background:#dfc8aa;margin:5px 0 4px;overflow:hidden}.weapon-meter span{display:block;height:100%;min-width:0;background:linear-gradient(90deg,#c98b30,#f4b94c 75%,#ffe27a);border-radius:6px}
 .weapon-detail{font-size:10px;color:#71533f;display:flex;flex-wrap:wrap;gap:2px 7px;line-height:1.35}.weapon-note,.weapon-results.empty p{font-size:10px;color:var(--soft);line-height:1.5;margin:0;overflow-wrap:anywhere}
 @media(max-width:350px){.weapon-head{display:block}.weapon-head strong{display:block;font-size:14px}.weapon-results{padding:9px}.weapon-icon{width:30px;height:30px}.weapon-stat{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}.party-cast{inset:10px 8% 38px}}
+
+/* タイトルv2: 同じ原画の足をアンカーにする。風のcanvasと静止絵が描画できた姿だけを切り替える。
+   箒は主人公より後ろに描き、箒を含むreach以降の絵の交換時に消す。 */
+.title.rit.scene-ground .cast span{isolation:isolate}
+.title.rit.scene-ground .cast span > img:not(.broom){position:relative;z-index:1;width:100%;height:100%}
+.title.rit .cast span canvas.wind{z-index:1}
+.title.rit.scene-ground .cast span > img.broom{position:absolute;z-index:0;visibility:visible;height:auto;pointer-events:none;animation:none!important;transform-origin:50% 50%}
+.title.rit .cast span.windy img:not(.broom){visibility:hidden}

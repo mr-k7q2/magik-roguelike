@@ -1,0 +1,111 @@
+// Deterministic integration test for the title loop. Unlike the browser tests,
+// this uses a tiny DOM/Canvas test double, so image readiness, every animation
+// tick, cancellation and the soft-motion setting are reproducible.
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+global.window = {};
+global.devicePixelRatio = 1.5;
+global.matchMedia = () => ({matches: false}); window.matchMedia = matchMedia;
+global.addEventListener = global.removeEventListener = global.dispatchEvent = () => {};
+let now = 0, nextRaf, timers = [], sounds = [], flash = null, readyLater = new Map();
+global.performance = {now: () => now};
+global.requestAnimationFrame = fn => (nextRaf = fn, 1);
+global.cancelAnimationFrame = () => { nextRaf = null; };
+global.setTimeout = (fn, ms) => { timers.push({fn, at: now + ms}); };
+global.SFX = {play: (name, opt) => sounds.push([name, opt?.n, now])}; window.SFX = SFX;
+const runTimers = () => { const due = timers.filter(t => t.at <= now); timers = timers.filter(t => t.at > now); due.forEach(t => t.fn()); };
+class El {
+  constructor(tag = 'div'){ this.tagName = tag.toUpperCase(); this.children = []; this.parentNode = null; this.dataset = {}; this.offsetWidth = 200; this.offsetHeight = 140; this.offsetLeft = 0; this.offsetTop = 0; this.isConnected = true; const c = new Set();
+    this.classList = {add: k => c.add(k), remove: k => c.delete(k), contains: k => c.has(k)};
+    this.style = {setProperty(k,v){ this[k]=v; }, removeProperty(k){ delete this[k]; }};
+    this.attributes = {}; this.draws = [];
+  }
+  appendChild(el){ el.remove(); el.isConnected = true; el.parentNode=this; this.children.push(el); if(el.id==='wflash') flash=el; return el; }
+  remove(){ if(this.parentNode){ this.parentNode.children=this.parentNode.children.filter(x=>x!==this); this.parentNode=null; } this.isConnected=false; if(flash===this)flash=null; }
+  replaceWith(el){const p=this.parentNode; if(!p)throw Error('replace disconnected'); const i=p.children.indexOf(this); el.remove(); p.children[i]=el; this.parentNode=null; this.isConnected=false; el.parentNode=p; el.isConnected=true;}
+  querySelector(s){if(s==='#cast')return this.children.find(x=>x.id==='cast'); if(s==='img')return this.children.find(x=>x.tagName==='IMG'); return null;}
+  querySelectorAll(s){return s==='span[data-g]'?this.children.filter(x=>x.dataset.g):[];}
+  getBoundingClientRect(){ return {width:this.offsetWidth,height:this.offsetHeight}; }
+  setAttribute(k,v){this.attributes[k]=v;}
+  getAttribute(k){return this.attributes[k]||null;}
+  addEventListener(){}
+  getContext(){
+    const cvs=this;
+    return new Proxy({}, {get(obj,k){
+      if(k==='createRadialGradient')return()=>({addColorStop(){}});
+      if(k==='drawImage')return (...args)=>cvs.draws.push(args);
+      if(k==='getImageData'||k==='putImageData')throw Error('wind must not warp pixels');
+      return typeof obj[k]==='undefined'?()=>{}:obj[k];
+    }});
+  }
+}
+class Img extends El {
+  constructor(){super('img');this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}
+  get src(){return this.attributes.src||'';}
+  set src(v){this.attributes.src=v; const n=v.split('/').pop().replace('.webp',''), w=window.RIT.GROUPS.find(g=>g.wait===n||g.wind===n||g.poses.some(([,p])=>p===n)); this.naturalWidth=w?w.size[0]*(n===w.wind?8:1):448;this.naturalHeight=w?w.size[1]:248;this.complete=true;}
+  decode(){ const n=this.src.split('/').pop().replace('.webp',''); return readyLater.get(n)?.p||Promise.resolve(); }
+}
+global.Image=Img;
+global.document={body:new El('body'),createElement:tag=>tag==='img'?new Img():new El(tag),getElementById:id=>id==='wflash'?flash:null};
+require('../docs/ritual.js');
+const R=window.RIT, assetDir=path.join(__dirname,'../docs/assets/title-motion-v2');
+function setup(soft=false){
+  now=0; timers=[]; sounds=[]; flash=null;
+  const sc=new El(), box=new El(), cv=new El('canvas'), fg=new El('canvas'); box.id='cast';sc.appendChild(box);sc.appendChild(cv);sc.appendChild(fg);
+  cv.offsetWidth=fg.offsetWidth=390;cv.offsetHeight=fg.offsetHeight=844;
+  const G=R.geometry(390,844);
+  for(const q of R.GROUPS){
+    const el=new El('span'), im=new Img(); im.src=R.asset(q.wait);el.dataset.g=q.id;el.dataset.pose=q.wait;
+    const [x,y,k]=G.groups[q.id];el.offsetLeft=x*390;el.offsetTop=y*844;el.offsetWidth=Math.round(k*q.size[0]);el.offsetHeight=Math.round(k*q.size[1]);el.appendChild(im);box.appendChild(el);
+  }
+  R.start(cv,{soft,fg}); for(const el of box.children)R.prepare(el,R.GROUPS.find(q=>q.id===el.dataset.g));
+  return {sc,box,cv};
+}
+function tick(t){now=t;const f=nextRaf;nextRaf=null;if(f)f(now);runTimers();}
+function advance(a,b,step=16,onFrame=()=>{}){for(let t=a;t<=b;t+=step){tick(t);onFrame(t);}}
+function visible(el){const im=el.querySelector('img');return el.classList.contains('windy')?!!el.children.find(x=>x.className==='wind')?.draws.length:!!im.naturalWidth;}
+(async()=>{
+ // No forgotten/placeholder files and no reuse of old cached title paths.
+ for(const q of R.GROUPS){
+   for(const n of [q.wait,q.wind,...q.poses.map(([,n])=>n)])assert.ok(fs.statSync(path.join(assetDir,n+'.webp')).size>1000,n);
+   assert.ok(R.asset(q.wait).includes('title-motion-v2/'));
+ }
+ assert.ok(fs.existsSync(path.join(assetDir,'hero_title_broom.webp')));
+ const {sc,box}=setup();await Promise.resolve();
+ const windSets=box.children.map(()=>new Set());
+ advance(16,1456,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined)windSets[i].add(+c.dataset.frame);}));
+ assert.ok(windSets.every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s])));
+ assert.ok(box.children.every(e=>e.classList.contains('windy')));
+ const lastDraws=box.children.map(e=>e.children.find(x=>x.className==='wind').draws.at(-1));
+ for(let i=0;i<3;i++){const [im,sx,sy,sw,sh]=lastDraws[i],q=R.GROUPS[i];assert.equal(im.src,R.asset(q.wind));assert.equal(sx%q.size[0],0);assert.equal(sy,0);assert.equal(sw,q.size[0]);assert.equal(sh,q.size[1]);}
+ console.log('OK 全3組の8コマを直接描画、位相・周期が異なる（画素変形なし）');
+ let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[];let separate=false, merged=false;
+ advance(base+16,base+1952,16,()=>{
+   box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);});
+   const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
+   if(broom)separate=true;
+   if(/reach_broom|catch_broom|mount_broom|title_dive/.test(hero.dataset.pose)){assert.equal(broom,false,'duplicate broom');merged=true;}
+   cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
+ });
+ for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
+ assert.ok(separate&&merged);assert.equal(done,1);assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[0,3,6]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
+ assert.ok(sounds.find(x=>x[0]==='gateFinal')[2]>sounds.filter(x=>x[0]==='gateStep').at(-1)[2]);
+ assert.ok(cams.every((v,i)=>v<=2.25&&(!i||v>=cams[i-1])));assert.equal(cams.at(-1),2.25);
+ assert.ok(flashes.every((v,i)=>!i||v>=flashes[i-1]));assert.equal(flashes.at(-1),1);
+ console.log('OK 全ての姿を順に表示、箒は一重、二重タップ防止、鏡への連続ズーム2.25倍、光は単調増加、組ごとのSE、1.95秒で入場');
+ // Callback deliberately leaves title connected. Its original wait pose and wind must recover.
+ tick(base+2368);assert.equal(R.state.go,false);assert.ok(box.children.every((e,i)=>e.dataset.pose===R.GROUPS[i].wait&&e.classList.contains('windy')));
+ console.log('OK タイトルが残った場合も元の絵と風に復帰');
+ // Slow decode: if a frame isn't ready, keep the previous ready pose rather than
+ // blank out, and never turn back to a stale image after its scheduled time.
+ let resolve;const p=new Promise(ok=>resolve=ok);readyLater.set('c_pair_turn',{p});
+ const slow=setup();await Promise.resolve();advance(16,1200);R.enter(()=>{});const b=now;
+ advance(b+16,b+450,16,()=>{assert.ok(slow.box.children.every(visible));});
+ assert.equal(slow.box.children[1].dataset.pose,'c_pair_rise');
+ tick(b+510);assert.equal(slow.box.children[1].dataset.pose,'c_pair_push');resolve();await Promise.resolve();tick(b+610);assert.equal(slow.box.children[1].dataset.pose,'c_pair_leap');
+ readyLater.clear();console.log('OK デコード遅延で無表示にならず、遅れて届いた古い姿を出さない');
+ const reduced=setup(true);await Promise.resolve();advance(16,400);
+ assert.ok(reduced.box.children.every(el=>!el.children.some(x=>x.className==='wind')));
+ let short=0;R.enter(()=>short++);advance(416,752);assert.equal(short,1);assert.deepEqual(sounds.map(x=>x[0]),['gateLift','gateFinal']);
+ console.log('OK 動きを減らす設定は描き下ろし風・飛び込みを停止、0.35秒');
+ R.stop();
+})().catch(e=>{console.error(e);process.exitCode=1;});
