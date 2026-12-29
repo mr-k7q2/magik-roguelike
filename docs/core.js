@@ -114,7 +114,7 @@ function rewardUnlocks(k,from=0,to=Infinity){
  return out;
 }
 function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '+a.need[q.tier-1]+'回（★'+q.tier+'）';}
-function omenDeal(run){const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
+function omenDeal(run){const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
 function chooseOmen(run,id,pm={}){
  if(run.phase!=='start'||!Object.hasOwn(run,'char')||Object.hasOwn(run,'omen')||!omenDeal(run).length||(id!==null&&!omenDeal(run).includes(id)))return false;
  const hp0=derive(run,pm).maxHp;run.omen=id;
