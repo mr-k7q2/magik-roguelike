@@ -131,8 +131,8 @@ const RIFT_TRIALS = [
 ];
 const PRISM_EFFECTS = [
   {name:'屈折',cooldown:10,desc:'敵の弾が当たると1発を無効化（10秒に1回）'},
-  {name:'分光',cooldown:2.5,damage:18,desc:'本体の玉が命中すると基礎18の追加ダメージ（2.5秒に1回）'},
-  {name:'虹の護り',threshold:.35,heal:12,inv:1.5,desc:'被弾後HP35%以下でHP12回復・1.5秒無敵（1戦1回、致死ダメージでは発動しない）'},
+  {name:'分光',cooldown:2.5,damage:18,radius:4,desc:'本体玉の命中時、基礎18の追撃＋生存敵へ元の形・属性を継ぐ小玉1つ（2.5秒に1回。小玉は4マス以内の別の敵を優先）'},
+  {name:'虹の反撃',threshold:.35,heal:12,inv:1.5,desc:'被弾後HP35%以下で基礎HP12回復・1.5秒無敵・全ての本体玉を即再装填（1戦1回。致死時は発動せず、回復補正あり）'},
 ];
 const ARTS = {
   boots: {name:'羽のブーツ',   img:'ar_boots',  r:1, desc:'移動速度 +20%'},
@@ -179,7 +179,7 @@ const ARTS = {
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化 Lv +2'},
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常エリートの宝に未所持レジェンド1つ確定（残りがある場合）'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに近くの敵3体を呪いの光で攻撃（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
-  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1。段階1：'+PRISM_EFFECTS[0].desc+'／段階2：'+PRISM_EFFECTS[1].desc+'／段階3：'+PRISM_EFFECTS[2].desc+'。効果は累積し、回復補正は有効。'},
+  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1。段階1：'+PRISM_EFFECTS[0].desc+'。段階2・3の特殊効果は次の試練で確認でき、効果はすべて累積する。'},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉発射時、30%で同じ玉を追加発射'},
@@ -277,18 +277,19 @@ const BOMBS = {
 };
 const bombImg = k => (BOMBS[k] && BOMBS[k].img) || 'bo_' + k;
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
+const CURSE_TUNING = {blood:{per:1,cap:12},hunger:{per:2,cap:16,cost:10},star:{enemyHp:1.45,critDamage:3},frenzy:{reload:.75},greed:{gold:1.75},oath:{luck:.9}};
 const CURSES = {
   heart: {name:'こわれた心', good:'玉の基礎威力 +35%', bad:'最大HP -40'},
   chain: {name:'重い鎖', good:'小玉 +2', bad:'移動速度 -28%'},
   eye: {name:'見つめる目', good:'会心率 +12%', bad:'被ダメージ +40%（防御補正 -40pt）'},
   crown: {name:'いばらの冠', good:'玉の基礎威力 +20%・玉の速度 +10%', bad:'戦闘開始時 HP -12（最低1）'},
   flame: {name:'黒い炎', good:'全ての玉に弱い燃焼効果・基礎威力 +10%', bad:'休憩・回復薬等の回復量75%減少（固定回復は対象外）'},
-  star: {name:'堕ちた星', good:'取得時、持っている玉すべて Lv +1', bad:'全ての敵のHP +60%'},
-  blood: {name:'血のしずく', good:'敵撃破時 HP +1（1戦最大6）', bad:'最大HP -30'},
+  star: {name:'堕ちた星', good:'取得時、持っている玉すべて Lv +1・会心ダメージ2倍→3倍', bad:'全ての敵のHP +45%'},
+  blood: {name:'血のしずく', good:'敵撃破時 HP +1（子分を除く・1戦最大12）', bad:'最大HP -30'},
   mirror:{name:'ゆがんだ鏡', good:'反射回数 +3・玉の速度 +10%', bad:'敵弾の速度 +60%'},
-  hunger: {grp:'体と回復',name:'飢えた玉',good:'敵撃破時 HP +2（1戦最大6）',bad:'戦闘開始時 HP -10（最低1）'},
+  hunger: {grp:'体と回復',name:'飢えた玉',good:'敵撃破時 HP +2（子分を除く・1戦最大16。HPに空きがあれば6体目から純回復）',bad:'戦闘開始時 HP -10（最低1）'},
   shackle:{grp:'玉',name:'枷の玉',good:'玉の基礎威力 +30%',bad:'玉の合成不可（進化カードは獲得可能）'},
-  frenzy:{grp:'玉',name:'狂える星',good:'玉の速度 +25%',bad:'反射回数 -5（最低2）'},
+  frenzy:{grp:'玉',name:'狂える星',good:'玉の速度 +25%・時間での再装填25%短縮',bad:'反射回数 -5（最低2）'},
   ghost:{grp:'動きと守り',name:'亡霊のしるし',good:'回避の待ち時間0.75秒→0.55秒・無敵時間0.36秒→0.44秒',bad:'敵弾の速度 +50%'},
   thorn:{grp:'動きと守り',name:'茨の契約',good:'被弾時、一番近い敵に受けたダメージの1.5倍を返す',bad:'アイテム所持上限1（現在の所持品は消えない）'},
   swarm:{grp:'敵',name:'群れの呪い',good:'通常敵撃破時 金貨 +1',bad:'通常戦の敵数 +60%・通常敵HP +20%'},
@@ -298,8 +299,8 @@ const CURSES = {
   sand:{grp:'時と闇',name:'砕けた砂時計',good:'玉の基礎威力 +20%',bad:'戦闘45秒経過後、0.5秒ごとにHP -1（最低1）'},
   night:{grp:'時と闇',name:'長い夜',good:'会心率 +12%',bad:'周囲が強く暗転・視界が狭まる／被ダメージ +15%（防御補正 -15pt）'},
   mask:{grp:'時と闇',name:'白い仮面',good:'エリートのギミックを無効化',bad:'最大HP -12・ボスの必殺技が3回に増加'},
-  greed:{grp:'灰の契約',name:'欲深き指輪',good:'獲得金貨 +35%',bad:'休憩で回復不可・ショップの価格 +30%（玉強化は可能）'},
-  oath:{grp:'灰の契約',name:'灰の誓い',good:'高レアリティのカード出現率上昇',bad:'戦闘勝利ごとに最大HP -4（30以下からは減少しない）'},
+  greed:{grp:'灰の契約',name:'欲深き指輪',good:'戦闘報酬の金貨 +75%',bad:'休憩で回復不可・ショップの価格 +30%（玉強化は可能）'},
+  oath:{grp:'灰の契約',name:'灰の誓い',good:'レア抽選の運 +0.9（エピック・レジェンド等の出現率上昇）',bad:'戦闘勝利ごとに最大HP -4（30以下からは減少しない）'},
   echo:{grp:'灰の契約',name:'反響する爆弾',good:'爆弾の威力 +40%',bad:'爆弾使用時に敵弾を消去できず、HP -3（最低1）'}
 };
 for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
@@ -937,6 +938,6 @@ const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep 
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
 
-const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {CURSE_TUNING,OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

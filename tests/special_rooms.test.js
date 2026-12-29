@@ -70,3 +70,5 @@ function enter(type) {
  for(let i=0;i<500;i++)assert(C.cards(run,C.rng(i),3,{luck:10}).every(c=>c.a!=='rift_prism'));
 }
 console.log('OK special rooms: map, previews, legal mutations, one-time reward, persistence, exclusivity',all);
+
+for(const rank of [1,2,3]){const txt=C.prismDescription(rank);for(let j=0;j<3;j++)assert.equal(txt.includes(D.PRISM_EFFECTS[j].desc),j<rank);}
