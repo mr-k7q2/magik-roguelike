@@ -501,3 +501,13 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 @media(orientation:portrait){#tray.many-orbs{flex-wrap:wrap;width:calc(var(--s)*6 + 35px);max-width:calc(100vw - 104px)}}
 
 .ball small .orb-range{display:inline;font-size:inherit;color:#4a772f;font-weight:800}
+
+/* マップの説明ボタンと所持玉の閲覧（進路を確定しない） */
+.me{pointer-events:auto;border:0;background:none;padding:0;cursor:pointer}
+.legend button{min-width:0;line-height:1.15;overflow-wrap:anywhere;background:none;border:0;padding:2px;font:inherit;font-weight:inherit;color:inherit;cursor:pointer}
+.legend button:focus-visible,.me:focus-visible{outline:3px solid #e3ae3c;outline-offset:2px}
+.map-detail-picture{display:flex;justify-content:center;align-items:center;padding:12px;background:var(--paper);border-radius:18px}
+.map-detail-picture img{max-width:160px;max-height:180px;object-fit:contain}
+.owned-orb{align-items:flex-start}.owned-orb img{width:50px;height:50px;flex:none}.owned-orb small{line-height:1.45;overflow-wrap:anywhere}
+
+.character-summary{align-items:flex-start}.character-summary>img{width:82px;height:100px;flex:none;object-fit:contain}.character-summary>div{min-width:0;line-height:1.4}.character-summary .character-bomb{display:flex;align-items:center;gap:6px;margin-top:6px}.character-summary .character-bomb img{width:24px;height:24px;flex:none}
