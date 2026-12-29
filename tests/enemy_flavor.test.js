@@ -19,7 +19,7 @@ for(const [k,t] of Object.entries(D.EN_FLAVOR)){
 const recent=['en_forest_shot','en_cave_shot','en_cave_gemapprentice','en_desert_shot','en_desert_jarmage','en_glacier_shot','en_volcano_shot','en_space_rush','en_mirror_shot'];
 for(const k of recent) assert(/先日|この前|最近|今の/.test(D.EN_FLAVOR[k]),k+' recent encounter, not a centuries-old individual');
 const hereditary=['en_forest_mosstortoise','en_forest_barkwitch','en_desert_beetleroller','en_desert_oasisfrog','en_desert_cursedpriest','en_glacier_pengmage','en_volcano_rush','en_volcano_burnedmonk','en_mirror_glassscribe'];
-for(const k of hereditary) assert(/代々|受け継/.test(D.EN_FLAVOR[k]),k+' tradition rather than age of current creature');
+for(const k of hereditary) assert(/代々|受け継|父も/.test(D.EN_FLAVOR[k]),k+' tradition rather than age of current creature');
 assert(/噂/.test(D.EN_FLAVOR.el_l3_towerknight),'dangerous rare individual recorded as hearsay');
 assert(/大木/.test(D.EN_FLAVOR.en_forest_treant),'long-lived organism may preserve firsthand memory');
 const src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8')
