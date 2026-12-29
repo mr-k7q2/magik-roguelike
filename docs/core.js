@@ -166,7 +166,7 @@ function initialBallChoices(run){
  const R=rng(hash(run.seed,i?'startSecond':'start')),prev=i?(run.initialOffers||[]):[];
  const pool=['moon','fire','ice','thunder','split','bomb','poison','star','rainbow','pierce',...Object.keys(D.BALL_UNLOCKS||{}).filter(k=>(run.unlockedBalls||[]).includes(k))].filter(k=>k!==ch?.ball&&!prev.includes(k)&&!run.balls.some(b=>b.b===k));
  const cs=!i&&ch?.ball&&availableBalls(run).includes(ch.ball)?[ch.ball]:[];while(cs.length<3&&pool.length)cs.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
- return cs.map(b=>({k:'ball',b,n:run.omen==='focus'?3:1,r:0}));
+ return cs.map(b=>({k:'ball',b,n:run.char==='ion'||run.omen==='focus'?3:1,r:0}));
 }
 function chooseInitialBall(run,id,pm={}){
  if(run.phase!=='start'||run.balls.length>=initialBallCount(run)||(omenDeal(run).length&&!Object.hasOwn(run,'omen')))return false;
@@ -245,6 +245,7 @@ function derive(run, perm = {}){
   if(run.omen==='spectrum'){P0.atk*=1+.03*Math.min(8,new Set(run.balls.flatMap(els)).size);}
   if(run.omen==='solitary'&&run.balls.length<=2)P0.atk*=1.25;
   if(run.omen==='herbal'){P0.atk*=1+.08*Math.min(3,(run.items||[]).filter(isPot).length);}
+  if(run.char==='ion'){P0.spd*=1.5;}
   return P0;
 }
 // ---- 玉
@@ -254,7 +255,10 @@ const rangeScale = lv => 1 + .1 * clamp((Number(lv)||1)-MAXLV,0,HARD_MAXLV-MAXLV
 const rangeLabel = lv => lv>MAXLV ? '（範囲+'+Math.round((rangeScale(lv)-1)*100)+'%）' : '';
 const slots = run => clamp(SLOTS + (run.room || 0) + (run.arts.includes('pouch')?1:0) + (run.arts.includes('bag')?2:0), SLOTS, MAXSLOTS); // 枠: はじめ6、最大11
 const els = x => x.e2 != null ? [...D.EVOS[x.e].els, ...D.EVOS[x.e2].els, ...(x.add || [])] : x.e !== null && x.e !== undefined && D.EVOS[x.e].els ? [...D.EVOS[x.e].els, ...(x.add || [])] : [x.b, x.c, ...(x.x || [])].filter(Boolean); // add = 進化した玉にあとから足した色
-const mk = (b, lv = 1, run) => ({b, c: null, x: [], e: null, lv: clamp(lv, 1, levelCap(run))});
+const minOrbLevel = run => run?.char==='ion'?3:1;
+const acquireOrbLevel=(run,lv)=>clamp(lv,minOrbLevel(run),levelCap(run));
+function normalizeIonBalls(run){if(run?.char!=='ion'||!Array.isArray(run.balls))return false;let changed=false;for(const b of run.balls)if(b.lv<3){b.lv=3;changed=true;}return changed;}
+const mk = (b, lv = 1, run) => ({b, c: null, x: [], e: null, lv: acquireOrbLevel(run,lv)});
 const formBase = x => x && D.RANK_FORMS.includes(els(x)[0]) ? els(x)[0] : null;
 const formRank = x => formBase(x) ? clamp(Math.floor(+x.fr || 1),1,3) : 0;
 const formLabel = x => formRank(x) ? '形'+['','Ⅰ','Ⅱ','Ⅲ'][formRank(x)] : '';
@@ -284,6 +288,7 @@ const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
+  if(P.trait==='ion')P={...P,atk:P.atk*1.5,bspd:P.bspd*1.4};
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
     burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l, form: D.BALLS[l[0]] && D.BALLS[l[0]].form || (l[0] === 'laser' ? 'beam' : l[0] === 'blade' ? 'spin' : 'ball')}; /* 土台の属性で、撃つカタチが決まる */
   const add = (el, i) => {
@@ -314,7 +319,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   if (P.burn) o.burn += 2.5 * P.atk;
   if (jackpotOf(x)) o.jackpot = x.j;
   // 高難易度Lv7〜10の追加成長。半径・距離の倍率は1.1〜1.4。
-  o.formRank=formRank(x)||1;o.rangeScale=rangeScale(L);o.r*=o.rangeScale;if(o.boom)o.boom*=o.rangeScale;if(o.grav)o.grav*=o.rangeScale;
+  o.formRank=formRank(x)||1;o.rangeScale=rangeScale(L)*(P.trait==='ion'?1.35:1);if(P.trait==='ion')o.ionTempo=1.4;o.r*=o.rangeScale;if(o.boom)o.boom*=o.rangeScale;if(o.grav)o.grav*=o.rangeScale;
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
@@ -439,9 +444,9 @@ function cardInfo(run, c){
   if(c.k==='hex'){const q=D.HEXES[c.h];if(!q)return {img:'fx_dark',name:'不明なヘックス',tag:'取得不可',desc:''};const inv=run.char==='curse';return {img:q.img,name:q.name,tag:'高難易度限定・ヘックス',good:q.good,bad:inv?q.inv:q.bad,inverted:inv,desc:q.good+'／'+(inv?q.inv:q.bad)};}
 
   if (c.k === 'curse'){ const q = D.CURSES[c.c],inv=run.char==='curse',bad=inv?D.CURSE_INV[c.c]:q.bad; return {img: q.img, name: q.name, tag: '呪いの力', good: q.good, bad, inverted:inv, desc: `${q.good}／${bad}`}; }
-  if (c.k === 'ball'){ const o = c.duplicate?null:run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: c.duplicate?`形進化の素材 Lv${Math.min(levelCap(run),c.n+(!c.gift&&run.arts.includes('pouch')?1:0))}${run.balls.length>=slots(run)?'（枠満杯）':''}`:o ? `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}` : `新しい玉 Lv${Math.min(levelCap(run),c.n+(!c.gift&&run.arts.includes('pouch')?1:0))}`, desc: D.BALLS[c.b].desc}; }
+  if (c.k === 'ball'){ const o = c.duplicate?null:run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: c.duplicate?`形進化の素材 Lv${acquireOrbLevel(run,c.n+(!c.gift&&run.arts.includes('pouch')?1:0))}${run.balls.length>=slots(run)?'（枠満杯）':''}`:o ? `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}` : `新しい玉 Lv${acquireOrbLevel(run,c.n+(!c.gift&&run.arts.includes('pouch')?1:0))}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}`, desc: ballDesc(o)}; }
-  if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉'+(!(run.balls.some(q=>(q.b===e.a||q.b===e.b)&&q.c===null&&q.e===null))&&run.arts.includes('pouch')?' Lv3':''), desc: e.desc}; }
+  if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉'+(run.char==='ion'?' Lv3以上':!(run.balls.some(q=>(q.b===e.a||q.b===e.b)&&q.c===null&&q.e===null))&&run.arts.includes('pouch')?' Lv3':''), desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
   if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（所持枠満杯）' : ''), desc: itemDesc(run, c.it)};
   if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: D.bombImg(c.t), name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
@@ -460,7 +465,7 @@ function apply(run, c, perm){
   if (c.k === 'curse' && !(run.curses = run.curses || []).includes(c.c)) { run.curses.push(c.c); if (c.c === 'star') run.balls.forEach(b => b.lv = Math.min(levelCap(run), b.lv + 1)); }
   if(c.k==='hex'){normalizeHexes(run);run.hexes.push(c.h);}
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
-  const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); if (run.jn) { run.hp = Math.min(P.maxHp, run.hp + 5 * run.jn); run.jn = 0; } /* 冒険者の手帳 */ return run;
+  normalizeIonBalls(run); const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); if (run.jn) { run.hp = Math.min(P.maxHp, run.hp + 5 * run.jn); run.jn = 0; } /* 冒険者の手帳 */ return run;
 }
 // Legendary bag: two independent saved picks. Old bag owners also get the improved gift once.
 function initBagGift(run){if(!run?.arts?.includes('bag')||run.bagGiftInit)return false;run.bagGiftInit=true;run.bagGift=2;return true;}
@@ -569,6 +574,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

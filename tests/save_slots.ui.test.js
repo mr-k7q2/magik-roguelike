@@ -72,3 +72,6 @@ console.log('OK old developer save gets new course access without modifying norm
 b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 8/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 10/);
 b.ui.set.hard=true;b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 15/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 20/);
 console.log('OK mirror and Overworld displayed ratings 8/10 and 15/20');
+
+// Only Ion's old save levelling changes; all other fields survive and repeat loads are idempotent.
+const ionLegacy={...legacyRun,char:'ion',balls:[C.mk('fire',1),C.mk('ice',5)],bomb:'hole'};mem.set(rkey(1),JSON.stringify(ionLegacy));mem.set('mahoudama.selectedSlot','1');b=boot();assert.deepEqual(clone(b.ui.run.balls.map(q=>q.lv)),[3,5]);const upgradedIon=clone(get(rkey(1)));assert.deepEqual(upgradedIon,{...ionLegacy,balls:ionLegacy.balls.map(q=>({...q,lv:Math.max(3,q.lv)}))});b=boot();assert.deepEqual(get(rkey(1)),upgradedIon);console.log('OK old Ion save migrated independently and preserved');
