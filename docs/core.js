@@ -96,8 +96,15 @@ function count(meta, k, n = 1){ // 数を足して、新しく届いた段階を
 
 // ---- 能力
 const BADK = ['heart', 'chain', 'eye', 'crown', 'flame', 'star', 'blood', 'mirror', 'hunger', 'shackle', 'frenzy', 'ghost', 'thorn', 'swarm', 'wrath', 'hunted', 'lamp', 'sand', 'night', 'mask', 'greed', 'oath', 'echo'];
+const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run.hexes:[]).filter(k=>Object.hasOwn(D.HEXES,k)))] : [];
+const hasHex = (run,k) => hexes(run).includes(k);
+const hexPool = run => run && run.hard ? Object.keys(D.HEXES).filter(k=>!hasHex(run,k)) : [];
+function normalizeHexes(run){if(!run)return false;const a=hexes(run);if(JSON.stringify(run.hexes)===JSON.stringify(a))return false;run.hexes=a;return true;}
+const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1));
+const hexRewardGold = (run,big) => big&&hasHex(run,'trial')?1.45:1;
+function fusionHexCost(run,perm={}){if(!hasHex(run,'scar'))return 0;if(run.char==='curse')return -2;return Math.min(4,Math.max(0,derive(run,perm).maxHp-30));}
 function derive(run, perm = {}){
-  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
+  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length + hexes(run).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
   /* 呪いの子（2026-12-27 春さんの案・数字は仮）: 悪い効果を持つカース（BADK）は cu() が0になり、かわりに gv() で反転した効果がつく。良い効果は cu0() でそのまま */
   const P0 = {
     maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + .15 * prismRank(run) + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
@@ -107,7 +114,15 @@ function derive(run, perm = {}){
     /* 2026-12-26 のカース */ swarm: cu('swarm') ? 1.3 : gv('swarm') ? .8 : 1, swarmG: !!cu0('swarm'), wrath: !!cu('wrath'), hunted: !!cu('hunted'), lamp: !!cu('lamp'), sandc: !!cu('sand'), night: !!cu('night'), mask: !!cu('mask'), echo: !!cu('echo'), ghost: !!cu0('ghost'), thornC: !!cu0('thorn'),
     /* 呪いの子の反転 */ inv, wrathI: !!gv('wrath'), lampI: !!gv('lamp'), sandI: !!gv('sand'), maskI: !!gv('mask'), trait: run.char || '',
     /* 第2弾のアーティファクト（戦闘で使うもの） */ first: has('first'), backw: has('backw'), ribbon: has('ribbon') ? 1.5 : 0, clock: has('clock'), spike: has('spike') ? 10 : 0, fang: has('fang'), tseed: has('tseed'), drum: has('drum'), mshield: has('mshield'), gear: has('gear'), scythe: has('scythe'), bells: has('bells'),
-  }; return P0;
+  };
+  if(hasHex(run,'hollow')){P0.atk+=.45;P0.hexHeal=inv?1.25:.35;P0.heal*=P0.hexHeal;}
+  if(hasHex(run,'hourglass')){P0.bounce+=3;P0.hexReload=inv?2.5:7;}
+  if(hasHex(run,'tithe'))P0.gold*=1.35;
+  if(hasHex(run,'aftershot')){P0.crit+=.2;if(inv)P0.ebul*=.88;else P0.hexAftershot=true;}
+  if(hasHex(run,'trial')){if(inv)P0.hexEliteHp=.9;else P0.hexTrial=true;}
+  if(hasHex(run,'sacrifice')){P0.bpow*=1.6;P0.hexBomb=inv?-3:6;}
+  if(hasHex(run,'stride')){P0.spd*=1.2;P0.hexRoll=inv?.65:2.5;}
+  return P0;
 }
 // ---- 玉
 // 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
@@ -175,7 +190,7 @@ function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a 
   return 'この組み合わせは合成不可'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
   if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
-function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y), jp = jackpotMatch(z); if (jp) z.j = jp; if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
+function fuse(run, i, j, perm={}){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y), scarCost=fusionHexCost(run,perm), jp = jackpotMatch(z); if (jp) z.j = jp; if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ if(hasHex(run,'scar')){const cost=scarCost;run.stats.hp-=cost;run.hp=Math.max(1,Math.min(derive(run,perm).maxHp,run.hp+Math.max(0,-cost)));z.lv=Math.min(MAXLV,z.lv+1);} return z; }
 
 // ---- ラン
 /* アイテム（もとは「消耗品」） */
@@ -216,7 +231,7 @@ function drinkBeforeBattle(run, k, pm = {}, retry = false){
 function takePreDrinks(run){ const q = pendingDrinks(run); delete run.preDrinks; return q; }
 function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
 function newRun(cid, seed, hard = false){
-  return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+  return {v: 1, hard, curses: [], hexes: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0, max = 3){
   const w = [64, 27 * (1 + luck), .46 * (1 + luck * 1.6 + boost), .153 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘の3枚に、エピック以上が1枚でも入るのは約2%・レジェンドは約0.5%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
@@ -248,10 +263,18 @@ function cards(run, R, n, opt = {}){
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
-  if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); if (c.length) out[n - 1] = {k: 'curse', c: pick(R, c), r: 4}; }
+  if(opt.force===5&&run.hard){const h=hexPool(run);for(let i=0;i<n&&h.length;i++)out[i]={k:'hex',h:h.splice(Math.floor(R()*h.length),1)[0],r:4};return out;}
+  // Only explicit battle reward calls pass opt.curse. Normal mode always excludes HEX even under debug forcing.
+  if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) {
+    const h=hexPool(run), c=Object.keys(D.CURSES).filter(k=>!(run.curses||[]).includes(k));
+    if(h.length&&(!c.length||R()<D.HARD.hex))out[n-1]={k:'hex',h:pick(R,h),r:4};
+    else if(c.length)out[n-1]={k:'curse',c:pick(R,c),r:4};
+  }
   return out;
 }
 function cardInfo(run, c){
+  if(c.k==='hex'){const q=D.HEXES[c.h];if(!q)return {img:'fx_dark',name:'不明なヘックス',tag:'取得不可',desc:''};const inv=run.char==='curse';return {img:q.img,name:q.name,tag:'高難易度限定・ヘックス',good:q.good,bad:inv?q.inv:q.bad,inverted:inv,desc:q.good+'／'+(inv?q.inv:q.bad)};}
+
   if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: q.img, name: q.name, tag: '呪いの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
   if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `新しい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
@@ -262,6 +285,8 @@ function cardInfo(run, c){
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
 function apply(run, c, perm){
+  if(c.k==='hex'&&(!run.hard||!Object.hasOwn(D.HEXES,c.h)||hasHex(run,c.h)))return run;
+
   const own = b => run.balls.find(q => q.b === b && q.c === null && q.e === null), before = derive(run, perm).maxHp;
   if (c.k === 'ball'){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) { run.balls.push(mk(c.b, c.n)); if (run.arts.includes('journal')) run.jn = (run.jn || 0) + 1; } }
   if (c.k === 'bomb') run.bomb = c.t;
@@ -270,10 +295,11 @@ function apply(run, c, perm){
   if (c.k === 'evo'){ const E = D.EVOS[c.e], o = own(E.a) || own(E.b), z = {b: E.a, c: E.b, x: [], e: c.e, lv: o ? Math.max(2, o.lv) : 2}; if (o) run.balls[run.balls.indexOf(o)] = z; else if (run.balls.length < slots(run)) run.balls.push(z); }
   if (c.k === 'art' && !run.arts.includes(c.a)) run.arts.push(c.a);
   if (c.k === 'curse' && !(run.curses = run.curses || []).includes(c.c)) { run.curses.push(c.c); if (c.c === 'star') run.balls.forEach(b => b.lv = Math.min(MAXLV, b.lv + 1)); }
+  if(c.k==='hex'){normalizeHexes(run);run.hexes.push(c.h);}
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
   const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); if (run.jn) { run.hp = Math.min(P.maxHp, run.hp + 5 * run.jn); run.jn = 0; } /* 冒険者の手帳 */ return run;
 }
-const price = (c, run) => Math.round([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1)); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
+const price = (c, run) => shopPrice([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1),run); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
@@ -356,6 +382,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

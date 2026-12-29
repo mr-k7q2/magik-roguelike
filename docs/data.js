@@ -260,8 +260,19 @@ const CURSES = {
   echo:   {grp:'灰の契約',   name:'反響する爆弾', good:'爆弾の威力2倍',                  bad:'爆弾使用時に敵弾を消去できない'},
 };
 for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
+// 高難易度限定の上位契約。カースとは別枠（所持・抽選・図鑑も別）。取得は任意・その冒険中は解除不可。
+const HEXES = {
+  hollow:    {name:'虚ろな聖杯', img:'cu_heart', good:'玉の基本威力 +45%', bad:'回復倍率35%（休憩・回復薬など。吸血など固定回復は対象外）', inv:'回復倍率125%'},
+  hourglass: {name:'逆流の砂時計', img:'curse_sand', good:'反射回数 +3', bad:'玉が戻らない時の自動再装填 3.5秒→7秒（戻った玉はすぐ使える）', inv:'自動再装填 2.5秒'},
+  tithe:     {name:'徴税の天秤', img:'curse_greed', good:'戦闘報酬の金貨 +35%', bad:'ショップの商品・手当ての価格 +60%', inv:'ショップの商品・手当て 20%引き'},
+  aftershot: {name:'反響する魔眼', img:'cu_eye', good:'会心率 +20%', bad:'敵弾に0.7秒の予告付き追撃2発（全体で2.2秒に1回まで）', inv:'追撃なし・敵弾の速度 -12%'},
+  trial:     {name:'審判の仮面', img:'curse_mask', good:'エリート・層ボスの報酬金貨 +45%', bad:'エリート・ボス戦で7秒ごとに予告付き危険床が出現', inv:'危険床追加なし・エリートとボスのHP -10%'},
+  scar:      {name:'血刻の坩堝', img:'cu_blood', good:'合成した玉のLv +1', bad:'合成するたび最大HP -4（最低30、既に30未満なら減少なし）', inv:'合成した時 最大HP +2'},
+  sacrifice: {name:'生贄の爆心', img:'curse_echo', good:'爆弾の威力 +60%', bad:'爆弾を置くたびHP -6（HP7未満では使用不可）', inv:'爆弾を置くたびHP +3'},
+  stride:    {name:'逃亡者の枷', img:'cu_chain', good:'移動速度 +20%', bad:'回避の待ち時間2.5倍', inv:'回避の待ち時間35%短縮'},
+};
 // 高難易度の強さ（ふつうを1としたときの倍率）
-const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65};
+const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65, hex:.6};
 // 敵: shot=撃つ rush=近づく
 const COURSES = [
   {id:'forest', name:'森',   lv:1, dim:'rgba(16,30,10,.52)',  bg:'#1c2a12', base:'#3a3018', bul:'#a8f05a', hp:1.00, dmg:1.00, shot:{name:'どんぐり魔法使い',pat:'single',cd:2.4}, rush:{name:'落ち葉魔法使い',pat:'chase',spd:1.75}},
@@ -611,7 +622,7 @@ const CHARS = [
   {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
   {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊可能な壁を壊すとHP +2、種の小玉を生成。壁からのアイテム出現率上昇'},
-  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カースの代償を恩恵に変え、所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
+  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
 ];
 /* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
 const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダメージ -25%', crown:'戦闘開始時 HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵弾の速度 -20%',
@@ -624,6 +635,6 @@ const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'r
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
 for (const e of ELITE_LAYERS.slice(1).flat()) NOTE[e.img]=e.note;
-const API = {JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
