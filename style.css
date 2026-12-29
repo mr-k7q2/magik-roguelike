@@ -450,3 +450,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .save-slot.current .save-slot-head small{background:#795228;color:#fff1cf}.save-slot-state{font-size:14px;font-weight:900;line-height:1.25}
 .save-slot span,.save-slot small{font-size:12px;line-height:1.35;overflow-wrap:anywhere}.save-slot-date{color:#786c64;font-size:11px!important}
 @media(orientation:landscape){.title-save-footer{justify-content:space-between;gap:4px}.save-select{min-height:31px;padding:3px 7px;font-size:11px}.title-save-footer .ver{font-size:10px}.save-slot-list{grid-template-columns:repeat(3,minmax(0,1fr))}.save-slot{padding:7px;min-height:130px}.save-slot-head{flex-wrap:wrap;gap:2px}.save-slot-head b{font-size:15px}.save-slot-head small{padding:2px 6px}}
+
+/* 図鑑：長い一覧でもコースへ直接移動できる。全体の発見数は維持。 */
+.dex-course-picker{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13px;font-weight:900}
+.dex-course-picker select{flex:1;min-width:0;max-width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+.dex-course-picker+ .dh{margin-top:4px}
