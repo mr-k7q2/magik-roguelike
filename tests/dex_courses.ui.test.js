@@ -48,7 +48,7 @@ const ow=D.COURSES.find(c=>c.id==='overworld'), roster=[ow.shot,ow.rush,...D.EXT
 const names=roster.map(q=>D.nameScript(q.name));assert.equal(new Set(names.map(q=>q.glyph)).size,38);
 for(const q of names){assert.equal(q.system,'outer');const c=Array.from(q.glyph),base=Object.values(D.OUTER_ALPHABET),marks=Object.values(D.OUTER_MARKS);assert(base.includes(c[0])&&base.includes(c.at(-1)));assert(c.some(x=>marks.includes(x)));assert(c.filter(x=>base.includes(x)).length>=2);assert(q.etymology);}
 assert.equal(D.OUTER_ROOTS.length,27);assert(D.OUTER_LEXICON.length>=18);assert(D.OUTER_GRAMMAR.examples.length>=4);
-assert.equal(D.nameScript('？？？').glyph,'？？？');assert.equal(D.nameScript('サソリ').system,null);assert.equal(D.nameScript('星の杖の魔女').system,'nevra');assert.equal(D.nameScript('黒い樹皮の呪い師').system,'nevra');assert.equal(D.nameScript('苔の見習い').system,null);
+assert.equal(D.nameScript('？？？').glyph,'？？？');assert.equal(D.nameScript('サソリ').system,null);assert.equal(D.nameScript('星の杖の魔女').system,null);assert.equal(D.nameScript('黒い樹皮の呪い師').system,'nevra');assert.equal(D.nameScript('苔の見習い').system,null);
 for(const [n,r]of Object.entries(D.NEVRA_TRUE_NAMES)){const q=D.nameScript(n);assert.equal(q.glyph,ctx.CHANT.NEVRA.enc(r[0]));assert(r[0].split(' ').every(w=>ctx.CHANT.LEXICON[w]));}
 assert.equal(Object.keys(D.OUTER_ALPHABET).length,27);assert.equal(Object.keys(D.OUTER_MARKS).length,19);assert.equal(D.OUTER_SOUNDS.length,27);assert.equal(new Set(D.OUTER_SOUNDS.map(q=>q.ipa)).size,27);assert.equal(D.outerRead(D.ION_GLYPHS).reading,D.outerRead(D.ION_YOUNG_GLYPHS).reading);assert.equal(D.outerRead(D.ION_GLYPHS).kana,'イ・オン');assert(names.every(q=>q.reading&&q.kana));for(const q of names)assert(Array.from(q.glyph).every(ch=>Object.values(D.OUTER_ALPHABET).includes(ch)||Object.values(D.OUTER_MARKS).includes(ch)));
 const outerRows=ui.dexTabs().slice(0,3).flatMap(t=>t[1].filter(g=>g[2]==='overworld').flatMap(g=>g[1]));assert.equal(outerRows.length,38);for(const row of outerRows){assert.match(row.n,/outer-glyph/);assert.match(row.t,/便宜上の意味/);assert(!roster.some(q=>row.n.includes(q.name)));}
@@ -61,7 +61,11 @@ assert.deepEqual(D.OUTER_MARK_GROUPS.map(q=>q.marks.length),[7,6,6]);for(const q
 
 ui.dex(lang);assert(!screen().includes('上位・エリート')&&!screen().includes('極位・ボス'));assert(!screen().includes('>支配<')&&!screen().includes('>記憶<'));for(const k of ['残滓','彼我','万相','寂滅'])assert(screen().includes(k));console.log('OK language table is flat and abstract meaning names replace human rank terminology');
 
-const newCasters=['星の杖の魔女','森の古木ドルイド','花の女王','宝石商の魔導士','星読みの賢者','蛇使いの魔女','砂あらしの主','雪の妖精の女王','灰と炎の魔法使い','鍛冶屋の魔法使い','天文台の博士','よみの占星術師','人形つかい','二面の仮面師','歩く小聖堂','つららの妖精姫','合わせ鏡の妖精','黒い樹皮の呪い師','盲目の祈り手','呪われた神官','包帯の魔女','弔いの鐘つき','焼けた修道士','灰の司祭','虚空の神官'];
+const newCasters=['森の古木ドルイド','花の女王','宝石商の魔導士','蛇使いの魔女','砂あらしの主','雪の妖精の女王','二面の仮面師','歩く小聖堂','つららの妖精姫','合わせ鏡の妖精','黒い樹皮の呪い師','盲目の祈り手','呪われた神官','包帯の魔女','弔いの鐘つき','焼けた修道士','灰の司祭','虚空の神官','宝石みがきの見習い','きのこの番人','つぼの魔法使い','霜の見習い','ガラス職人'];
 const enemyRows=ui.dexTabs().slice(0,3).flatMap(t=>t[1].flatMap(g=>g[1]));
 for(const n of newCasters){const q=D.nameScript(n),row=enemyRows.find(r=>r.n.includes(q.glyph));assert.equal(q.system,'nevra',n);assert(row,n+' present in codex');assert(row.t.includes('真名の読み')&&row.t.includes(q.meaning),n+' retains meaning');}
-console.log('OK 25 additional casters have native names, readable meanings, actual codex entries');
+console.log('OK 23 additional casters and daily residents have native names, readable meanings, actual codex entries');
+
+const daily=[['宝石みがきの見習い','en_cave_gemapprentice','値札'],['きのこの番人','en_cave_mushkeeper','籠を分けて'],['つぼの魔法使い','en_desert_jarmage','つぼ市'],['霜の見習い','en_glacier_frostscribe','返事'],['ガラス職人','en_mirror_glasssmith','磨き直して']];for(const [n,id,w] of daily){assert(D.EN_FLAVOR[id].includes(w));assert.equal(D.nameScript(n).system,'nevra');const row=enemyRows.find(r=>r.k===id);assert(row?.n.includes(D.nameScript(n).glyph));}
+for(const n of ['星の杖の魔女', '灰と炎の魔法使い', '鍛冶屋の魔法使い', '天文台の博士', '人形つかい', 'よみの占星術師', '星読みの賢者'])assert.equal(D.nameScript(n).system,null);
+console.log('OK selectively names established daily residents, recent mages retain common-world names');

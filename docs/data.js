@@ -933,19 +933,12 @@ const NEVRA_TRUE_NAMES={
  '双子の魔女':['ish en','鏡たち'],
  '仮面の奇術師':['ish khel','裂ける鏡'],
  // 古い交易圏から受け継いだ儀礼名。語順は主語彙＋修飾、または「A na B」（BのA）。
- '星の杖の魔女':['ves na esh','星の呪法'],
  '森の古木ドルイド':['næv na nash','根の底のことば'],
  '花の女王':['læm vael','大いなる花'],
  '宝石商の魔導士':['tæl na bær','宝石の取引'],
- '星読みの賢者':['ŋær na esh','星に刻まれた運命'],
  '蛇使いの魔女':['shør rakh','縛られた蛇'],
  '砂あらしの主':['khəŋ na umer','砂の風'],
  '雪の妖精の女王':['møra shel','冷たい光'],
- '灰と炎の魔法使い':['tɯn zura','灼けた残り火'],
- '鍛冶屋の魔法使い':['ves na sɯl','炉の呪法'],
- '天文台の博士':['esh məl','星を見る者'],
- 'よみの占星術師':['ŋær na neth','影の運命'],
- '人形つかい':['mira rakh','縛られた命'],
  '二面の仮面師':['kæm mel','返し映す面'],
  '歩く小聖堂':['hal na gæra','儀礼の家'],
  'つららの妖精姫':['khai meni','小さな氷'],
@@ -958,6 +951,12 @@ const NEVRA_TRUE_NAMES={
  '焼けた修道士':['ɬor zura','灼けた司祭'],
  '灰の司祭':['ɬor na tɯn','残り火の司祭'],
  '虚空の神官':['ɬor na kɯl','閉ざされた深層の司祭'],
+ // 観察日記に崩壊前の暮らしや直接の交流が残る、古い交易圏の住民。
+ '宝石みがきの見習い':['bær meni','小さな宝石'],
+ 'きのこの番人':['dær dar','食を分ける者'],
+ 'つぼの魔法使い':['nəm tæl','つぼの取り引き'],
+ '霜の見習い':['khai ɬen','氷に文字を記す者'],
+ 'ガラス職人':['ish sæl','鏡を磨く者'],
 };
 // Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
 const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep æ ø ə ɯ ŋ ɬ'.split(' ');
