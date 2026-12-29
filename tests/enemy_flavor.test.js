@@ -3,8 +3,9 @@
 // The UI must keep combat guidance and hide the writer's identity until Ion is unlocked.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const C=require('../docs/core.js'),D=require('../docs/data.js');
+const namedFoes=[...Object.values(D.BL).flat(2),...Object.values(D.ELITE_C).flat(),...D.ELITE_LAYERS.flat()].filter(q=>D.NEVRA_TRUE_NAMES[q.name]);
 const required=D.COURSES.flatMap(c=>['shot','rush',...D.EXTRA[c.id].map(q=>q.id)].map(k=>'en_'+c.id+'_'+k))
- .concat(['ex_thief','ex_glut','el_hammer'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img));
+ .concat(['ex_thief','ex_glut','el_hammer'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img),namedFoes.map(q=>q.img));
 assert.equal(new Set(required).size,required.length,'enemy IDs unique');
 assert.deepEqual(Object.keys(D.EN_FLAVOR).sort(),required.sort(),'all and only relevant diary entries');
 assert.equal(new Set(Object.values(D.EN_FLAVOR)).size,required.length,'no copy-pasted entries');
@@ -40,7 +41,10 @@ for(const k of required){
 }
 assert(dict.get('ex_thief').t.includes('5秒で逃走する'));
 assert(dict.get('ex_glut').t.includes('ダメージ1.5倍'));
-assert(!dict.get(D.BL.forest[0][0].img).t.includes('dex-observation'),'other regular boss notes unchanged');
+const unrelatedBoss=Object.values(D.BL).flat(2).find(q=>!D.NEVRA_TRUE_NAMES[q.name]);
+assert(!dict.get(unrelatedBoss.img).t.includes('dex-observation'),'unrelated boss notes unchanged');
+const everyNevra=new Set([...namedFoes,...Object.values(D.RARE),...Object.entries(D.EXTRA).flatMap(([c,list])=>list.map(q=>({...q,img:'en_'+c+'_'+q.id})))].filter(q=>D.NEVRA_TRUE_NAMES[q.name]).map(q=>q.name));
+assert.deepEqual([...everyNevra].sort(),Object.keys(D.NEVRA_TRUE_NAMES).sort(),'all named Nevra foes represented');
 ui.dex(0,'forest');const screen=()=>els.get('screen').innerHTML;
 assert(!screen().includes(D.EN_FLAVOR.en_forest_shot),'undiscovered diary is not displayed');
 assert(!screen().includes('イオンの観察日記'));
