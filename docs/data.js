@@ -6,6 +6,20 @@ const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春�
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
+// 形段階は色・レベル・既存の進化レシピとは独立。絵が未納の段階は旧基本絵で表示。
+const RANK_FORMS = [...FORM_ELS,'laser','blade'];
+const FORM_RANK_ART = []; // 納品後に、拡張子なしのキーをここへ追加
+const FORM_RANK_DESC = {
+  wave:['二連波を放つ','三連波を放つ'],
+  aura:['内側にもう一つの輪が発動','内側と中間に輪を重ねる'],
+  bolt:['時間差で二連落雷','時間差で三連落雷'],
+  tornado:['左右に双渦を放つ','中央と左右に三つの渦を放つ'],
+  sat:['衛星の最低数が4つに増える','衛星の最低数が6つに増える'],
+  quake:['時間差で二重の衝撃波','時間差で三重の衝撃波'],
+  chain:['鎖がもう1体へ分岐','鎖が最大2体へ追加分岐'],
+  laser:['左右に2本のレーザー','中央と左右に3本のレーザー'],
+  blade:['回転刃を2枚放つ','回転刃を3枚放つ'],
+};
 const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
 const UNLOCKABLE_BALLS = {
   echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成大成功を発見'
@@ -818,6 +832,6 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
