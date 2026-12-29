@@ -63,6 +63,16 @@
     tornado: (a, o, t, m) => noise(a, o, t, .09, {v: .04 * m, f: 900, to: 400, type: 'bandpass', Q: 3}),
     sat: (a, o, t, m) => tone(a, o, t, note(100), .06, {type: 'triangle', v: .035 * m}),
     quake: (a, o, t, m) => tone(a, o, t, 80, .1, {type: 'sine', v: .08 * m, to: 50}),
+    // 追加属性は一発ずつ聞き分けられる短い固有音。
+    barrier: (a,o,t,m) => tone(a,o,t,1180,.12,{type:'sine',v:.04*m,to:1740}),
+    echo: (a,o,t,m) => {tone(a,o,t,760,.07,{type:'sine',v:.039*m});tone(a,o,t+.055,760,.08,{type:'sine',v:.018*m});},
+    clock: (a,o,t,m) => {tone(a,o,t,1700,.025,{type:'triangle',v:.027*m});tone(a,o,t+.043,1050,.03,{type:'triangle',v:.025*m});},
+    deflect: (a,o,t,m) => tone(a,o,t,940,.09,{type:'triangle',v:.044*m,to:430}),
+    comet: (a,o,t,m) => {noise(a,o,t,.10,{v:.04*m,f:2700,to:700,type:'bandpass',Q:2});tone(a,o,t,1100,.12,{type:'sine',v:.028*m,to:480});},
+    seal: (a,o,t,m) => tone(a,o,t,190,.12,{type:'triangle',v:.04*m,to:70}),
+    resonance: (a,o,t,m) => {tone(a,o,t,620,.12,{type:'sine',v:.04*m});tone(a,o,t+.03,930,.11,{type:'sine',v:.025*m});},
+    egg: (a,o,t,m) => {tone(a,o,t,480,.10,{type:'triangle',v:.055*m,to:140});noise(a,o,t,.04,{v:.026*m,f:800,to:400});},
+    virus: (a,o,t,m) => {tone(a,o,t,280,.07,{type:'triangle',v:.04*m,to:540});tone(a,o,t+.04,460,.08,{type:'sine',v:.033*m,to:210});},
     chain: (a, o, t, m) => { tone(a, o, t, 1900, .04, {type: 'square', v: .02 * m, q: 2500}); tone(a, o, t + .03, 2300, .04, {type: 'square', v: .018 * m, q: 2500}); },
   };
   const layer = (a, o, t, p) => { const f = p && EL[p.el]; if (!f) return; const m = p.evo ? 1.4 : 1; f(a, o, t + .004, m); if (p.evo) tone(a, o, t + .03, note(108), .08, {type: 'sine', v: .02}); }; /* 進化した玉は、上に小さなきらめき */

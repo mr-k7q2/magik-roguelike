@@ -43,5 +43,11 @@ const ball=s=>({s,bn:20,n:0,k:1,vx:s.spd,vy:0,x:5,y:8,t:0,tr:[],rot:0,small:fals
  for(let i=0;i<12;i++)Bt.strike(ball(sl.s),e);assert.equal(B.eggs.length,1);const color=B.eggs[0];assert.equal(color.kind,'color');assert.equal(color.host,e);
  Bt.hurt(e,e.hp+1,{noChain:true});for(let i=0;i<90;i++)Bt.tick(1/60);assert.equal(color.host,next);
  const elapsed=B.t;for(let i=0;i<200;i++)Bt.tick(1/60);assert(B.t>elapsed);assert.equal(B.eggs.length,0);Bt.stop();
+ // When both new attributes are combined, egg migration and virus ally
+ // conversion have independent state and the original orb owns their damage.
+ r.balls=[{...C.mk('egg',6,r),c:'virus'}];B=await init();sl=B.slots[0];e=target(5,8.5);next=target(8,8.5);
+ A.launch(sl);for(let i=0;i<50;i++)Bt.tick(1/60);assert.equal(B.eggs[0].host,e);assert(e.virus&&e.virus.until>B.t);
+ Bt.hurt(e,e.hp+1,{noChain:true});assert.equal(B.virusAllies.length,1);assert(!B.en.includes(B.virusAllies[0]));for(let i=0;i<100;i++)Bt.tick(1/60);assert.equal(B.eggs[0].host,next);assert(B.virusAllied>=1);Bt.draw();Bt.stop();
+ r.balls=[{...C.mk('virus',6,r),c:'egg'}];B=await init();sl=B.slots[0];e=target(5,8.5);A.launch(sl);for(let i=0;i<60;i++)Bt.tick(1/60);assert(e.virus&&B.eggs.some(q=>q.kind==='color'&&q.host===e));Bt.draw();Bt.stop();
  console.log('PASS egg flight, attachment/follow, attributed DOT, actual death migration, waiting/reacquisition, rank caps, mini lifetime, color hit/transfer/expiry, loss cleanup and draw');
 })().catch(e=>{console.error(e);process.exitCode=1;});

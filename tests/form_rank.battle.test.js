@@ -62,5 +62,5 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   assert(Object.values(B.weaponStats).some(q=>q.img===C.ballImg(r.balls[0])&&q.damage>0));Bt.stop();
  }
  console.log('OK rank III + rainbow/acceleration in 5 real shape battles');
- console.log('OK actual form rank firing/damage/draw (30 fights):',JSON.stringify(report));
+ console.log('OK actual form rank firing/damage/draw (33 fights):',JSON.stringify(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});

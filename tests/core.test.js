@@ -62,7 +62,7 @@ ok(!D.BALLS.split.col || D.BALLS.split.col === '#9be8cc', '玉の色はそのま
 for (const ev of D.EVENTS) { ok(ev.ops.at(-1).go === 'leave' && ev.ops.filter(o => !o.need).length >= 2, '玉がなくても選べる ' + ev.id); for (const o of ev.ops) if (o.need) ok(D.ELS.includes(o.need), '玉の選択肢 ' + o.go); }
 ok(['shrine', 'fountain', 'altar'].every(k => D.EVENTS.some(e => e.id === k)), '祠・泉・祭壇がある');
 // 第2弾の基本の玉10種
-ok(D.ELS.length === 35 && D.ELS.filter(k => !D.BALL_UNLOCKS[k]).length === 29 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] && has('b_' + k)), '基本の玉21種＋玉以外のカタチ8種と絵');
+ok(D.ELS.length === 36 && D.ELS.filter(k => !D.BALL_UNLOCKS[k]).length === 30 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] && has('b_' + k)), '基本の玉21種＋玉以外のカタチ9種と絵');
 { const run = C.newRun('forest', 1), P = C.derive(run), sp = k => C.spec(C.mk(k, 3), P);
   ok(sp('vamp').vamp > 0 && sp('accel').accel > 0 && sp('laser').laser && sp('laser').pierce && sp('bug').bug > 0 && sp('rang').rang && sp('blade').blade && sp('grav').grav > 0 && sp('wind').wind > 0 && sp('mirror').mirror && sp('seed').seed > 0, '新しい玉の力');
   const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
