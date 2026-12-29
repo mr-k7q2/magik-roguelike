@@ -1,11 +1,12 @@
 'use strict';
-// Every discoverable ordinary/special enemy has one individually keyed diary entry.
+// Every discoverable enemy, elite and boss has one individually keyed diary entry.
 // The UI must keep combat guidance and hide the writer's identity until Ion is unlocked.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const C=require('../docs/core.js'),D=require('../docs/data.js');
 const namedFoes=[...Object.values(D.BL).flat(2),...Object.values(D.ELITE_C).flat(),...D.ELITE_LAYERS.flat()].filter(q=>D.NEVRA_TRUE_NAMES[q.name]);
+const courseElites=Object.values(D.ELITE_C).flat(), commonElites=D.ELITE_LAYERS.flat(), bosses=Object.values(D.BL).flat(2);
 const required=D.COURSES.flatMap(c=>['shot','rush',...D.EXTRA[c.id].map(q=>q.id)].map(k=>'en_'+c.id+'_'+k))
- .concat(['ex_thief','ex_glut','el_hammer'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img),namedFoes.map(q=>q.img));
+ .concat(['ex_thief','ex_glut'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img),courseElites.map(q=>'el_'+q.id),commonElites.map(q=>q.img),bosses.map(q=>q.img));
 assert.equal(new Set(required).size,required.length,'enemy IDs unique');
 assert.deepEqual(Object.keys(D.EN_FLAVOR).sort(),required.sort(),'all and only relevant diary entries');
 assert.equal(new Set(Object.values(D.EN_FLAVOR)).size,required.length,'no copy-pasted entries');
@@ -17,9 +18,9 @@ for(const [k,t] of Object.entries(D.EN_FLAVOR)){
 }
 // Continuity guardrails: young/short-lived subjects are encountered recently; historical observations refer to a lineage or custom.
 const recent=['en_forest_shot','en_cave_shot','en_cave_gemapprentice','en_desert_shot','en_desert_jarmage','en_glacier_shot','en_volcano_shot','en_space_rush','en_mirror_shot'];
-for(const k of recent) assert(/先日|この前|最近|今の/.test(D.EN_FLAVOR[k]),k+' recent encounter, not a centuries-old individual');
+for(const k of recent) assert(!/先日|この前|昨日|今日|今朝|昔から知って|幼い頃から見て/.test(D.EN_FLAVOR[k]),k+' ordinary character note reflects habits, not a scene or centuries-old acquaintance');
 const hereditary=['en_forest_mosstortoise','en_forest_barkwitch','en_desert_beetleroller','en_desert_oasisfrog','en_desert_cursedpriest','en_glacier_pengmage','en_volcano_rush','en_volcano_burnedmonk','en_mirror_glassscribe'];
-for(const k of hereditary) assert(/代々|受け継|父も/.test(D.EN_FLAVOR[k]),k+' tradition rather than age of current creature');
+for(const k of hereditary) assert(/代々|受け継|父から/.test(D.EN_FLAVOR[k]),k+' tradition rather than age of current creature');
 assert(/噂/.test(D.EN_FLAVOR.el_l3_towerknight),'dangerous rare individual recorded as hearsay');
 assert(/大木/.test(D.EN_FLAVOR.en_forest_treant),'long-lived organism may preserve firsthand memory');
 const src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8')
@@ -42,8 +43,8 @@ for(const k of required){
 }
 assert(dict.get('ex_thief').t.includes('5秒で逃走する'));
 assert(dict.get('ex_glut').t.includes('ダメージ1.5倍'));
-const unrelatedBoss=Object.values(D.BL).flat(2).find(q=>!D.NEVRA_TRUE_NAMES[q.name]);
-assert(!dict.get(unrelatedBoss.img).t.includes('dex-observation'),'unrelated boss notes unchanged');
+assert.deepEqual([...dict.keys()].sort(),[...required].sort(),'every actual enemy, elite and boss detail covered');
+for(const q of courseElites) assert(dict.get('el_'+q.id).t.includes(q.note || q.base+'の上位個体。'),'course elite mechanics retained: '+q.id);
 const everyNevra=new Set([...namedFoes,...Object.values(D.RARE),...Object.entries(D.EXTRA).flatMap(([c,list])=>list.map(q=>({...q,img:'en_'+c+'_'+q.id})))].filter(q=>D.NEVRA_TRUE_NAMES[q.name]).map(q=>q.name));
 assert.deepEqual([...everyNevra].sort(),Object.keys(D.NEVRA_TRUE_NAMES).sort(),'all named Nevra foes represented');
 ui.dex(0,'forest');const screen=()=>els.get('screen').innerHTML;
