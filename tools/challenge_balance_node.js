@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {parseArgs}=require('node:util');
-const {values:a}=parseArgs({options:{out:{type:'string'},root:{type:'string',default:path.join(__dirname,'..')},seeds:{type:'string',default:'7,19'},cap:{type:'string',default:'100'},mode:{type:'string',default:'scan'},max:{type:'boolean',default:false},asc:{type:'string',default:'all'},profiles:{type:'string',default:'weak,built'},bosses:{type:'string',default:'0'}}});
+const {values:a}=parseArgs({options:{out:{type:'string'},root:{type:'string',default:path.join(__dirname,'..')},seeds:{type:'string',default:'7,19'},cap:{type:'string',default:'100'},mode:{type:'string',default:'scan'},max:{type:'boolean',default:false},asc:{type:'string',default:'all'},profiles:{type:'string',default:'weak,built'},bosses:{type:'string',default:'0'},latelevel:{type:'string',default:'0'}}});
 if(!a.out)throw Error('--out required');
 const ctx=vm.createContext({location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:()=>{},cancelAnimationFrame:()=>{},requestAnimationFrame:()=>0,console});
 const noop=()=>{},gradient={addColorStop:noop},canvas=new Proxy({}, {get:(t,p)=>p==='createPattern'?()=>({setTransform:noop}):p==='createRadialGradient'||p==='createLinearGradient'?()=>gradient:p==='getImageData'?()=>({data:new Uint8Array(1024)}):p==='measureText'?()=>({width:24}):noop});
@@ -12,7 +12,7 @@ ctx.document={getElementById:k=>{if(!elements.has(k))elements.set(k,el());return
 ctx.DOMMatrix=class{translate(){return this}scale(){return this}};ctx.Image=class{constructor(){this.width=256;this.height=256}set src(s){this._src=s;queueMicrotask(()=>this.onload?.())}get src(){return this._src}};
 ctx.window=ctx;ctx.MUS={on:false,heat:noop,pace:noop};
 for(const f of ['docs/data.js','docs/core.js','docs/battle.js'])vm.runInContext(fs.readFileSync(path.join(a.root,f),'utf8'),ctx,{filename:f});
-const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc,big,carry})=>{
+const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc,big,carry,latelevel})=>{
  const {Battle:Bt,C,D}=window;Math.random=C.rng(seed*13+505);
  const r=C.newRun(co,seed,hard);r.layer=l;r.room=l-1;r.map=C.makeMap(seed,l);
  const elite=profile==='expert',ordinary=profile==='ordinary',built=profile!=='weak';
@@ -47,6 +47,7 @@ const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc
      r.items=[{p:'heal'},{p:'heal'},{p:'power'}];r.bomb='firework';
    }
  }
+ if(hard&&l===3&&row!==0&&latelevel>0)r.balls.forEach(b=>b.lv=Math.min(C.levelCap(r),latelevel));
  r.hp=carry?Math.min(carry.hp,C.derive(r).maxHp):C.derive(r).maxHp;if(carry)r.items=carry.items;const startHp=r.hp;
  const node={id:'balance-'+kind,type:kind,r:row};let end=null;
  await Bt.start({run:r,node,P:C.derive(r),seed:C.hash(seed,'arena',l,row),set:{auto:true,soft:true,shake:false},big:kind==='boss'||kind==='elite'?big:-1,onEnd:v=>end=v});
@@ -89,7 +90,7 @@ const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc
   for(const profile of a.profiles.split(','))for(const seed of a.seeds.split(',').map(Number)){
    let carry=null;
    for(const [i,row,kind,big] of [[0,3,'elite',0],[1,5,'elite',1],[2,7,'elite',0],[3,9,'boss',seed%2]]){
-    const r=await fight({co:'overworld',hard:true,l:3,row,kind,big,profile,seed:seed+i,cap:+a.cap,max:a.max,asc:a.asc,carry});
+    const r=await fight({co:'overworld',hard:true,l:3,row,kind,big,profile,seed:seed+i,cap:+a.cap,max:a.max,asc:a.asc,carry,latelevel:+a.latelevel});
     out.push({...r,routeSeed:seed,stage:i});console.log(JSON.stringify(out.at(-1)));fs.writeFileSync(a.out,JSON.stringify(out,null,2));
     if(!r.win)break;
     carry={hp:Math.min(r.maxHp,r.hp+(kind==='elite'?r.regen:0)),items:r.itemsLeft||[]};
@@ -97,6 +98,6 @@ const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc
   }return;
  }
  for(const [co,hard,l,row,kind] of scenarios)for(const profile of a.profiles.split(','))for(const seed of a.seeds.split(',').map(Number))for(const big of kind==='boss'||kind==='elite'?a.bosses.split(',').map(Number):[-1]){
-  try{const r=await fight({co,hard,l,row,kind,profile,seed,cap:+a.cap,max:a.max,asc:a.asc,big});out.push(r);console.log(JSON.stringify(r));fs.writeFileSync(a.out,JSON.stringify(out,null,2));}catch(e){console.error(e);process.exitCode=1;return;}
+  try{const r=await fight({co,hard,l,row,kind,profile,seed,cap:+a.cap,max:a.max,asc:a.asc,big,latelevel:+a.latelevel});out.push(r);console.log(JSON.stringify(r));fs.writeFileSync(a.out,JSON.stringify(out,null,2));}catch(e){console.error(e);process.exitCode=1;return;}
  }console.error('done',out.length);
 })().catch(e=>{console.error(e);process.exitCode=1});

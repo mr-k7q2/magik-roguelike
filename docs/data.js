@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.31.1';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -108,13 +108,13 @@ const ARTS = {
   book:  {name:'星の魔導書',   img:'ar_book',   r:2, desc:'高レアリティのカード出現率上昇'},
   glass: {name:'砂時計',       img:'ar_glass',  r:2, desc:'敵弾の速度 -20%'},
   coin:  {name:'幸運のコイン', img:'ar_coin',   r:1, desc:'獲得金貨 +50%'},
-  charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'力尽きたとき、一度だけ最大HPの40%で復活'},
+  charm: {name:'月のお守り',   img:'ar_moon',   r:3, desc:'力尽きたとき、一度だけ最大HPの60%で復活し敵弾を消す'},
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘終了時 HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1から合成可能'},
-  pouch: {name:'拡張のポーチ', img:'ar_pouch', r:2, desc:'玉の枠 +1'},
-  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +1'},
+  pouch: {name:'拡張のポーチ', img:'ar_pouch', r:2, desc:'玉の枠 +1・新しく獲得する玉のLv +1'},
+  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +2。次のマップで好きなLv3の玉を2回選べる（満杯なら玉を強化）'},
   // 第2弾（注文書の30個）。レア度は仮
-  first:  {name:'先手の羽根',     img:'ar_first', r:1, desc:'戦闘開始時の1発目は必ず会心'},
+  first:  {name:'先手の羽根',     img:'ar_first', r:1, desc:'戦闘ごとに最初の主玉3命中が必ず会心'},
   backw:  {name:'背水のお守り',   img:'ar_backw', r:2, desc:'HP50%以下のとき威力 +40%'},
   neck:   {name:'ボスの首飾り',   img:'ar_neck', r:2, desc:'ボス戦開始時にHP全回復'},
   ribbon: {name:'長いリボン',     img:'ar_ribbon', r:1, desc:'コンボ維持時間 +1.5秒'},
@@ -122,7 +122,7 @@ const ARTS = {
   ticket: {name:'割引券',         img:'ar_ticket', r:1, desc:'ショップの価格 -25%'},
   egg:    {name:'ふしぎな卵',     img:'ar_egg', r:2, desc:'3戦ごとに玉1つのLv +1'},
   clock:  {name:'止まった時計',   img:'ar_clock', r:2, desc:'戦闘開始から3秒間、敵の動きを止める'},
-  spike:  {name:'とげの鎧',       img:'ar_spike', r:1, desc:'衝突した敵に10ダメージ'},
+  spike:  {name:'とげの鎧',       img:'ar_spike', r:1, desc:'衝突した敵に威力に応じた反撃（基礎25）'},
   iron:   {name:'鉄の心臓',       img:'ar_iron', r:1, desc:'最大HP +20、移動 -5%'},
   bombbag:{name:'予備の爆弾袋',   img:'ar_bombbag', r:1, desc:'爆弾 +1'},
   powder: {name:'火薬の指輪',     img:'ar_powder', r:2, desc:'爆弾の爆発範囲が広がる'},
@@ -130,7 +130,7 @@ const ARTS = {
   fuse:   {name:'長い導火線',     img:'ar_fuse', r:1, desc:'爆弾の補充に必要な撃破数・コンボ数を軽減'},
   keg:    {name:'火薬だる',       img:'ar_keg', r:2, desc:'爆弾の威力 +60%・爆発範囲 +15%'},
   shrap:  {name:'はじける破片',   img:'ar_shrap', r:2, desc:'爆発時、8方向に玉を発射する'},
-  twin:   {name:'ふたごの火種',   img:'ar_twin', r:3, desc:'爆発の0.5秒後、小規模な追加爆発'},
+  twin:   {name:'ふたごの火種',   img:'ar_twin', r:3, desc:'爆発の0.5秒後、威力75%・範囲80%の追加爆発'},
   fang:   {name:'狩人の牙',       img:'ar_fang', r:1, desc:'敵を5体撃破するごとにHP +2'},
   orb:    {name:'水晶玉',         img:'ar_orb', r:1, desc:'会心率 +10%'},
   moon2:  {name:'二つ目の月',     img:'ar_moon2', r:1, desc:'小玉 +1'},
@@ -139,16 +139,16 @@ const ARTS = {
   drum:   {name:'戦の太鼓',       img:'ar_drum', r:2, desc:'戦闘開始から10秒間、威力 +50%'},
   tmap:   {name:'宝の地図',       img:'ar_tmap', r:2, desc:'宝箱から選べる数 +1'},
   purse:  {name:'欲ばりの財布',   img:'ar_purse', r:2, desc:'所持金100ごとに威力 +5%'},
-  mshield:{name:'鏡の盾',         img:'ar_mshield', r:3, desc:'5秒ごとに敵弾1発を反射'},
+  mshield:{name:'鏡の盾',         img:'ar_mshield', r:3, desc:'3秒ごとに近くの敵弾を最大2発反射'},
   shard:  {name:'星のかけら',     img:'ar_shard', r:2, desc:'レア以上の報酬出現率上昇'},
   pot:    {name:'錬金術の釜',     img:'ar_pot', r:2, desc:'合成時に最大HP +3'},
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化がLv +2になる'},
-  hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'エリート戦の報酬にアーティファクトが必ず出現'},
+  hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常のエリート戦の宝に未所持レジェンドを1つ保証（残りがある限り）'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光を放つ（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
   rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1'},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力が2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
-  bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'発射時、20%の確率で同じ玉を追加発射'},
+  bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉の発射時、30%の確率で同じ玉を追加発射'},
   journal:{name:'冒険者の手帳',   img:'ar_journal', r:1, desc:'新しい玉を獲得するたびHP +5'},
 };
 // アイテムの薬（Muse の調査から。2026-12-26 春さんの判断で作る。数値は仮）
