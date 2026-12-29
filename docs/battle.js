@@ -2073,7 +2073,8 @@ function whitePresence(){
   // Extend the entity's shadow across landscape margins without moving gameplay.
   const cover=Math.max(W/im.width,h/im.height);
   g.globalAlpha=.20*fade;g.drawImage(im,(W-im.width*cover)/2,bottom-im.height*cover,im.width*cover,im.height*cover);
-  const z=Math.max(CO*T/im.width,h/im.height),iw=im.width*z,ih=im.height*z;
+  // Keep every sculpted motif in frame, even when the 11-tile board is slightly wider than the phone.
+  const z=Math.min(Math.min(W,CO*T)/im.width,h/im.height),iw=im.width*z,ih=im.height*z;
   g.globalAlpha=fade;g.drawImage(im,X(CO/2)-iw/2,bottom-ih,iw,ih);
   g.globalAlpha=1;const fog=g.createLinearGradient(0,bottom-T*.85,0,bottom);
   fog.addColorStop(0,'rgba(22,17,31,0)');fog.addColorStop(1,'rgba(22,17,31,.68)');g.fillStyle=fog;g.fillRect(0,bottom-T*.85,W,T*.85);g.restore();
