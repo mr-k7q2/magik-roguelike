@@ -508,9 +508,15 @@ function workshopSlots(ball) {
   const len = els(ball).length;
   return len === 1 ? [1] : Array.from({length: len - 1}, (_, i) => i + 1);
 }
-function workshopColors(ball, at, run) { return workshopSlots(ball).includes(at) ? availableBalls(run).filter(k => !els(ball).includes(k)) : []; }
-function workshopPreview(ball, at, color, run) {
-  if (!workshopColors(ball, at, run).includes(color)) return null;
+// The workshop may use elements already documented in this save or possessed by
+// the current party. Achievement-locked elements still need the run unlock.
+function workshopKnown(run,meta,devReveal=false){
+ const owned=new Set((run?.balls||[]).flatMap(els));
+ return availableBalls(run).filter(k=>devReveal||owned.has(k)||!!meta?.z?.['b_'+k]||!!D.BALL_UNLOCKS[k]&&!!run?.unlockedBalls?.includes(k));
+}
+function workshopColors(ball, at, run,known=null) { return workshopSlots(ball).includes(at) ? availableBalls(run).filter(k => !els(ball).includes(k)&&(known===null||known.includes(k))) : []; }
+function workshopPreview(ball, at, color, run,known=null) {
+  if (!workshopColors(ball, at, run,known).includes(color)) return null;
   const l = els(ball); l[at] = color;
   if (l.length > MAXEL || new Set(l).size !== l.length) return null;
   const z = {...ball};
@@ -519,9 +525,9 @@ function workshopPreview(ball, at, color, run) {
   if (!jackpotOf(z)) delete z.j;
   return z;
 }
-function workshopApply(run, i, at, color) {
+function workshopApply(run, i, at, color,known=null) {
   if (!inRoom(run, 'workshop')) return null;
-  const z = workshopPreview(run.balls[i], at, color, run); if (!z) return null;
+  const z = workshopPreview(run.balls[i], at, color, run,known); if (!z) return null;
   run.balls[i] = z; leave(run); return z;
 }
 const prismRank = run => run.arts.includes('rift_prism') ? clamp(run.riftRank || 1, 1, 3) : 0;
@@ -581,6 +587,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

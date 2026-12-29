@@ -21,10 +21,11 @@ const ctx={D,C,Date:Clock,localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v
 vm.createContext(ctx);vm.runInContext(src,ctx);
 const ui=ctx.__g.UI, screen=getElementById('screen'),modal=getElementById('modal');
 const r=C.newRun('forest',1);r.balls=[C.mk('fire',3),C.mk('wave',3)];r.phase='map';const n=r.map.flat().find(q=>q.type==='workshop'); C.enter(r,n.id);ui.run=r;
+ui.meta.z.b_ice=1;
 const before=JSON.stringify(r);
 const click=(s,k,dt=80)=>{time+=dt; const f=listeners.get(s+':'+k);assert(f,s+':'+k);f();};
 ui.workshop();screen.scrollTop=210;click('.balls:not(.room-preview) .ball',0);
-assert(screen.innerHTML.includes('加工する色'));assert.equal(screen.scrollTop,210);
+assert(screen.innerHTML.includes('加工する色'));assert.equal(screen.scrollTop,210);assert(screen.innerHTML.includes('data-color="ice"'));assert(screen.innerHTML.includes('data-color="wave"'));assert(!screen.innerHTML.includes('data-color="mirror"'));assert(!screen.innerHTML.includes('data-color="egg"'));assert(!screen.innerHTML.includes('data-color="virus"'));assert(!screen.innerHTML.includes('data-color="seal"'));assert(!screen.innerHTML.includes('data-color="comet"'));assert(!C.workshopPreview(r.balls[0],1,'mirror',r,C.workshopKnown(r,ui.meta)));
 click('[data-color]','wave');assert(screen.innerHTML.includes('加工前 → 加工後'));assert(!modal.innerHTML);
 const workshop=screen.innerHTML;
 click('[data-color]','wave');assert(modal.innerHTML.includes('形にした場合')&&modal.innerHTML.includes(D.BALLS.wave.cdesc));assert.equal(JSON.stringify(r),before);

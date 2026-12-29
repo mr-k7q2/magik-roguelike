@@ -72,3 +72,7 @@ function enter(type) {
 console.log('OK special rooms: map, previews, legal mutations, one-time reward, persistence, exclusivity',all);
 
 for(const rank of [1,2,3]){const txt=C.prismDescription(rank);for(let j=0;j<3;j++)assert.equal(txt.includes(D.PRISM_EFFECTS[j].desc),j<rank);}
+
+// Discovery gate applies to available workshop colors, including direct apply.
+{const r=C.newRun('forest',3);r.balls=[C.mk('fire',3),C.mk('wave',1)];r.unlockedBalls=['comet'];const meta={z:{b_ice:1,b_seal:1}};const known=C.workshopKnown(r,meta);assert(known.includes('fire')&&known.includes('wave')&&known.includes('ice')&&known.includes('comet'));assert(!known.includes('seal')&&!known.includes('mirror')&&!known.includes('egg'));assert.deepEqual(C.workshopColors(r.balls[0],1,r,known).sort(),['comet','ice','wave']);assert.equal(C.workshopPreview(r.balls[0],1,'mirror',r,known),null);assert(C.workshopPreview(r.balls[0],1,'wave',r,known));}
+console.log('OK workshop discovery protects unencountered basic orbs and unearned achievement orbs');
