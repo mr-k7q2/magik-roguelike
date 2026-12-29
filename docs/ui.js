@@ -693,10 +693,18 @@ const RITA_NOTE = {
  ion:'イオンは私の言葉がちゃんとわかるのに、見ているものが少し違う気がする。ふとこちらを見るときの顔で、やっと少し安心する。',
  ion_young:'幼い姿のイオンは、何かを見つけるたびにこちらを見上げる。そのたびに、私も初めて見るような気持ちになる。',
 };
+// 表記の設定は図鑑のみ。通常／DEVの設定領域は従来どおり分離し、全セーブで共通。
+const dexTranslated = () => set.dexTranslated === true;
+const dexName = x => dexTranslated()&&x.plain!==undefined?x.plain:x.n;
+const dexEnemyName = n => dexTranslated()&&D.nameScript(n).system?statEsc(n):enemyName(n);
+const dexNameSwitch = id => `<div class="dex-name-switch"><span>名前の表記</span><button class="btn" id="${id}" type="button" aria-label="翻訳表示" aria-pressed="${dexTranslated()}">${dexTranslated()?'翻訳':'通常表記'} <span aria-hidden="true">⇄</span></button></div>`;
+function toggleDexTranslation(){set.dexTranslated=!dexTranslated();write(K.set,set);}
+const dexIonSpelling = young => {const g=young?D.ION_YOUNG_GLYPHS:D.ION_GLYPHS;return '<small>名前の読み：イオン<br><span class="outer-glyph">'+statEsc(g)+'</span><br>発音：'+statEsc(D.outerRead(g).reading)+'</small>';};
+const dexCharSpell = c => {if(c.id==='ion')return dexIonSpelling(false);const q=D.CHAR_SPELLS[c.id],N=window.CHANT?.NEVRA;return q?`<small>名前の読み：${statEsc(c.name)}${N?'<br><span class="nev">'+statEsc(N.enc(q.text))+'</span>':''}<br>呪文：${statEsc(q.meaning)}<br>発音：${statEsc(q.text)}</small>`:'';};
 const ritaDiary = k => '<section class="dex-observation rita-diary"><b>リタの手記</b><p>'+RITA_NOTE[k]+'</p></section>';
 function dexTabs(){
   const diary = k => D.EN_FLAVOR[k] ? '<section class="dex-observation"><b>'+(C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記')+'</b><p>'+D.EN_FLAVOR[k]+'</p></section>' : '';
-  const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], el = k => D.BALLS[k].name + (D.BALLS[k].notama ? '' : '玉'), it = (k, im, n, t, o) => ({k, im, n:D.nameScript(n).system?enemyName(n):n, t:(D.nameScript(n).system?enemyNameDetails(n):'')+diary(k)+(t||''), ok: o === undefined ? has(k) : all || o});
+  const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], el = k => D.BALLS[k].name + (D.BALLS[k].notama ? '' : '玉'), it = (k, im, n, t, o, plain) => {const q=D.nameScript(n);return {k,im,n:q.system?enemyName(n):n,plain:q.system?statEsc(n):plain,t:(q.system?enemyNameDetails(n):'')+diary(k)+(t||''),ok:o===undefined?has(k):all||o};};
   // 共通敵の所属範囲からも、まだ出会っていない世界名を明かさない。
   const mirrorKnown = all || Object.keys(z).some(k => z[k] && (k.startsWith('en_mirror_') || (D.ELITE_C.mirror || []).some(e => k === 'el_'+e.id) || D.BL.mirror.flat().some(e => k === e.img) || D.specialFinalBosses('mirror').some(e => k === e.img)));
   const commonRange = mirrorKnown ? '（森～鏡）' : '', commonDetail = mirrorKnown ? '森～鏡・' : '';
@@ -709,7 +717,7 @@ function dexTabs(){
     ['アーティファクト', [['', Object.entries(D.ARTS).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}${k === 'rift_prism' ? '／異界の裂け目限定' : ''}</small>`))], ['アイテム', Object.entries(D.ITEMS).map(([k, q]) => it('it_' + k, C.itemImg({p: k}), q.kind === 'potion' && k !== 'mix' ? q.name : q.name, (q.kind === 'potion' && k !== 'mix' ? `飲む: ${q.drink}<br>投げる: ${q.thr}<small>薬の色と効果は冒険ごとに変化。使用または鑑定で判明</small>` : q.desc + `<small>${{battle: '戦闘の中で使う', map: 'マップのもちもので使う', passive: '持っているだけで効く', potion: '戦闘の中で、飲むか投げる'}[q.kind]}${q.dark ? '・不穏な品' : ''}</small>`)))], ['爆弾', Object.entries(D.BOMBS).map(([k, b]) => it('bo_' + k, D.bombImg(k), b.name, `${b.desc}<small>${b.ch ? 'キャラの最初の爆弾（報酬やお店には出ない）' : b.r === 3 ? 'レジェンド限定の報酬で出る' : 'エピック以上の報酬で出る'}／装備上限：1種類</small>`))]]],
     ['カース', [['',Object.entries(D.CURSES).map(([k,c])=>it('cu_'+k,c.img,c.name,`<span class="gb good">${c.good}</span><span class="gb bad">${c.bad}</span>`))]]],
     ['ヘックス', [['高難易度限定',Object.entries(D.HEXES).map(([k,q])=>it('hx_'+k,q.img,q.name,`<small>高難易度の戦闘報酬のみ・取得は任意・この冒険中は解除不可</small><span class="gb good">${q.good}</span><span class="gb bad">${q.bad}</span><span class="gb good inv">${q.inv}</span>`))]]],
-    ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${D.CHAR_SPELLS[c.id]?'<small>呪文：'+D.CHAR_SPELLS[c.id].meaning+'</small>':''}${ritaDiary(c.id||'hero')}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),ritaDiary('ion_young')+ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true)]:[])]]]],
+    ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${dexCharSpell(c)}${ritaDiary(c.id||'hero')}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`,undefined,(c.id==='ion'||D.CHAR_SPELLS[c.id])?statEsc(c.name):undefined)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),dexIonSpelling(true)+ritaDiary('ion_young')+ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true,'幼少期のイオン')]:[])]]]],
     ['実績', [['', D.ACH.map((a,i)=>({a,i})).filter(({a})=>all||C.achievementVisible(meta,a)).map(({a,i}) => { const t = C.tier(meta, a); return it('md_' + i, a.img, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>現在：${'★'.repeat(t) || '★なし'}</small>${C.rewardUnlocks(a.k).map(q=>'<small>★'+q.tier+'で'+q.kind+'解放：'+q.name+(t>=q.tier?'（解放済）':'')+'</small>').join('')}`, t > 0); })]]],
     ['旅の契約', [['', Object.entries(D.OMENS).map(([id,q])=>({...it('omen_'+id,q.img,q.name,omenText(q)+'<small>解放：'+C.omenRequirement(q)+'／次の冒険から適用</small>',C.unlockedOmens(meta).includes(id)),requirement:C.omenRequirement(q)}))]]],
   ];
@@ -770,10 +778,10 @@ function languageDex(T,i){
  page(`<div class="top"><h1>図鑑</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${dexProgress(T)}${dexTabbar(T,i)}<div class="language-page"><section class="language-panel"><h2>ネヴラ語</h2><p>かつて交易路の集落で使われた自然言語。今も古い詠唱に残る。発音記号は音の記録であり、英語との対応ではない。</p><h3>文字と発音</h3>${alphabet}<h3>言葉の組み立て</h3>${nevExtra}${langDetails('語彙','<div class="lang-words">'+wordCards+'</div>')}${names?`<h3>呪文から生まれた名</h3>${names}`:''}</section>${outer}</div>`);$('bk').onclick=title;bindDexTabs();
 }
 let dexCourse = 'all';
-function dex(i, course = dexCourse){
+function dex(i, course = dexCourse, retainedNew = null){
   const T = dexTabs(), nav=dexNav(T); if(!nav.some(t=>t.i===i)){if(i<3)dexCourse='all'; i=nav[0].i; course=dexCourse;} if(i===T.length)return languageDex(T,i); if(i>T.length)return sounds(T, i);
-  const zn = new Set(meta.zn || []);
-  const courseTab = i < 3, conceal = !dexAll();
+  const zn = retainedNew || new Set(meta.zn || []);
+  const courseTab = i < 3, nameTab = courseTab || T[i][0]==='キャラ', conceal = !dexAll();
   // 総進捗には全件を使うが、各分類の表示には発見済みだけを渡す。空の分類もDOMに出さない。
   const groups = T[i][1].map(([n,l,k])=>[n,conceal?l.filter(x=>x.ok):l,k]).filter(g=>g[1].length);
   const groupCount = l => conceal ? String(l.length) : dexNum(l)+'/'+l.length;
@@ -783,19 +791,22 @@ function dex(i, course = dexCourse){
   const coursePicker = courseTab && groups.length ? `<label class="dex-course-picker" for="dexCourse"><span>コース</span><select id="dexCourse"><option value="all">すべてのコース</option>${groups.map(([n,l,k])=>`<option value="${k}"${currentCourse===k?' selected':''}>${n}　${groupCount(l)}${l.some(x=>zn.has(x.k))?' • NEW':''}</option>`).join('')}</select></label>` : '';
   page(`<div class="top"><h1>図鑑</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${dexProgress(T)}
     ${dexTabbar(T,i)}
-    ${coursePicker}${conceal&&!shown.length?'<p class="say">まだ出会っていません。冒険で発見すると図鑑に載ります。</p>':''}${shown.map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${groupCount(l)}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy" ${x.im === 'ic_potion' ? 'style="filter:grayscale(1) brightness(1.55)"' : ''}><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : '').join('')}</div>`).join('')}`);
-  $('bk').onclick = title; bindDexTabs(); if (coursePicker) $('dexCourse').onchange = e => dex(i,e.target.value); const l = shown.flatMap(g=>g[1]); if (l.some(x => zn.has(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
-  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); if(x?.ok)dexDetail(x); });
+    ${nameTab?dexNameSwitch('dexNameMode'):''}${coursePicker}${conceal&&!shown.length?'<p class="say">まだ出会っていません。冒険で発見すると図鑑に載ります。</p>':''}${shown.map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${groupCount(l)}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy" ${x.im === 'ic_potion' ? 'style="filter:grayscale(1) brightness(1.55)"' : ''}><b>${dexName(x)}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : '').join('')}</div>`).join('')}`);
+  $('bk').onclick = title; bindDexTabs(); if (coursePicker) $('dexCourse').onchange = e => dex(i,e.target.value); const l = shown.flatMap(g=>g[1]); if (l.some(x => (meta.zn||[]).includes(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
+  const redraw = nameTab ? () => {const y=scr.scrollTop;dex(i,currentCourse,zn);scr.scrollTop=y;} : null;
+  if(redraw)$('dexNameMode').onclick=()=>{toggleDexTranslation();redraw();$('dexNameMode')?.focus?.({preventScroll:true});};
+  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); if(x?.ok)dexDetail(x,false,redraw); });
 }
-function dexDetail(x,pastPage=false){
+function dexDetail(x,pastPage=false,redraw=null){
   if(!x?.ok)return;
   const memory=C.bossPast(x.k), unlocked=C.bossPastUnlocked(meta,x.k);pastPage=!!(pastPage&&unlocked);
   const tabs=unlocked?`<div class="dex-past-tabs" role="tablist" aria-label="姿の切り替え"><button class="btn" id="dexCurrent" role="tab" aria-selected="${!pastPage}">現在の姿</button><button class="btn" id="dexPast" role="tab" aria-selected="${pastPage}">かつての姿</button></div>`:'';
   const author=C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記';
   const t=pastPage?`<section class="dex-observation"><b>${author}</b><p>${memory.diary}</p></section>`:x.t;
-  open(`${head(pastPage&&memory.name?enemyName(memory.name):x.n)}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?memory.img:x.im)}</div><div class="dxt">${t}</div>`);
+  open(`${head(pastPage&&memory.name?dexEnemyName(memory.name):dexName(x))}${redraw?dexNameSwitch('dexDetailNameMode'):''}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?memory.img:x.im)}</div><div class="dxt">${t}</div>`);
   $('mClose').onclick=close;
-  if(unlocked){$('dexCurrent').onclick=()=>dexDetail(x,false);$('dexPast').onclick=()=>dexDetail(x,true);}
+  if(redraw)$('dexDetailNameMode').onclick=()=>{const y=modal.querySelector?.('.box')?.scrollTop||0;toggleDexTranslation();redraw();dexDetail(x,pastPage,redraw);const box=modal.querySelector?.('.box');if(box)box.scrollTop=y;$('dexDetailNameMode')?.focus?.({preventScroll:true});};
+  if(unlocked){$('dexCurrent').onclick=()=>dexDetail(x,false,redraw);$('dexPast').onclick=()=>dexDetail(x,true,redraw);}
 }
 
 // ---------- 開発者モード ----------

@@ -60,3 +60,26 @@ for(const k of charKeys.slice(6)){assert(rt.screen().includes('data-k="'+k+'"'))
 assert.equal(notes.size,charKeys.length);
 d.ui.dex(chars);for(const k of charKeys){d.card(k);assert(d.modal().includes('リタの手記'));d.get('mClose').onclick();}
 console.log('OK 11 unique Rita diary entries in detail only, first-person self note, ability and bomb information intact, secret character gates, DEV full');
+
+// 『通常表記／翻訳』は発見済みのネヴラ・異界の名前だけを切り替え、本文と発見を変えない。
+const nt=boot(),ni=nt.ui,ne=T[0][1].find(g=>g[2]==='cave')[1].find(q=>q.k==='en_cave_gemapprentice');
+const ow=T[0][1].find(g=>g[2]==='overworld')[1][0],nTitle='宝石みがきの見習い';
+const owTitle=D.COURSES.find(c=>c.id==='overworld').shot.name,ng=D.nameScript(nTitle).glyph,og=D.nameScript(owTitle).glyph;
+ni.meta.z={[ne.k]:1};ni.meta.zn=[ne.k];
+ni.dex(0,'cave');assert(nt.screen().includes('通常表記')&&nt.screen().includes(ng));assert(!nt.screen().includes(nTitle));assert(!nt.screen().includes('value="overworld"'));
+assert(nt.screen().includes('<em>NEW</em>'));const seenBefore=JSON.stringify(ni.meta.z);
+nt.get('screen').scrollTop=777;nt.get('dexNameMode').onclick();
+assert(nt.screen().includes('>翻訳 ')&&nt.screen().includes('<b>'+nTitle+'</b>'));assert(!nt.screen().includes(ng));assert(nt.screen().includes('value="cave" selected'));assert.equal(nt.get('screen').scrollTop,777);assert(nt.screen().includes('<em>NEW</em>'));assert.equal(JSON.stringify(ni.meta.z),seenBefore);assert(!nt.screen().includes('value="overworld"'));
+nt.card(ne.k);assert(nt.modal().includes('<h1>'+nTitle+'</h1>'));assert(nt.modal().includes('真名の読み')&&nt.modal().includes('意味：')&&nt.modal().includes('通称：'));assert(nt.modal().includes('観察日記'));
+const bx={scrollTop:155};nt.get('modal').querySelector=()=>bx;nt.get('dexDetailNameMode').onclick();assert(nt.modal().includes(ng));assert(nt.screen().includes(ng));assert.equal(bx.scrollTop,155);assert.equal(nt.get('screen').scrollTop,777);assert(nt.screen().includes('value="cave" selected'));assert(nt.screen().includes('<em>NEW</em>'));nt.get('mClose').onclick();
+ni.meta.z[ow.k]=1;ni.dex(0,'overworld');assert(nt.screen().includes(og));nt.get('dexNameMode').onclick();assert(nt.screen().includes('<b>'+owTitle+'</b>'));assert(!nt.screen().includes(og));assert(!nt.screen().includes('value="mirror"'));
+nt.card(ow.k);assert(nt.modal().includes('<h1>'+owTitle+'</h1>')&&nt.modal().includes('便宜上の意味')&&nt.modal().includes('音の目安'));nt.get('mClose').onclick();
+const reload=boot(false,true,nt.mem);assert.equal(reload.ui.set.dexTranslated,true);assert(!Object.hasOwn(boot(true,true,nt.mem).ui.set,'dexTranslated'));
+ni.meta.c={w_space:1,boss_mirror_1:1,w_mirror:1,w_overworld:1};ni.meta.z=Object.fromEntries(charKeys.map(k=>[k,1]));ni.dex(chars);
+for(const [k,word] of [['hoshi','エシュレン'],['luna','イシュメル'],['curse','ネスヴォル'],['ion','イオン'],['ion_young','幼少期のイオン']]){
+ assert(nt.screen().includes('<b>'+word+'</b>'));nt.card('ch_'+k);assert(nt.modal().includes('<h1>'+word+'</h1>'));assert(nt.modal().includes('名前の読み')&&nt.modal().includes('発音：')&&nt.modal().includes('リタの手記'));nt.get('mClose').onclick();
+}
+assert(!nt.screen().includes(D.ION_GLYPHS));nt.get('dexNameMode').onclick();assert(nt.screen().includes(D.ION_GLYPHS)&&nt.screen().includes(D.ION_YOUNG_GLYPHS));
+ni.dex(lang);const langOriginal=nt.screen();ni.set.dexTranslated=true;ni.dex(lang);assert.equal(nt.screen(),langOriginal);
+for(const i of [1,2]){const r=T[i][1].flatMap(g=>g[1]).find(r=>r.plain&&r.n.includes('class="nev"'));assert(r);ni.meta.z[r.k]=1;ni.dex(i,'all');assert(nt.screen().includes('<b>'+r.plain+'</b>'));nt.get('dexNameMode').onclick();assert(nt.screen().includes('<b>'+r.n+'</b>'));nt.get('dexNameMode').onclick();}
+console.log('OK translation toggles both scripts, card+modal sync, scroll+filter+NEW, character spell/diary, unseen gates, language independence, reload + DEV namespace');

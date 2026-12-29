@@ -635,3 +635,6 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 
 /* Overworld final preparation reuses the third-layer map material. */
 .deep.L4.overworld{background-color:#27203f;color:#fff2e0}.mapscroll.overworld.L4 .deepmap{filter:saturate(.86) brightness(.85)}
+
+/* 図鑑の名前だけを切り替える。狭い画面でもコース選択を押し出さない。 */
+.dex-name-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0;color:var(--soft);font-size:12px;font-weight:900}.dex-name-switch .btn{min-height:36px;flex:0 0 auto;padding:5px 10px;font-size:13px;line-height:1.2}.dex-name-switch .btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}

@@ -29,6 +29,22 @@ with sync_playwright() as pw:
         assert picker.input_value()=='cave' and page.locator('.dh').count()==1
         picker.select_option('all')
         assert page.locator('.dh').count()==2
+        page.evaluate("()=>{__g.UI.meta.z.en_cave_gemapprentice=1;__g.UI.dex(0,'cave')}")
+        entry=page.locator('[data-k="en_cave_gemapprentice"]')
+        assert entry.locator('.nev').count()==1
+        toggle=page.locator('#dexNameMode')
+        assert toggle.is_visible() and toggle.get_attribute('aria-pressed')=='false'
+        toggle.click()
+        assert toggle.get_attribute('aria-pressed')=='true'
+        assert '宝石みがきの見習い' in entry.inner_text()
+        assert picker.input_value()=='cave'
+        entry.click()
+        assert '宝石みがきの見習い' in page.locator('#modal h1').inner_text()
+        page.locator('#dexDetailNameMode').click()
+        assert page.locator('#modal h1 .nev').count()==1
+        assert entry.locator('.nev').count()==1
+        assert picker.input_value()=='cave'
+        page.locator('#mClose').click()
         page.goto(f'http://127.0.0.1:{sv.server_port}/?dev=1&debug',wait_until='domcontentloaded')
         page.evaluate("()=>__g.UI.dex(0,'all')")
         assert page.locator('#dexCourse option[value=mirror]').count()==1
