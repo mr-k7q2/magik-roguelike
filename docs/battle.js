@@ -788,11 +788,13 @@ function ionEcho(sl,a){if(!B.P.ionPower||sl.small||pw('dbl')||!evOk()||B.balls.l
  B.ionEchoN=(B.ionEchoN||0)+1;
 }
 const FIRE_T = 3.5; // 玉が戻らなくても、撃ってから この秒数で次を撃てる（2026-12-26 春さんの決め。数字は仮）
+const pact=k=>!!B.P.pacts?.includes(k);
 function launch(s){
   if(!s.small&&s.s.form==='egg'&&eggOwnerCount(s)>=eggRank(s)){s.ready=false;s.reT=.5;return;}
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); C.recordDamage(B.weaponStats, s.s.stat, 0, {shot: true}); s.ready = false; if (!s.small) { s.gen = (s.gen || 0) + 1; s.reT = (B.P.hexReload || FIRE_T)*(B.P.curseReload||1); } /* 戻ってくるか、3.5秒たったら次を撃てる（仮） */
   if (!s.small && s.s.barrier) { p.orbBarrier = true; p.jpWard = s.s.jackpot === 'sanctuary';if(B.P.ionPower)hud(); } /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
-  let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; } /* 時計仕掛けの歯車: 10回撃つと、次の玉が2倍 */
+  let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; }
+  if(!s.small){if(pact('still')&&(p.mvA||0)<.08)k0*=1.3;if(pact('ember')&&B.hp<=B.P.maxHp*.35)k0*=1.35;if(pact('restraint')&&!B.statBombs)k0*=1.3;} /* 時計仕掛けの歯車: 10回撃つと、次の玉が2倍 */
   if (!s.small && s.s.form && s.s.form !== 'ball') {if(s.s.form==='bolt'){if(s.s.accel)s.reT/=Math.min(1.5,1+s.s.accel*2);s.reT/=s.s.ionTempo||1;}formFire(s,a,k0);ionEcho(s,a);if(B.P.bells&&battleRandom()<.3){formFire(s,a+rnd(-.25,.25),1,false);B.bellK=(B.bellK||0)+1;}return;} /* 形を問わず、歯車と双子の鈴が有効 */
   B.balls.push({s: pwS(s.s), slot: s, gen: s.gen, x: p.x, y: p.y, vx: Math.cos(a) * s.s.spd * sp, vy: Math.sin(a) * s.s.spd * sp, bn: s.s.bounce, t: 0, ret: false, k: k0, n: 0, tr: [], rot: rnd(TAU), small: s.small});ionEcho(s,a);
   if (!s.small && pw('dbl')) for (const q of [-.22, .22]) { const a2 = a + q; B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: .8, n: 0, tr: [], rot: rnd(TAU), small: true}); } /* 玉が3つに分かれる */ if (!s.small && B.P.bells && battleRandom() < .3) { const a2 = a + rnd(-.25, .25); B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: 1, n: 0, tr: [], rot: rnd(TAU), small: false}); B.bellK = (B.bellK || 0) + 1; } /* 双子の鈴 */ p.cast = .16; p.face = Math.cos(a) > 0 ? 1 : -1; if (!s.small) se('shoot'); if (!s.small && B.fx.length < 240) B.fx.push({k: 'pop', x: p.x + Math.cos(a) * .45, y: p.y + Math.sin(a) * .45, t: 0, l: .09, r: .34, col: s.s.col}); // 杖の先が光る
@@ -800,6 +802,7 @@ function launch(s){
 /* ジャスト回避: 敵の弾や波を、転がって直前でかわすと、玉がドバっと全方向に出る（1回転がるごとに1回。数と強さは仮） */
 function justBurst(){ if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg).sort((a, b) => b.s.dmg - a.s.dmg)[0]; if (!sl) return; const n = bon('roll') ? 16 : 12, o = rnd(TAU);
   B.justN = (B.justN || 0) + 1;
+  if(pact('parry')&&B.justN%3===0&&(B.pactBombN||0)<2&&!B.labUnlimitedBombs&&B.bombs_left<B.P.bombs+2){B.pactBombN=(B.pactBombN||0)+1;B.bombs_left++;B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'契約：爆弾 +1',w:1});hud();}
   if (B.hp > 0 && B.hp <= B.P.maxHp * .35 && !(B.limitCd > B.t)) {
     B.limitUntil = B.t + 6; B.limitCd = B.t + 18; B.limitN = (B.limitN || 0) + 1;
     for (const q of B.slots) if (!q.ready && q.reT > 0) q.reT = Math.min(q.reT, .35);
@@ -811,7 +814,7 @@ function justBurst(){ if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p
   for (let i = 0; i < n; i++) shard(p.x, p.y, o + i / n * TAU, 1, sl.s, 100); }
 /* 壁から出るアイテム（2026-12-27 春さんの案。確率・長さ・強さは仮） */
 const PK = {heal: {img: 'pk_heal', w: 10}, fire: {img: 'pk_fire', w: 2, d: 8}, metal: {img: 'pk_metal', w: 2, d: 6}, time: {img: 'pk_time', w: 1.5, d: 3}, boom: {img: 'pk_boom', w: 1.5}, dbl: {img: 'pk_dbl', w: 2, d: 8}, spd: {img: 'pk_spd', w: 2, d: 8}, star: {img: 'pk_star', w: 1.2, d: 5}, magnet: {img: 'pk_magnet', w: 1.5, d: 12}, big: {img: 'pk_big', w: 1.5, d: 8}, pierce: {img: 'pk_pierce', w: 1.5, d: 8}, roll: {img: 'pk_roll', w: 1.5, d: 8}, gold: {img: 'pk_gold', w: 1.5, d: 10}, curse: {img: 'pk_curse', w: 1.5, d: 8}}; /* 絵: ti-yo 第9弾・追加 */ /* 絵: ti-yo 第9弾 */
-function pkRoll(){ if (battleRandom() >= (B.P.trait === 'mocha' ? .34 : .22)) return null; const ks = Object.keys(PK), tot = ks.reduce((a, k) => a + PK[k].w, 0); let r = battleRandom() * tot; for (const k of ks) if ((r -= PK[k].w) < 0) return k; return 'heal'; } /* 22%で何か出る。半分近くは回復 */
+function pkRoll(){ if (battleRandom() >= (B.P.trait === 'mocha' ? .34 : .22)+(pact('mason')?.20:0)) return null; const ks = Object.keys(PK), tot = ks.reduce((a, k) => a + PK[k].w, 0); let r = battleRandom() * tot; for (const k of ks) if ((r -= PK[k].w) < 0) return k; return 'heal'; } /* 22%で何か出る。半分近くは回復 */
 const pw = k => B.pw && B.pw[k] > B.t; // 補助の効果が続いているか
 function pkUse(k){ const p = B.p; B.pw = B.pw || {}; B.pkUse = B.pkUse || {}; B.pkUse[k] = (B.pkUse[k] || 0) + 1; const say = (v, col) => { if (B.txt.length < 40) B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v, w: 1, col}); };
   if (k === 'heal') { const v = Math.max(1, Math.round(Math.max(4, B.P.maxHp * .08) * (B.P.hexHeal || 1))), a = Math.min(v, B.P.maxHp - B.hp); B.hp += a; se('heal'); fx('fx_heal', p.x, p.y - .6, .8, .4); say('+' + a, '#7dff9a'); hud(); return; }
@@ -863,8 +866,8 @@ function stepBall(b, dt){
   if (s.mirror) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < s.r + .3*orbRange(s)) { q.dead = true; B.mirK = (B.mirK || 0) + 1; if (s.maze) { let t = null, td = 99; for (const e of B.en) if (!e.dead) { const l = hyp(e.x - q.x, e.y - q.y); if (l < td) { td = l; t = e; } } if (t) shard(q.x, q.y, Math.atan2(t.y - q.y, t.x - q.x), 1.2, s); } /* 鏡の迷宮玉 */ B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .15, r: .3, col: '#f0d060'}); }
   if (!s.mirror && !b.hold && (b.cx || 0) < (B.cxM ?? CX_MAX)) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < (s.r || .2) + q.r + .05) { q.dead = true; b.cx = (b.cx || 0) + 1; B.cxK = (B.cxK || 0) + 1; if (B.fx.length < 300) B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .16, r: .28, col: '#fff4c8'}); if (b.cx >= (B.cxM ?? CX_MAX)) break; } /* 自分の玉で敵の弾を相殺（1回投げるごとに CX_MAX 個まで・仮） */
   const d = hyp(p.x - b.x, p.y - b.y);
-  if (b.slot && (b.ret || b.t > .45) && d < (b.ret ? .5 : .55)){ b.dead = true; if (b.gen === b.slot.gen && !b.slot.ready) { b.slot.ready = true; b.slot.cd = .12; } return; } /* 前に撃った玉が戻っても、もう次を撃っていたら数えない */
-  if (b.ret){ const ox=b.x,oy=b.y,v = s.rang ? 10 : 13; b.x += (p.x - b.x) / d * v * dt; b.y += (p.y - b.y) / d * v * dt; if (s.rang) for (const e of B.en) if (!e.dead && hyp(b.x - e.x, b.y - e.y) < e.r + s.r && (e.hc.get(b) || 0) <= B.t) { e.hc.set(b, B.t + .3); strike(b, e); B.rangK = (B.rangK || 0) + 1; } cometSegment(b,ox,oy,b.x,b.y); trail(b); return; }
+  if (b.slot && (b.ret || b.t > .45) && d < (b.ret ? .5 : .55)){ b.dead = true; if (b.gen === b.slot.gen && !b.slot.ready) { b.slot.ready = true; b.slot.cd = pact('recall')?0:.12; } return; } /* 前に撃った玉が戻っても、もう次を撃っていたら数えない */
+  if (b.ret){ const ox=b.x,oy=b.y,v = (s.rang ? 10 : 13)*(pact('recall')?1.5:1); b.x += (p.x - b.x) / d * v * dt; b.y += (p.y - b.y) / d * v * dt; if (s.rang) for (const e of B.en) if (!e.dead && hyp(b.x - e.x, b.y - e.y) < e.r + s.r && (e.hc.get(b) || 0) <= B.t) { e.hc.set(b, B.t + .3); strike(b, e); B.rangK = (B.rangK || 0) + 1; } cometSegment(b,ox,oy,b.x,b.y); trail(b); return; }
   for (const e of B.en) if (e.gd && !e.dead) for (const q of e.gd) if (q.ok && q.x !== undefined && hyp(b.x - q.x, b.y - q.y) < .42 + (s.r || .2)) { q.ok = false; q.t = B.t + 6; b.vx *= -1; b.vy *= -1; spark(q.x, q.y, 8, '#cfe0ff', 6); se('clank'); if (e.gd.every(w => !w.ok)) { later(.1, () => B && se('confirm')); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '盾破壊！', w: 1}); } } /* 護衛の盾 */
   { const e = bigFoe(); if (e && e.down > B.t && b.slot) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(e.y - b.y, e.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = a + clamp(da, -9 * dt, 9 * dt), v = hyp(b.vx, b.vy); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v; } } /* ブレイク中は玉がボスに吸いこまれる */
   if (s.home){ let t = null, td = 5.5*orbRange(s); for (const e of B.en){ const q = hyp(e.x - b.x, e.y - b.y); if (q < td && (b.x - e.x) * b.vx + (b.y - e.y) * b.vy < 0) { td = q; t = e; } }
@@ -995,6 +998,7 @@ function react(b, e, d){
 const CB = [100, 200, 300], CB_LABEL = ['覚醒！','OVERDRIVE！','限界の向こうへ！'], CB_COL = ['#ffe27a','#ffb0e0','#b8e8ff'];
 function combo(){
   B.cb++; trCombo(); if (B.cb === 30) bombGain('combo');
+  if(pact('rhythm')&&B.cb%50===0&&(B.pactCoinN||0)<4){B.pactCoinN=(B.pactCoinN||0)+1;B.coins+=5;B.txt.push({x:B.p.x,y:B.p.y-1.5,t:0,v:'契約：+5金',w:1,col:'#ffd24a'});}
   if (window.MUS) MUS.heat(B.cb); B.cbT = B.t; B.cbShow = B.t; B.cbMax = Math.max(B.cbMax,B.cb);
   const i = CB.indexOf(B.cb); if (i < 0) return;
   B.cbBig = {t:B.t,n:B.cb,stage:i}; B.awakeN = (B.awakeN || 0) + 1;
@@ -1021,6 +1025,7 @@ function apexGateDamage(e,d){
 function hurt(e, d, o = {}){
   if (e.dead || e.under) return;
   const src = o.src || (o.b && o.b.s && o.b.s.stat) || (o.bomb ? C.bombStat(B.P.bombT) : C.otherStat('unattributed', 'その他・発生元不明', 'ic_bomb'));
+  if(pact('venom')&&o.dot&&src.key?.startsWith('ball:'))d*=1.35;
   if (e.eyeOf) { if (!o.noStats) C.recordDamage(B.weaponStats, src, Math.max(0, Math.min(d, e.hp)), {dot: o.dot}); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
   if (e.peace) { if (o.bomb) rareFight(e, '戦闘開始'); else return; } /* 放浪者: 最初の10秒は、こちらの攻撃（ねらった玉・爆弾）以外は当たらない */
   if (e.rare === 'maskbook' && !(e.open2 > B.t) && o.b && o.b.vx * (e.face || 1) < 0) d *= .5; /* 本の盾: 本が開いている間は、正面からの玉が半分 */
@@ -1053,7 +1058,7 @@ function killChainStep(){
   if (!B.killQueue?.length || B.state !== 'play') return;
   let budget=8;
   while(budget-- > 0 && B.killQueue.length && B.killQueue[0].t <= B.t){
-    const {x,y,S}=B.killQueue.shift(), boost=limitOn(), targets=nearEn(x,y,(boost?3.1:2.35)*orbRange(S)).filter(q=>!q.peace && !(q.gone>B.t)).slice(0,boost?2:1);
+    const {x,y,S}=B.killQueue.shift(), boost=limitOn(), targets=nearEn(x,y,(boost?3.1:2.35)*orbRange(S)).filter(q=>!q.peace && !(q.gone>B.t)).slice(0,(boost?2:1)+(pact('link')?1:0));
     if (!targets.length) continue;
     B.chainN=(B.chainN||0)+1; se('chain',{n:Math.min(B.chainN,8)});
     if(B.txt.length<40) B.txt.push({x,y:y-1.2,t:0,v:'連鎖撃破',w:1,col:S.col});
@@ -2160,6 +2165,7 @@ function part(f){
 // ---------- 操作 ----------
 /* ローリング: ダブルタップ（パソコンは Shift かダブルクリック）で、その方向へ転がってよける。転がっているあいだ（0.3秒）は当たらない。0.75秒に1回まで */
 function roll(dx, dy){ const p = B && B.p; if (!p || B.state !== 'play' || paused || p.roll || p.rollCd > 0) return false; let l = hyp(dx, dy); if (l < .1) { dx = p.ldx || p.face || 1; dy = p.ldy || 0; l = hyp(dx, dy) || 1; }
+  if(pact('gale')&&!(B.pactGaleAt>B.t)){B.pactGaleAt=B.t+2;const r=1.9; B.fx.push({k:'ring',x:p.x,y:p.y,t:0,l:.35,col:'#a8ddc9',r});for(const e of nearEn(p.x,p.y,r).filter(e=>!e.peace).slice(0,8))hurt(e,12*B.P.atk,{noChain:true,src:C.otherStat('omen_gale','風渡りの足跡','omen_gale')});}
   p.roll = {t: 0, dur: bon('roll') ? .42 : .34, sp: (p.face || 1) >= 0 ? 1 : -1}; p.inv = Math.max(p.inv || 0, bon('roll') ? .48 : .36); p.rollCd = Math.max(.05,(bon('roll') || pw('roll') ? .05 : B.P.ghost ? .55 : .75)*(B.P.hexRoll||1)); if (B.P.ghost) p.inv = Math.max(p.inv, .44); se('roll'); fx('fx_smoke', p.x, p.y + .2, .8, .3); B.rollN = (B.rollN || 0) + 1; return true; }
 function rollTo(x, y){ if (!B) return; const wx = (x - OX) / T, wy = (y - OY) / T + LIFT; roll(wx - B.p.x, wy - B.p.y); }
 let lastTap = null, lastTap2 = null;

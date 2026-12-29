@@ -855,7 +855,31 @@ const OMENS = {
  spectrum:{name:'七色の星図',img:'omen_spectrum',key:'fourcolor',tier:1,good:'所持する異なる玉の属性1種ごとに威力 +3%（最大24%）'},
  solitary:{name:'孤高の旅路',img:'omen_solitary',key:'bossno',tier:1,good:'玉が2個以下の間、玉の威力 +25%'},
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
- herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
+ herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'},
+ forms:{name:'形の継承',img:'omen_forms',key:'evo',tier:2,good:'形Ⅱ・Ⅲの玉の威力 +20%・40%'},
+ forge:{name:'錬成の余熱',img:'omen_forge',key:'ultimate',tier:1,good:'各層の最初の合成で完成玉 Lv+1'},
+ nurture:{name:'若葉の教え',img:'omen_nurture',key:'wd_seed',tier:1,good:'Lv1・2の玉の威力 +35%'},
+ recall:{name:'帰る軌跡',img:'omen_recall',key:'wd_rang',tier:1,good:'戻る主玉は速度1.5倍、手元に戻ると即再装填'},
+ still:{name:'静寂の射手',img:'omen_still',key:'wd_laser',tier:1,good:'静止して撃つ主玉の威力 +30%'},
+ ember:{name:'最後の火種',img:'omen_ember',key:'closecall',tier:1,good:'HP35%以下で撃つ主玉の威力 +35%'},
+ parry:{name:'返しの火花',img:'omen_parry',key:'dodge',tier:2,good:'3回のジャスト回避ごとに爆弾 +1（戦闘中2回まで）'},
+ gale:{name:'風渡りの足跡',img:'omen_gale',key:'wd_wind',tier:1,good:'回避時、近くの敵を威力12の衝撃波で攻撃（2秒間隔）'},
+ rhythm:{name:'星の拍節',img:'omen_rhythm',key:'combo200',tier:1,good:'50HITごとに金貨 +5（戦闘中4回まで）'},
+ link:{name:'連なる灯',img:'omen_link',key:'killchain',tier:1,good:'連鎖撃破の標的をさらに1体追加（最大3体）'},
+ venom:{name:'毒雨の約束',img:'omen_venom',key:'dot',tier:2,good:'玉の毒・燃焼など継続ダメージ +35%'},
+ mason:{name:'石壁の贈り物',img:'omen_mason',key:'wd_quake',tier:1,good:'壊れる壁からの補助アイテムの出現率 +20ポイント'},
+ apothecary:{name:'薬草の知恵',img:'omen_apothecary',key:'wd_vamp',tier:1,good:'鑑定済みの速さの薬と氷の薬を持って出発（空き枠まで）'},
+ chemist:{name:'薬商の天秤',img:'omen_chemist',key:'wd_poison',tier:1,good:'店の薬が通常価格から35%引き'},
+ restraint:{name:'封じた火薬',img:'omen_restraint',key:'no_bomb',tier:1,good:'爆弾を置くまで主玉の威力 +30%（各戦闘）'},
+ untouched:{name:'無傷の祝福',img:'omen_untouched',key:'nodmg',tier:2,good:'無傷で勝利するとHP 6回復'},
+ salvage:{name:'拾い集める者',img:'omen_salvage',key:'wins',tier:2,good:'勝利時、倒した敵1体につき金貨 +1（最大20）'},
+ choice:{name:'運命の余白',img:'omen_choice',key:'chest',tier:2,good:'戦闘報酬の候補が1枚増える'},
+ inn:{name:'暖炉の記憶',img:'omen_inn',key:'boss_glacier_1',tier:1,good:'休憩を終えると金貨 +18（回復・強化のどちらでも）'},
+ pilgrim:{name:'寄り道のしるべ',img:'omen_pilgrim',key:'visit_event',tier:2,good:'イベントを終えると金貨 +12'},
+ trophy:{name:'折れ角の杯',img:'omen_trophy',key:'elitewin',tier:2,good:'各層最初のエリート勝利で金貨 +35'},
+ dawn:{name:'夜明けの旅支度',img:'omen_dawn',key:'allclear',tier:2,good:'次の層に進むごとに金貨 +30'},
+ reserve:{name:'余白の袋',img:'omen_reserve',key:'wd_grav',tier:1,good:'所持玉が3個以上なら追加の玉1個ごとに小玉 +1（最大3）'},
+ shapeseed:{name:'異形の種',img:'omen_shapeseed',key:'work_done',tier:2,good:'初期玉の候補に形玉を1つ追加'}
 };
 // Display-only true names. The Japanese name remains the stable encounter/chant/achievement key.
 // Codepoints 03..1B are basic signs; 1C..21 are unvoiced existence marks:
