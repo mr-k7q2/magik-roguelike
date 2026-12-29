@@ -27,3 +27,19 @@ R.setFloor(.4,.68);ok(R.geometry(844,390).groups.pair[1]===.4,'protect against g
 R.setFloor(.70,.02);const small=R.geometry(360,640);ok(small.groups.blue[1]<=.70&&small.groups.trio[1]<=.70,'portrait menu still excludes feet');
 R.setFloor(1,0);
 console.log('OK portrait menu protection and landscape terrace anchor');
+
+// New destroyed-city portrait image: the walkable flat landing is centered
+// in the road, not above the rubble against the right wall.
+for (const [w,h] of [[390,742],[390,844],[360,640],[320,568]]) {
+  R.setFloor(.735,.035);
+  const a=R.geometry(w,h),p=a.groups.pair;
+  ok(p[0]===.54&&Math.abs(p[1]/a.groundFit-.539)<1e-9,'portrait pair grounded on road '+w+'x'+h);
+  for(const id of ['blue','trio','pair']) {
+    const [x,y]=a.groups[id], [ax,ay]=R.ART.tall.groups[id];
+    ok(x===ax&&Math.abs(y/a.groundFit-ay)<1e-9,'sprite stays on its painted terrace '+id);
+    ok(y<=.735+1e-9,'all feet above menu '+id);
+  }
+  ok(a.groups.blue[1]>a.groups.trio[1],'front groups retain distinct grounding heights');
+}
+R.setFloor(1,0);
+console.log('OK portrait ruined-city road and foreground depth');
