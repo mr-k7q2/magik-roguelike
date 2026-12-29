@@ -496,3 +496,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* コースを先に見せ、追加試練は一覧の最後に独立配置する。 */
 .asc-course-footer{margin:18px 0 8px;padding-top:10px;border-top:1px solid rgba(128,86,54,.18)}
+
+/* 9-11枠では小さく潰さず、2行に並べる。 */
+@media(orientation:portrait){#tray.many-orbs{flex-wrap:wrap;width:calc(var(--s)*6 + 35px);max-width:calc(100vw - 104px)}}
