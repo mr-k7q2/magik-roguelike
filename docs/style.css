@@ -425,3 +425,20 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 外界の層移動: 物質と生命が偏光膜で分離・再接続する世界 */
 .course.overworld{grid-column:1/-1;width:min(100%,300px);margin:0 auto}.deep.overworld{background:conic-gradient(from 31deg,#122e32,#665a43,#442f56,#396358,#122e32)}.deep.overworld.L3{background:conic-gradient(from 150deg,#121727,#283f44,#4a2147,#1b162f,#121727)}.deep.overworld h1{color:#eefcdb;text-shadow:0 0 12px #78dfb8,0 0 32px #bf7dd0}.deep.overworld .say small{color:#e8f1d6}
+
+/* 3つの独立したセーブデータ。タイトルの足元を占有しすぎない短い横並び。 */
+.title-save-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.title-save-footer .ver{margin:0;white-space:nowrap;text-align:right}
+.save-select{display:inline-flex;align-items:center;gap:9px;min-height:34px;padding:4px 12px;border:1.5px solid #ad9ebc;border-radius:10px;background:rgba(38,28,45,.87);color:#f8e6cd;font:inherit;font-size:12px;font-weight:900;line-height:1.25;cursor:pointer;box-shadow:0 2px 3px #0005;white-space:nowrap}
+.save-select span{color:#f4ce96;font-size:15px}.save-select:active{transform:translateY(1px)}
+.save-select:focus-visible,.save-slot:focus-visible{outline:3px solid #dc9c48;outline-offset:2px}
+.save-slot-help,.save-slot-error{font-size:13px;line-height:1.55;margin:0 0 4px}.save-slot-help{color:var(--soft)}
+.save-slot-error{padding:7px 9px;border:1px solid #b45548;border-radius:9px;background:#fce1d2;color:#86271d}
+.title .save-slot-error{font-size:11px;line-height:1.35}
+.save-slot-list{display:grid;gap:9px}.save-slot{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px;min-width:0;width:100%;min-height:111px;padding:9px 12px;border:3px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);font:inherit;box-shadow:0 3px 0 var(--line);cursor:pointer}
+.save-slot.current{border-color:#b78b37;background:#fff2d1;box-shadow:0 3px 0 #b78b37}.save-slot:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.save-slot:disabled{opacity:.65;cursor:not-allowed}
+.save-slot-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.save-slot-head b{font-size:17px;font-weight:900}.save-slot-head small{border-radius:20px;padding:3px 9px;background:#e8d9c2;color:#66472e;font-weight:900;white-space:nowrap}
+.save-slot.current .save-slot-head small{background:#795228;color:#fff1cf}.save-slot-state{font-size:14px;font-weight:900;line-height:1.25}
+.save-slot span,.save-slot small{font-size:12px;line-height:1.35;overflow-wrap:anywhere}.save-slot-date{color:#786c64;font-size:11px!important}
+@media(orientation:landscape){.title-save-footer{justify-content:space-between;gap:4px}.save-select{min-height:31px;padding:3px 7px;font-size:11px}.title-save-footer .ver{font-size:10px}.save-slot-list{grid-template-columns:repeat(3,minmax(0,1fr))}.save-slot{padding:7px;min-height:130px}.save-slot-head{flex-wrap:wrap;gap:2px}.save-slot-head b{font-size:15px}.save-slot-head small{padding:2px 6px}}
