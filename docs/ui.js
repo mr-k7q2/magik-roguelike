@@ -677,7 +677,7 @@ function orbDetail(b,back=close){
   $('mClose').onclick=$('detailBack').onclick=back;
 }
 function balls(back, sel = [], tap = {}, scroll=0){
-  if (sel.length === 2 && !C.canFuse(run, run.balls[sel[0]], run.balls[sel[1]]) && C.canFuse(run, run.balls[sel[1]], run.balls[sel[0]])) sel = [sel[1], sel[0]]; /* 選ぶ順番は問わない（進化した玉をあとに選んでも、入れかえて合成できるようにする。春さん 2026-12-27） */
+  // 最初に選んだ玉が形、2番目が色。進化玉を色にしても選択順を変えない。
   const need = run.arts.includes('scroll') ? 1 : 2, [i, j] = sel, bad = j !== undefined && !C.canFuse(run, run.balls[i], run.balls[j]), z = j !== undefined && !bad ? C.fused(run.balls[i], run.balls[j]) : null; const scar=C.hasHex(run,'scar'),cost=C.fusionHexCost(run,perm());if(z&&scar)z.lv=Math.min(C.levelCap(run),z.lv+1);if(z&&C.omenHas(run,'forge')&&run.omenForgeLayer!==(run.layer||1))z.lv=Math.min(C.levelCap(run),z.lv+1); const shapeEvo=!!z&&C.formMerge(run.balls[i],run.balls[j]);const evo = !!z && z.e !== null && C.dexKey(z) !== C.dexKey(run.balls[i]) && C.dexKey(z) !== C.dexKey(run.balls[j]), known = !!z && !!(meta.z || {})[C.dexKey(z)], unknown=!!z&&((evo&&!known)||(shapeEvo&&!(meta.z||{})[C.formDexKey(z)])); /* 進化するか。まだ作ったことのない進化は、合成するまで影だけ */
   if (z) { const jp = C.jackpotMatch(z); if (jp && (meta.z || {})['jackpot_' + jp]) z.j = jp; }
   open(`${head('玉と合成')}<small class="inspect-hint">玉をダブルタップで詳細</small><div class="balls">${run.balls.map((b, k) => ballTile(b, false, {sel: k === i ? '形' : k === j ? '色' : '', inspect:true})).join('')}${Array.from({length: C.slots(run) - run.balls.length}, () => '<span class="ball none">あき</span>').join('')}</div>

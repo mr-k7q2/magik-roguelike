@@ -291,12 +291,15 @@ function derive(run, perm = {}){
   return P0;
 }
 // ---- 玉
-// 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
+// 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv, shape: 進化を色にした時の土台（任意）}
 const levelCap = run => run?.hard ? HARD_MAXLV : MAXLV;
 const rangeScale = lv => 1 + .1 * clamp((Number(lv)||1)-MAXLV,0,HARD_MAXLV-MAXLV);
 const rangeLabel = lv => lv>MAXLV ? '（範囲+'+Math.round((rangeScale(lv)-1)*100)+'%）' : '';
 const slots = run => SLOTS + Math.max(0, Math.floor(Number(run.room)||0)) + (run.arts.includes('pouch')?1:0) + (run.arts.includes('bag')?2:0); // 枠: はじめ6、獲得した分だけ増える
-const els = x => x.e2 != null ? [...D.EVOS[x.e].els, ...D.EVOS[x.e2].els, ...(x.add || [])] : x.e !== null && x.e !== undefined && D.EVOS[x.e].els ? [...D.EVOS[x.e].els, ...(x.add || [])] : [x.b, x.c, ...(x.x || [])].filter(Boolean); // add = 進化した玉にあとから足した色
+const evoElements = x => x.e==null ? [] : [...D.EVOS[x.e].els,...(x.e2!=null?D.EVOS[x.e2].els:[])];
+const els = x => {const l=x.e!=null?[...evoElements(x),...(x.add||[])]:[x.b,x.c,...(x.x||[])].filter(Boolean);return x.shape&&l.includes(x.shape)?[x.shape,...l.filter(k=>k!==x.shape)]:l;};
+const customEvoShape = x => x.e!=null&&x.shape&&els(x)[0]===x.shape&&x.shape!==D.EVOS[x.e].els[0];
+const retainShape = (z,shape) => {if(z.e!=null&&els(z).includes(shape)&&D.EVOS[z.e].els[0]!==shape){z.shape=shape;z.b=shape;}return z;};
 const minOrbLevel = run => ionPower(run)?3:1;
 const acquireOrbLevel=(run,lv)=>clamp(lv,minOrbLevel(run),levelCap(run));
 function normalizeIonBalls(run){if(!ionPower(run)||!Array.isArray(run.balls))return false;let changed=false;for(const b of run.balls)if(b.lv<3){b.lv=3;changed=true;}return changed;}
@@ -308,16 +311,18 @@ const formRankDesc = x => formRank(x)>1 ? D.FORM_RANK_DESC[formBase(x)][formRank
 const formDexKey = x => formRank(x)>1 ? 'evoform_'+formBase(x)+'_'+formRank(x) : null;
 const sameForm = (x,y) => !!formBase(x)&&formBase(x)===formBase(y);
 const MULT = [1, 2.3, 3.6, 5]; // 属性の数ごとの強さ。玉を並べるより、重ねたほうが強い
-const baseBallImg = x => x.e !== null && D.EVOS[x.e].tmp ? 'b_' + D.EVOS[x.e].els[0] : x.e !== null ? 'evo_' + x.e : x.c && D.OLD_ELS.includes(x.b) && D.OLD_ELS.includes(x.c) ? `f_${x.b}_${x.c}` : 'b_' + x.b; // 新しい玉の合成は、もとの玉の絵＋属性の点
-const ballImg = x => {const k=formDexKey(x);return x.e==null&&k&&D.FORM_RANK_ART.includes(k)?k:baseBallImg(x);};
+const baseBallImg = x => customEvoShape(x)?'b_'+x.shape:x.e !== null && D.EVOS[x.e].tmp ? 'b_' + D.EVOS[x.e].els[0] : x.e !== null ? 'evo_' + x.e : x.c && D.OLD_ELS.includes(x.b) && D.OLD_ELS.includes(x.c) ? `f_${x.b}_${x.c}` : 'b_' + x.b; // 新しい玉の合成は、もとの玉の絵＋属性の点
+const ballImg = x => {const k=formDexKey(x);return (x.e==null||customEvoShape(x))&&k&&D.FORM_RANK_ART.includes(k)?k:baseBallImg(x);};
 const addDots = x => (x.add || []).map(k => D.BALLS[k].col);
-const ballDots = x => x.e2 != null ? [D.EVOS[x.e2].col, D.EVOS[x.e2].col, ...addDots(x)] : x.e !== null && D.EVOS[x.e].tmp ? [...D.EVOS[x.e].els.slice(1).map(k => D.BALLS[k].col), ...addDots(x)] : x.e !== null ? addDots(x) : [...(x.c && baseBallImg(x) === 'b_' + x.b ? [x.c] : []), ...(x.x || [])].map(k => D.BALLS[k].col); // 3つめ・4つめの属性は、絵のまわりの点で見せる
+const ballDots = x => customEvoShape(x)?els(x).slice(1).map(k=>D.BALLS[k].col):x.e2 != null ? [D.EVOS[x.e2].col, D.EVOS[x.e2].col, ...addDots(x)] : x.e !== null && D.EVOS[x.e].tmp ? [...D.EVOS[x.e].els.slice(1).map(k => D.BALLS[k].col), ...addDots(x)] : x.e !== null ? addDots(x) : [...(x.c && baseBallImg(x) === 'b_' + x.b ? [x.c] : []), ...(x.x || [])].map(k => D.BALLS[k].col); // 3つめ・4つめの属性は、絵のまわりの点で見せる
 /* 極み玉: 進化した玉どうしを合成した、いちばん上の玉。2つの進化の力を両方もつ */
 const ultName = x => '極・' + D.EVOS[x.e].name.replace(/玉$/, '') + D.EVOS[x.e2].name;
 const ultKey = x => 'u_' + Math.min(x.e, x.e2) + '_' + Math.max(x.e, x.e2);
 const dexKey = x => x.e2 != null ? ultKey(x) : x.e !== null ? 'evo_' + x.e : baseBallImg(x); // 図鑑で開く名前
 const addName = x => (x.add || []).length ? x.add.map(k => D.BALLS[k].name).join('と') + 'の' : '';
-const normalBallName = x => { if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
+const shapeExtras = x => (x.add||[]).filter(k=>k!==x.shape);
+const evoColorName = e => D.EVOS[e].name.replace(/(?:の)?玉$/,'');
+const normalBallName = x => { if(customEvoShape(x)){const colors=[...shapeExtras(x).map(k=>D.BALLS[k].name),evoColorName(x.e),...(x.e2!=null?[evoColorName(x.e2)]:[])];const d=D.BALLS[x.shape];return colors.join('と')+'の'+d.name+(d.notama?'':'玉');} if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
 // 保存された印も実属性・形と照合し、工房などで必要属性を失った場合は無効化。
 const jackpotMatch = x => { const l = els(x); if (x.e != null || l.length < 3 || l.length > MAXEL || new Set(l).size !== l.length) return null; return Object.keys(D.JACKPOTS).find(k => {const q = D.JACKPOTS[k]; return q.base === l[0] && q.colors.every(c => l.slice(1).includes(c));}) || null; };
 const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
@@ -326,7 +331,7 @@ const namedBall = x => { const j = jackpotOf(x); if (!j) return normalBallName(x
 const ballName = x => namedBall(x)+(formRank(x)>1?'・'+formLabel(x):'');
 const colDesc = (k, x) => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
-const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : D.BALLS[k].desc).join('／');
+const normalBallDesc = x => customEvoShape(x)?[D.BALLS[x.shape].desc,D.EVOS[x.e].desc,...(x.e2!=null?[D.EVOS[x.e2].desc]:[]),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : D.BALLS[k].desc).join('／');
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
@@ -369,9 +374,9 @@ function spec(x, P){ // 玉1つの、戦闘での性能
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
 const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
 const canMat = (run, x) => !!x && x.lv >= (run.arts.includes('scroll') ? 1 : 2) && (els(x).length < MAXEL || (x.e2==null&&formRank(x)>0&&formRank(x)<3));
-const formMerge = (x,y) => sameForm(x,y)&&x.e2==null&&y.e2==null&&Math.max(formRank(x),formRank(y))<3;
+const formMerge = (x,y) => sameForm(x,y)&&x.e2==null&&y.e2==null&&(x.e==null||y.e==null||x.e===y.e)&&Math.max(formRank(x),formRank(y))<3;
 function fusedEls(x, y){ const a = els(x), b = els(y); if(formMerge(x,y)){const l=[...new Set([...a,...b])];return l.length<=MAXEL?l:null;} return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
-const canFuse = (run, x, y) => !!x&&!!y&&!((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (formMerge(x,y)||(y.e === null || x.e !== null) && (x.e === null && y.e === null || fused(x, y).e !== null));
+const canFuse = (run, x, y) => !!x&&!!y&&!((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (formMerge(x,y)||(x.e2==null&&y.e2==null&&!sameForm(x,y)));
 /* 合成できない理由（画面に出す）。同形は属性の重複が例外になる。 */
 function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a = els(x), b = els(y), nm = z => ballName(z);
   if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷の玉」により合成不可';
@@ -379,22 +384,36 @@ function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a 
   if(sameForm(x,y)){
     if(x.e2!=null||y.e2!=null)return '極み玉は合成できません';
     if(Math.max(formRank(x),formRank(y))>=3)return '形Ⅲは最終段階です';
+    if(x.e!=null&&y.e!=null&&x.e!==y.e)return '異なる進化の力は同じ形に重ねられません';
     if(new Set([...a,...b]).size>MAXEL)return `属性上限${MAXEL}を超えています（同じ属性は1つにまとめる）`;
   }
   for(const z of [x,y])if(els(z).length>=MAXEL&&!formMerge(x,y))return z.e2!=null?`極み玉：属性上限${MAXEL}に到達（属性は追加できない）`:`${nm(z)}：属性上限${MAXEL}に到達`;
   if (b.some(k => a.includes(k))) return '同一属性は重複不可';
   if (a.length + b.length > MAXEL) return `属性上限${MAXEL}を超えています`;
-  if (x.e === null && y.e !== null) return `${nm(y)}を先に選択すると属性を追加できます`;
   if (x.e2 != null || y.e2 != null) return '極み玉同士は合成不可';
   return 'この組み合わせは合成不可'; }
-function fusedNormal(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
-  if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
+function fusedNormal(x, y){
+  const l=fusedEls(x,y)||els(x),lv=Math.max(x.lv,y.lv),base={b:l[0],c:l[1]||null,x:l.slice(2),lv};
+  // 新しく名前のある3/4属性の進化は従来通り優先。すでに進化を色として選んだ場合は選択した形を保つ。
+  const s4=l.length>2?evoSet(l):-1;
+  if(s4>=0){const z={...base,e:s4};return y.e!=null&&x.e==null||customEvoShape(x)?retainShape(z,l[0]):z;}
+  if(x.e!=null&&y.e!=null&&x.e2==null&&y.e2==null){
+    const ad=l.filter(k=>!D.EVOS[x.e].els.includes(k)&&!D.EVOS[y.e].els.includes(k));
+    return retainShape({...base,e:x.e,e2:y.e,...(ad.length?{add:ad}:{})},l[0]);
+  }
+  if(x.e!=null||y.e!=null){
+    const q=x.e!=null?x:y,ad=l.filter(k=>!evoElements(q).includes(k));
+    return retainShape({...base,e:q.e,...(q.e2!=null?{e2:q.e2}:{}),add:ad},l[0]);
+  }
+  const e=l.length===2?evoOf(l[0],l[1]):evoSet(l);
+  return {...base,e:e>=0?e:null};
+}
 function fused(x,y){
   if(formMerge(x,y)&&fusedEls(x,y)){
     const l=fusedEls(x,y),lv=Math.max(x.lv,y.lv),evo=[x,y].find(q=>q.e!=null),idx=evo?evo.e:(l.length===2?evoOf(l[0],l[1]):evoSet(l));
-    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&D.EVOS[idx].els[0]===l[0]?idx:null,lv,fr:Math.max(formRank(x),formRank(y))+1};
+    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&(evo||D.EVOS[idx].els[0]===l[0])?idx:null,lv,fr:Math.max(formRank(x),formRank(y))+1};
     if(z.e!=null)z.add=l.filter(k=>!D.EVOS[z.e].els.includes(k));
-    return z;
+    return retainShape(z,l[0]);
   }
   const z=fusedNormal(x,y),base=formBase(z),rank=Math.max(...[x,y].filter(q=>formBase(q)===base).map(formRank),1);
   if(base&&rank>1)z.fr=rank;return z;
@@ -615,7 +634,7 @@ function leave(run){ const t=node(run,run.node)?.type;if(t==='rest'&&omenHas(run
 const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
 function workshopSlots(ball) {
   if (!ball) return [];
-  if (ball.e != null) return (ball.add || []).map((_, i) => D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length) + i);
+  if (ball.e != null) return els(ball).flatMap((k,i)=>i>0&&(ball.add||[]).includes(k)?[i]:[]);
   const len = els(ball).length;
   return len === 1 ? [1] : Array.from({length: len - 1}, (_, i) => i + 1);
 }
@@ -631,7 +650,7 @@ function workshopPreview(ball, at, color, run,known=null) {
   const l = els(ball); l[at] = color;
   if (l.length > MAXEL || new Set(l).size !== l.length) return null;
   const z = {...ball};
-  if (ball.e != null) { const base = D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length); z.add = l.slice(base); }
+  if (ball.e != null) { z.add = l.filter(k=>!evoElements(ball).includes(k)); }
   else { z.c = l[1]; z.x = l.slice(2); }
   if (!jackpotOf(z)) delete z.j;
   return z;
