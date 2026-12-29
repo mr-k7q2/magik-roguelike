@@ -53,5 +53,10 @@ for(const L of [1,2]){
  click(document.getElementById('descentSaveRetry'));assert.equal(UI.run.layer,2);assert.equal(UI.run.hp,hp);
  failSave=false;click(document.getElementById('descentSaveRetry'));assert.equal(UI.run.layer,2);assert.equal(UI.run.hp,hp);assert.equal(JSON.parse(store.get('mahoudama.run')).layer,2);
 }
+// Greed plus a capped single orb makes both ordinary rest rewards impossible.
+for(const hard of [false,true]){
+ const q=C.newRun('forest',52,hard);q.curses=['greed'];q.balls=[C.mk('fire',hard?10:6,q)];q.phase='map';const rest=q.map.flat().find(n=>n.type==='rest');q.hp=20;UI.run=q;UI.enter(rest.id);
+ assert(document.getElementById('a').disabled&&document.getElementById('b').disabled);assert.match(staticEls.screen.innerHTML,/何もせず進む/);click(document.getElementById('prepSkip'));assert.equal(UI.run.phase,'map');assert.equal(UI.run.pos,rest.id);assert.equal(UI.run.hp,20);assert(C.choices(UI.run).length>0);
+}
 const audio=fs.readFileSync(require.resolve('../docs/sfx.js'),'utf8');const sfxctx={window:null,addEventListener:noop,document:{addEventListener:noop},console};sfxctx.window=sfxctx;vm.createContext(sfxctx);vm.runInContext(audio,sfxctx);assert(sfxctx.SFX.names.includes('descend2')&&sfxctx.SFX.names.includes('descend3'));
 console.log('OK real UI handlers: room details, character, inventory, altar/peek, no run mutations and distinct descent cues');
