@@ -43,11 +43,11 @@ async function init(co,layer,kind,hard=false){
  // A second living caster cannot start a concurrent pulse, and stopping the caster during preview cancels it.
  {const [B,e]=await init('space',1,'battle');const other=Bt.addEnemy('shot',7.5,5.5);other.wvC=0;other.born=3;other.cd=1e6;other.spd=0;advance(30);assert.equal(B.rw.length,1);assert.equal(B.rw[0].owner,e);e.down=B.t+2;advance();assert.equal(B.rw.length,0);Bt.stop();}
  // Layer 3 and unrelated courses keep old behavior: no Space-specific pulse or spread.
- for(const [co,layer,kind] of [['space',3,'elite'],['space',3,'battle'],['forest',1,'boss'],['forest',2,'elite'],['forest',1,'battle']]){
+ for(const [co,layer,kind] of [['space',3,'elite'],['space',3,'battle'],['volcano',1,'boss'],['forest',2,'elite'],['volcano',1,'battle']]){
    const [B,e]=await init(co,layer,kind);advance(3);assert(!B.rw?.length);Bt.stop();
  }
  // Three locked launch directions are previewed for .62s and all are actual visible bullets.
- for(const [co,layer,count] of [['space',1,3],['space',2,3],['space',3,1],['forest',1,1]]){
+ for(const [co,layer,count] of [['space',1,3],['space',2,3],['space',3,1],['volcano',1,1]]){
    const [B,e]=await init(co,layer,'battle');e.wvC=1e6;e.cd=0;advance();assert(e.wind>0);
    const ang=e.spaceAim;if(count===3){assert(Number.isFinite(ang));assert.equal(e.wind,.62);B.p.x=6.5;advance(20);assert.equal(e.spaceAim,ang);assert(!B.eb.length);Bt.draw();if(layer===1)capture('03-volley-preview');assert(e.wind>0);}
    for(let i=0;i<50&&!B.eb.length;i++)advance();
