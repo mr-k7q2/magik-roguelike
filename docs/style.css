@@ -546,7 +546,7 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .grand-clear .victory-party .victory-hero{width:34%;height:49%;bottom:1%;z-index:3;filter:drop-shadow(0 8px 5px #482b29aa);animation:grandHeroIn .75s .58s backwards,grandHop 1.73s 1.73s 6 ease-in-out}
 .grand-clear .victory-ribbon{top:1.1%;font-size:clamp(10px,3vw,15px);padding:3px 15px;color:#ffe5a3;border:1px solid #e5b872;background:#40232ce6;text-shadow:0 1px 0 #24131a;box-shadow:0 1px 5px #24131a77}
 .grand-stars{position:absolute;inset:0;z-index:4;pointer-events:none}
-.grand-stars i{position:absolute;left:var(--sx);top:var(--sy);width:clamp(13px,4vw,25px);height:clamp(13px,4vw,25px);background:url('assets/fx_star.webp') center/contain no-repeat;opacity:.8;animation:grandStar 1.73s calc(var(--i)*.085s) 7 alternate ease-in-out backwards}
+.grand-stars i{position:absolute;left:var(--sx);top:var(--sy);width:clamp(13px,4vw,25px);height:clamp(13px,4vw,25px);background:url('assets/fx_star.webp?v=21c0ef638d') center/contain no-repeat;opacity:.8;animation:grandStar 1.73s calc(var(--i)*.085s) 7 alternate ease-in-out backwards}
 .grand-details-btn{align-self:center;border:2px solid #ad7947;border-radius:22px;color:#51301c;background:linear-gradient(#fff6de,#efcea2);padding:6px 15px;box-shadow:0 3px 0 #ba8857;font-weight:900;font-size:14px;display:flex;align-items:center;gap:8px}
 .grand-details-btn span{font-size:17px}
 .grand-results{scroll-margin-top:12px;display:flex;flex-direction:column;gap:12px}

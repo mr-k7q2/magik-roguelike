@@ -36,6 +36,6 @@ vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);
  const html=vm.runInContext(ui.slice(start,end)+'\nweaponResults(stat)+victoryParty("hoshi")',tc);
  assert(html.includes('総ダメージ')&&html.includes('炎玉')&&html.includes('雷玉'));assert(!html.includes('sc_clear'));
  assert.equal((html.match(/class="party-member"/g)||[]).length,9);assert(html.includes('assets/hero_hoshi_cheer.webp'));
- for(const [,f] of html.matchAll(/src="assets\/([^"]+)"/g)) assert(fs.existsSync(path.join(base,'assets',f)),f);
+ for(const [,f] of html.matchAll(/src="assets\/([^"]+)"/g)) assert(fs.existsSync(path.join(base,'assets',f.split('?')[0])),f);
  console.log('OK: real Battle direct/DoT/chain/bomb/overkill, descendants, forced dev kill, persistence, result HTML and 10 cast sprites');
 })().catch(e=>{console.error(e);process.exitCode=1;});

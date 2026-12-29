@@ -49,6 +49,6 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   }
   const span=lastT-firstT, hit=targets.filter(z=>z.hp<z.max).length;
   assert.equal(B.meteorN,40);assert(span>=7.5);assert.equal(hit,15);assert.equal(cells.size,15);assert.equal(B.bombT.meteor_legend,1);assert(seenFall&&seenImpact);
-  for(const src of ['fx_barrier_active','fx_barrier_break','b_meteor','fx_meteor_fall','fx_meteor_impact'])assert(drawn.has('assets/'+src+'.webp'),src+' actually drawn');
+  for(const src of ['fx_barrier_active','fx_barrier_break','b_meteor','fx_meteor_fall','fx_meteor_impact'])assert(drawn.has(D.assetUrl(src)),src+' actually drawn');
   Bt.stop();console.log('OK battle logic + canvas asset callbacks:', {blocks:B.orbBlocks,meteors:B.meteorN,span,hit,cells:cells.size,maxFx});
 })().catch(e=>{console.error(e);process.exitCode=1;});

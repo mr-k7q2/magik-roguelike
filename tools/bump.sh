@@ -8,4 +8,5 @@ OLD=$(sed -n "s/.*VERSION *= *'\([0-9.]*\)'.*/\1/p" docs/data.js | head -1)
 [ -n "$OLD" ] || { echo "data.js に VERSION が見つからない"; exit 1; }
 sed -i "s/?v=$OLD/?v=$NEW/g" docs/index.html
 sed -i "s/VERSION *= *'$OLD'/VERSION = '$NEW'/" docs/data.js
+python3 tools/asset_revs.py
 echo "$OLD → $NEW（index.html の ?v= は $(grep -o "?v=$NEW" docs/index.html | wc -l) か所）"

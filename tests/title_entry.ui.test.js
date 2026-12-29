@@ -18,7 +18,7 @@ function boot(tut=false,soft=false){
 const first=boot();
 const screen=first.els.get('screen'),modal=first.els.get('modal');
 first.els.get('nw').onclick();first.els.get('nw').onclick();
-assert.equal(first.actions.length,1);assert(screen.classList.contains('busy'));assert(first.loaded.includes('assets/tu_move.webp'));
+assert.equal(first.actions.length,1);assert(screen.classList.contains('busy'));assert(first.loaded.includes(D.assetUrl('tu_move')));
 first.complete();assert.match(screen.innerHTML,/class="page entry-arrive"/);assert.match(screen.innerHTML,/コース選択/);
 assert(!screen.classList.contains('busy'));assert(!modal.hidden);assert.match(modal.innerHTML,/遊び方/);
 first.els.get('mClose').onclick();assert(modal.hidden);assert.match(screen.innerHTML,/コース選択/);assert(first.ui.meta.tut);

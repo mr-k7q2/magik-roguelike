@@ -24,7 +24,7 @@ const RIT = (() => {
     {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
-  const ASSET = n => `assets/title-motion-v2/${n}.webp`;
+  const ASSET = n => typeof D!=='undefined'&&D.assetUrl ? D.assetUrl('title-motion-v2/'+n) : `assets/title-motion-v2/${n}.webp`;
   const poseAt = (q, el) => q.poses.reduce((name, [at, pose]) => el >= at ? pose : name, q.wait);
   const windFrame = (q, t) => { const n = Math.floor((t / q.period + q.phase) * 8) % 8; return q.windOrder ? q.windOrder[n] : n; };
   const windSample = (q,t) => { const n=(t/q.period+q.phase)*8, i=Math.floor(n)%8, k=q.windOrder?q.windOrder[i]:i, next=q.windOrder?q.windOrder[(i+1)%8]:(i+1)%8,j=k===next?0:Math.floor((n-Math.floor(n))*3);return {i,j,n:k}; };

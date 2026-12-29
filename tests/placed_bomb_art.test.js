@@ -32,7 +32,7 @@ for(const k of [null,...Object.keys(D.BOMBS)]){
  await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:82,set:{auto:false,soft:true,shake:false},onEnd:noop,onHud:noop});
  const B=Bt.B;while(B.state==='intro')Bt.tick(1/60);
  drawn.clear();Bt.bomb();assert.equal(B.bombs.length,1);assert.equal(B.bombs[0].type,k);
- Bt.draw();const wanted='assets/'+(k?D.bombImg(k):'ic_bomb')+'.webp';assert(drawn.has(wanted),wanted+' is drawn at bomb position');
+ Bt.draw();const wanted=D.assetUrl(k?D.bombImg(k):'ic_bomb');assert(drawn.has(wanted),wanted+' is drawn at bomb position');
  Bt.stop();
 }
 console.log('OK placed bomb sprite for all 14 equipped bombs and the default');
