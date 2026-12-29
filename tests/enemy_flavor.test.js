@@ -23,6 +23,17 @@ const hereditary=['en_forest_mosstortoise','en_forest_barkwitch','en_desert_beet
 for(const k of hereditary) assert(/代々|受け継|父から/.test(D.EN_FLAVOR[k]),k+' tradition rather than age of current creature');
 assert(/噂/.test(D.EN_FLAVOR.el_l3_towerknight),'dangerous rare individual recorded as hearsay');
 assert(/大木/.test(D.EN_FLAVOR.en_forest_treant),'long-lived organism may preserve firsthand memory');
+// Mirror course: only captured Nevra residents may recall old-world acquaintance.
+const mirrorSubjects=['shot','rush',...D.EXTRA.mirror.map(q=>q.id)].map(k=>'en_mirror_'+k).concat(D.ELITE_C.mirror.map(q=>q.img),D.BL.mirror.flat().map(q=>q.img));
+assert.equal(mirrorSubjects.length,33);
+const captured=['en_mirror_glasssmith','boss_mirror_1_0','boss_mirror_1_1','el_mirror_fairy','el_mirror_clown'];
+for(const k of mirrorSubjects){
+ const text=D.EN_FLAVOR[k];
+ if(captured.includes(k)){assert(/こちら|外の街|森の工房|鏡の外/.test(text)&&/鏡の|向こう側/.test(text),k+' old-world memory separated from mirror observation');}
+ else assert(!/教わった|もらった|招かれた|挨拶を交わした|贈り物をした|追いかけた|語り合った|訪ねた|昔から観察|かつて.+私も/.test(text),k+' no old personal acquaintance with mirror residents');
+ assert(!/暗黒魔法|戦争|オーバーワールド|参照先|衝突|ミラーディメンション/.test(text),k+' no exposition of true history');
+}
+assert.equal(D.nameScript('？？？').system,null);
 const src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8')
  .replace("$('btnPause').onclick = pause; title();","$('btnPause').onclick = pause;")
  .replace("return {pause, title, map,","return {dexTabs, pause, title, map,");
