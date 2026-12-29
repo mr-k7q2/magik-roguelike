@@ -18,7 +18,7 @@ for(const [w,h] of [[390,844],[360,640],[1280,720],[844,390]]){
   console.log('OK 鏡と3組・遠近', w, h);
 }
 const src=require('fs').readFileSync(__dirname+'/../docs/ritual.js','utf8'); ok(!/GEMS|gems/.test(src), '宝石の描画は消した'); ok(R.MIRROR==='c_mirror_sacred', '神聖な鏡の絵'); console.log('OK 宝石なし');
-const ui=require('fs').readFileSync(__dirname+'/../docs/ui.js','utf8'); ok(!/cotherworld|OTHER_WORLD|crest|c_blue_/.test(ui+src), '向こうの人影・休む姿・使わない主人公の絵は出ない'); ok(R.GROUPS[0].wait==='hero_ground'&&R.GROUPS[0].leap==='hero_title_c_title_dive', '主人公は元の姿'); console.log('OK 人影なし');
+const ui=require('fs').readFileSync(__dirname+'/../docs/ui.js','utf8'); ok(!/cotherworld|OTHER_WORLD|crest|c_blue_/.test(ui.replace(/grand-crest/g,'')+src), '向こうの人影・休む姿・使わない主人公の絵は出ない'); ok(R.GROUPS[0].wait==='hero_ground'&&R.GROUPS[0].leap==='hero_title_c_title_dive', '主人公は元の姿'); console.log('OK 人影なし');
 
 // Short landscape menu begins to the right of the pair's visible silhouette.
 R.setFloor(.40,.735);

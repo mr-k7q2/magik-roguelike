@@ -888,3 +888,17 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 @media(min-width:680px) and (max-height:540px){.grand-actions{grid-column:1}.grand-sequence .grand-bigword{font-size:clamp(42px,8vw,90px)}}
 .soft .grand-reveal{display:none!important}
 @media(prefers-reduced-motion:reduce){.grand-reveal{display:none!important}}
+/* Short card faces with optional, independent disclosure. Opening details does not choose the reward. */
+.card-wrap{display:flex;flex-direction:column;min-width:0;gap:4px;flex:1 1 0}
+.card-wrap>.card{flex:1 1 auto}
+.compact-detail{font-size:13px;line-height:1.5;color:#614b38;background:#f5e5c9;background-image:var(--clay-surface);box-shadow:var(--clay-panel);border:1px solid #c8aa8a;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.compact-detail>summary{display:list-item;padding:9px 12px;cursor:pointer;font-weight:800;min-height:34px;touch-action:manipulation}
+.compact-detail>summary:focus-visible{outline:2px solid #7a5434;outline-offset:2px;border-radius:10px}
+.compact-detail>div{padding:0 12px 10px}
+.card-wrap>.compact-detail{margin:0 7px}
+.card-wrap>.compact-detail:not([open]){align-self:flex-end;background:none;border:0;box-shadow:none}
+.card-wrap>.compact-detail:not([open])>summary{padding:4px 8px;min-height:28px}
+.busy .card-wrap>.compact-detail{pointer-events:none;opacity:.45}
+.course.overworld .lab b{font-size:clamp(18px,5.65vw,28px);max-width:100%;line-height:1.1}
+.course.overworld .lab b .course-word{display:inline-block;white-space:nowrap;font:inherit;color:inherit}
+@media(min-width:640px){.cards:has(>.card-wrap:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.card-wrap>.card{width:100%;flex:1 1 auto}}
