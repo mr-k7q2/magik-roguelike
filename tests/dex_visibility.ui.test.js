@@ -83,3 +83,8 @@ assert(!nt.screen().includes(D.ION_GLYPHS));nt.get('dexNameMode').onclick();asse
 ni.dex(lang);const langOriginal=nt.screen();ni.set.dexTranslated=true;ni.dex(lang);assert.equal(nt.screen(),langOriginal);
 for(const i of [1,2]){const r=T[i][1].flatMap(g=>g[1]).find(r=>r.plain&&r.n.includes('class="nev"'));assert(r);ni.meta.z[r.k]=1;ni.dex(i,'all');assert(nt.screen().includes('<b>'+r.plain+'</b>'));nt.get('dexNameMode').onclick();assert(nt.screen().includes('<b>'+r.n+'</b>'));nt.get('dexNameMode').onclick();}
 console.log('OK translation toggles both scripts, card+modal sync, scroll+filter+NEW, character spell/diary, unseen gates, language independence, reload + DEV namespace');
+
+const mt=boot(),mi=mt.ui,mirrorName='ガラス職人',mg=D.nameScript(mirrorName),mid='en_mirror_glasssmith';
+mi.dex(lang);assert(!mt.screen().includes('<h2>鏡文字</h2>'));
+mi.meta.z={[mid]:1};mi.meta.zn=[mid];mi.dex(0,'mirror');assert(mt.screen().includes(mg.glyph));assert(!mt.screen().includes('<b>'+mirrorName+'</b>'));mt.get('dexNameMode').onclick();assert(mt.screen().includes('<b>'+mirrorName+'</b>'));assert(!mt.screen().includes(mg.glyph));mt.card(mid);assert(mt.modal().includes(mg.glyph)&&mt.modal().includes('/'+mg.reading+'/')&&mt.modal().includes('<h1>'+mirrorName+'</h1>'));mt.get('mClose').onclick();mi.dex(lang);assert(mt.screen().includes('<h2>鏡文字</h2>')&&mt.screen().includes(D.mirrorRead('ish mel ka').glyph));assert(!mt.screen().includes('異界の文字'));
+console.log('OK independent mirror card and translation detail, discovery-gated language panel');

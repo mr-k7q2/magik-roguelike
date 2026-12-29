@@ -1013,7 +1013,25 @@ const NEVRA_TRUE_NAMES={
 // Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
 const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep æ ø ə ɯ ŋ ɬ'.split(' ');
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
-function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning,kind]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning,kind};}return {glyph:name,system:null};}
+// 衝突によって鏡へ取り込まれたネヴラ界の住人だけ。共通エリート、旅人、正体不明の者は含めない。
+const MIRROR_NATIVE_NAMES=new Set(['双子の魔女','仮面の奇術師','合わせ鏡の妖精','ガラス職人','笑う仮面の道化']);
+const isMirrorNative=name=>MIRROR_NATIVE_NAMES.has(name);
+function mirrorRead(source){
+  // 連字を分割せず、文字列ではなく音素の並びを反転する。長母音も一まとまりとして維持。
+  const atoms=source.toLowerCase().replace(/-/g,'').match(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]|\s/g)||[];
+  const glyph=atoms.slice().reverse().map(k=>/\s/.test(k)?' ':String.fromCharCode(0xe140+Math.max(0,['=','·'].includes(k)?25:NAME_NEVRA_MAP.indexOf(k)))).join('');
+  const ph={y:'j',sh:'ʃ',th:'θ',kh:'x',ch:'tʃ',r:'ɾ'}, vowels='aeiouæøəɯ';
+  const spoken=[];
+  for(let i=0;i<atoms.length;i++){
+    const k=atoms[i],n=atoms[i+1];if(k==='='||k==='·')continue;
+    if(vowels.includes(k)&&n===k){spoken.push(k+'ː');i++;continue;}
+    if(k==='a'&&n==='i'||k==='e'&&n==='i'){spoken.push(k,'i̯');i++;continue;}
+    spoken.push(ph[k]||k);
+  }
+  // 語末が先頭に移る写しの反転形。対応が残る語彙に限る観測記録。
+  return {glyph,system:'mirror',reading:spoken.reverse().join(''),source};
+}
+function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning,kind]=NEVRA_TRUE_NAMES[name];return isMirrorNative(name)?{...mirrorRead(reading),meaning,kind}:{glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning,kind};}return {glyph:name,system:null};}
 
 // 長く世界を歩いてきた観察者の記録。戦闘情報の NOTE とは分け、未発見の図鑑には出さない。
 const EN_FLAVOR = {
@@ -1163,7 +1181,7 @@ const EN_FLAVOR = {
   en_space_quasar:"ひとつの星が滅びた中心でなお鼓動する光。遠い場所へ届く頃には、それを待つ者も滅びている。",
   en_mirror_shot:"帽子に飾る鏡の欠片で、顔を見せる相手を選ぶ。自分に似た姿を映す欠片ほど、重宝されるという。",
   en_mirror_rush:"鏡の向こうと動きを合わせる習性を、昔から観察している。近頃はどちらかが先に動く例が増えた。",
-  en_mirror_glassscribe:"裏側の文字の読み方は、昔この地の工房で教わった。書き手が替わっても、受け継いだ筆順はそのままである。",
+  en_mirror_glassscribe:"工房で受け継がれた筆順を紙に写し、鏡に映してみた。そこには見覚えのある文字が並んだ。",
   en_mirror_prismcaller:"虹を作る技は、昔からこの地で親しまれている。近頃の虹は、色を呼ぶたびに元の光が少し淡くなる。",
   en_mirror_reflectkid:"人の姿を真似るが、鏡面に映らぬ手つきは苦手である。指の数までは、あまり厳密に真似ていない。",
   en_mirror_shardwisp:"光を集めるものたちを眺めるのが好きだった。近頃は鏡像に出会うたび、遊びの手が止まるらしい。",
@@ -1171,7 +1189,7 @@ const EN_FLAVOR = {
   en_mirror_hand:"身だしなみを整えるため、旅人が持ち歩いた手鏡。落とした持ち主の後ろ姿を、いつまでも映そうと傾く。",
   en_mirror_twinmask:"片方の顔を隠すと、残る顔も泣き始める。もとより二人は同じ顔で笑うことができなかった。",
   en_mirror_kaleido:"光の角度で色を変える美しい虫。以前は美しい模様を群れで描いていたが、今の群れにはところどころ色がない。",
-  en_mirror_glasssmith:"かつて工房の先代に曇った鏡を磨き直してもらった。今の職人も、誰も来ない日に同じ布で鏡を磨く。",
+  en_mirror_glasssmith:"かつて工房の先代に曇った鏡を磨き直してもらった。今の職人の布には、工房の印が裏返っている。",
   en_mirror_mirrorlancer:"鏡に向けて槍を突くのが、この迷宮に伝わる訓練。槍を持たぬ自分の像が現れ、兵が戸惑う姿を見た。",
   en_mirror_lenseye:"遠くの景色を映し出していた目。近づく者もなくなった今、最後に映った光景を奥に抱いている。",
   en_mirror_polisher:"曇りを拭えば誰かの顔が見えると思っていたもの。白い布を何度も取り替えては、同じ面を磨く。",
@@ -1242,7 +1260,7 @@ const EN_FLAVOR = {
   el_l2_mask:"仮面の一座が町に来るたび、舞台を見に行った。二つの面の間で交わす古い言葉を、彼ら自身が聞き分けられなくなったらしい。",
   el_l3_chapel:"村々を巡る小聖堂で、私は幾度も雨宿りした。歩いていた司祭は見当たらず、今は建物のほうが旅を続けている。",
   el_glacier_fairy:"王宮で小さな妖精たちと雪解けを待った。今の小さな冠にも、あの頃と同じ花が飾られている。",
-  el_mirror_fairy:"鏡の工房では、光の妖精たちと反射を追いかけた。今の妖精が逃げ込む鏡には、あの工房の古い印がある。",
+  el_mirror_fairy:"工房では、光の妖精たちと反射を追いかけた。今の妖精が逃げ込む鏡には、あの工房の印が裏返って残る。",
   el_l3_hourglass:"昔からこの術師の名は、時を借りたまま帰らぬ者の噂と共に語られた。私は一度もその手を取らなかった。",
   el_l3_raven:"黒羽の王冠の話を、遠い集落の炉端で聞いた。冠を見た者より、羽根を拾った者の数の方が多いという。",
   boss_forest_1_1:"枝の先の星は一年に一度だけ取り替える。古い星は森の子らに配られるが、雨に濡らすとすぐ土に戻る。",
@@ -1266,7 +1284,7 @@ const EN_FLAVOR = {
   boss_space_2_0:"星くずのクジラが吐く息は、小さな流星群となる。海を渡り終えたものは、背に故郷の星図を持つという。",
   boss_space_2_1:"小さな隕石が王の周囲に集い、やがて冠を成す。古い冠には、帰る軌道を持たぬ石ばかりが嵌っている。",
   boss_space_3_1:"古い宇宙船の歴代船長は、日誌を母星の名で締めくくった。かつてその読み方を教わったが、もう星図にはない。",
-  boss_mirror_2_0:"ガラスの蝶の鱗粉で磨いた鏡には、蝶だけが映らない。鏡師はこれを最も美しい仕上がりと呼んだ。",
+  boss_mirror_2_0:"ガラスの蝶の鱗粉で磨いた鏡には、蝶だけが映らない。鏡師は仕上がりを見ると、黙って両手を合わせた。",
   boss_mirror_2_1:"三面のうち、真ん中には今の姿が映ると聞いた。左右のどちらが過ぎた姿であるかは、誰も確かめたことがない。",
   boss_mirror_0:"白い宮殿には、主を示す紋章が一つもない。黄衣の者が通るたび、空の額縁だけが揺れる。",
   boss_overworld_1_0:"同じ胎膜から根と皮膚と音が孵る。孵らなかったものは、産み落とされたという記憶だけを残す。",
@@ -1328,6 +1346,6 @@ const EN_FLAVOR = {
   el_l3_sphere:"深淵の液滴は器の形を覚えない。形を与えた者の影ばかり、表面の奥へ沈んでいく。",
 };
 if(courseFinalLayer('overworld')===4)medal('boss_overworld_4','外界 第4層の覇者','オーバーワールドの第4層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
-const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -115,11 +115,25 @@ const CH_T = {
 const CH_NOUN = {forest: 'nash', cave: 'thal', desert: 'umer', glacier: 'khai', volcano: 'zar', space: 'esh', mirror: 'ish',overworld:'mira'};
 const CH_VERB = {armor: ['rakh', '縛れ'], split: ['khel', '裂け'], regen: ['leth', '鎮まれ'], reflect: ['mel', '返せ'], phase: ['vor', '虚ろになれ'], enrage: ['orva', '目覚めよ'], guard: ['ren', '巡れ'], thorns: ['mel', '返せ'], trail: ['sha', '降りよ'], front: ['rakh', '縛れ']};
 const CH_NN = {nash: '根の底', thal: '石', umer: '砂', khai: '氷', zar: '炎', esh: '星', ish: '鏡',mira:'命'};
+// 鏡に取り込まれた住人の儀礼句。共通語の既存台詞は原記録として CH_T に残す。
+const MIRROR_CHANTS={
+ '双子の魔女':{sp:['mi-en hara ka','我らよ、ひとつに集え'],g:['mi-en na ish məl ka','我らと鏡を見よ']},
+ '仮面の奇術師':{sp:['ish du sha ka','鏡の中へ、降りよ'],g:['ish khel ka','鏡よ、裂けよ']},
+ '合わせ鏡の妖精':{g:['ish mel ka','鏡よ、返せ']},
+ '笑う仮面の道化':{g:['ti mi-ta məl ha','おまえは私を見ているか']},
+};
 function chantOf(name, kind, course, gim){
-  const c = CH_T[name] && CH_T[name][kind]; if (c) return typeof c === 'string' ? {j: c} : {n: c[0], m: c[1], g: NEVRA.enc(c[0])};
+  const mirror=window.D?.isMirrorNative(name)&&(MIRROR_CHANTS[name]?.[kind]||CH_T[name]?.[kind]);
+  if(Array.isArray(mirror)){const q=window.D.mirrorRead(mirror[0]);return {n:q.reading,m:mirror[1],g:q.glyph,system:'mirror',source:mirror[0]};}
+  const c = CH_T[name] && CH_T[name][kind];
+  if(c){
+    if(typeof c==='string')return {j:c};
+    return {n:c[0],m:c[1],g:NEVRA.enc(c[0])};
+  }
   if (kind !== 'g' || !gim) return null; const n = CH_NOUN[course] || 'neth', v = CH_VERB[gim] || ['orva', '目覚めよ'], r = `${n} ${v[0]} ka`;
   return {n: r, m: `${CH_NN[n] || '影'}よ、${v[1]}`, g: NEVRA.enc(r)};
 }
+let mirrorOk=false;try{document.fonts.load('40px MirrorNevra','\uE140').then(f=>{mirrorOk=f.length>0;}).catch(()=>{});}catch(e){}
 let ok = false; try { document.fonts.load('40px Nevra', '\uE100').then(f => { ok = f.length > 0; }).catch(() => {}); } catch (e) {} /* 読めないときはローマ字 */
 const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ・祈願／誓願',en:'複数（-en）／我ら（古い集合的呼びかけ）',na:'〜の／と',du:'〜の中に／場所',ne:'否定',ves:'呪い・誓いの拘束',velin:'眠り（名詞）',vel:'眠る',veir:'解き放つ',suul:'凍てつく、凍らせる',shel:'冷たい',zura:'赤い、灼けた',mi:'わたし（単数）',ti:'あなた（単数）',sa:'その者（第三人称単数）',sær:'水',hal:'家、住まい',fena:'友、親しい人',dær:'食物、食事',pøt:'道、通り道',nɯra:'日、昼',zəŋ:'夜',tæl:'取り引き、交換',ɬen:'文字を書く、記録する',məl:'見る、気づく',dar:'与える、渡す',næv:'話す、ことば',ta:'目的格（-ta）',ri:'与格（-ri）',ki:'道具格（-ki）',va:'進行相（-va）',tu:'完結相（-tu）',il:'過去（-il）',ir:'未来（-ir）',ha:'疑問（文末）',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間',læm:'花、花弁',bær:'宝石、磨いた結晶',shør:'蛇',khəŋ:'風、吹き流す風',møra:'光、照り映える光',tɯn:'残り火、灰の中の火',sɯl:'炉、鍛錬の火床',kæm:'面、仮面',gæra:'儀礼、祈り',ɬor:'司祭、儀礼を司る者',døɬ:'鐘、鳴り物',nəm:'つぼ、焼き物の器',sæl:'磨く、つやを出す'};
 
@@ -151,4 +165,4 @@ const NEVRA_GRAMMAR={
   {text:'neth vor ka',meaning:'影よ、虚ろになれ。',gloss:'影 虚ろになる 祈願',register:'儀礼・確定名の由来'},
  ],
 };
-window.CHANT = {NEVRA, NEVRA_GRAMMAR, GRAMMAR:NEVRA_GRAMMAR, LEXICON: NEVRA_LEXICON, T: CH_T, chantOf, get fontOk(){ return ok; }};
+window.CHANT = {NEVRA, NEVRA_GRAMMAR, GRAMMAR:NEVRA_GRAMMAR, LEXICON: NEVRA_LEXICON, T: CH_T,MIRROR_CHANTS, chantOf, get fontOk(){ return ok; },get mirrorFontOk(){return mirrorOk;}};
