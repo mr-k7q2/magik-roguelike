@@ -18,6 +18,7 @@ const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' 
 const slotKey=(n,k)=>KP+(n===1?'':'slot'+n+'.')+k;
 const rawRead=k=>{try{const raw=localStorage.getItem(k);return {ok:true,exists:raw!==null,value:raw===null?null:JSON.parse(raw)};}catch(e){return {ok:false,exists:true,value:null};}};
 const slotNumber=n=>[1,2,3].includes(n)?n:1;
+let outcomeStage=false,outcomeRecovery=null;
 let labSession=null; // 一切セーブしない、一時的な開発実験室
 let activeSlot=slotNumber(rawRead(KP+'selectedSlot').value), slotReadIssue=false, slotLoading=true;
 const slotWriteFailures=new Set();
@@ -34,18 +35,37 @@ function savedRouteOK(r){
  if(r.phase==='reward'&&(!record(r.reward)||!Array.isArray(r.reward.cards)))return false;
  return true;
 }
+const outcomeCopy=v=>JSON.parse(JSON.stringify(v));
+function persistOutcome(j){
+ // 一つの記録に確定した実績と次の冒険状態を書く。2件目以降が失敗しても同じ内容を再適用できる。
+ try{
+  localStorage.setItem(slotKey(j.slot,'meta'),JSON.stringify({...j.meta,battleOutcome:{v:1,run:j.run}}));
+  if(j.run===null)localStorage.removeItem(slotKey(j.slot,'run'));else localStorage.setItem(slotKey(j.slot,'run'),JSON.stringify(j.run));
+  localStorage.setItem(slotKey(j.slot,'meta'),JSON.stringify(j.meta));
+  return true;
+ }catch(_){return false;}
+}
 function slotData(n){
  const rr=rawRead(slotKey(n,'run')),mm=rawRead(slotKey(n,'meta')),tt=rawRead(slotKey(n,'lastPlayed'));
- const r=rr.value,m=mm.value;
+ let r=rr.value,m=mm.value;
+ let journal=null;
+ // durable marker is authoritative even when prior run was not yet overwritten.
+ if(mm.ok&&record(m)&&Object.hasOwn(m,'battleOutcome')){
+   const q=m.battleOutcome;const clean={...m};delete clean.battleOutcome;
+   if(!record(q)||q.v!==1||!Object.hasOwn(q,'run'))return {run:null,meta:null,last:null,bad:true};
+   r=q.run;m=clean;journal={slot:n,run:r,meta:m};
+ }
  // 壊れたJSON・異なる版・予期しない構造は空セーブと見なして上書きしない。
- const runOK=rr.ok&&(r===null||(record(r)&&r.v===1&&!!C.course(r.course)&&Array.isArray(r.balls)&&Array.isArray(r.arts)&&Array.isArray(r.path)&&record(r.stats)&&savedRouteOK(r)));
+ const runOK=(rr.ok||!!journal)&&(r===null||(record(r)&&r.v===1&&!!C.course(r.course)&&Array.isArray(r.balls)&&Array.isArray(r.arts)&&Array.isArray(r.path)&&record(r.stats)&&savedRouteOK(r)));
  const metaOK=mm.ok&&(m===null||(record(m)&&(m.c===undefined||record(m.c))&&(!m.z||record(m.z))&&(!m.zn||Array.isArray(m.zn))));
- return {run:runOK?r:null,meta:metaOK&&m?m:null,last:tt.ok&&Number.isFinite(tt.value)&&tt.value>0?tt.value:null,bad:!runOK||!metaOK};
+ return {run:runOK?r:null,meta:metaOK&&m?m:null,last:tt.ok&&Number.isFinite(tt.value)&&tt.value>0?tt.value:null,bad:!runOK||!metaOK,journal:runOK&&metaOK?journal:null};
 }
 const read=(k,d)=>{const q=rawRead(k);return q.ok&&q.value!==null?q.value:d;};
 function write(k,v){
  if(labSession)return false; // 実験中の保存経路を二重に遮断
- const data=k===K.run||k===K.meta;if(data&&slotReadIssue)return false;
+ const data=k===K.run||k===K.meta;
+ if(outcomeStage&&(data||k===K.last))return true;
+ if(data&&(slotReadIssue||outcomeRecovery))return false;
  try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));slotWriteFailures.delete(k);return true;}
  catch(e){if(data){const first=!slotWriteFailures.has(k);slotWriteFailures.add(k);if(first&&!slotLoading){try{say('保存に失敗しました。データはそのままです。空き容量を確認してください。');}catch(_){}}}return false;}
 }
@@ -53,6 +73,8 @@ const freshMeta=()=>DEV?{c:Object.fromEntries(D.COURSES.map(c=>['w_'+c.id,1])),t
 let run=null,meta=freshMeta(),set=Object.assign({auto:true,perm:true,hard:false,shake:true,sound:true,music:true,mvol:.6,soft:matchMedia('(prefers-reduced-motion:reduce)').matches},read(K.set,{}));
 function loadSlot(q){
  slotLoading=true;slotReadIssue=q.bad;slotWriteFailures.clear();run=q.run;meta=Object.assign(freshMeta(),q.meta||{});
+ outcomeRecovery=null;
+ if(q.journal&&!persistOutcome(q.journal)){outcomeRecovery={journal:q.journal,after:()=>title()};slotLoading=false;return;}
  // 旧DEVセーブの c が新コースの初期開放を上書きしていた。通常セーブには影響させない。
  if(DEV&&!slotReadIssue){meta.c||={};for(const c of D.COURSES){const k='w_'+c.id;meta.c[k]=Math.max(1,Number(meta.c[k])||0);}}
  if(run?.char){meta.z||={};meta.z['ch_'+run.char]=1;}C.normalizeMeta(meta);
@@ -70,7 +92,7 @@ const luck = () => P().luck, R = salt => C.rng(C.hash(run.seed, run.node, salt))
 const heard = k => { if(labSession)return; meta.snd = meta.snd || {}; if (!meta.snd[k]) { meta.snd[k] = 1; saveMeta(false); } }, canHear = k => (DEV && dev.dex) || !!(meta.snd || {})[k];
 SFX.heard = k => heard('se_' + k); MUS.heard = k => { const key='bgm_'+k, layered=!!MUS.titles?.[k]?.length; if(layered&&meta.snd?.[key]&&!Object.keys(meta.snd).some(q=>q.startsWith(key+'@')))heard(key+'@1'); heard(key); if(layered)heard(key+'@'+Math.max(1,MUS.floor||1)); }; if (window.RAREBGM) RAREBGM.heard = k => heard('bgm_' + k); /* 低確率の強敵の専用曲も、聴いたら図鑑に */
 function seen(keys){ if(labSession)return; meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(false); }
-function slotSeen(){ // 旧セーブの図鑑補完。新しいデータには以前のデータの進捗を混ぜない。
+function slotSeen(){ if(outcomeRecovery){slotLoading=false;return;} // 旧セーブの図鑑補完。新しいデータには以前のデータの進捗を混ぜない。
  for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]);
  if (run) seen([...run.balls.flatMap(b=>[C.dexKey(b),C.jackpotKey(b),C.formDexKey(b),...C.els(b).map(k=>'b_'+k)].filter(Boolean)),...run.arts.map(a=>'art_'+a),...(run.curses||[]).map(c=>'cu_'+c),...C.hexes(run).map(h=>'hx_'+h),...(run.bomb?['bo_'+run.bomb]:[])]);
  slotLoading=false;
@@ -140,7 +162,7 @@ function ensureSlotWritable(){
  say('セーブできないため冒険を開始できません。空き容量を確認してください。');return false;
 }
 function switchSlot(n){
- if(gateGo||Battle.active||![1,2,3].includes(n))return false;
+ if(outcomeRecovery||gateGo||Battle.active||![1,2,3].includes(n))return false;
  if(n===activeSlot){close();return true;}
  const q=slotData(n);
  if(q.bad){slotsMenu('このデータは読み込めません。元のデータは上書きしていません。');return false;}
@@ -154,7 +176,7 @@ function switchSlot(n){
 // Preview is temporary. In particular, cancel an asynchronous rare track even if it has
 // not finished decoding; otherwise it can replace the title soundtrack after navigation.
 function restoreTitleAudio(){ if(window.RAREBGM)RAREBGM.stop(); MUS.on=set.music!==false; MUS.floor=1; MUS.heat?.(0); MUS.pace?.(1); }
-function title(){ restoreTitleAudio(); if(!labSession&&!slotReadIssue&&(resumeRewind()||resumeStoryClear()))return; MUS.play('title');
+function title(){ restoreTitleAudio(); if(outcomeRecovery)return outcomeSaveScreen();if(!labSession&&!slotReadIssue&&(resumeRewind()||resumeStoryClear()))return; MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
   page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt="">${['far','mid'].map(k=>`<div class="cband cb-${k}">${Array(8).fill(`<img src="${url(k==='far'?'title_c_cloudlight':'title_c_clouddark')}" alt="">`).join('')}</div>`).join('')}<img class="cgate" src="${url(RIT.MIRROR)}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-pose="${q.wait}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${RIT.asset(q.lift)}"` : ''} data-leap="${RIT.asset(q.leap)}"><img src="${RIT.asset(q.wait)}" alt=""></span>`).join('')}</div><div class="cmist" aria-hidden="true"><div class="cswirl">${[0,1].map(()=>`<i>${Array(3).fill(`<img src="${url('title_c_clouddark')}" alt="">`).join('')}</i>`).join('')}</div></div><div class="clight" aria-hidden="true"><div class="choly"></div></div><canvas id="rfg" aria-hidden="true"></canvas><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo logoF"><img src="${url('little-hexes-logo-F')}" alt="リトルヘックス LITTLE HEXES" width="1220" height="820"></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go" ${slotReadIssue?'disabled':''}>続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw" ${slotReadIssue?'disabled':''}>新しく始める</button>` : `<button class="btn main" id="nw" ${slotReadIssue?'disabled':''}>はじめる</button>`}</div>
@@ -373,8 +395,7 @@ function rewindChoice(){
   };
   $('rewindNo').onclick=()=>{
     if(run!==lost||busy)return;busy=true;
-    // Remove the finished adventure before awarding defeat statistics. A refresh cannot claim them twice.
-    if(!write(K.run,null)){busy=false;return rewindChoice();}
+    // 敗北を含め、結果ジャーナルで一度だけ確定する。保存失敗時も巻戻し選択を元のまま残す。
     const result=lost.rewindPending;delete lost.rewindPending;delete lost.rewindCheckpoint;lost.rewindUsed=true;ended(result,true);
   };
 }
@@ -411,32 +432,53 @@ function fight(){
   music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey??checkpoint?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { if(checkpoint||retry)return;const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = Math.min(3,run.layer||1); /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
+function outcomeSaveScreen(){
+ page('<div class="plate"><b>戦闘結果の保存</b></div><p class="say">戦闘結果を保存できませんでした。空き容量を確認して再試行してください。</p><button class="btn main" id="outcomeSaveRetry">保存を再試行</button>');
+ $('outcomeSaveRetry').onclick=retryOutcome;
+}
+function retryOutcome(){
+ const q=outcomeRecovery;if(!q||q.journal.slot!==activeSlot)return;
+ if(!persistOutcome(q.journal))return outcomeSaveScreen();
+ outcomeRecovery=null;slotWriteFailures.clear();touchSlot();return q.after();
+}
+function commitBattleOutcome(apply){
+ if(outcomeRecovery)return outcomeSaveScreen();
+ if(labSession)return apply()();
+ // UI is synchronous up to the returned continuation. No achievements escape the staged commit.
+ outcomeStage=true;let after;
+ try{after=apply();}finally{outcomeStage=false;}
+ outcomeRecovery={journal:{slot:activeSlot,run:outcomeCopy(run),meta:outcomeCopy(meta)},after};
+ return retryOutcome();
+}
 function ended(r,abandoned=false){
   if(!abandoned&&!labSession&&C.rewindLoss(run,r)){run.rewindPending=JSON.parse(JSON.stringify(r));Battle.stop();ADAPT.stop();return rewindChoice();}
+  return commitBattleOutcome(()=>applyBattleOutcome(r));
+}
+function applyBattleOutcome(r){
   if(run){delete run.rewindCheckpoint;delete run.rewindRetry;}
   if(!labSession&&C.recordBossPast(meta,run,r)){meta.z||={};meta.z[r.bossKey]=1;meta.zn=[...new Set([...(meta.zn||[]),r.bossKey])];saveMeta();}
   const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); C.mergeFightStats(run, r); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
-  if (!r.win) { const s = run; run = null; save(); return over(s, r); }
+  if (!r.win) { const s = run; run = null; save(); return ()=>over(s, r); }
   run.hp = r.hp; const pactVictory=C.omenVictory(run,r,perm());run.gold+=pactVictory.gold;if(pactVictory.gold||pactVictory.heal)say('旅の契約：'+[pactVictory.gold?'+'+pactVictory.gold+'金':'',pactVictory.heal?'HP +'+pactVictory.heal:''].filter(Boolean).join('・')); const curseLoss=C.curseWinCost(run); if (r.nodmg) ach('nodmg', 1, end); if (r.big) ach('big', 1, end); if (r.rareWin) ach('rare', 1, end); delete run.forceRare;
   const n = C.node(run, run.node), p = P();
   if (n.type === 'rift') {
     const er = R('egg'), rank = C.riftComplete(run);
-    if (!rank) { save(); return map(); } ach('rift_win',1,true); ach('visit_rift',1,true);
+    if (!rank) { save(); return ()=>map(); } ach('rift_win',1,true); ach('visit_rift',1,true);
     oathCut(); const h = p.regen ? C.heal(run, p.regen, perm()) : 0, gold = Math.round(r.coins * p.gold * (run.hard ? D.HARD.gold : 1)) + (run.arts.includes('tree') ? 8 : 0); run.gold = Math.max(0, run.gold + gold);
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.levelCap(run)); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
-    save(); SFX.play('jackpot'); return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　${C.prismDescription(rank)}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer']);
+    save(); return ()=>{SFX.play('jackpot');return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　${C.prismDescription(rank)}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer']);};
   }
   // Overworld Layer 3 now leads directly to three consecutive preparation rooms. No extra card/art roll or automatic layer heal.
   if(r.boss&&run.course==='overworld'&&run.layer===3&&C.finalLayer(run)===4){
-    oathCut();const gold=Math.round((60+r.coins)*p.gold*(run.hard?D.HARD.gold:1)*C.hexRewardGold(run,true)*C.curseEliteGold(run));run.gold=Math.max(0,run.gold+gold);C.leave(run);C.nextLayer(run);return finalDescent(gold,curseLoss);
+    oathCut();const gold=Math.round((60+r.coins)*p.gold*(run.hard?D.HARD.gold:1)*C.hexRewardGold(run,true)*C.curseEliteGold(run));run.gold=Math.max(0,run.gold+gold);C.leave(run);C.nextLayer(run);save();return ()=>finalDescent(gold,curseLoss);
   }
-  if (r.boss && (run.layer || 1) < C.finalLayer(run)) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * C.curseEliteGold(run)); oathCut(); run.gold = Math.max(0,run.gold+gold); run.phase = 'reward'; run.reward = {gold, curseLoss, h: 0, boss: true, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } if(story==='lunaRescue')run.reward.story=story; /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return reward(true); } // 層のボス: いい報酬をもらって次の層へ
+  if (r.boss && (run.layer || 1) < C.finalLayer(run)) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * C.curseEliteGold(run)); oathCut(); run.gold = Math.max(0,run.gold+gold); run.phase = 'reward'; run.reward = {gold, curseLoss, h: 0, boss: true, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } if(story==='lunaRescue')run.reward.story=story; /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return ()=>reward(true); } // 層のボス: いい報酬をもらって次の層へ
   if (r.boss) { oathCut(); const o = C.opened(meta), ho = C.hardOpen(meta); C.recordAscClear(meta,run); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); for(const [k,n] of C.achievementClear(run))ach(k,n,true); const s = run, nw=C.opened(meta)>o?D.COURSES[C.opened(meta)-1]:null, nh=C.hardOpen(meta)&&!ho;
-    if(story==='hoshi'){meta.storyPending={k:'hoshi',s,r,nw:nw?.id||null,nh};saveMeta();run=null;save();return resumeStoryClear();}
-    run=null;save();return cleared(s,r,nw,nh,['curse','ion'].includes(story)?story:null); }
+    if(story==='hoshi'){meta.storyPending={k:'hoshi',s,r,nw:nw?.id||null,nh};saveMeta();run=null;save();return ()=>resumeStoryClear();}
+    run=null;save();return ()=>cleared(s,r,nw,nh,['curse','ion'].includes(story)?story:null); }
   oathCut(); const rr = R('reward'), gold = Math.round((10 + n.r * 1.5 + rr() * 8 + r.coins + (C.rewardElite(n) ? 35 : 0)) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,C.rewardElite(n)) * (C.rewardElite(n)?C.curseEliteGold(run):1)) + (run.arts.includes('tree') ? 8 : 0) /* 金のなる木 */, h = p.regen ? C.heal(run, p.regen, perm()) : 0; run.gold = Math.max(0,run.gold+gold); let egg = null; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.levelCap(run)); if (c.length) { egg = C.pick(R('egg'), c); egg.lv++; } } /* ふしぎな卵 */
-  run.phase = 'reward'; run.reward = {gold, curseLoss, h, elite: C.rewardElite(n), trialElite: !!n.trialElite, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + (run.hard ? D.HARD.luck : 0), min: C.rewardElite(n) ? 2 : 0, max: C.rewardElite(n) ? 2 : 3, boost: 0, /* エリート: カードはエピック（春さんの決め）。アーティファクトはレア以上 */ curse: C.rewardElite(n) ? D.HARD.curseElite : D.HARD.curse, force: DEV ? dev.rar : -1}), egg: egg ? `${C.ballName(egg)} Lv${egg.lv}` : null}; if (C.rewardElite(n)) { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = C.eliteArtCards(run,rr,u); if (as.length) run.reward.arts = as; } if (r.rareWin) rareReward(r, rr); save(); reward(true);
+  run.phase = 'reward'; run.reward = {gold, curseLoss, h, elite: C.rewardElite(n), trialElite: !!n.trialElite, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + (run.hard ? D.HARD.luck : 0), min: C.rewardElite(n) ? 2 : 0, max: C.rewardElite(n) ? 2 : 3, boost: 0, /* エリート: カードはエピック（春さんの決め）。アーティファクトはレア以上 */ curse: C.rewardElite(n) ? D.HARD.curseElite : D.HARD.curse, force: DEV ? dev.rar : -1}), egg: egg ? `${C.ballName(egg)} Lv${egg.lv}` : null}; if (C.rewardElite(n)) { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = C.eliteArtCards(run,rr,u); if (as.length) run.reward.arts = as; } if (r.rareWin) rareReward(r, rr); save(); return ()=>reward(true);
 }
 /* 低確率の強敵を倒したときの、特別な報酬（お金の上乗せ・アーティファクト3択・放浪者は専用のアーティファクトも） */
 function rareReward(r, rr){ const q = D.RARE[r.rareWin], w = run.reward; if (!q) return; const add = Math.round(w.gold * (q.gold - 1)); run.gold += add; w.gold += add; const u = new Set((w.cards || []).filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = (q.legend && k === 0 ? C.artCard(run, rr, u, 3, 3) : null) || C.artCard(run, rr, u, 3, q.artMin) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) w.arts = as; w.rare = q.id; if (q.art && !run.arts.includes(q.art)) { w.art = q.art; seen(['art_' + q.art]); } }

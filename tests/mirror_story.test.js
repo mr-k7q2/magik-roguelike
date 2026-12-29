@@ -20,7 +20,7 @@ const ended=ui.slice(ui.indexOf('function ended('),ui.indexOf('/* 低確率の�
 const reward=ui.slice(ui.indexOf('function reward(show){'),ui.indexOf('  const w = run.reward, lose'))+' rewardCount++; }';
 function harness(m,r,soft=false){
  let serial=0,tm=new Map(),nodes={},html='',savedMeta=null,savedRun=null, clears=[],sounds=[],now=0;
- const noop=()=>{},ctx=vm.createContext({C,D,meta:m,run:r,set:{soft},DEV:false,dev:{},labSession:null,startCount:0,rewardCount:0,
+ const noop=()=>{},ctx=vm.createContext({C,D,meta:m,run:r,set:{soft},DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),startCount:0,rewardCount:0,
    close:noop,MUS:{play:noop},SFX:{play:k=>sounds.push(k)},Battle:{stop:noop},ADAPT:{stop:noop},
    rimg:(id,cl)=>'<img src="assets/'+id+'.webp" class="'+cl+'">',
    page:(h)=>{html=h;nodes=h.includes('id="storyScene"')?{storyScene:{},storySkip:{}}:{};},

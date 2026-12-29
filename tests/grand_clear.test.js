@@ -14,7 +14,7 @@ function harness(course,layer=C.finalLayer(course),soft=false){
  const noop=()=>{},rec=(key)=>(...args)=>events.push({key,args,t:now}),makeEl=()=>({onclick:null,scrollIntoView:o=>{nav='details';stageVisible=false;events.push({key:'scroll',args:[o],t:now});}});
  const stage={getBoundingClientRect:()=>stageVisible?{top:160,bottom:610,width:362,height:450}:{top:-700,bottom:-250,width:362,height:450}};
  const img=(n,c='')=>`<img src="assets/${n}.webp" class="${c}">`;
- const ctx=vm.createContext({C,D,run,meta,set:{soft},DEV:false,dev:{},labSession:null,endCh:'',img,rimg:img,omenInfo:()=>'',dots:()=>'',innerWidth:390,innerHeight:844,
+ const ctx=vm.createContext({C,D,run,meta,set:{soft},DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),endCh:'',img,rimg:img,omenInfo:()=>'',dots:()=>'',innerWidth:390,innerHeight:844,
   scr:{querySelector:k=>k==='.victory-party'&&cls.includes('grand-clear')?stage:null,querySelectorAll:()=>[]},
   $:k=>nodes[k]||(nodes[k]=makeEl()),
   page:(h,c)=>{html=h;cls=c;timers=[];nodes={};},

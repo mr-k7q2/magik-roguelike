@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),C=require('../docs/core'),D=require('../docs/data');
 const base=path.resolve(__dirname,'../docs'),native=process.env.NATIVE_CANVAS==='1',nc=native?require('@napi-rs/canvas'):null,noop=()=>{},grad={addColorStop:noop,setTransform:noop};
 const clone=x=>JSON.parse(JSON.stringify(x));
-let failWrites=false;
+let failWrites=false,failAt=()=>false;
 function boot(dev,stored){
  const mem=stored||new Map();if(!stored)for(const prefix of ['mahoudama.','mahoudama.dev.']){
   const r=C.newRun('cave',6621);r.char='yuki';r.balls=[C.mk('ice',3)];r.phase='map';r.hp=51;
@@ -23,7 +23,7 @@ function boot(dev,stored){
  const SFX={vol:noop,play(k){this.heard?.(k)}},MUS={cur:null,vol:noop,heat:noop,pace:noop,stop(){this.cur=null},play(k){this.cur=k;this.heard?.(k)}},ADAPT={setVol:noop,stop:noop,feed:noop,on:false},FX=new Proxy({stop:noop,burst:noop},{get:(x,k)=>x[k]||noop});
  const queryAll=sel=>{const h=get('screen').innerHTML,m=get('modal').innerHTML;if(sel==='.dx:not(.no)'){dx=new Map();return [...h.matchAll(/<button class="dx" data-k="([^"]+)"/g)].map(a=>{const e=el();e.dataset.k=a[1];dx.set(a[1],e);return e;});}if(sel==='#modal [data-slot]:not(:disabled)'){slots=new Map();return [...m.matchAll(/<button class="save-slot[^"]*" data-slot="([123])"[^>]*>/g)].filter(a=>!a[0].includes('disabled')).map(a=>{const e=el();e.dataset.slot=a[1];slots.set(a[1],e);return e;});}return [];};
  const doc={getElementById:get,createElement:tag=>tag==='canvas'&&native?nc.createCanvas(1,1):el(),body,querySelector:()=>null,querySelectorAll:queryAll,addEventListener:noop,hidden:false,title:''};
- const ctx=vm.createContext({C,D,Math:math,SFX,MUS,ADAPT,FX,RIT:{MIRROR:'m',GROUPS:[],start:noop,enter:cb=>cb()},document:doc,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:dev?'?dev=1&debug':'?debug'},localStorage:{getItem:k=>mem.get(k)??null,setItem(k,v){if(failWrites&&k.endsWith(".run"))throw Error("quota");writes.push(k);mem.set(k,v)},removeItem(k){if(failWrites&&k.endsWith(".run"))throw Error("quota");writes.push(k);mem.delete(k)}},matchMedia:()=>({matches:true}),innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>events.set(k,f),removeEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;
+ const ctx=vm.createContext({C,D,Math:math,SFX,MUS,ADAPT,FX,RIT:{MIRROR:'m',GROUPS:[],start:noop,enter:cb=>cb()},document:doc,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:dev?'?dev=1&debug':'?debug'},localStorage:{getItem:k=>mem.get(k)??null,setItem(k,v){if(failWrites&&k.endsWith(".run")||failAt(k,v))throw Error("quota");writes.push(k);mem.set(k,v)},removeItem(k){if(failWrites&&k.endsWith(".run")||failAt(k,null))throw Error("quota");writes.push(k);mem.delete(k)}},matchMedia:()=>({matches:true}),innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>events.set(k,f),removeEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;
  vm.runInContext(fs.readFileSync(path.join(base,'chant.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(base,'ui.js'),'utf8'),ctx);
  const {UI,Battle}=ctx.__g;return{UI,Battle,mem,writes,canvas,events,get,screen:()=>get('screen').innerHTML,modal:()=>get('modal').innerHTML,click:k=>get(k).click(),change:(k,v)=>get(k).onchange({target:{value:String(v)}}),snapshot:()=>clone([...mem]),classes,detail:k=>dx.get(k)?.click(),slot:n=>{get('saveSelect').click();slots.get(String(n))?.click();}};
 }
@@ -76,5 +76,27 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  // Earlier floor loses normally; no rewind checkpoint even in DEV; lab save state remains independent.
  r=makeRun('forest',false,2);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);assert(!r.rewindCheckpoint);die(b);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));
  let dev=boot(true,b.mem);dev.UI.title();const prior=dev.snapshot();dev.click('labEntry');dev.change('labCo','overworld');dev.change('labLayer',C.finalLayer('overworld'));dev.change('labTarget','boss');dev.click('labStart');B=await ready(dev);ticks(dev,240);assert(!B.run.rewindCheckpoint);die(dev);assert.match(dev.screen(),/実験結果/);dev.click('labLeave');assert.deepEqual(dev.snapshot(),prior);
+
+ // Outcome commit must be idempotent if any one of its independent storage writes fails.
+ const getMeta=b=>JSON.parse(b.mem.get('mahoudama.meta'));
+ const marker=(k,v)=>k==='mahoudama.meta'&&v&&!!JSON.parse(v).battleOutcome;
+ const clean=(k,v)=>k==='mahoudama.meta'&&v&&!JSON.parse(v).battleOutcome;
+ async function setupFinal(){const b=boot(false),r=makeRun('forest',false);b.UI.run=r;b.UI.enter('boss');const B=await ready(b);ticks(b,240);return {b,B};}
+ for(const point of ['marker','run','cleanup']){
+  ({b,B}=await setupFinal());const wins=getMeta(b).c.w_forest,slot2=[b.mem.get('mahoudama.slot2.run'),b.mem.get('mahoudama.slot2.meta')];
+  // Block exactly the tested commit write. Previous code could persist achievements without deleting the fight.
+  if(point==='marker')failAt=marker;else if(point==='run')failWrites=true;else failAt=clean;
+  B.god=true;B.boss.gOff=B.t+20;b.Battle.hurt(B.boss,1e12,{dot:true});ticks(b,240);assert.match(b.screen(),/戦闘結果の保存/);assert.equal(b.UI.meta.c.w_forest,wins+1);
+  if(point==='marker'){assert(!getMeta(b).battleOutcome);assert.equal(getMeta(b).c.w_forest,wins);assert(saveRun(b));b.click('outcomeSaveRetry');assert.equal(b.UI.meta.c.w_forest,wins+1);}
+  else{assert(getMeta(b).battleOutcome);assert.equal(getMeta(b).c.w_forest,wins+1);assert.equal(saveRun(b)===null,point==='cleanup');b=boot(false,b.mem);assert.match(b.screen(),/戦闘結果の保存/);assert.equal(b.UI.meta.c.w_forest,wins+1);}
+  failAt=()=>false;failWrites=false;b.click('outcomeSaveRetry');assert.equal(getMeta(b).c.w_forest,wins+1);assert(!getMeta(b).battleOutcome);assert.equal(saveRun(b),null);assert.deepEqual([b.mem.get('mahoudama.slot2.run'),b.mem.get('mahoudama.slot2.meta')],slot2);
+  b=boot(false,b.mem);assert.equal(b.UI.meta.c.w_forest,wins+1);assert.equal(b.UI.run,null);
+ }
+ // Ordinary victory: journal durably contains the exact generated reward. Closing and reopening before
+ // the run write cannot repeat the encounter or reroll its gold/cards.
+ b=boot(false);r=makeRun('forest',false,1);b.UI.run=r;b.UI.enter(r.map[0][0].id);B=await ready(b);ticks(b,160);const kills=getMeta(b).c.kill||0;failWrites=true;b.Battle.force(true);ticks(b,240);assert.match(b.screen(),/戦闘結果の保存/);const j=getMeta(b).battleOutcome;assert(j.run.phase==='reward'&&j.run.reward.cards.length);assert.equal(saveRun(b).phase,'node');const k1=getMeta(b).c.kill||0;assert(k1>kills);failWrites=false;b=boot(false,b.mem);assert.deepEqual(saveRun(b),j.run);assert.equal(getMeta(b).c.kill,k1);assert(!getMeta(b).battleOutcome);b=boot(false,b.mem);assert.deepEqual(saveRun(b),j.run);
+ // Declining the rewind is also atomic: a failed first write leaves the persisted loss decision available.
+ ({b,B}=await setupFinal());const dodges=getMeta(b).c.dodge||0;B.justN=4;die(b);failAt=marker;b.click('rewindNo');assert.match(b.screen(),/戦闘結果の保存/);assert(saveRun(b).rewindPending);assert.equal(getMeta(b).c.dodge||0,dodges);failAt=()=>false;b.click('outcomeSaveRetry');assert.equal(saveRun(b),null);assert.equal(getMeta(b).c.dodge,dodges+4);b=boot(false,b.mem);assert.equal(b.UI.meta.c.dodge,dodges+4);
+ console.log('PASS outcome journal: marker/run/cleanup failures, reload, exact ordinary reward, rejected rewind, independent slots, no duplicate achievements');
  console.log('PASS defeat/choice/reload/restore/RNG/items/prep/same boss/retry limit/abandon/earlier floor/lab for final boss rewind');
-})().catch(e=>{failWrites=false;console.error(e);process.exitCode=1;});
+})().catch(e=>{failWrites=false;failAt=()=>false;console.error(e);process.exitCode=1;});
