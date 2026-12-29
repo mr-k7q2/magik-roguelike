@@ -1,0 +1,44 @@
+'use strict';
+// Every discoverable ordinary/special enemy has one individually keyed diary entry.
+// The UI must keep combat guidance and hide the writer's identity until Ion is unlocked.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const C=require('../docs/core.js'),D=require('../docs/data.js');
+const required=D.COURSES.flatMap(c=>['shot','rush',...D.EXTRA[c.id].map(q=>q.id)].map(k=>'en_'+c.id+'_'+k))
+ .concat(['ex_thief','ex_glut','el_hammer'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img));
+assert.equal(new Set(required).size,required.length,'enemy IDs unique');
+assert.deepEqual(Object.keys(D.EN_FLAVOR).sort(),required.sort(),'all and only relevant diary entries');
+assert.equal(new Set(Object.values(D.EN_FLAVOR)).size,required.length,'no copy-pasted entries');
+for(const [k,t] of Object.entries(D.EN_FLAVOR)){
+ assert(t.length>=20&&t.length<=120,k+' concise and complete');
+ assert(!/[<>]/.test(t),k+' plain text');
+ assert(!t.includes('イオン'),k+' no writer identity spoiler in text');
+}
+const src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8')
+ .replace("$('btnPause').onclick = pause; title();","$('btnPause').onclick = pause;")
+ .replace("return {pause, title, map,","return {dexTabs, pause, title, map,");
+const els=new Map(),mem=new Map(),noop=()=>{},el=()=>({innerHTML:'',hidden:false,classList:{add:noop,remove:noop,toggle:noop},addEventListener:noop,append:noop,querySelectorAll:()=>[]});
+const getElementById=k=>{if(!els.has(k))els.set(k,el());return els.get(k);};
+const stub=()=>new Proxy({}, {get:(o,k)=>o[k]||noop});
+const ctx={D,C,document:{getElementById,querySelectorAll:()=>[],addEventListener:noop,createElement:el},localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},addEventListener:noop,matchMedia:()=>({matches:false}),location:{search:'?debug'},SFX:{vol:noop,play:noop},MUS:stub(),ADAPT:stub(),FX:stub(),Battle:{},setTimeout:noop,console};ctx.window=ctx;
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(require.resolve('../docs/chant.js'),'utf8'),ctx);vm.runInContext(src,ctx);
+const ui=ctx.__g.UI,rows=()=>ui.dexTabs().slice(0,3).flatMap(t=>t[1].flatMap(g=>g[1])),by=()=>new Map(rows().map(q=>[q.k,q]));
+ui.meta.c={};ui.meta.z={};ui.meta.zn=[];
+let dict=by();
+for(const k of required){
+ const entry=dict.get(k);assert(entry,k+' actual encyclopedia row');
+ assert(entry.t.includes('<b>観察日記</b>'),k+' unnamed diary');
+ assert(!entry.t.includes('イオンの観察日記'),k+' no identity spoiler');
+ assert(entry.t.includes(D.EN_FLAVOR[k]),k+' correct flavor text');
+ if(D.NOTE[k])assert(entry.t.includes(D.NOTE[k]),k+' attack/mechanic guidance preserved');
+}
+assert(dict.get('ex_thief').t.includes('5秒で逃走する'));
+assert(dict.get('ex_glut').t.includes('ダメージ1.5倍'));
+assert(!dict.get(D.BL.forest[0][0].img).t.includes('dex-observation'),'other regular boss notes unchanged');
+ui.dex(0,'forest');const screen=()=>els.get('screen').innerHTML;
+assert(!screen().includes(D.EN_FLAVOR.en_forest_shot),'undiscovered diary is not displayed');
+assert(!screen().includes('イオンの観察日記'));
+ui.meta.z={en_forest_shot:1};ui.dex(0,'forest');assert(screen().includes('data-k="en_forest_shot"'));
+assert(!screen().includes(D.EN_FLAVOR.en_forest_shot),'diary stays in opened detail, not list');
+ui.meta.c.w_overworld=1;assert(C.charUnlocked(ui.meta,'ion'));dict=by();
+for(const k of required)assert(dict.get(k).t.includes('<b>イオンの観察日記</b>'),k+' reveal writer after unlock');
+console.log('OK '+required.length+' unique enemy diaries: actual dex row, mechanics retained, writer spoiler gate, discovery gate');
