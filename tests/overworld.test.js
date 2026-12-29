@@ -46,6 +46,22 @@ const bodyClear=(B,e)=>{
   const keys=B.waves.flat();
   for(const k of keys){assert(typeof k==='string');if(k==='rush'||k==='shot'){assert.equal(l,1);}else{const q=D.EXTRA.overworld.find(x=>'x:'+x.id===k);assert(q&&q.layer===l,k);}}
   assert(keys.length>=4);
+  // Role diversity does not alter the strict-depth roster or its uniform bag frequency.
+  const roster=D.EXTRA.overworld.filter(q=>q.layer===l).map(q=>'x:'+q.id);
+  if(l===1)roster.push('shot','rush');
+  const roles=new Map(D.EXTRA.overworld.map(q=>['x:'+q.id,D.FAM[q.role]||'近接']));
+  roles.set('shot','狙い');roles.set('rush','近接');
+  let remaining=new Set(roster);
+  for(const wave of B.waves){
+   const used=new Map();
+   for(const k of wave){
+    if(!remaining.size)remaining=new Set(roster);
+    assert(remaining.has(k),'each bag must consume every roster member once');
+    const n=used.get(roles.get(k))||0;
+    if(l>1)assert.equal(n,Math.min(...[...remaining].map(q=>used.get(roles.get(q))||0)),'avoid overfilled attack family while alternatives exist');
+    remaining.delete(k);used.set(roles.get(k),n+1);
+   }
+  }
   for(let j=0;j<150;j++)Bt.tick(1/30);
   assert(B.en.length>0);
   for(const e of B.en){assert(Number.isFinite(e.hp));if(!e.fly&&!e.under)assert(bodyClear(B,e));if(e.xq)assert.equal(e.xq.layer,l);}
@@ -54,6 +70,28 @@ const bodyClear=(B,e)=>{
   Bt.stop();wavesN++;
  }
  assert.equal(seen.size,26,JSON.stringify([...seen]));
+ // Endgame pressure comes from the chosen difficulty, never automatic scaling with unlocked rewards.
+ // HP, drops, and enemy-number multipliers still use the existing HARD/ascension settings.
+ for(const coId of ['forest','mirror','overworld'])for(const l of depths){
+  const result=[];
+  for(const hard of [false,true]){
+   const r=C.newRun(coId,77,hard);r.layer=l;r.map=C.makeMap(77,l);r.balls=[C.mk('fire',1)];
+   await Bt.start({run:r,node:{id:'pressure',type:'boss',r:9},P:C.derive(r),seed:77,set:{auto:false,soft:true},big:0,onEnd:noop});
+   result.push({dmg:Bt.B.dmg,sc:Bt.B.sc});
+   if(hard&&l===3&&coId!=='overworld'){
+    const b=Bt.B;b.god=true;b.manual=true;let waves=0,actions=0;
+    for(let j=0;j<1200;j++){Bt.tick(1/30);const e=b.boss;if(!e||e.rare)continue;
+     if(e.wvW||e.waveClear>b.t){assert(!e.act,'hard boss warning overlap');waves++;}
+     if(e.act)actions++;
+    }
+    assert(waves>0&&actions>0,'both attack types still occur during the fight');
+   }
+   Bt.stop();
+  }
+  const extra=l===1?1:coId==='overworld'?[1,1.08,1.12][l-1]:coId==='mirror'?[1,1.05,1.08][l-1]:1;
+  assert(Math.abs(result[1].sc/result[0].sc-D.HARD.hp)<1e-9,'no additive HP inflation');
+  assert(Math.abs(result[1].dmg/result[0].dmg-D.HARD.dmg*extra)<1e-9,'fixed pressure by course and depth');
+ }
  let major=0,specials=0;const tested=new Set();
  for(const l of depths)for(const kind of ['elite','boss'])for(let i=0;i<2;i++){
   const r=make(l,100+l+i,false),node={id:'test',type:kind,r:kind==='boss'?9:5},q=(kind==='boss'?D.BL.overworld[l-1]:D.elitePool('overworld',l))[i];
@@ -65,6 +103,7 @@ const bodyClear=(B,e)=>{
   for(let j=0;j<1500;j++){
    Bt.tick(1/30);assert(Number.isFinite(e.hp));assert(B.eb.length<=181);assert(bodyClear(B,e));
    if(e.act)acts.add(e.act.k);
+   if(e.boss&&!e.rare&&(e.wvW||e.waveClear>B.t))assert(!e.act,'challenge wave and major attack cannot telegraph concurrently');
   }
   for(const p of e.big.pats)assert(acts.has(p),q.name+' '+p);
   if(kind==='boss'){

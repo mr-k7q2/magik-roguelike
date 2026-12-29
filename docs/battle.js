@@ -115,9 +115,19 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     if(li===0)legal.unshift('shot','rush');
     const total=row===0?Math.max(5,hard?7:5,li===2?6:0):Math.round((5.6+row*1.5+R()*1.8)*(hard?hard.count:1)*(o.P.swarm||1)*(B.T?.cnt||1)*(LK?LK.cnt[li]:1));
     const mult=li?1:.94, count=Math.max(4,Math.round(total*mult)), per=(row<2?6:7)+(hard?2:0);
+    // 敵の総数も袋一巡の頻度も変えず、同系統ばかりの波を避ける。
+    // 広い床攻撃、遠距離、支援、近接を混ぜ、倒す順番を考える余地を作る。
+    const families=new Map((D.EXTRA[co.id]||[]).map(q=>['x:'+q.id,D.FAM[q.role]||'近接']));
+    families.set('shot','狙い');families.set('rush','近接');
     let bag=[];
-    function draw(){if(!bag.length){bag=legal.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}}return bag.pop();}
-    for(let left=count;left>0;){const n=Math.min(per,left);B.waves.push(Array.from({length:n},draw));left-=n;}
+    function draw(used){
+      if(!bag.length){bag=legal.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}}
+      if(li===0)return bag.pop(); // 最初の層は従来の抽選そのまま。
+      let idx=bag.length-1,best=Infinity;
+      for(let i=bag.length-1;i>=0;i--){const n=used.get(families.get(bag[i]))||0;if(n<best){best=n;idx=i;if(!n)break;}}
+      const key=bag.splice(idx,1)[0],family=families.get(key);used.set(family,(used.get(family)||0)+1);return key;
+    }
+    for(let left=count;left>0;){const n=Math.min(per,left),used=new Map();B.waves.push(Array.from({length:n},()=>draw(used)));left-=n;}
   } else if (kind === 'battle'){
     const total = Math.round((5.6 + row * 1.5 + R() * 1.8) * (hard ? hard.count : 1) * (o.P.swarm || 1) * (B.T && B.T.cnt || 1) * (LK ? LK.cnt[li] : 1)) /* 開発用の案: コースごとの敵の数 */ /* 長期戦: 数を少し増やす */, per = (row < 2 ? 6 : 7) + (hard ? 2 : 0); let left = total; // 数は前の約1.6倍、1体ずつは弱く
     while (left > 0){ const n = Math.min(per, left), f = R() < .5 ? 1 : 0; B.waves.push(Array.from({length: n}, (_, i) => { const x = R(), ex = (D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => 'x:' + q.id), cur = (D.EXTRA[co.id] || []).filter(q => q.layer === li + 1).map(q => 'x:' + q.id); const pool = x < .3 && cur.length ? cur : ex, mix = li === 0 ? (row >= 2 ? .3 : 0) : (B.T && B.T.mix || .62); return ex.length && x < mix ? pool[Math.floor(R() * pool.length)] : (i + f) % 2 ? 'rush' : 'shot'; /* 1層目は3マス目から少しだけ */ /* その層の敵を多めに。いろいろな動きが混ざる */ })); /* 深い層ほど敵の種類が増える */ left -= n; }
@@ -135,6 +145,9 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     const choices=B.waves.flat().filter(k=>typeof k==='string');
     if(choices.length){const n=Math.max(1,Math.ceil(choices.length*(B.asc.count-1))); for(let i=0;i<n;i++) {const wave=B.waves.find(w=>w.every(k=>typeof k==='string')&&w.length<9);if(wave)wave.push(choices[i%choices.length]);else B.waves.push([choices[i%choices.length]]);} }
   }
+  // 最終コースの高難度だけ、育成したビルド・回避・防御の価値を少し増す。
+  // 初戦と通常難度はそのまま。HPや敵数、予告時間には追加倍率を掛けない。
+  if(hard&&li>0){if(co.id==='overworld')B.dmg*=li===2?1.12:1.08;else if(co.id==='mirror')B.dmg*=li===2?1.08:1.05;}
   B.dmg*=B.asc.damage;
   if (kind === 'elite') B.dmg *= .72; if (kind === 'boss') B.dmg *= .78 - .025 * (co.lv - 1); /* ボスとエリートの攻撃は控えめに。うしろのコースほど少し弱める */ B.sc = sc * B.asc.hp * (rift ? .85 : 1); if (run.guard1) { B.guard1 = true; run.guard1 = false; } B.total = B.waves.flat().length; B.brk0 = B.m.flat().filter(v => v === BRK).length; B.amb = ambient(co.id);
   B.hk = D.heroImg(run.char); B.mv = D.MOVE[run.char || ''] || D.MOVE['']; const names = [...FX, 'eb_' + co.id, ...(B.rare === 'maskbook' || B.rare === 'eyemage' ? ['body','cast','big','down'].map(x => D.RARE[B.rare].img + '_' + x).concat(B.rare === 'maskbook' ? ['el_rare_maskbook_book_sheet','fx_page_sheet','fx_letters_sheet'] : ['el_rare_eyemage_eye_sheet','fx_gaze_sheet','fx_eyebeam_sheet']) : []), B.hk, B.hk + '_hurt', B.hk + '_down', B.hk + '_cheer', ...Array.from({length: B.mv.run || 0}, (_, i) => B.hk + '_run' + i), ...(co.mirror ? B.terrain?['mirror_shard']:['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), ...(B.terrain?[]:[co.id + '_floor', ...((D.DEEP_ART[co.id] || []).includes(li + 1) ? [`floor_${co.id}_L${li + 1}`] : []),co.id+'_wall',co.id+'_brk']), `en_${co.id}_shot`, `en_${co.id}_rush`, ...(D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => D.exImg(co.id, q)), ...B.slots.map(s => s.s.img), ...(B.slots.some(s => s.s.seed) ? ['b_seed'] : []), ...(B.slots.some(s => s.s.bug) ? ['b_bug'] : []), ...(kind !== 'battle' ? ['node_chest'] : []), 'node_chest', 'b_seed', ...(run.items || []).map(it => C.itemImg(it, run)), 'sp_thief', 'sp_glutton', 'sp_pinata', ...(B.rare ? [D.RARE[B.rare].img, ...Object.values(D.RARE[B.rare].poses || {}), 'fx_forbid_circle_sheet', 'fx_forbid_safe_sheet', 'fx_forbid_orb_sheet', 'fx_forbid_gate_sheet', 'fx_escape_gate_sheet'] : [])];
@@ -834,7 +847,7 @@ function skStep(e, dt){
 /* ボスの波（開発用の案）: 予告のあと、ボスから広がる輪。走っては逃げきれない。くるっと回る（当たらない時間）でぬける */
 function waveStep(e, dt){
   if (!B.T || !B.T.wave || !e.boss || e.dead || e.down > B.t) return;
-  if (e.wvW) { if (B.t >= e.wvW) { e.wvW = 0; B.rw = B.rw || []; B.rw.push({x: e.x, y: e.y, r: .6, v: B.T.wave.v || 6.5, th: .55, hit: false}); se('sp_go'); B.shake = Math.max(B.shake, .2); } return; }
+  if (e.wvW) { if (B.t >= e.wvW) { e.wvW = 0; if ((B.hard || B.co.strictDepth) && e.big && !e.rare) e.waveClear = B.t + .65; B.rw = B.rw || []; B.rw.push({x: e.x, y: e.y, r: .6, v: B.T.wave.v || 6.5, th: .55, hit: false}); se('sp_go'); B.shake = Math.max(B.shake, .2); } return; }
   e.wvC = (e.wvC ?? 5) - dt; if (e.wvC <= 0 && !e.act && !(e.orbSealUntil > B.t)) { e.wvC = rnd(6.5, 8.5) / (B.T.wave.f || 1); e.wvW = B.t + 1; se('tel'); e.hit = .25; glare('#ffd0a0', .2, .4); } /* 予告は光と音だけ */
 }
 function stepEnemy(e, dt){
@@ -1061,7 +1074,10 @@ function stepBig(e, dt, k, d){
   const a = e.act, half = e.hp < e.max / 2; let mx = 0, my = 0;
   if (a){ const P = PAT[a.k]; a.t += dt; if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if (a.k.startsWith('sp_')) { se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * rnd(.85, 1.2); } } }
   else {
-    if (e.cd <= 0 && e.born > 1.2 && !(e.orbSealUntil > B.t)) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1)}; if (P.wind) P.wind(e, e.act); }
+    // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
+    // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
+    const avoidWave=(B.hard||B.co.strictDepth)&&e.boss&&(e.wvW||e.waveClear>B.t);
+    if (!avoidWave && e.cd <= 0 && e.born > 1.2 && !(e.orbSealUntil > B.t)) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1)}; if (P.wind) P.wind(e, e.act); }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
   }
