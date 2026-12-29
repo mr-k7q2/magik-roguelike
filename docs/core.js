@@ -289,7 +289,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   const add = (el, i) => {
     if (D.BALLS[el] && D.BALLS[el].fo) { if (!i) return; /* 新しい形: 1つ目なら形だけ、2つ目からは色の効き目（仮の数値） */
       if (el === 'wave') o.wind = Math.max(o.wind, .45 + .05 * L); if (el === 'aura') o.pool = true; /* 光の輪（月の進化と同じ輪。12/27 春さん「強いのは魅力」で元の強さ） */ if (el === 'bolt') o.boltColor = true; if (el === 'tornado') o.tornC = Math.max(o.tornC || 0, 1.0 + .1 * L); /* 当たると小さな竜巻が起きて引きよせる（battle.js） */
-      if (el === 'sat') o.orbSat = true; if (el === 'quake') o.ice += .3 + .04 * L; if (el === 'chain') o.freeze += .06 + .02 * L; return; }
+      if (el === 'sat') o.orbSat = true; if (el === 'quake') o.ice += .3 + .04 * L; if (el === 'chain') o.freeze += .06 + .02 * L; if (el === 'virus') o.virusColor = true; return; }
     if (el === 'fire') o.burn += (3 + 1.6 * L) * P.atk; if (el === 'ice') { o.ice += .4 + .06 * L; o.freeze += .08 + .03 * L; } if (el === 'thunder') o.chain += 1 + Math.ceil(L / 2);
     if (el === 'pierce') { o.pierce = true; o.dmg *= 1.15; } if (el === 'split') o.split += .45 + .08 * L; if (el === 'bomb') o.boom = 1.15 + .08 * L;
     if (el === 'poison') o.poison += (1.5 + .7 * L) * P.atk; if (el === 'star') o.crit += .2 + .05 * L; if (el === 'rainbow') o.grow += .13 + .03 * L; if (el === 'moon') o.home += 1.6 + .35 * L;

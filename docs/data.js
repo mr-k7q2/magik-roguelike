@@ -5,7 +5,7 @@ const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春�
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
-const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
+const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain','virus']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 // 形段階は色・レベル・既存の進化レシピとは独立。絵が未納の段階は旧基本絵で表示。
 const RANK_FORMS = [...FORM_ELS,'laser','blade'];
 const FORM_RANK_ART = RANK_FORMS.flatMap(k=>[2,3].map(r=>'evoform_'+k+'_'+r)); // 18種の専用粘土アイコン
@@ -17,6 +17,7 @@ const FORM_RANK_DESC = {
   sat:['二重楕円の主衛星4つ、それぞれに小衛星1つ・弾相殺は合計5回まで','三重楕円の主衛星6つ、それぞれに小衛星2つ・弾相殺は合計6回まで'],
   quake:['発射地点を中心に全周へ円状衝撃波','同じ発射地点から全周の衝撃波を時間差で2回'],
   chain:['鎖がもう1体へ分岐','鎖が最大2体へ追加分岐'],
+  virus:['二つの胞子を放つ。感染8秒、範囲・拡散回数が増え、味方は同時4体・最長8秒','三つの胞子を放つ。感染9秒、さらに広がり、味方は同時5体・最長10秒'],
   laser:['左右に2本のレーザー','中央と左右に3本のレーザー'],
   blade:['回転刃を2枚放つ','回転刃を3枚放つ'],
 };
@@ -53,6 +54,7 @@ const BALLS = {
   sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'小衛星1つが形の周りを旋回し、接触で追撃・敵弾を1発まで相殺', desc:'発射方向の長い楕円軌道を旋回。接触した敵を連続攻撃し、敵弾を4発まで相殺（0.45秒に1回）'},
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中時に減速', desc:'前方に弧状の地割れ。壁でその方向だけ止まり、命中時に減速'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中時に短時間拘束', desc:'命中した敵と近くの2体を鎖で切り裂く'},
+  virus:  {name:'ウイルス',notama:true,form:'virus',fo:true,col:'#b86a84',cdesc:'命中で4秒感染。感染した通常敵を倒すと弱い味方に（同時1体、最長5秒、拡散なし）',desc:'胞子を飛ばし敵に7秒感染。近くの敵へゆっくり広がり、感染した通常敵を倒すと弱い味方に（同時3体、最長6秒。味方が倒した敵は復活しない）'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花が咲き、近くの敵を撃つ'},
   echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵へ0.35秒後に残響（威力40%、0.45秒に1回）'},
   clock:{name:'時', col:'#84c6e9', desc:'命中地点から2.2マス内の敵弾を1.2秒間、速度45%に（0.6秒に1回）'},
@@ -758,7 +760,7 @@ for(const c of CHARS.filter(c=>c.id!=='ion')){
  medal('char_'+id,c.name+'の旅路',c.name+'でコースをクリア',[1,3,8],'character',heroImg(c.id,'_cheer'),'hp');
  medal('charhard_'+id,c.name+'の伝説',c.name+'で高難易度をクリア',[1,3,8],'character',heroImg(c.id),'atk');
 }
-for(const k of ELS) if(k!=='barrier') medal('wd_'+k,BALLS[k].name+'の使い手',`基本の${BALLS[k].name}で累計ダメージを与える`,[500,5000,25000],'weapons','b_'+k,'bspd');
+for(const k of ELS) if(!['barrier','virus','egg'].includes(k)) medal('wd_'+k,BALLS[k].name+'の使い手',`基本の${BALLS[k].name}で累計ダメージを与える`,[500,5000,25000],'weapons','b_'+k,'bspd');
 medal('barrier_guard','結界の守護者','バリア玉で敵弾を防ぐ',[10,100,500],'weapons','b_barrier','hp');
 for(const [k,n,c,need,img,bon] of [
  ['evo','進化の魔法','進化玉を新たに合成',[1,10,30],'evo_0','atk'],
@@ -822,6 +824,8 @@ for(const q of ASCENSION.filter(q=>q.unlock))medal('asc_mod_'+q.id,q.name+'の�
 for(const n of ASC_TARGETS)medal('asc_points_'+n,'試練の証 '+n,'アセンション '+n+'pt以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
 medal('asc_overworld_30hard','混沌の絶対者','オーバーワールドを高難易度・アセンション30ptでクリア',[1],'challenge','card_overworld','atk',.05);
 // 実績で憶えた旅の契約。次の冒険の出発時に最大3枚を引き、1枚だけ選ぶ。
+// 新しい玉の実績は末尾だけに増やし、既存の実績・セーブの順序を維持。
+medal('wd_virus',BALLS.virus.name+'の使い手','基本のウイルスで累計ダメージを与える',[500,5000,25000],'weapons','b_virus','bspd');
 const OMENS = {
  twin:{name:'双星の誓い',img:'omen_twin',key:'w_forest',tier:1,good:'初期玉を異なる候補から2個選ぶ'},
  focus:{name:'一筆の魔法',img:'omen_focus',key:'fuse',tier:1,good:'最初の玉がLv3で始まる'},

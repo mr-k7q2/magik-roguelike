@@ -41,6 +41,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   }
   const stat=Object.values(B.weaponStats).find(q=>q.img===C.ballImg(r.balls[0]));assert(stat.damage>0,k+' rank'+fr);
   if(k==='sat')assert.equal(maxSat,[0,3,4,6][fr]);
+  else if(k==='virus'){assert.equal(B.virusSporeN,fr);assert.equal(B.virusRankSporeN||0,fr-1);assert(B.virusN>0);}
   else if(k==='chain')assert(stat.hits>=3+(fr-1),k+' actual targets '+stat.hits);
   else if(k==='bolt')assert(stat.hits>=fr*4,k+' actual pulses '+stat.hits);
   else {assert.equal(extra.size,k==='quake'?(fr===3?1:0):fr-1,k+' exact nonrecursive extra shapes');if(k==='aura')assert.equal(maxAura,fr);}

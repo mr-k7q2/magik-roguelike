@@ -176,6 +176,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   }
   if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
+  if (B.slots.some(s => s.s.form==='virus'||s.s.virusColor)) names.push('b_virus');
   if (B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
   if (B.P.bombT === 'meteor_legend') names.push('b_meteor','fx_meteor_fall','fx_meteor_impact');
   const big = typeof B.waves[0][0] === 'object' && B.waves[0][0].big; if (big) { B.waves[0][0].img = B.waves[0][0].img || 'el_' + big.id; names.push(B.waves[0][0].img); B.title = big.name; }
@@ -270,7 +271,7 @@ function formFire(sl, a, mult=1, allowRank=true){
     });return;
   }
 
-  const fan=['beam','tornado','spin'].includes(k),angles=fan?(rank===2?[-.13,.13]:[0,-.22,.22]):Array(rank).fill(0);
+  const fan=['beam','tornado','spin','virus'].includes(k),angles=fan?(rank===2?[-.13,.13]:[0,-.22,.22]):Array(rank).fill(0);
   const main=angles[0];formMake(s,a+main,null,mult);
   for(let i=1;i<angles.length;i++){
     const factor=rank===2?.45:.36,extra={...s,dmg:s.dmg*factor,burn:(s.burn||0)*factor,poison:(s.poison||0)*factor,formRank:1,jackpot:null};
@@ -318,6 +319,7 @@ function formMake(S, a, o, mult=1, rankExtra=false,origin=null){
   }
   else if (f.k === 'quake') { f.v = 6.5; f.travel = 1.8 * sc * range; f.l = f.travel + .22; f.maxR = f.v * f.travel; f.rad = 0; f.fullCircle=!o&&(S.formRank||1)>=2;f.half=f.fullCircle?Math.PI:(o?.36:.50)*range; f.th = .30 * (o ? .65 : 1) * range; f.rays = Array.from({length:f.fullCircle?73:o?13:25},()=>Infinity); if (!o) se('shoot'); }
   else if (f.k === 'chain') { f.l = 1.6 * sc; f.v = 8; if (!o) se('shoot'); }
+  else if (f.k === 'virus') { f.v=5.4; f.maxDist=8*sc*range; f.travel=0; f.l=2*sc*range; f.r=.31*(o?.66:1)*range;if(!o){B.virusSporeN=(B.virusSporeN||0)+1;if(rankExtra)B.virusRankSporeN=(B.virusRankSporeN||0)+1;else se('shoot');} }
   B.fm.push(f); if(!rankExtra)satColorAdd(f,S,'form');return f;
 }
 // 衝撃波は発射地点を中心とした前方の弧。格子を正確に横切り、壁・壊せる壁の両方でその方向だけ止まる。
@@ -470,11 +472,97 @@ function satelliteGuard(b,ox,oy){
   }
   return false;
 }
+/* ウイルスは魔法の胞子。感染自体は継続ダメージではなく、倒した敵を弱い味方に変える印。
+   味方を敵リストに入れないので、敵のターゲット・撃破数・勝利判定を汚さない。 */
+const VIRUS_COL='#d8879d',VIRUS_MAX=24,VIRUS_ALLY_MAX=6;
+const virusOn=e=>!!(e.virus&&e.virus.until>B.t&&!e.dead);
+const virusEligible=e=>!e.dead&&!e.under&&!e.eyeOf&&!e.pin&&!e.peace&&!(e.gone>B.t);
+function virusMark(e,s,small=false){
+  if(B.state!=='play'||!virusEligible(e)||(!s.virusColor&&s.form!=='virus'))return false;
+  const color=!!(s.form!=='virus'||s.mini&&s.virusColor),rank=color?1:clamp(s.formRank||1,1,3),range=orbRange(s),dur=color?4:small?5:[0,7,8,9][rank];
+  // 同じ感染は期限を延ばすだけ。再命中で拡散予算をリセットして無限増殖しない。
+  const old=e.virus;
+  if(virusOn(e)&&(!old.color||color)&&old.rank>=rank){old.until=Math.max(old.until,B.t+dur);return true;}
+  if(!virusOn(e)&&B.en.filter(virusOn).length>=VIRUS_MAX)return false;
+  e.virus={until:B.t+dur,next:B.t+1.15,src:s.stat,rank,color,range,
+    depth:0,maxDepth:color?0:small?1:rank+1,pool:{left:color?0:small?1:2+rank*2},
+    spreadR:(color?0:[0,1.55,2,2.35][rank])*range*(small?.7:1),
+    dmg:clamp(s.dmg*(color?.13:small?.14:.22),2,color?12:35),life:color?5:small?4:[0,6,8,10][rank],cap:color?1:rank+2};
+  if(B.fx.length<240)B.fx.push({k:'ring',x:e.x,y:e.y,t:0,l:.4,col:VIRUS_COL,r:.64*range});
+  B.virusN=(B.virusN||0)+1;return true;
+}
+function virusSporeStep(f,dt){
+  if(f.t>=f.l)return;
+  const d=Math.min(f.maxDist-f.travel,f.v*formAccel(f)*dt),ox=f.x,oy=f.y;
+  if(d<=0){f.t=f.l;return;}
+  const a=Math.atan2(f.vy,f.vx),wall=quakeWall(ox,oy,a,d),reach=Math.min(d,wall),nx=ox+f.vx*reach,ny=oy+f.vy*reach;
+  let hit=null,best=Infinity;
+  for(const e of B.en){
+    if(!virusEligible(e)||segD(e.x,e.y,ox,oy,nx,ny)>e.r+f.r||!los(ox,oy,e.x,e.y))continue;
+    const order=hyp(e.x-ox,e.y-oy);if(order<best){best=order;hit=e;}
+  }
+  cometSegment(f,ox,oy,nx,ny);f.x=nx;f.y=ny;f.travel+=reach;
+  if(hit){fHit(f,hit,.64);f.t=f.l;}
+  else if(wall!==Infinity||f.travel>=f.maxDist-1e-6)f.t=f.l;
+}
+function virusSpread(){
+  const infected=B.en.filter(virusOn);let n=infected.length;
+  for(const e of infected){
+    const q=e.virus;if(n>=VIRUS_MAX)break;if(q.pool.left<=0||q.depth>=q.maxDepth||q.next>B.t||!virusEligible(e))continue;
+    q.next=B.t+1.15;
+    const t=B.en.filter(z=>z!==e&&virusEligible(z)&&!virusOn(z)&&hyp(z.x-e.x,z.y-e.y)<=q.spreadR&&los(e.x,e.y,z.x,z.y)).sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];if(!t)continue;
+    q.pool.left--;t.virus={...q,depth:q.depth+1,until:Math.min(q.until,B.t+5),next:B.t+1.15};n++;
+    B.virusSpreadN=(B.virusSpreadN||0)+1;
+    if(B.fx.length<240){B.fx.push({k:'bolt',x:e.x,y:e.y-.2,x2:t.x,y2:t.y-.2,col:VIRUS_COL,t:0,l:.22,sd:rnd(99)});B.fx.push({k:'ring',x:t.x,y:t.y,t:0,l:.25,col:VIRUS_COL,r:.5});}
+  }
+}
+function virusRevive(e,o){
+  const q=e.virus;
+  if(B.state!=='play'||!q||q.until<=B.t||e.big||e.rare||e.eyeOf||e.pin||o.noStats||o.virusAlly)return;
+  const as=B.virusAllies ||= [],active=as.filter(a=>!a.dead&&a.until>B.t&&a.hp>0);
+  if(active.length>=VIRUS_ALLY_MAX||active.filter(a=>q.color?a.color:!a.color).length>=q.cap)return;
+  const br=.24,[x,y]=nearestFloor(e.x,e.y,br),hp=Math.round(clamp(e.max*.12,8,34));
+  as.push({x,y,br,r:.28,h:Math.min(1.46,e.h*.76),img:e.img,face:e.face||1,t:0,until:B.t+q.life,hp,max:hp,dmg:q.dmg,src:q.src,color:q.color,cd:.45,next:0,ifr:0});
+  B.virusAllied=(B.virusAllied||0)+1;
+  if(B.fx.length<240)B.fx.push({k:'ring',x,y,t:0,l:.65,col:'#b0f8e6',r:1.05});
+  fx('fx_heal',x,y-.3,.8,.55);if(!(B.virusSE>B.t)){B.virusSE=B.t+.2;se('appear');}
+}
+function virusAllyStep(dt){
+  if(!B.virusAllies)return;
+  B.virusAllies=B.virusAllies.filter(a=>{
+    if(a.dead||a.hp<=0||B.t>=a.until){if(B.fx.length<240)B.fx.push({k:'ring',x:a.x,y:a.y,t:0,l:.25,col:VIRUS_COL,r:.5});return false;}
+    if(!bodyClear(a.x,a.y,a.br)){[a.x,a.y]=nearestFloor(a.x,a.y,a.br);a.next=0;}
+    a.t+=dt;a.cd-=dt;
+    if(!a.target||!virusEligible(a.target)||a.next<=B.t){
+      a.target=B.en.filter(virusEligible).sort((p,q)=>hyp(p.x-a.x,p.y-a.y)-hyp(q.x-a.x,q.y-a.y))[0];a.next=B.t+.32;
+      if(a.target){const [x,y]=nearestFloor(a.target.x,a.target.y,.2);a.gf=flow(x,y);}
+    }
+    const e=a.target;if(!e)return true;const d=hyp(e.x-a.x,e.y-a.y),see=los(a.x,a.y,e.x,e.y);
+    if(d>e.r+a.r+.16||!see){const dir=see?[(e.x-a.x)/(d||1),(e.y-a.y)/(d||1)]:step(a.gf,a.x,a.y);if(dir){move(a,dir[0]*2.1*dt,dir[1]*2.1*dt,a.br);if(Math.abs(dir[0])>.1)a.face=dir[0]>0?1:-1;}}
+    if(see&&d<e.r+a.r+.20&&a.cd<=0){a.cd=.78;a.attack=B.t+.18;hurt(e,a.dmg,{sub:true,src:a.src,noChain:true,virusAlly:true});B.virusAllyHits=(B.virusAllyHits||0)+1;
+      if(B.fx.length<240)B.fx.push({k:'pop',x:e.x,y:e.y,t:0,l:.18,col:'#a0f2da',r:.36});
+    }
+    // 接近し続ければ敵からも反撃を受ける。敵の全パターンを味方に複製しない。
+    if(!e.dead&&see&&d<e.r+a.r+.16&&!(a.ifr>B.t)){a.hp-=clamp(Math.round((e.touch||8)*.55),3,9);a.ifr=B.t+.68;}
+    return a.hp>0;
+  });
+}
+function virusAllyBullet(b,ox,oy){
+  if(b.dead||b.orb||!B.virusAllies?.length)return false;
+  for(const a of B.virusAllies){if(a.dead||a.hp<=0||a.ifr>B.t||segD(a.x,a.y,ox,oy,b.x,b.y)>a.r+b.r)continue;
+    a.hp-=clamp(Math.round(b.dmg*.68),3,12);a.ifr=B.t+.32;if(a.hp<=0)a.dead=true;b.dead=true;
+    if(B.fx.length<240)B.fx.push({k:'pop',x:a.x,y:a.y,t:0,l:.16,col:'#a0f2da',r:.35});
+    return true;
+  }
+  return false;
+}
+function virusStep(dt){if(B.state!=='play'||(!B.virusN&&!B.virusAllies?.length))return;virusSpread();virusAllyStep(dt);}
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k, stage=formStage(f)) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd/(f.k==='sat'?1:formAccel(f,stage))); fHit(f, e, k,undefined,stage); };
     if (f.k === 'beam') { for (const e of B.en) if (!e.dead) for (let i = 1; i < f.pts.length; i++) if (segD(e.x, e.y, f.pts[i - 1][0], f.pts[i - 1][1], f.pts[i][0], f.pts[i][1]) < e.r + .22*range) { tick(e, .12, .32, Math.min(ACCEL_STEPS,i-1+formStage(f))); break; } }
     else if (f.k === 'quake') quakeStep(f,dt);
+    else if (f.k === 'virus') virusSporeStep(f,dt);
     else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { const v = f.v * formAccel(f) * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
       if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') {f.refl=(f.refl||0)+1;const sx=solid(nx,f.y),sy=solid(f.x,ny);if(sx||!sy)f.vx=-f.vx;if(sy||!sx)f.vy=-f.vy;} else { f.t = f.l; continue; } } else { cometSegment(f,f.x,f.y,nx,ny); f.x = nx; f.y = ny; }
       if (f.k === 'tornado') { const R = (f.tr || (f.mini ? 1.5 : 2.2))*range, hr = (f.mini ? .7 : 1.1)*range; for (const e of B.en) if (!e.dead && !e.big) { const d = hyp(e.x - f.x, e.y - f.y); if (d < R && d > .2) move(e, (f.x - e.x) / d * (f.pull || 2.2) * dt, (f.y - e.y) / d * (f.pull || 2.2) * dt, e.br); if (d < hr) tick(e, .3, .22); } }
@@ -587,6 +675,7 @@ function formDraw(){
       for(const n of o.nodes)if(n.sub&&satNodeActive(n.parent)&&!n.parent.childRing){n.parent.childRing=true;g.save();g.globalAlpha=.42;g.strokeStyle=c;g.lineWidth=T*.025;g.beginPath();g.arc(X(n.parent.x),Y(n.parent.y-LIFT*.6),n.childOrbit*T,0,TAU);g.stroke();g.restore();}
       for(const n of o.nodes)if(satNodeActive(n))satDrawNode(n);
     }
+    else if(f.k==='virus'){const r=f.r*T,x=X(f.x),y=Y(f.y-LIFT*.6),im=IMG[f.s.img]||IMG.b_virus;glow(VIRUS_COL,f.x,f.y-LIFT*.6,f.r*1.7,.55);if(im){g.translate(x,y);g.rotate(f.t*4);fsp(im,f.r*2.3);}else{g.fillStyle=VIRUS_COL;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}}
     else if (f.k === 'quake') quakeDraw(f);
     else if (f.k === 'chain' && IMG.fx_chain) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.a + Math.sin(f.t * 10) * .25); fsp(IMG.fx_chain, .78 * (f.sc || 1)*range); }
     else if (f.k === 'chain') { g.fillStyle = c; g.strokeStyle = '#3a3a48'; g.lineWidth = 3; g.beginPath(); g.ellipse(X(f.x), Y(f.y - LIFT), T * .26*range, T * .16*range, f.a, 0, TAU); g.fill(); g.stroke(); }
@@ -828,6 +917,7 @@ function hurt(e, d, o = {}){
   const fr = (B.boss === e && (e.big.shield || gh(e, 'front')) || e.shieldF) && o.b, fw = fr && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0, K = fw && e.act === null ? .55 : gh(e, 'armor') && !(e.open > B.t) ? .5 : 1; d *= K;
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
+  if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
   const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp}); e.hp -= d; e.lhS = B.t; if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (gh(e, 'split') && !e.boss && !e.split && e.hp > 0 && e.hp < e.max / 2) { // 分裂: 半分を切ったら2体になる
     e.split = true; se('squish'); const h = e.hp / 2; e.hp = h; e.h *= .86; let [x, y] = [e.x + .9, e.y]; if (solid(x, y)) [x, y] = freeSpot(1.5); const c = addEnemy({big: e.big, img: e.img, clone: true}, x, y); Object.assign(c, {hp: h, max: e.max, split: true, h: e.h, born: .3}); c.sib = e; e.sib = c; /* 分かれた2体。両方たおすと成功の音 */ B.total++; fx('fx_smoke', c.x, c.y - .4, 1.4, .4); se('elite'); }
@@ -860,7 +950,7 @@ function killChainStep(){
     }
   }
 }
-function die(e, o){ if (e.dead) return; queueKillChain(e,o); bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
+function die(e, o){ if (e.dead) return; virusRevive(e,o); queueKillChain(e,o); bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
   e.dead = true; B.kills++; se('kill'); if (e.rare) { B.rareWin = e.rare; for (const q of B.en) if (q.eyeOf === e) q.dead = true; B.txt.push({x: e.x, y: e.y - e.h - .3, t: 0, v: '禁呪を、しのいだ', w: 1}); glare('#fff2c0', .6, .5); } if (e.rage || (e.sib && e.sib.dead)) { se('confirm'); B.txt.push({x: e.x, y: e.y - (e.h || 1) - .2, t: 0, v: e.rage ? '鎮圧！' : '分裂撃破！', w: 1}); } /* 怒り・分裂の成功 */ if (B.P.fang && B.kills % 5 === 0 && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 2); fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); hud(); } /* 狩人の牙 */ if (bon('soul') && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 3); hud(); } if (B.P.leech && !e.minion && B.hp > 0 && B.hp < B.P.maxHp) { let healed=0;for(const [rate,key] of [[B.P.bloodLeech,'curseBloodHeal'],[B.P.hungerLeech,'curseHungerHeal']]){const h=Math.min(B.P.maxHp-B.hp,rate||0,Math.max(0,6-(B[key]||0)));if(h>0){B.hp+=h;B[key]=(B[key]||0)+h;healed+=h;}}if(healed)fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); } if (o.bomb) B.bombK++; e.hc.clear();
   fx('fx_smoke', e.x, e.y - .3, e.big ? 1.6 : 1.3, .5); for (let i = 0; i < (set.soft ? 3 : e.big ? 8 : 7); i++) B.fx.push({k: 'star', x: e.x, y: e.y - .5, vx: rnd(-3.4, 3.4), vy: rnd(-4.4, 0), t: 0, l: rnd(.5, .9), s: rnd(.22, .44)});
   if (e.pin) { se('pop'); burstTo(e.x, e.y, 5, .9); B.pinN = (B.pinN || 0) + 1; spark(e.x, e.y - .3, 14, '#ffe27a', 8); }
@@ -1503,11 +1593,11 @@ function tick(dt){
   for (const s of [...B.slots, ...B.small]) if (s.cd > 0) s.cd -= dt; for (const s of B.slots) if (!s.ready && s.reT > 0 && (s.reT -= dt * (limitOn()?1.75:1)) <= 0) { s.ready = true; s.cd = .12; } /* 時間でも撃てる */ B.qT -= dt; if (B.q.length && B.qT <= 0) { const s = B.q.shift(); if (s.ready) { if (s.cd > 0) B.q.push(s); else { launch(s); B.qT = limitOn() ? .05 : .085; } } }
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); B.satNodes=[]; formStep(dt); satColorStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); B.satNodes=[]; formStep(dt); satColorStep(dt); virusStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);
   for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
-    if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
+    if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
   for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) damage(h.dmg, h); if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
@@ -1783,10 +1873,11 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   for (const e of B.en) if (e.big && e.big.circle || e.ghost) sigil(X(e.x), Y(e.y + .3), T * (e.ghost ? .85 : 1.75) * Math.min(1, e.born * 2), e.t * (e.act ? 3 : 1), e.ghost ? .4 : .95);
   for (const e of B.en) if(!e.eyeOf) shadow(e.x, e.y + .28, e.r * 1.05, .4); for (const b of B.balls) shadow(b.x, b.y + .08, b.s.r * .8, .28);
   // 奥から順に: 岩・キャラ・爆弾
-  const act = []; for (const e of B.en) act.push({y: e.y, e}); act.push({y: p.y, p}); for (const b of B.bombs) act.push({y: b.y, b}); act.sort((a, b) => a.y - b.y); let ai = 0;
+  const act = []; for (const e of B.en) act.push({y: e.y, e}); for(const a of B.virusAllies||[])if(!a.dead&&a.hp>0)act.push({y:a.y,va:a}); act.push({y: p.y, p}); for (const b of B.bombs) act.push({y: b.y, b}); act.sort((a, b) => a.y - b.y); let ai = 0;
   const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = B.terrain?null:mir ? tint(B.co.id + '_wall', 'rgba(40,70,150,.12)') : B.L.wall ? tint(B.co.id + '_wall', B.L.wall) : wi;
   for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = B.terrain?terrainImage(x,y,v):v === WALL ? wt : bi; if(!B.terrain){g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1;} const [w,h]=B.terrain?terrainSize(im,v,x,y):[T*(mir?1.1:1.24),T*(mir?1.42:v===WALL?1.2:1.06)], k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = !B.terrain&&(C.hash(x, y) & 1); g.save(); g.translate(X(x+.5+(B.terrain?(x===0?-.11:x===CO-1?.11:0):0)),Y(y+(B.terrain?(y===0?.92:y===RO-1?1.10:1.01):1.06))); g.scale(flip ? -1 : 1, 1 - j); const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y), ow=B.morph?.overworld, ek=er?clamp(B.morph.t/(B.morph.eraseW||1.05),0,1):0; if(er){g.globalAlpha=ow&&set.soft?.6:1-ek*.68;if(!(ow&&set.soft))g.scale(1,1-ek*.18);} g.drawImage(im, -w / 2, -h, w, h); if(ow&&!er&&!set.soft&&x>0&&x<CO-1&&y>0&&y<RO-1){g.globalAlpha=.055+.055*Math.sin(B.t*(.8+B.li*.22)+x*.61+y*.47);g.drawImage(tint(B.terrain?terrainName(x,y,v):B.co.id+(v===WALL?'_wall':'_brk'),'rgba(178,238,203,.28)'),-w/2,-h,w,h);} g.restore(); if (mir && v === WALL) glint(x, y); if(er){shDraw('fx_wallwarn_sheet',ow&&set.soft?3:Math.min(5,Math.floor(ek*6)),ow?'#d2b5f0':'#97edff',X(x+.5),Y(y+.5),T/.84,.5,.5,0,.85);g.save();g.strokeStyle=ow?'#e0cafa':'#a6f4ff';g.globalAlpha=.8;g.lineWidth=T*.05;g.beginPath();g.moveTo(X(x+.18),Y(y+.2));g.lineTo(X(x+.82),Y(y+.8));g.moveTo(X(x+.82),Y(y+.2));g.lineTo(X(x+.18),Y(y+.8));g.stroke();g.restore();} } }
   while (ai < act.length) actor(act[ai++]);
+  for(const a of B.virusAllies||[])if(!a.dead&&a.hp>0)virusAllyBadge(a);
   /* バリアの絵だけを乗せる。プレイヤーの当たり判定・無敵は変えない。 */
   if (B.p.orbBarrier && B.state === 'play' && IMG.fx_barrier_active) {
     const w = T * 2.05, im = IMG.fx_barrier_active; g.save(); g.globalAlpha = .72;
@@ -1848,7 +1939,25 @@ function cutin(){ // ボス・エリート登場: 暗くして、姿と名前を
   if (B.boss ? B.boss.big.circle : B.waves[0][0].big.circle) sigil(xx, cy + h / 2 - ih * .04, iw * .62, t * 3, out, .3); g.drawImage(im, xx - iw / 2, cy + h / 2 - ih, iw, ih);
   if (slam > 0){ const z = set.soft ? 1 : 2.6 - 1.6 * (1 - Math.pow(1 - slam, 3)), sh = !set.soft && k < .5 ? (.5 - k) * 22 : 0, n = B.title, x0 = W / 2 - u * .17, nameSpace = Math.max(u * .18, Math.min(u * .56, 2 * (cx - iw / 2 - x0 - pad * .65))), fs = Math.min(u * .092, u * .56 / Math.max(1, n.length)) * z, x = x0 + rnd(-sh, sh), y = cy + bh * .07 + rnd(-sh, sh); g.globalAlpha = out * slam; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#1a0a10'; g.fillStyle = '#fff6e0'; g.font = `900 ${fs}px "Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif`; const measured = (g.measureText?.(n)?.width || fs * n.length) + fs * .24, fit = Math.min(1, nameSpace / Math.max(1, measured)), f = fs * fit; if (fit < 1) g.font = `900 ${f}px "Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif`; g.lineWidth = f * .24; g.strokeText(n, x, y); g.fillText(n, x, y); g.font = `900 ${u * .045}px system-ui,sans-serif`; g.lineWidth = u * .012; g.fillStyle = '#ffd86a'; const s = B.rareBoss ? '稀少ボス出現' : B.rare ? '異端者' : boss ? 'ボス出現' : 'エリート'; g.strokeText(s, x, cy - bh * .22); g.fillText(s, x, cy - bh * .22); } g.restore();
 }
-function actor(a){ if(a.e&&a.e.eyeOf)return; if (a.e && a.e.under) { const e = a.e; g.fillStyle = 'rgba(60,40,30,.5)'; g.beginPath(); g.ellipse(X(e.x), Y(e.y + .1), T * .5, T * .2, 0, 0, TAU); g.fill(); return; } /* もぐっている */
+function virusMarkDraw(e){
+  const x=X(e.x+e.r*.58),y=Y(e.y-e.h*.58),r=T*.19,im=IMG.b_virus;
+  g.save();g.globalAlpha=.96;g.fillStyle='#502938';g.beginPath();g.arc(x,y,r*1.15,0,TAU);g.fill();
+  if(im){g.drawImage(im,x-r,y-r,2*r,2*r);}else{g.fillStyle=VIRUS_COL;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}
+  g.restore();
+}
+function virusAllyDraw(a){
+  const im=IMG[a.img];if(!im)return;
+  shadow(a.x,a.y+.24,.37,.38);g.save();g.strokeStyle='#b0f8e6';g.lineWidth=Math.max(1.4,T*.045);g.fillStyle='rgba(46,171,156,.32)';g.beginPath();g.ellipse(X(a.x),Y(a.y+.16),T*.40,T*.22,0,0,TAU);g.fill();g.stroke();g.restore();
+  rider(tint(a.img,'rgba(92,217,193,.34)'),a.x,a.y,a.h,a.face,0,a.t,{sq:a.attack>B.t?.08:0,a:.94});
+}
+function virusAllyBadge(a){
+  // 味方マークは敵と重なっても見えるよう、奥行き描画が終わってから重ねる。
+  const x=X(a.x),y=Y(a.y+a.r+.32);g.save();g.fillStyle='#153b38';g.beginPath();g.roundRect(x-T*.46,y-T*.14,T*.92,T*.42,5);g.fill();
+  g.fillStyle='#9ff4d7';g.beginPath();g.roundRect(x-T*.39,y+T*.17,T*.78*clamp(a.hp/a.max,0,1),T*.065,3);g.fill();
+  g.fillStyle='#c8ffeb';g.font='900 '+Math.max(10,Math.round(T*.28))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ALLY',x,y+.025*T);g.restore();
+}
+
+function actor(a){ if(a.va){virusAllyDraw(a.va);return;} if(a.e&&a.e.eyeOf)return; if (a.e && a.e.under) { const e = a.e; g.fillStyle = 'rgba(60,40,30,.5)'; g.beginPath(); g.ellipse(X(e.x), Y(e.y + .1), T * .5, T * .2, 0, 0, TAU); g.fill(); return; } /* もぐっている */
   if (a.p){ const p = a.p, lose = B.state === 'lose'; if (lose) { const im = IMG[B.hk + '_down'], w = 1.7; g.drawImage(im, X(p.x - w / 2), Y(p.y + .4) - w * T * im.height / im.width, w * T, w * T * im.height / im.width); return; } const runI = B.mv && B.mv.run && B.state === 'play' && (p.mvA || 0) > .15 && !(p.hurt > 0) ? IMG[B.hk + '_run' + (Math.floor(B.anT || 0) % B.mv.run)] : null, im = B.state === 'win' ? IMG[B.hk + '_cheer'] : p.hurt > 0 ? IMG[B.hk + '_hurt'] : runI || IMG[B.hk]; /* 被弾・勝ちが優先。止まっているときは立ち絵 */ if (p.roll) { const k = p.roll.t / p.roll.dur, h = 1.62 * .82, w = h * im.width / im.height; g.save(); g.translate(X(p.x), Y(p.y + .34 - h / 2 - Math.sin(k * Math.PI) * .18)); g.rotate(k * TAU * (p.roll.sp || 1)); g.scale(-p.face, 1); g.drawImage(im, -w / 2 * T, -h / 2 * T, w * T, h * T); g.restore(); return; } rider(im, p.x, p.y, 1.62 * (runI ? B.mv.k || 1 : 1), p.face, B.mv && !B.mv.fly && B.mv.kind !== 'ride' ? p.lean * .4 : p.lean, B.t, {mv: B.mv, sq: p.cast > 0 ? .08 : 0, up: B.state === 'win' ? Math.abs(Math.sin(B.st * 8)) * .25 : 0, a: p.inv > 0 && B.state === 'play' && p.hurt <= 0 ? .6 + .4 * Math.sin(B.t * 22) : 1}); if (p.slow > 0) glow('#a8ecff', p.x, p.y, .7, .5); return; }
   if (a.b){ const b = a.b, k = b.t, im = B.P.bombT === 'meteor_legend' && IMG.b_meteor || IMG.ic_bomb, s = .85 + .1 * Math.sin(k * k * 30); artCircle('fx_warn_sheet',Math.floor(k*FPS)%6,'#ffba65',b.x,b.y,2.3,.75,.78); shadow(b.x, b.y + .2, .35); g.drawImage(im, X(b.x - s / 2), Y(b.y + .3 - s), s * T, s * T * im.height / im.width); return; }
   const e = a.e; if (e.eyeOf) { if (e.hit > 0) glow('#ffffff', e.x, e.y - .25, .45, .8); return; } if (!IMG[e.img]) { if (!e.ldg) { e.ldg = 1; load([e.img]).catch(() => {}); } return; } /* 読みこめていない絵は、読みこんでから描く */ const air = e.act && PAT[e.act.k] && PAT[e.act.k].air && e.act.t < e.act.w ? Math.sin(Math.min(1, e.act.t / e.act.w) * Math.PI) * 2.4 : 0, wind = e.wind > 0 || (e.act && e.act.t < e.act.w), pop = Math.min(1, e.born / .2); const asset=rarePose(e); let im = e.mini ? tint(asset, B.co.bul + '88') : e.brute || e.heavy ? tint(asset, 'rgba(60,0,20,.45)') : e.dark ? tint(asset, B.L.aura + '77') : e.boss && B.L.aura && !e.big?.rareBoss ? tint(asset, B.L.wall) : IMG[asset]; if(e.hit>0)im=white(asset);else if(e.frz>0)im=tint(asset,'rgba(120,200,255,.6)');else if(e.poi>0)im=tint(asset,'rgba(120,220,40,.15)');
@@ -1863,6 +1972,7 @@ function actor(a){ if(a.e&&a.e.eyeOf)return; if (a.e && a.e.under) { const e = a
   if(e.nr==='aura'&&!e.dead)artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#9fd8ff',e.x,e.y,2.6,.55,.89,1.76);
   if (e.burnT > 0 && !e.dead) { const f = IMG.fx_fire, s = .5 + .08 * Math.sin(e.t * 18); g.globalAlpha = .85; g.drawImage(f, X(e.x - s / 2), Y(e.y - .2 - s / 2), s * T, s * T); g.globalAlpha = 1; }
   if (e.wind > 0) glow(B.co.bul, e.x - e.face * -.5, e.y - .7, .55, .9);
+  if(virusOn(e))virusMarkDraw(e);
   if (!e.big && e.hp < e.max){ const w = .95, y = e.y - e.h + .22; g.fillStyle = '#2b1a12'; g.beginPath(); g.roundRect(X(e.x - w / 2) - 2, Y(y) - 2, w * T + 4, T * .13 + 4, 5); g.fill(); g.fillStyle = e.k === 'shot' ? '#ffb13a' : '#ff6a5a'; g.beginPath(); g.roundRect(X(e.x - w / 2), Y(y), Math.max(2, w * T * e.hp / e.max), T * .13, 4); g.fill(); }
 }
 function brkDraw(e){ if (!e.big || e.dead || B.kind === 'battle') return; const w = 1.9 * T, x = X(e.x) - w / 2, y = Y(e.y - e.h - .25);
