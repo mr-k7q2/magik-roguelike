@@ -369,17 +369,16 @@ function spec(x, P){ // 玉1つの、戦闘での性能
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
 const evoSet = l => D.EVOS.findIndex(e => e.els.length === l.length && e.els.length > 2 && e.els.every(k => l.includes(k))); // 3つ・4つの進化は順番を問わない
 const canMat = (run, x) => !!x && x.lv >= (run.arts.includes('scroll') ? 1 : 2) && (els(x).length < MAXEL || (x.e2==null&&formRank(x)>0&&formRank(x)<3));
-const formMerge = (x,y) => sameForm(x,y)&&x.e2==null&&y.e2==null&&formRank(x)===formRank(y)&&formRank(x)<3;
+const formMerge = (x,y) => sameForm(x,y)&&x.e2==null&&y.e2==null&&Math.max(formRank(x),formRank(y))<3;
 function fusedEls(x, y){ const a = els(x), b = els(y); if(formMerge(x,y)){const l=[...new Set([...a,...b])];return l.length<=MAXEL?l:null;} return b.some(k => a.includes(k)) || a.length + b.length > MAXEL ? null : a.concat(b); }
 const canFuse = (run, x, y) => !!x&&!!y&&!((run.curses || []).includes('shackle') && run.char !== 'curse') && x !== y && canMat(run, x) && canMat(run, y) && !!fusedEls(x, y) && (formMerge(x,y)||(y.e === null || x.e !== null) && (x.e === null && y.e === null || fused(x, y).e !== null));
-/* 合成できない理由（画面に出す）。同形・同段階は属性の重複が例外になる。 */
+/* 合成できない理由（画面に出す）。同形は属性の重複が例外になる。 */
 function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a = els(x), b = els(y), nm = z => ballName(z);
   if ((run.curses || []).includes('shackle') && run.char !== 'curse') return 'カース「枷の玉」により合成不可';
   for (const z of [x,y]) if (z.lv < need) return `${nm(z)}：Lv${need}以上が必要`;
   if(sameForm(x,y)){
     if(x.e2!=null||y.e2!=null)return '極み玉は合成できません';
-    if(formRank(x)!==formRank(y))return '同じ形・同じ段階の玉が必要です';
-    if(formRank(x)>=3)return '形Ⅲは最終段階です';
+    if(Math.max(formRank(x),formRank(y))>=3)return '形Ⅲは最終段階です';
     if(new Set([...a,...b]).size>MAXEL)return `属性上限${MAXEL}を超えています（同じ属性は1つにまとめる）`;
   }
   for(const z of [x,y])if(els(z).length>=MAXEL&&!formMerge(x,y))return z.e2!=null?`極み玉：属性上限${MAXEL}に到達（属性は追加できない）`:`${nm(z)}：属性上限${MAXEL}に到達`;
@@ -393,7 +392,7 @@ function fusedNormal(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.
 function fused(x,y){
   if(formMerge(x,y)&&fusedEls(x,y)){
     const l=fusedEls(x,y),lv=Math.max(x.lv,y.lv),evo=[x,y].find(q=>q.e!=null),idx=evo?evo.e:(l.length===2?evoOf(l[0],l[1]):evoSet(l));
-    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&D.EVOS[idx].els[0]===l[0]?idx:null,lv,fr:formRank(x)+1};
+    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&D.EVOS[idx].els[0]===l[0]?idx:null,lv,fr:Math.max(formRank(x),formRank(y))+1};
     if(z.e!=null)z.add=l.filter(k=>!D.EVOS[z.e].els.includes(k));
     return z;
   }
@@ -473,7 +472,7 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   }
   const opts = availableBalls(run).filter(b => !used.has(b) && (own(b) ? own(b).lv < levelCap(run) : !full));
   const ups = run.balls.map((q, i) => i).filter(i => (run.balls[i].c || run.balls[i].e !== null) && run.balls[i].lv < levelCap(run) && !used.has('u' + i));
-  const mats=full?[]:opts.filter(k=>!used.has('m'+k)&&D.RANK_FORMS.includes(k)&&own(k)&&run.balls.some(b=>formBase(b)===k&&formRank(b)<3));for(const k of availableBalls(run))if(!full&&D.RANK_FORMS.includes(k)&&own(k)&&!used.has('m'+k)&&!mats.includes(k)&&run.balls.some(b=>formBase(b)===k&&formRank(b)<3))mats.push(k);
+  const mats=full?[]:availableBalls(run).filter(k=>D.RANK_FORMS.includes(k)&&!used.has('m'+k)&&run.balls.some(b=>formBase(b)===k&&b.e2==null&&formRank(b)<3&&(own(k)||formRank(b)===2)));
   const w = opts.map(b => own(b) ? 2.6 : 1).concat(ups.map(() => 2.4),mats.map(()=>2.6)); if (!w.length) return null;
   let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < w.length - 1) i++;
   if (i < opts.length){ used.add(opts[i]); return {k: 'ball', b: opts[i], n: r + 1, r}; }

@@ -36,3 +36,12 @@ console.log('OK real fusion UI hidden recipe, discovery animation once, persiste
  const entry=ui.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='形の進化')[1].find(x=>x.k==='evoform_wave_2');assert(entry.ok);
  console.log('OK real shape fusion preview, saved rank and encyclopedia');
 }
+
+{
+ const {ui,els,sounds}=boot();const r=C.newRun('forest',7);r.phase='map';r.balls=[{...C.mk('aura',3),fr:2},C.mk('aura',2)];ui.run=r;
+ for(const sel of [[0,1],[1,0]]){ui.balls(noop,sel);assert.match(els.get('modal').innerHTML,/形Ⅲに進化/);assert.match(els.get('modal').innerHTML,/形を進化させる/);assert(!els.get('modal').innerHTML.includes('同じ段階'));}
+ els.get('fu').onclick();assert.match(els.get('modal').innerHTML,/形の進化成功/);assert(sounds.includes('evolve'));assert.equal(ui.run.balls.length,1);assert.equal(C.formRank(ui.run.balls[0]),3);
+ const saved=JSON.parse(mem.get('mahoudama.run'));assert.equal(saved.balls[0].fr,3);assert(JSON.parse(mem.get('mahoudama.meta')).z.evoform_aura_3);
+ assert(ui.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='形の進化')[1].find(x=>x.k==='evoform_aura_3').ok);
+ console.log('OK aura II + I actual fusion UI both selection orders, rank III discovery and saved result');
+}
