@@ -2,7 +2,7 @@
  * including all three floors, high-combo segments and boss meter changes. */
 const assert = require('node:assert/strict');
 global.window = {}; require('../docs/music.js');const M = window.MUS;
-const courses=['forest','cave','desert','glacier','volcano','space','mirror'];
+const courses=['forest','cave','desert','glacier','volcano','space','mirror','overworld'];
 const electronic = e => ['glitch','chip','chipLead','click'].includes(e.k);
 let count=0;
 for (const form of [false,true]) for (const f of [1,2,3]) for (const heat of [0,1,2,3]) {
@@ -17,5 +17,5 @@ for (const form of [false,true]) for (const f of [1,2,3]) for (const heat of [0,
   }
   assert(!M.trace('elite',form?58:22,heat).some(electronic),'shared elite no chip');
 }
-assert.equal(Object.values(M.titles).flat().length,21,'track names maintained');
+assert.equal(Object.values(M.titles).flat().length,24,'track names maintained');
 console.log('OK',count,'course/boss combinations and elite, all forms/floors/heat');

@@ -7,6 +7,39 @@
   const note = n => 440 * 2 ** ((n - 69) / 12);
   const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
+  // 異世界の外側: 同じ肉体が葦・金属・胞子へ変化するような新しい合成音色。
+  // 実機もオフライン試聴も、以下の決定的なPCM音色と譜面を共有する。波形や音源の引用はない。
+  const OW_SR=24000, OW_KINDS=['owReed','owMycelium','owShell','owMembrane','owBloom','owTendon','owRoot','owPressure','owImpact','owBreath'];
+  const owPCM = (kind,m,d) => {
+    d=Math.max(.035,Math.min(6,d));const f=note(m), tau=2*Math.PI, k=OW_KINDS.indexOf(kind), R=rng(8301+Math.round(m*79)+k*9127);
+    const perc=['owShell','owMembrane','owImpact'].includes(kind), tail=kind==='owPressure'?.02:perc?.34:.42, N=Math.ceil((d+tail)*OW_SR), x=new Float32Array(N);
+    let lp=0,lp2=0,phase=0;
+    for(let j=0;j<N;j++){
+      const t=j/OW_SR, z=Math.min(1,t/d), rem=Math.max(0,t-d), noise=R()*2-1;lp+=.13*(noise-lp);lp2+=.014*(noise-lp2);
+      const vibr=.007*Math.sin(tau*(4.2+(.08*m%1))*t), gl=kind==='owBloom'?.13*Math.exp(-t*12):kind==='owReed'?.022*Math.exp(-t*18):0;
+      phase+=tau*f*(1+vibr-gl)/OW_SR;const p=phase;
+      let v=0,e=0;
+      switch(kind){
+        case 'owReed': v=.50*Math.sin(p+.62*Math.sin(2.003*p)*(1-z*.55))+.14*Math.sin(3*p)+.09*Math.sin(5*p)+.07*(lp-lp2);e=Math.min(1,t/.045)*(.74+.26*Math.exp(-t*2))*Math.exp(-rem*18);break;
+        case 'owMycelium': v=.31*Math.sin(p)+.20*Math.sin(p*1.006)+.12*Math.sin(2.002*p+.4*Math.sin(tau*.63*t))+.12*Math.sin(3.001*p)*(.45+.55*Math.sin(tau*.41*t)**2)+.045*lp2;e=Math.min(1,t/.22)*Math.exp(-rem*9);break;
+        case 'owShell': v=.40*Math.sin(p)*Math.exp(-t*13)+.28*Math.sin(2.63*p)*Math.exp(-t*24)+.12*Math.sin(4.18*p)*Math.exp(-t*38)+.11*(noise-lp)*Math.exp(-t*90);e=Math.min(1,t/.003)*Math.exp(-rem*28);break;
+        case 'owMembrane': {const u=tau*(f*.78*t+(f*.88/28)*(1-Math.exp(-t*28)));v=.64*Math.sin(u)*Math.exp(-t*12)+.22*Math.sin(u*1.72)*Math.exp(-t*26)+.09*(lp-lp2)*Math.exp(-t*36);e=Math.min(1,t/.003)*Math.exp(-rem*18);break;}
+        case 'owBloom': v=.44*Math.sin(p+1.7*Math.sin(p*1.5)*Math.exp(-t*2.4))+.18*Math.sin(p*2.001)+.08*Math.sin(p*4.006);e=Math.min(1,t/.036)*(.77+.23*Math.exp(-t*1.5))*Math.exp(-rem*15);break;
+        case 'owTendon': v=Math.tanh((.62*Math.sin(p)+.35*Math.sin(p*2)+.22*Math.sin(p*3.006)+.08*Math.sin(p*5)+.035*(noise-lp))*(1.6-.55*z))*.75;e=Math.min(1,t/.02)*(.82+.18*Math.exp(-t*6))*Math.exp(-rem*14);break;
+        case 'owRoot': v=.78*Math.sin(p)+.19*Math.sin(p*2);e=Math.min(1,t/.025)*Math.exp(-rem*13);break;
+        case 'owPressure': v=.75*Math.sin(p)+.12*Math.sin(p*2);e=t<d?Math.sin(Math.PI*z)**1.5:0;break;
+        case 'owImpact': {const u=tau*(46*t+108/16*(1-Math.exp(-t*16)));v=.84*Math.sin(u)*Math.exp(-t*7.5)+.15*Math.sin(u*2.4)*Math.exp(-t*26)+.19*(lp-lp2)*Math.exp(-t*34);e=Math.min(1,t/.004)*Math.exp(-rem*13);break;}
+        case 'owBreath': v=.25*lp+.18*lp2+.08*Math.sin(p*.501)*(.6+.4*Math.sin(tau*.75*t));e=Math.min(1,t/.17)*Math.exp(-rem*9);break;
+      }
+      x[j]=v*e;
+    }
+    // 素材に短い奥行き。各音に焼き込むのでブラウザと試聴ファイルでも同じ。
+    if(!['owRoot','owPressure','owImpact'].includes(kind)) {
+      const d1=Math.round(.043*OW_SR),d2=Math.round(.087*OW_SR);for(let j=N-1;j>=d1;j--)x[j]+=.14*x[j-d1]+(j>=d2?.07*x[j-d2]:0);
+    }
+    const end=Math.min(N,Math.round(.018*OW_SR));for(let j=0;j<end;j++)x[N-end+j]*=1-j/(end-1);
+    return x;
+  };
   // ---- コード。名前から、ルートの低音と、テンションを入れた上の音（54〜72のあたり）を作る
   const PC = {C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11};
   const Q = {maj9: [4, 7, 11, 14], m9: [3, 7, 10, 14], m11: [3, 10, 14, 17], mM9: [3, 7, 11, 14], '13': [4, 10, 14, 21], sus13: [5, 10, 14, 21], maj7s11: [4, 11, 14, 18], '7s11': [4, 10, 14, 18], '7b9': [4, 10, 13, 7], '7s9': [4, 10, 15, 7], '7alt': [4, 10, 15, 20], m7b5: [3, 6, 10, 14], add9: [4, 7, 14, 16]};
@@ -156,6 +189,13 @@
       dist(t, n, d, v = 1){ const f = note(n), e = t + d + .05, w = shape(G.hard), lp = filt('lowpass', 2600, 1.5), g = env(t, .07 * v, .004, .08, Math.max(0, d - .06)); for (const m of [1, 1.5, 2]) { const o = osc('sawtooth', f * m, t, e); o.connect(w); } w.connect(lp); lp.connect(g); out(g, {pan: -.2}); }, // 歪んだ短いリフ
       shimmer(t, ns, d, v = 1){ for (const [k, n] of ns.entries()) { const o = osc('sine', note(n + 12), t, t + d + 1.5), g = env(t, .05 * v, .6, 1.4, Math.max(0, d - .6)); o.connect(g); out(g, {pan: k % 2 ? .7 : -.7, wet: .8, echo: .4}); } }, // 宇宙: 広がるきらめき
     });
+    // 最終世界専用PCM音色: 生成済みバッファを再利用。スマホの同時発音負荷とメモリを制限。
+    const owCache=new Map();
+    for(const kind of OW_KINDS)K[kind]=(t,m,d,v=1,pan=0)=>{
+      const q=Math.round(d*OW_SR),key=kind+'|'+m+'|'+q;let b=owCache.get(key);
+      if(!b){const x=owPCM(kind,m,q/OW_SR);b=a.createBuffer(1,x.length,OW_SR);b.getChannelData(0).set(x);if(owCache.size>=120)owCache.delete(owCache.keys().next().value);owCache.set(key,b);}
+      const src=a.createBufferSource(),g=a.createGain();src.buffer=b;g.gain.value=v*.70;src.connect(g);out(g,{pan});src.start(t);src.onended=()=>{src.disconnect();g.disconnect();};
+    };
     return K;
   }
 
@@ -466,6 +506,74 @@
   // ボス: コースの曲を速く・密にし、4小節ごとに拍子がかわる（森7/8→4/4、洞窟5/4→7/8 など）
   for (const k of Object.keys(SONG).filter(k => k.startsWith('battle_'))){ const S = SONG[k]; SONG['boss_' + k.slice(7)] = {...S, name: S.name.replace('の戦闘', 'のボス'), step: S.step / 1.12, boss: true, nodrum: false, K: S.K || ['x.....x...x.....'], S: S.S || '....x.......x...', H: S.H || 'xoxoxoxoxoxoxoxo', G: S.G || '..g....g.g....g.'}; }
   for (const S of Object.values(SONG)) S.play = groove(S);
+  // オーバーワールドは通常の四つ打ちを離れ、拍子も生態も混ざる独自の譜面。
+  const OW_METERS=[[14,14,18,14,20,14,18,12],[14,18,14,20,14,22,18,12],[18,14,22,14,20,18,22,12]];
+  const OW_BPM=[102,119,136], OW_GAIN=[3.25,2.85,2.60];
+  const OW_SECTIONS=[['intro',4],['A',8],['B',8],['break',6],['chorus',12],['rest',6],['coda',4]];
+  const owSection=b=>{const cycle=Math.floor(b/48);let x=b%48;for(const [s,n] of OW_SECTIONS){if(x<n)return {s,bi:x,len:n,last:x===n-1,cycle};x-=n;}};
+  const OW_PROG=prog(['EbmM9','Amaj7s11','Fm11','B7alt','Dmaj7s11','AmM9','Gbmaj7s11','E7b9'],54);
+  const owPlay=(K,c)=>{
+    const {i,n,t,dt,bar,ch,heat,R,floor=1,boss=false}=c,l=floor-1,F=owSection(bar),s=F.s,b=F.bi,
+      intro=s==='intro',br=s==='break',chor=s==='chorus',rest=s==='rest'||s==='coda',build=s==='B',
+      strength=l+1,phase=(bar+F.cycle)%4,part=F.cycle%3,
+      v=ch.v, root=ch.r+(ch.r<34?12:0), lowRoot=root-12<31?root:root-12, both=(name,at,nn,d,a,p=0)=>{if(i===at&&at<n)K[name](t,nn,dt*Math.min(d,n-at),a,p);},
+      h=(name,at,nn,d,a,p=0)=>both(name,at,nn,d,a*(.95+R()*.1),p),
+      chordAt=(name,at,ns,d,a,pan=.30)=>{if(i===at)ns.forEach((nn,j)=>K[name](t,nn,dt*Math.min(d,n-at),a/Math.sqrt(ns.length),j%2?pan:-pan));};
+    // まとまりの末尾を増減させるので、14・18・20・22・12の拍子が実際に切り替わる。
+    const accents=n===14?[0,4,8]:n===18?[0,6,10,14]:n===20?[0,6,12,16]:n===22?[0,6,12,16]:[0,4,8];
+    const end=n-2;
+    // 生物の息、長い胞子和音。休符は残す。階を下るほど密度を増す。
+    if(i===0){
+      const ns=chor?v:[v[0],v[2]];
+      chordAt('owMycelium',0,ns,n*.86,(chor?.42:br?.20:intro?.24:.30)*(1+l*.18),.48);
+      if(intro||br||rest)K.owBreath(t,v[(phase+part)%v.length],dt*n*.8,.26+l*.06,.08);
+    }
+    if(br){
+      // 真のブレイク: ドラムは抜き、前半は低域もゼロ。後半の持続音だけ3段階で立ち上げる。
+      h('owReed',2,v[(b+1)%v.length]+12,Math.min(6,n-3),.24+l*.06,.26);
+      if(b>=3)h('owPressure',0,lowRoot,n-(b===5?4:1),[.14,.30,.54][b-3]*(1+l*.13),0);
+      if(b===5&&i===n-2)K.owBreath(t,v[2]+12,dt,.26,.3);
+      return;
+    }
+    if(intro||rest){
+      h('owReed',Math.floor(n*.38),v[(part+phase)%v.length]+12,4,.32,.29);
+      if(phase===3)h('owShell',n-3,v[2]+12,1,.25,-.48);
+      return;
+    }
+    // 原案にない新しい器官のリズム。厚い拍の間に有機的な偏りを置き、同一の高域連打は使わない。
+    const hitA=chor? .65:build?.43:.30;
+    for(const [j,a] of accents.entries()){
+      if(j===0 || (chor? j!==2 : build?j===2 : (phase+j)%3===0))h('owMembrane',a,43+(j%2?5:0),2.4,hitA*(1+l*.16),j%2?-.24:.24);
+      if(j>0 && (phase+j)%3!==0 && (chor||l>0||phase!==1))h('owShell',a+1,v[(j+phase)%v.length]+12,1.6,chor?.34:.22,(j%2?.52:-.52));
+    }
+    if(chor&&phase===0)h('owImpact',0,34,Math.min(4,n-1),.85+l*.18,0);
+    if(chor&&(l>=1||phase%2===0))h('owRoot',0,lowRoot,Math.min(5,n-2),.62+l*.08,0);
+    if(chor&&l>=2&&phase===2)h('owRoot',accents.at(-1),lowRoot+7,2.6,.48,0);
+    if(build&&b>=6&&phase===3)h('owRoot',n-4,lowRoot,2,.19,0);
+    if(!chor&&phase===1)h('owRoot',0,root,2,.12,0);
+    // 一曲を通る原創主題。拍子・和音に沿う9音のモチーフを変奏させ、深い層で対位旋律を開く。
+    const shape=[[0,2,1,3],[1,3,2,0],[2,0,3,1],[0,3,2,1]][phase], times=[1,Math.floor(n*.33),Math.floor(n*.57),n-3];
+    times.forEach((at,j)=>{
+      if(!chor&&((j===3&&phase!==2)||(l===0&&j===1&&phase%2)))return;
+      const nn=v[(shape[j]+(build?1:part))%v.length]+12+(chor&&b>=8&&j===2?12:0),d=j===2?3.2:1.9;
+      h(j%2===0?'owReed':'owBloom',at,nn,d,(chor?.57:build?.43:.34)*(1+l*.1),j%2?-.36:.34);
+      if(chor&&l>=1&&j!==1)h('owBloom',at,nn-12,d+.8,.35+l*.06,j%2?.45:-.45);
+      if(l>=2&&chor&&j%2===0)h('owTendon',at,nn-12,d+1,.43,.02);
+      if(heat>=1&&chor&&j===3)h('owMycelium',at,nn+12,2,.28+.05*heat,.52);
+    });
+    if(l>=1&&build&&phase%2===1)h('owBloom',n-2,v[(phase+1)%v.length]+12,1.6,.34,-.40);
+    if(l>=2&&chor)h('owShell',end,v[0]+12,1,.46,.57);
+    if(boss){
+      if(chor&&phase%2===1)h('owTendon',accents[1],v[0],3,.46,-.2);
+      if(!rest&&build&&phase===0)h('owMembrane',n-3,46,2,.56,.1);
+    }
+    // 覚醒の段階も音楽を巻き戻さない。ブレイクは上書きしない。
+    if(heat>=1)h('owBloom',accents.at(-1),v[0]+12,1.4,.27,.2);
+    if(heat>=2&&phase%2===1)chordAt('owMycelium',0,[v[0]+12,v[3]+12],n*.8,.26,.53);
+    if(heat>=3&&chor)h('owImpact',accents.at(-1),34,2.4,.64,0);
+  };
+  SONG.battle_overworld={name:'オーバーワールドの戦闘',ow:true,n:14,step:60/OW_BPM[0]/4,prog:OW_PROG,gain:1.45,play:owPlay};
+  SONG.boss_overworld={...SONG.battle_overworld,name:'オーバーワールドのボス',boss:true,gain:1.50};
   // ジングル（1回だけ）
   /* コースクリア: 一撃のファンファーレ → 掛け合い → 合奏・大団円。小さなSEではなく、
      結果の表示とともに約9秒かけて盛り上がる、オリジナルの1回限りの曲。低域は節目だけ。 */
@@ -500,14 +608,14 @@
   for (const [k, v] of Object.entries(SONG)) v.id = k;
   Object.assign(SONG.battle_forest, {groups: [0, 4, 8]}); Object.assign(SONG.battle_cave, {groups: [0, 12]}); Object.assign(SONG.battle_desert, {groups: [0, 8]}); Object.assign(SONG.battle_glacier, {groups: [0, 6]});
   Object.assign(SONG.battle_volcano, {groups: [0, 8]}); Object.assign(SONG.battle_space, {groups: [0, 8]}); Object.assign(SONG.battle_mirror, {groups: [0, 6, 12]}); // 拍のまとまりの頭（森は2+2+3、鏡は3+3+2…）
-  const floorOf = S => MUS.form && ORCH[S.id] ? {...S, step: S.step / ORCH[S.id][Math.max(0, Math.min(2, (MUS.floor || 1) - 1))].tf} : S; // 層ごとの速さ
+  const floorOf = S => S.ow ? {...S,floor:Math.max(1,Math.min(3,MUS.floor||1)),step:60/OW_BPM[Math.max(0,Math.min(2,(MUS.floor||1)-1))]/4/(S.boss?1.10:1),gain:OW_GAIN[Math.max(0,Math.min(2,(MUS.floor||1)-1))]*(S.boss?1.035:1),lens:OW_METERS[Math.max(0,Math.min(2,(MUS.floor||1)-1))]} : MUS.form && ORCH[S.id] ? {...S, step: S.step / ORCH[S.id][Math.max(0, Math.min(2, (MUS.floor || 1) - 1))].tf} : S; // 層ごとの速さ
   // ---- 再生のしくみ。小節の長さ（拍子）がかわっても、コマを順に進める
-  function cursor(S){ return {p: 0, bar: 0, i: 0, n: S.lens && S.boss ? S.lens[0] : S.n}; }
+  function cursor(S){ return {p: 0, bar: 0, i: 0, n: S.lens && (S.boss||S.ow) ? S.lens[0] : S.n}; }
   function stepOnce(S, K, cur, t, R, heat){
     const P = S.prog ? S.prog.length : 4, b8 = cur.bar % P, cyc = Math.floor(cur.bar / P), dt = S.step;
     const tt = t + (S.swing && cur.i % 2 ? S.swing * dt : 0);
-    S.play(K, {p: cur.p, bar: cur.bar, i: cur.i, n: cur.n, b8, cyc, t: tt, dt, R, heat, ch: S.prog ? S.prog[b8] : null, nx: S.prog ? S.prog[(b8 + 1) % P] : null});
-    if (isCombat(S) && heat > 0 && S.prog) {
+    S.play(K, {p: cur.p, bar: cur.bar, i: cur.i, n: cur.n, floor:S.floor||1,boss:!!S.boss,b8, cyc, t: tt, dt, R, heat, ch: S.prog ? S.prog[b8] : null, nx: S.prog ? S.prog[(b8 + 1) % P] : null});
+    if (isCombat(S) && !S.ow && heat > 0 && S.prog) {
       const F = MUS.form && !S.boss && S.mel ? formAt(cur.bar) : null;
       if (!F || (F.s !== 'break' && F.s !== 'intro')) {
         const ch = S.prog[b8], v = ch.v.map(a=>a+(F?.tr||0)), i=cur.i, n=cur.n;
@@ -517,14 +625,14 @@
         if (heat>=3 && i===n-3 && cur.bar%2===1) K.taiko(tt,.52);
       }
     }
-    cur.p++; cur.i++; if (cur.i >= cur.n){ cur.i = 0; cur.bar++; cur.n = S.lens && S.boss ? S.lens[cur.bar % S.lens.length] : S.n; }
+    cur.p++; cur.i++; if (cur.i >= cur.n){ cur.i = 0; cur.bar++; cur.n = S.lens && (S.boss||S.ow) ? S.lens[cur.bar % S.lens.length] : S.n; }
     return cur.bar >= (S.once || Infinity);
   }
   let clk = null, ac = null, master = null, timer = null, cur = null, vol = .6, heat = 0, gain = 1;
   let rate = 1, rateT = 1; // 曲の速さの倍率（1 = ふつう）
   const LOOK = .35; /* 何秒先まで音を予約するか。タイトルの動きが重いスマホでも間に合うように（.15 → .35） */
   function start(id){
-    const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id] && floorOf(SONG[id]); if (!A || !S) return; ac = A; const key = id + (MUS.form ? '@' + (MUS.floor || 1) : '');
+    const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id] && floorOf(SONG[id]); if (!A || !S) return; ac = A; const key = id + (MUS.form||S.ow ? '@' + (MUS.floor || 1) : '');
     if (cur === key && timer) return; stop(true);
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
     cur = key; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false; clk = {t0: next, step: S.step};
@@ -545,14 +653,14 @@
   }
   // 確かめ用: 鳴らさずに、どの楽器がいつどの音を出すかを書き出す（音符のデータで、和音とのぶつかりを調べる）
   function trace(id, bars, h = 0){
-    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d, v, q, vel, enabled) => { if (name === 'glitch' && enabled === false) return; const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), ...(LOW_DRUM.has(name) ? {velocity: x} : (LOW_BASS.has(name) || name === 'riseSub') ? {velocity: v} : {}), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
+    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d, v, q, vel, enabled) => { if (name === 'glitch' && enabled === false) return; const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), ...(name.startsWith('ow')?{velocity:v,pan:q||0,meter:c.n,exactT:t,exactD:d}:{}), ...(LOW_DRUM.has(name) ? {velocity: x} : (LOW_BASS.has(name) || name === 'riseSub') ? {velocity: v} : {}), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
     for (let t = 0; c.bar < bars; t += S.step) stepOnce(S, K, c, t, R, h);
     return ev;
   }
   const lv = n => n >= 300 ? 3 : n >= 200 ? 2 : n >= 100 ? 1 : 0;
   /* 3層それぞれの曲名（ti-yo 案・図鑑に出す候補）。同じ主題が層ごとに変わる */
-  const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊']};
-  const MUS = {form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
+  const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊'],battle_overworld:['境界の発芽','骨は森を夢見る','あらゆるものの臨界']};
+  const MUS = {owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
     play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer, step: () => (clk ? clk.step : null), pos: () => (timer && clk && ac && ac.state === 'running' ? Math.max(0, (ac.currentTime - clk.t0) / clk.step) : null)}; /* 曲の時計（16分音符の数）: タイトルの絵を拍に合わせる */
   window.MUS = MUS;
