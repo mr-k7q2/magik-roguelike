@@ -5,21 +5,21 @@ const clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{},close=(a,b)=>assert(Mat
 const allMeta={c:Object.fromEntries(Object.values(D.OMENS).map(q=>[q.key,D.ACH.find(a=>a.k===q.key).need[q.tier-1]])),perks:[],tut:true};
 assert.equal(C.unlockedOmens(allMeta).length,8);
 for(const [id,q] of Object.entries(D.OMENS)){
- assert(fs.existsSync('docs/assets/'+q.img+'.webp')); const a=D.ACH.find(a=>a.k===q.key),n=a.need[q.tier-1];
+ assert(fs.existsSync('docs/assets/'+q.img+'.webp'));assert(!Object.hasOwn(q,'bad')); const a=D.ACH.find(a=>a.k===q.key),n=a.need[q.tier-1];
  assert(!C.unlockedOmens({c:{[q.key]:n-1}}).includes(id));assert(C.unlockedOmens({c:{[q.key]:n}}).includes(id));
  assert(C.rewardUnlocks(q.key,q.tier-1,q.tier).some(x=>x.id===id));
  assert(!C.rewardUnlocks(q.key,q.tier,q.tier+1).some(x=>x.id===id));
  const r=C.configureRun(C.newRun('forest',11),{c:{[q.key]:n}},false);r.char=''; assert.deepEqual(C.omenDeal(r),[id]); assert(C.chooseOmen(r,id)); assert(!C.chooseOmen(r,id));
  const base=C.newRun('forest',11),P=C.derive(r),b=C.derive(base);
  switch(id){
- case 'twin':assert.equal(C.initialBallCount(r),2);close(P.atk,b.atk*.9);break;
- case 'focus':assert(C.initialBallChoices(r).every(c=>c.n===3));assert.equal(P.maxHp,b.maxHp-8);break;
- case 'blast':close(P.bpow,b.bpow*1.25);close(P.atk,b.atk*.88);assert.equal(P.bombs,b.bombs+1);break;
- case 'trader':assert.equal(r.gold,base.gold+70);assert.equal(C.shopPrice(100,r),115);break;
- case 'spectrum':r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk*1.09);close(P.spd,b.spd*.95);break;
- case 'solitary':close(P.atk,b.atk*1.25);assert.equal(P.maxHp,b.maxHp-5);r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk);break;
- case 'supplies':assert.equal(r.arts.length,1);assert.equal(D.ARTS[r.arts[0]].r,1);assert.equal(r.gold,base.gold-15);break;
- case 'herbal':assert.deepEqual(r.items,[{p:'heal'}]);assert.deepEqual(r.known,['heal']);close(P.atk,b.atk*1.08);r.items=[];close(C.derive(r).atk,b.atk);break;
+ case 'twin':assert.equal(C.initialBallCount(r),2);close(P.atk,b.atk);break;
+ case 'focus':assert(C.initialBallChoices(r).every(c=>c.n===3));assert.equal(P.maxHp,b.maxHp);break;
+ case 'blast':close(P.bpow,b.bpow*1.25);close(P.atk,b.atk);assert.equal(P.bombs,b.bombs+1);break;
+ case 'trader':assert.equal(r.gold,base.gold+70);assert.equal(C.shopPrice(100,r),100);break;
+ case 'spectrum':close(P.spd,b.spd);r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk*1.09);close(C.derive(r).spd,b.spd);break;
+ case 'solitary':close(P.atk,b.atk*1.25);assert.equal(P.maxHp,b.maxHp);r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk);break;
+ case 'supplies':assert.equal(r.arts.length,1);assert.equal(D.ARTS[r.arts[0]].r,1);assert.equal(r.gold,base.gold);break;
+ case 'herbal':close(P.spd,b.spd);assert.deepEqual(r.items,[{p:'heal'}]);assert.deepEqual(r.known,['heal']);close(P.atk,b.atk*1.08);r.items=[];close(C.derive(r).atk,b.atk);break;
  }
 }
 for(let seed=0;seed<500;seed++){
@@ -45,7 +45,7 @@ function boot(dev=false){
 }
 const reset=c=>{mem.clear();mem.set('mahoudama.meta',JSON.stringify({c,tut:true,perks:[]}));mem.set('mahoudama.set',JSON.stringify({instant:true,soft:true}));};
 const start=b=>{b.click('nw');b.on('.course:not(.lock)','forest');b.on('.chr:not(:disabled)','');};
-reset({w_forest:1});let b=boot();start(b);assert.match(b.screen(),/旅の契約/);assert.match(b.screen(),/双星の誓い/);
+reset({w_forest:1});let b=boot();start(b);assert.match(b.screen(),/旅の契約/);assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('代償'));assert(!b.screen().includes('gb bad'));
 fail=true;b.on('[data-omen]','twin');assert(!Object.hasOwn(b.ui.run,'omen'));fail=false;
 b.on('[data-omen]','twin');assert.match(b.screen(),/初期玉 1 \/ 2/);const first=C.initialBallChoices(b.ui.run).map(c=>c.b);
 b=boot();b.click('go');assert.deepEqual(C.initialBallChoices(b.ui.run).map(c=>c.b),first);b.on('.card','0');assert.match(b.screen(),/初期玉 2 \/ 2/);
@@ -79,3 +79,13 @@ for(const c of [{},{w_space:1},{w_space:1,boss_mirror_1:1},{w_space:1,w_mirror:1
  b.ui.title();b.click('ac');const ac=b.screen();assert(!ac.includes('id="ascOpen"'));for(const q of D.CHARS.filter(q=>!C.charUnlocked(b.ui.meta,q.id))){assert(!ac.includes(q.name+'の旅路'));assert(!ac.includes(q.name+'の伝説'));assert(!ac.includes('assets/'+D.heroImg(q.id)+'.webp'));}
 }
 console.log('OK actual mode toggle, hidden ascension on normal, preserved saved trials, and character spoiler gating across story unlock stages');
+
+
+// Old chosen contract is migrated exactly once, and never creates a new benefit twice.
+for(const [id,hp,cost] of [['focus',42,8],['solitary',42,5]]){
+ const r=C.newRun('forest',12);r.char='';r.omen=id;r.hp=hp;r.phase='map';assert(C.upgradeOmenRewards(r));assert.equal(r.hp,hp+cost);const saved=clone(r);assert(!C.upgradeOmenRewards(saved));assert.equal(saved.hp,hp+cost);
+}
+const oldSupply=C.newRun('forest',14,true);oldSupply.omen='supplies';oldSupply.phase='map';oldSupply.gold=20;oldSupply.arts=['boots'];oldSupply.ascension=['poor'];assert(C.upgradeOmenRewards(oldSupply));assert.equal(oldSupply.gold,30);assert.deepEqual(oldSupply.arts,['boots']);assert(!C.upgradeOmenRewards(oldSupply));assert.equal(oldSupply.gold,30);
+console.log('OK benefit-only pacts and one-time migration of preexisting HP and supply costs');
+reset({});const oldChoice=C.newRun('forest',9);oldChoice.omen='focus';oldChoice.char='';oldChoice.phase='map';oldChoice.balls=[C.mk('fire',3)];oldChoice.hp=42;mem.set('mahoudama.run',JSON.stringify(oldChoice));b=boot();assert.equal(b.ui.run.hp,50);assert.equal(b.ui.run.omenVersion,2);b=boot();assert.equal(b.ui.run.hp,50);
+console.log('OK resume and repeated reload remove old HP penalty exactly once');

@@ -17,7 +17,7 @@ const three=C.normalizeMeta({c:{asc_level_3:1}});assert.equal(three.ascBest,5);a
 assert(C.toggleAsc(fresh(),'eliteworld',true));let dm=fresh();dm.ascension=all;assert.equal(C.configureRun(C.newRun('forest',1,true),dm,false,true).ascension.length,12);assert.equal(C.configureRun(C.newRun('forest',1,true),dm,false,false).ascension.length,6);assert.equal(C.configureRun(C.newRun('forest',1,false),dm,false,false).ascension.length,0);
 // Real starting modifiers and source snapshot.
 let q=C.configureRun(C.newRun('forest',22,true),{c:{w_forest:1},ascBest:30,ascension:['eliteworld','poor','silence','scarcity','narrow','restless']},false);q.char='';q.gold+=5;assert(C.prepareAscRun(q));assert.equal(q.gold,15);assert(!C.prepareAscRun(q));assert.equal(q.gold,15);
-assert.equal(C.shopPrice(100,q),125);q.omen='trader';assert.equal(C.shopPrice(100,q),144);delete q.omen;assert.equal(C.ascRestAmount(q,C.derive(q)),14);assert.equal(C.ascRewardCount(q),2);assert(C.omenDeal(q).length===0);assert(C.chooseInitialBall(q,C.initialBallChoices(q)[0].b));assert.equal(q.balls.length,1);
+assert.equal(C.shopPrice(100,q),125);q.omen='trader';assert.equal(C.shopPrice(100,q),125);delete q.omen;assert.equal(C.ascRestAmount(q,C.derive(q)),14);assert.equal(C.ascRewardCount(q),2);assert(C.omenDeal(q).length===0);assert(C.chooseInitialBall(q,C.initialBallChoices(q)[0].b));assert.equal(q.balls.length,1);
 // For each map seed and all layers, converted nodes, original routes and guaranteed facilities unchanged.
 for(let seed=0;seed<300;seed++){
  let r=C.newRun('forest',seed);r.ascension=['eliteworld'];C.prepareAscRun(r);
