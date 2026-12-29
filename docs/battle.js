@@ -2084,12 +2084,31 @@ function whitePresence(){
 function whiteNucleus(e){
   if(e.dead)return;
   const x=X(e.x),y=Y(e.y),r=e.r*T,phase=e.gone>B.t,hit=e.hit>0;
-  g.save();g.globalAlpha=phase?.24:1;g.fillStyle='rgba(42,28,45,.46)';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
-  // This outline is the actual radius, not a decorative oversized target.
-  g.lineWidth=Math.max(2,T*.085);g.strokeStyle=hit?'#ffffff':e.apexGate?'#c9a4ff':'#ffe8c7';g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
-  const c=g.createRadialGradient(x,y-T*LIFT,0,x,y-T*LIFT,r*.79);c.addColorStop(0,'#261c2c');c.addColorStop(.55,hit?'#fff':'#a79da7');c.addColorStop(1,'rgba(250,240,232,.03)');g.fillStyle=c;g.beginPath();g.arc(x,y-T*LIFT,r*.78,0,TAU);g.fill();
-  // A physical fissure, not a face/eye, gives an unmistakable aim point.
-  g.strokeStyle='#3d2b42';g.lineWidth=T*.10;g.beginPath();g.moveTo(x-r*.30,y-T*LIFT-r*.52);g.lineTo(x+r*.13,y-T*LIFT-r*.13);g.lineTo(x-r*.12,y-T*LIFT+r*.1);g.lineTo(x+r*.26,y-T*LIFT+r*.47);g.stroke();g.restore();
+  g.save();g.globalAlpha=phase?.24:1;
+  const pulse=set.soft?0:Math.sin(B.t*2.2)*.045,top=Y(WHITE_EDGE)-T*.67;
+  // Pale clay folds descend from the plate's converging relief into its damageable organ.
+  // The stem is decoration only; the circle at the core's real coordinates is the hit outline.
+  const ivory=g.createLinearGradient(x-r*.66,top,x+r*.68,y+r*.61);
+  ivory.addColorStop(0,'#d7c8bd');ivory.addColorStop(.42,'#f5e8d9');ivory.addColorStop(.75,'#e3d2c1');ivory.addColorStop(1,'#9c8479');
+  g.fillStyle=ivory;g.strokeStyle='#b4a096';g.lineWidth=Math.max(1,T*.035);g.beginPath();
+  g.moveTo(x-r*.78,top);g.bezierCurveTo(x-r*.22,top+r*.25,x-r*.62,y-r*.34,x-r*.62,y+r*.14);
+  g.bezierCurveTo(x-r*.60,y+r*.54,x-r*.31,y+r*.71,x,y+r*.74);
+  g.bezierCurveTo(x+r*.48,y+r*.65,x+r*.70,y+r*.29,x+r*.61,y-r*.12);
+  g.bezierCurveTo(x+r*.57,y-r*.40,x+r*.29,top+r*.25,x+r*.75,top-r*.02);
+  g.bezierCurveTo(x+r*.21,top+r*.10,x-r*.25,top+r*.18,x-r*.78,top);g.closePath();g.fill();g.stroke();
+  // Inward folds and a small dark aperture, not a separate jewel or an eye.
+  g.strokeStyle='rgba(157,134,121,.77)';g.lineWidth=Math.max(1,T*.055);g.lineCap='round';
+  for(const side of [-1,1]){g.beginPath();g.moveTo(x+side*r*.37,top+r*.16);g.bezierCurveTo(x+side*r*.15,y-r*.39,x+side*r*.52,y-r*.11,x+side*r*.29,y+r*.40);g.stroke();}
+  const c=g.createRadialGradient(x-r*.11,y-r*.13,0,x,y,r*.49);
+  c.addColorStop(0,'#3c302d');c.addColorStop(.38,'#655047');c.addColorStop(.64,hit?'#fffaf1':'#e8ceae');c.addColorStop(1,hit?'#fff':'#fff3dc');
+  g.fillStyle=c;g.beginPath();g.moveTo(x-r*.05,y-r*.49);
+  g.bezierCurveTo(x+r*(.31+pulse),y-r*.28,x+r*.13,y-r*.15,x+r*.23,y+r*.04);
+  g.bezierCurveTo(x+r*.11,y+r*.15,x+r*.09,y+r*.36,x-r*.04,y+r*.44);
+  g.bezierCurveTo(x-r*.20,y+r*.30,x-r*.12,y+r*.13,x-r*.28,y-r*.06);
+  g.bezierCurveTo(x-r*.10,y-r*.20,x-r*.11,y-r*.36,x-r*.05,y-r*.49);g.closePath();g.fill();
+  // The outer ring is the actual damage radius, with no invisible extension.
+  g.lineWidth=Math.max(2,T*.13);g.strokeStyle='rgba(46,34,34,.82)';g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
+  g.lineWidth=Math.max(2,T*.075);g.strokeStyle=hit?'#ffffff':e.apexGate?'#dfb8ff':'#ffe8c7';g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();g.restore();
   gimDraw(e);brkDraw(e);
 }
 function whiteAttackTell(e){
