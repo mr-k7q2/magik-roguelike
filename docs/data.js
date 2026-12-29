@@ -851,7 +851,15 @@ const OMENS = {
 // Display-only true names. The Japanese name remains the stable encounter/chant/achievement key.
 // Codepoints 03..1B are basic signs; 1C..21 are unvoiced existence marks:
 // 1C 異相 (form), 1D 融合 (fusion), 1E 時間 (time), 1F 逆転 (inversion), 20 概念 (concept), 21 終端 (termination).
-const OUTER_ALPHABET=Object.fromEntries([...Array.from('abcdefghijklmnopqrstuvwxyz').filter(k=>k!=='i').map((k,i)=>[k,String.fromCharCode(0xE203+i)]),['i','\uE200'],['on','\uE202']].sort(([a],[b])=>a.length-b.length||a.localeCompare(b)));
+// Sound-bearing signs represent their own syllabic units, never a substitution alphabet.
+// IPA and Japanese kana are recording aids, not the language's writing system.
+const OUTER_SOUND_VALUES=[
+ [0xE200,'i','イ'],[0xE202,'on','オン'],[0xE203,'ɑʔ','アッ'],[0xE204,'ɯ','ウ'],[0xE205,'ə','ァ'],[0xE206,'ɛ','エ'],[0xE207,'ɔ','オ'],
+ [0xE208,'ŋɑ','ンガ'],[0xE209,'qɑ','クァ'],[0xE20A,'ħy','フュ'],[0xE20B,'ǃɑ','カッア'],[0xE20C,'çi','ヒィ'],[0xE20D,'ɬe','ルェ'],[0xE20E,'ʕə','ァル'],[0xE20F,'ʃɛ','シェ'],[0xE210,'ʈʰɑ','タァ'],[0xE211,'ɲə','ニャ'],[0xE212,'ɓɑ','バ'],[0xE213,'χɔ','ホォ'],[0xE214,'sɯ','ス'],[0xE215,'tʼu','トゥ'],[0xE216,'mɯ','ム'],[0xE217,'ɾɑ','ラ'],[0xE218,'ky','キュ'],[0xE219,'ɡʲɑ','ギャ'],[0xE21A,'n̩','ン'],[0xE21B,'ǀɛ','ティェ']
+];
+const OUTER_SOUNDS=OUTER_SOUND_VALUES.map(([cp,ipa,kana],i)=>({id:String(i+1).padStart(2,'0'),glyph:String.fromCharCode(cp),ipa,kana}));
+const OUTER_ALPHABET=Object.fromEntries(OUTER_SOUNDS.map(q=>[q.id,q.glyph]));
+const outerRead=glyph=>{const units=Array.from(glyph).map(g=>OUTER_SOUNDS.find(q=>q.glyph===g)).filter(Boolean);return {reading:units.map(q=>q.ipa).join('·'),kana:units.map(q=>q.kana).join('・')};};
 const OUTER_MARKS=Object.fromEntries([['存在',0xE201],['異相',0xE21C],['融合',0xE21D],['時間',0xE21E],['逆転',0xE21F],['概念',0xE220],['終端',0xE221]].map(([name,cp])=>[name,String.fromCharCode(cp)]));
 const OUTER_NAME_SIGNS={
  '晶膜の漂流者':[3,28,5], '歩く境界線':[4,31,6],
@@ -867,7 +875,7 @@ const OUTER_NAME_SIGNS={
  '異相の王冠':[12,28,3,29,14], '生存圧の化身':[13,32,4,29,15],
  '名付けられぬ原初':[14,30,5,32,16,17], '事象の終端':[15,32,6,33,17,18],
 };
-const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>[name,{glyph:String.fromCharCode(...signs.map(n=>0xE200+n)),system:'outer',meaning:name}]));
+const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=String.fromCharCode(...signs.map(n=>0xE200+n));return [name,{glyph,system:'outer',meaning:name,...outerRead(glyph)}];}));
 // Only distinctive spellcasters and mystic bosses bear these old-world true names.
 const NEVRA_TRUE_NAMES={
  '百指の時織師':['neri rakh','古き縛り'],
@@ -893,6 +901,6 @@ const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch'.spl
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-z]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
 
-const API = {OUTER_ALPHABET,OUTER_MARKS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_MARKS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -589,3 +589,5 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 .lang-alphabet .outer-glyph,.lang-words .outer-glyph{font-size:26px;line-height:1.4}.name-outer{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal}.name-nevra{font-family:Nevra,system-ui,sans-serif;font-weight:normal}.dx .outer-glyph,.dx .nev{line-height:1.4}.outer-choice{font-family:OutsideScript,Nevra,system-ui,sans-serif}
 #bossName.outer-glyph{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal;letter-spacing:.02em}#bossName.nev{font-family:Nevra,system-ui,sans-serif;font-weight:normal;letter-spacing:.04em}.enemy-script-select{font-family:OutsideScript,Nevra,system-ui,sans-serif}.enemy-script-select option{font-family:OutsideScript,Nevra,system-ui,sans-serif}
+
+.lang-alphabet>div b{font-size:12px;line-height:1.3}.lang-alphabet>div small{font-size:11px;overflow-wrap:anywhere}
