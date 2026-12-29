@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.25.4';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.26.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -326,6 +326,10 @@ const ELITE_LAYERS = [
     {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
     {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
     {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
+    {id:'l3_exile', name:'首なしの亡命者', hp:1.12, gim:'phase', gims:['phase','regen'], pats:['exile_shed','clones','charge'], note:'牢獄を抜け出した器を寄生する火が動かしている。追いすがる胞子弾と突進に注意。姿を消す間に再生する。'},
+    {id:'l3_towerknight', name:'塔に喰われた剣士', hp:1.16, gim:'armor', gims:['armor','thorns'], pats:['tower_deck','fan5','slam'], note:'登り続けた塔と札が鎧になった剣士。三段に変化する弾の隙間を読み、攻撃直後を狙う。'},
+    {id:'l3_nighthunter', name:'永夜の狩人', hp:1.09, gim:'enrage', gims:['enrage','trail'], pats:['night_whip','bouncers','home3'], note:'終わらない夜を生き延び、蔓と呪具に喰われた狩人。扇状に薙ぐ蔓の予告を見て背後へ回ろう。'},
+    {id:'l3_storykeeper', name:'木彫りの語り部', hp:1.13, gim:'guard', gims:['guard','regen'], pats:['cabin_capture','summon','bouncers'], note:'古いカメラで命を写し取り、駒に変える語り部。撮られた位置とその反対側に時間差の呪印が現れる。駒を呼ぶ前に追撃を。'},
   ]
 ];
 for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.assign(e,{layer:i+1,img:'el_'+e.id});
@@ -353,7 +357,7 @@ const ACH = [
   {k:'big',      name:'角のドクロ', cond:'エリートかボスを倒す', need:[1,10,40], bon:'atk', per:.03, t:v=>`玉の威力 +${pct(v)}`},
   {k:'chest',    name:'宝の箱',     cond:'宝箱を開ける', need:[3,15,50], bon:'luck', per:.06, t:v=>`レア出現率 +${pct(v)}`},
   {k:'kill',     name:'風のほうき', cond:'敵を倒す',     need:[50,400,2000], bon:'spd', per:.03, t:v=>`移動速度 +${pct(v)}`},
-  {k:'rare',     name:'禁呪をしのいだ者', cond:'低確率の強敵を撃破', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
+  {k:'rare',     name:'禁呪をしのいだ者', cond:'異端者を撃破', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
 ];
 const EVENTS = [
   {id:'fortune', npc:'npc_fortune', name:'旅の占い師', text:'「カードがあなたを呼んでいる。」', ops:[
@@ -540,7 +544,7 @@ const EXTRA2 = {
     [2,'ufo','円盤','sniper'],[2,'nebulaslug','星雲なめくじ','homing'],[2,'warpimp','ワープ小僧','burrow'],[2,'asteroid','小惑星','lancer'],[2,'robotmedic','おくすりロボ','healer'],[2,'gravitycube','重力キューブ','mason'],
     [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','目玉の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
   mirror: [[1,'glassscribe','ガラス文字の見習い','fan'],[1,'prismcaller','プリズム呼び','mortar'],[1,'reflectkid','うつしっ子','kite'],[1,'shardwisp','かけらのひとだま','orbit'],
-    [2,'twinmask','ふたご仮面','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
+    [2,'twinmask','合わせの双子','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
     [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],
 };
 const EN_ART = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）

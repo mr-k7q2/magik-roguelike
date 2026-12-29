@@ -19,7 +19,7 @@ const bodyClear=(B,e)=>{
 };
 (async()=>{
  const Bt=ctx.Battle, common=D.ELITE_LAYERS.flat(), sigs=new Set(common.slice(8).map(e=>e.pats[0]));
- assert.deepEqual(D.ELITE_LAYERS.map(x=>x.length),[8,8,8]);assert.equal(new Set(common.map(e=>e.id)).size,24); assert.equal(sigs.size,16);
+ assert.deepEqual(D.ELITE_LAYERS.map(x=>x.length),[8,8,12]);assert.equal(new Set(common.map(e=>e.id)).size,28); assert.equal(sigs.size,20);
  assert(D.ELITES.every(e=>e.layer===1));
  const original=[1.1,.9,.95,1,1.25,.85,.9,1];D.ELITES.forEach((e,i)=>assert(Math.abs(e.hp/original[i]-1.1)<.001));
  for(const e of common){assert(e.pats.every(p=>Bt.PAT[p]));assert(D.NOTE[e.img]);assert(D.GIM[e.gim]);for(const g of e.gims||[])assert(D.GIM[g]);if(e.gim2)assert(D.GIM[e.gim2]);}
@@ -27,12 +27,12 @@ const bodyClear=(B,e)=>{
  for(const co of D.COURSES)for(let l=1;l<=3;l++){
   const pool=D.elitePool(co.id,l);
   assert.deepEqual(pool.filter(e=>!e.course).map(e=>e.id),D.ELITE_LAYERS[l-1].map(e=>e.id));
-  assert.deepEqual(pool.slice(8).map(e=>e.id),D.ELITE_C[co.id].filter(e=>e.layer<=l).map(e=>e.id)); 
+  assert.deepEqual(pool.slice(D.ELITE_LAYERS[l-1].length).map(e=>e.id),D.ELITE_C[co.id].filter(e=>e.layer<=l).map(e=>e.id));
   assert(pool.every(e=>!Object.values(D.RARE).some(r=>r.id===e.id)));
  }
  let runs=0, effects=0;const got=new Set(), actualSig=new Set(), diagnostics=[];
  // All common elites are created by actual layer-aware start/spawn. Exercise full attacks (3 cycles).
- for(const co of ['forest','mirror'])for(let l=1;l<=3;l++)for(let i=0;i<8;i++){
+ for(const co of ['forest','mirror'])for(let l=1;l<=3;l++)for(let i=0;i<D.ELITE_LAYERS[l-1].length;i++){
   const r=C.newRun(co,5);r.layer=l;r.map=C.makeMap(r.seed,l);r.balls=[C.mk('fire',2)];r.hp=70;
   let seen=[];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:i,P:C.derive(r),seed:41+i,set:{auto:false,soft:true},onEnd:()=>{},onSeen:k=>seen.push(k)});
   const B=Bt.B;B.god=true;B.manual=true;assert.equal(B.waves[0][0].big.id,D.ELITE_LAYERS[l-1][i].id);
@@ -46,15 +46,15 @@ const bodyClear=(B,e)=>{
   for(let j=0;j<1050;j++){
    Bt.tick(1/30);assert(Number.isFinite(e.x)&&Number.isFinite(e.y));assert(bodyClear(B,e),co+' '+e.big.id+' intersects a wall: '+e.x+','+e.y);
    if(e.act){patterns.add(e.act.k);if(e.act.k===e.big.pats[0]&&e.act.went){activeFrames++;peak=Math.max(peak,B.eb.length+B.hz.length);}}
-   assert(B.eb.length<=181); 
+   assert(B.eb.length<=181);
   }
   for(const p of e.big.pats)assert(patterns.has(p),e.big.id+' did not execute '+p);
   if(l>1){assert(activeFrames>0);actualSig.add(e.big.pats[0]);if(peak>0)effects++;diagnostics.push([co,e.big.id,peak]);}
   Bt.stop();runs++;
  }
- assert.equal(got.size,24);assert.equal(actualSig.size,16);assert(effects>=28,'signature attacks generate actual attack objects');
+ assert.equal(got.size,28);assert.equal(actualSig.size,20);assert(effects>=36,'signature attacks generate actual attack objects');
  // Verify rare replacement still wins when explicitly forced and course-specific remains available.
  for(const [l,id] of [[1,'maskbook'],[2,'eyemage']]){const r=C.newRun('forest',6);r.layer=l;r.forceRare=id;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:0,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert.equal(Bt.B.rare,id);assert.equal(Bt.B.waves[0][0].big.id,id);Bt.stop();}
- const r=C.newRun('forest',5);r.layer=3;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:8,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert(expectedC.has(Bt.B.waves[0][0].big.id));Bt.stop();
- console.log('OK '+runs+' real Battle VM runs, 24 common elites, 16 signature attacks, '+effects+' signature effect checks, exact layer pools across 7 courses, clear wall bounds, rare/course spawns, existing HP +10%');console.log(JSON.stringify(diagnostics));
+ const r=C.newRun('forest',5);r.layer=3;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:D.ELITE_LAYERS[2].length,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert(expectedC.has(Bt.B.waves[0][0].big.id));Bt.stop();
+ console.log('OK '+runs+' real Battle VM runs, 28 common elites, 20 signature attacks, '+effects+' signature effect checks, exact layer pools across 7 courses, clear wall bounds, rare/course spawns, existing HP +10%');console.log(JSON.stringify(diagnostics));
 })().catch(e=>{console.error(e);process.exitCode=1;});
