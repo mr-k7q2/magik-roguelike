@@ -4,7 +4,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),C=require('../docs/core'),D=require('../docs/data');
 const native=process.env.NATIVE_CANVAS==='1',nc=native?require('@napi-rs/canvas'):null,base=path.resolve(__dirname,'../docs'),out=process.env.OUT;
 const noop=()=>{},grad={addColorStop:noop,setTransform:noop},els=new Map();
-const mockCtx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='createPattern'||k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:k==='getImageData'?()=>({data:new Uint8Array(1024)}):k==='measureText'?()=>({width:24}):k==='drawImage'?((im,...a)=>{assert(im.width>0);assert(a.every(Number.isFinite))}):k in t?t[k]:noop});
+const ellipseCalls=[];
+const mockCtx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='createPattern'||k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:k==='getImageData'?()=>({data:new Uint8Array(1024)}):k==='measureText'?()=>({width:24}):k==='ellipse'?((...a)=>ellipseCalls.push(a)):k==='drawImage'?((im,...a)=>{assert(im.width>0);assert(a.every(Number.isFinite))}):k in t?t[k]:noop});
 const cv=native?nc.createCanvas(390,844):{getContext:()=>mockCtx};cv.addEventListener=noop;cv.style={};
 const el=()=>({style:{setProperty:noop},dataset:{},classList:{toggle:noop,add:noop,remove:noop},addEventListener:noop,getContext:()=>mockCtx,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
 els.set('cv',cv);const document={getElementById:id=>{if(!els.has(id))els.set(id,el());return els.get(id)},createElement:tag=>tag==='canvas'&&native?nc.createCanvas(1,1):el(),body:el(),querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,hidden:false};
@@ -16,8 +17,8 @@ const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc
 const Bt=ctx.Battle;
 
 const dt=1/60,advance=(n=1)=>{for(let i=0;i<n;i++)Bt.tick(dt)};
-async function init(kind,color=null,lv=6,a=0){
- const r=C.newRun('forest',14,true),orb=C.mk(kind,lv,r);if(color)orb.c=color;r.balls=[orb];
+async function init(kind,color=null,lv=6,a=0,rank=1,extraColor=null){
+ const r=C.newRun('forest',14,true),orb=C.mk(kind,lv,r);if(color)orb.c=color;if(extraColor)orb.x=[extraColor];if(rank>1)orb.fr=rank;r.balls=[orb];
  await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:8,set:{auto:false,soft:true,shake:false},onEnd:noop});
  const B=Bt.B;B.manual=true;B.god=true;B.state='play';B.en=[];B.warn=[];B.wave=B.waves.length;B.eb=[];B.grw=[];B.small=[];B.wT=1e9;
  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.p.x=5.5;B.p.y=8.5;B.aim=a;
@@ -53,6 +54,34 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
   }
   assert.equal(count,4);assert.equal(B.satBlocks,4);assert.equal(f.blocks,0);Bt.stop();
  }
+ // Ranked satellite shapes: 2/3 crossed long ellipses, each with an opposite dynamic pair.
+ for(const rank of [2,3])for(const a of [0,Math.PI/4,-Math.PI/2]){
+  const B=await init('sat',null,6,a,rank),center=target(B.p.x,B.p.y);fire(B);const f=B.fm[0],rr=C.rangeScale(6),offsets=rank===2?[0,Math.PI/2]:[0,Math.PI/3,-Math.PI/3],budget=rank===2?5:6;
+  assert.equal(f.n2,rank*2);assert.equal(f.blocks,budget);
+  function check(){
+   const nodes=B.satNodes.filter(n=>n.owner===f);assert.equal(nodes.length,rank*2);assert.equal(new Set(nodes.map(n=>n.lane)).size,rank*2);
+   for(let j=0;j<rank;j++){
+    const pair=nodes.filter(n=>n.orbit===j);assert.equal(pair.length,2);
+    const theta=a+offsets[j],c=Math.cos(theta),s=Math.sin(theta);
+    for(const n of pair){const x=n.x-B.p.x,y=n.y-B.p.y,u=x*c+y*s,v=-x*s+y*c;assert(Math.abs((u/(2.4*rr))**2+(v/(.9*rr))**2-1)<1e-9);}
+    assert(Math.abs(pair[0].x+pair[1].x-2*B.p.x)<1e-9);assert(Math.abs(pair[0].y+pair[1].y-2*B.p.y)<1e-9);
+   }
+   return nodes;
+  }
+  let nodes=check();const hits=nodes.map(n=>target(n.x,n.y));advance();assert(hits.every(e=>e.hp<e.max),'every visible satellite has contact damage');assert.equal(center.hp,center.max,'crossed paths do not fill their interior');
+  B.aim=a+1;B.p.x+=.1;advance();check();assert.equal(f.a,a);
+  ellipseCalls.length=0;Bt.draw();if(!native){const traces=ellipseCalls.filter(q=>Math.abs(q[2]/q[3]-2.4/.9)<1e-9);for(const theta of offsets.map(x=>a+x))assert(traces.some(q=>Math.abs(q[4]-theta)<1e-9),'drawn ellipse has the same angle as collision');}
+  for(let j=0;j<=budget;j++){
+   const n=check()[j%(rank*2)],b=shot(n.x,n.y);B.eb=[b];advance();assert.equal(!!b.dead,j<budget);B.eb=[];if(j<budget)advance(28);
+  }
+  assert.equal(f.blocks,0);assert.equal(B.satBlocks,budget);Bt.stop();
+ }
+ // Six independently tracked comet lanes follow the same contacts; acceleration changes actual orbital phase.
+ {const B=await init('sat','comet',6,.3,3,'accel'),e=target(B.p.x,B.p.y);fire(B);const f=B.fm[0],before=f.o;advance(36);
+  assert(f.o-before>36*dt*3.2,'accel increases true orbit angular velocity');assert.equal(f.cometSat.length,6);assert.equal(f.cometLanes.length,6);assert.equal(B.satNodes.filter(n=>n.owner===f).length,6);
+  for(const n of B.satNodes.filter(n=>n.owner===f)){const prev=f.cometSat[n.lane];assert(Math.hypot(prev[0]-n.x,prev[1]-n.y)<1e-9);assert(f.cometLanes[n.lane]);}
+  assert(B.cometTails.length<=420);assert.equal(e.hp,e.max);Bt.draw();Bt.stop();
+ }
  // Aura covers its interior but does not acquire defensive satellites.
  {const B=await init('aura'),e=target(B.p.x,B.p.y);fire(B);assert(e.hp<e.max);const q=shot(B.p.x+.8,B.p.y);B.eb=[q];advance();assert(!q.dead);assert.equal(B.satNodes.length,0);capture('aura');Bt.stop();}
  // Colors work on actual projectile, laser, blade and all other non-ball forms, including instant bolt.
@@ -73,5 +102,5 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
   for(let i=0;i<40;i++)B.balls.push({...b,slot:null,small:true,dv:1,x:2.5+i%6,y:4.5+Math.floor(i/6),tr:[],satAdded:false});
   advance(3);assert(B.satColors.length<=12);assert(B.satNodes.length<=12);Bt.stop();
  }
- console.log('PASS satellite: ellipse geometry and aim lock at six combinations; contact only, budget 4, .45s cooldown, aura unchanged; all nine shape/color combinations including instant bolt, special orbs exempt, capped derived effects; '+(native?'native canvas actual sprite proof':'mock canvas'));
+ console.log('PASS satellite: rank I/II/III crossed ellipse geometry and aim lock at six combinations; contact only, budget 4, .45s cooldown, aura unchanged; all nine shape/color combinations including instant bolt, special orbs exempt, capped derived effects; '+(native?'native canvas actual sprite proof':'mock canvas'));
 })().catch(e=>{console.error(e);process.exitCode=1});

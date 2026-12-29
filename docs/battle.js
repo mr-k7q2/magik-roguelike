@@ -395,12 +395,18 @@ function cometDraw(){
    円の面そのものを攻撃するオーラとは違い、見える衛星の中心にだけ接触判定がある。 */
 function satellitePoints(f){
   const p=B.p,cx=f.mini?f.ox:p.x,cy=f.mini?f.oy:p.y,rr=(f.mini?.6:1)*f.range;
-  const c=Math.cos(f.a),s=Math.sin(f.a),nodes=[];
-  for(let i=0;i<f.n2;i++){
-    const a=(f.o||0)+i*TAU/f.n2,u=Math.cos(a)*2.4*rr,v=Math.sin(a)*.9*rr;
-    nodes.push({x:cx+c*u-s*v,y:cy+s*u+c*v,r:.4*rr,owner:f,col:f.s.col});
+  // 形Ⅰは従来の楕円。Ⅱ・Ⅲでは発射方向の長軸を残し、角度の違う楕円ごとに2個を配置。
+  // 各衛星の番号は軌道順で固定し、彗星の残光も同じ衛星を追う。
+  const rank=f.mini?1:(f.s.formRank||1),offsets=rank===3?[0,Math.PI/3,-Math.PI/3]:rank===2?[0,Math.PI/2]:[0],orbits=[],nodes=[];
+  for(let j=0;j<offsets.length;j++){
+    const a=f.a+offsets[j],rx=2.4*rr,ry=.9*rr,c=Math.cos(a),s=Math.sin(a),count=rank>1?2:f.n2;
+    const orbit={cx,cy,rx,ry,a,index:j};orbits.push(orbit);
+    for(let i=0;i<count;i++){
+      const phase=(f.o||0)+i*TAU/count+(rank>1?j*Math.PI/(offsets.length+1):0),u=Math.cos(phase)*rx,v=Math.sin(phase)*ry;
+      nodes.push({x:cx+c*u-s*v,y:cy+s*u+c*v,r:.4*rr,owner:f,col:f.s.col,orbit:j,lane:nodes.length});
+    }
   }
-  return {cx,cy,rx:2.4*rr,ry:.9*rr,a:f.a,nodes};
+  return {cx,cy,rx:orbits[0].rx,ry:orbits[0].ry,a:f.a,orbits,nodes};
 }
 function satNodeActive(n){return !solid(n.x,n.y);}
 function satCanReach(n,e){return !e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&hyp(e.x-n.x,e.y-n.y)<e.r+n.r&&quakeWall(n.x,n.y,Math.atan2(e.y-n.y,e.x-n.x),hyp(e.x-n.x,e.y-n.y))===Infinity;}
@@ -461,7 +467,7 @@ function formStep(dt){
     else if (f.k === 'sat') {
       if(f.t>=f.l)continue;
       f.o=(f.o||0)+dt*3.2*formAccel(f);
-      for(const [i,n] of satellitePoints(f).nodes.entries()){
+      for(const n of satellitePoints(f).nodes){const i=n.lane;
         if(f.s.orbComet){const pts=f.cometSat||(f.cometSat=[]),old=pts[i]||[n.x,n.y];cometSegment(f,...old,n.x,n.y,i);pts[i]=[n.x,n.y];}
         if(!satNodeActive(n))continue;
         B.satNodes.push(n);
@@ -555,8 +561,7 @@ function formDraw(){
     else if (f.k === 'tornado') { g.strokeStyle = c; g.lineWidth = T * .1; for (let i = 0; i < 4; i++) { g.globalAlpha = .7 - i * .12; g.beginPath(); g.ellipse(X(f.x), Y(f.y - i * .35), T * (.35 + i * .18)*range, T * (.12 + i * .05)*range, f.t * 8 + i, 0, TAU); g.stroke(); } }
     else if (f.k === 'sat') {const o=satellitePoints(f);
       // 細い軌跡は目印。攻撃する面ではない。個々の衛星の画像が実際の接触範囲。
-      g.save();g.globalAlpha=.55;g.strokeStyle='#422d48';g.lineWidth=T*.075;g.beginPath();g.ellipse(X(o.cx),Y(o.cy-LIFT*.6),o.rx*T,o.ry*T,o.a,0,TAU);g.stroke();
-      g.strokeStyle=c;g.lineWidth=T*.035;g.stroke();g.restore();
+      g.save();g.globalAlpha=.55;for(const q of o.orbits){g.strokeStyle='#422d48';g.lineWidth=T*.075;g.beginPath();g.ellipse(X(q.cx),Y(q.cy-LIFT*.6),q.rx*T,q.ry*T,q.a,0,TAU);g.stroke();g.strokeStyle=c;g.lineWidth=T*.035;g.stroke();}g.restore();
       for(const n of o.nodes)if(satNodeActive(n))satDrawNode(n);
     }
     else if (f.k === 'quake') quakeDraw(f);
