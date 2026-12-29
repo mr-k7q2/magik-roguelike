@@ -841,3 +841,13 @@ body .lab-active #devBtn{background-color:#345e99}
 body #screen.hard .diff .seg button[aria-pressed=true]{background-color:#9b3a42;border-color:#7d2d37}
 body .dx.no,body .ball.none,body .secret-orb{color:#62462f}
 body .board svg line{filter:drop-shadow(0 1.5px 1px #422b1d68)}
+/* The setting row expands the segment container. Fill its full recess,
+   and replace the browser chrome of range inputs with a carved clay channel. */
+body .set .seg>button{flex:1 1 0;min-width:0}
+body .set input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;min-height:32px;cursor:pointer;margin:0}
+body .set input[type=range]::-webkit-slider-runnable-track{height:9px;border:1px solid #ad8764;border-radius:20px;background-color:#caaa84;background-image:var(--clay-grain);box-shadow:inset 0 2px 3px #76523960,inset 0 -1px 1px #f9e3bb9c}
+body .set input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-7.5px;border-radius:48% 52% 49% 51%;border:2px solid #a6794e;background-color:#ebbf80;background-image:var(--clay-surface);box-shadow:var(--clay-edge),0 2px 2px #63472c4d}
+body .set input[type=range]::-moz-range-track{height:9px;border:1px solid #ad8764;border-radius:20px;background-color:#caaa84;background-image:var(--clay-grain);box-shadow:inset 0 2px 3px #76523960,inset 0 -1px 1px #f9e3bb9c}
+body .set input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:48% 52% 49% 51%;border:2px solid #a6794e;background-color:#ebbf80;background-image:var(--clay-surface);box-shadow:var(--clay-edge),0 2px 2px #63472c4d}
+body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offset:2px;border-radius:14px}
+#screen,#modal .box,.mapscroll{scrollbar-color:#b48c67 #e9cfab;scrollbar-width:thin}
