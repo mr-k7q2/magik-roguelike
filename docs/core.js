@@ -47,6 +47,12 @@ function makeMap(seed, layer = 1){
     const free = rows.flat().filter(n => !n.fixed && n.type === 'battle' && n.r > 1); free.push(...rows.flat().filter(n => !n.fixed && n.r > 1 && ['event', 'chest'].includes(n.type) && n.type !== t && rows.flat().filter(q => q.type === n.type).length > 1)); // 戦闘マスが足りなければ、余っているイベント・宝箱からも
     while (rows.flat().filter(n => n.type === t).length < min && free.length){ const n = free.splice(Math.floor(R() * free.length), 1)[0]; if (ok(n, t)) n.type = t; }
   }
+  // 元の配分・確定マス・道を守ってから、余分な通常戦闘を特別な選択マスへ。
+  const special = rng(hash(seed, 'special-rooms', layer)), kinds = ['workshop', 'rift', 'altar'];
+  for (const t of kinds) {
+    const free = rows.flat().filter(n => !n.fixed && n.r >= 2 && n.r <= ROWS - 2 && n.type === 'battle' && rows[n.r].length > 1 && !rows[n.r].some(q => kinds.includes(q.type)) && !parents(n).some(q => kinds.includes(q.type)) && !n.next.some(i => kinds.includes(byId[i].type)));
+    if (free.length) pick(special, free).type = t;
+  }
   rows[ROWS - 1].forEach(n => n.next = ['boss']);
   rows.push([{id: 'boss', r: ROWS, c: 2, type: 'boss', next: []}]);
   if (layer === 3) finalShop(rows); // 最終層はどの道でも、休憩→ショップ→ボス
@@ -94,8 +100,8 @@ function derive(run, perm = {}){
   const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
   /* 呪いの子（2026-12-27 春さんの案・数字は仮）: 悪い効果を持つカース（BADK）は cu() が0になり、かわりに gv() で反転した効果がつく。良い効果は cu0() でそのまま */
   const P0 = {
-    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
-    bspd: 1 + s.bspd + p('bspd') + .4 * cu0('frenzy') + .15 * cu0('crown') + .25 * cu0('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu0('night') + .05 * gv('night') + (has('orb') ? .1 : 0) + .3 * cu0('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu0('chain'), bounce: Math.max(2, 7 + s.bounce + (has('spring') ? 2 : 0) + 6 * cu0('mirror') - 3 * cu('frenzy') + 3 * gv('frenzy')), def: Math.min(.6, s.def + .25 * gv('eye')) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
+    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + .15 * prismRank(run) + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
+    bspd: 1 + s.bspd + p('bspd') + .4 * cu0('frenzy') + .15 * cu0('crown') + .25 * cu0('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu0('night') + .05 * gv('night') + (has('orb') ? .1 : 0) + .3 * cu0('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu0('chain'), bounce: Math.max(2, 7 + prismRank(run) + s.bounce + (has('spring') ? 2 : 0) + 6 * cu0('mirror') - 3 * cu('frenzy') + 3 * gv('frenzy')), def: Math.min(.6, s.def + .25 * gv('eye')) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
     bombs: 2 + s.bomb + (has('bombbag') ? 1 : 0) + gv('echo'), bpow: (1 + p('bpow') + (has('keg') ? .6 : 0)) * (cu0('echo') ? 2 : 1) * (run.bomb === 'seal' ? 1 + .25 * Math.min(5, nC) : 1), brad: (has('powder') ? 1.35 : 1) * (has('keg') ? 1.15 : 1), fuse: has('fuse'), shrap: has('shrap'), twin: has('twin'), bombT: run.bomb || null, gold: (has('coin') ? 1.5 : 1) * (cu0('greed') ? 1.8 : 1) * (gv('hunted') ? 1.2 : 1), luck: p('luck') + (has('book') ? .5 : 0) + (has('shard') ? .3 : 0) + (cu0('oath') ? 1 : 0), ebul: (has('glass') ? .8 : 1) * (cu('mirror') ? 1.25 : 1) * (cu('ghost') ? 1.15 : 1) * (gv('mirror') ? .8 : 1) * (gv('ghost') ? .87 : 1), shield: has('shield'),
     burn: cu0('flame'), heal: cu('flame') ? .5 : gv('flame') ? 1.5 : 1, ehp: cu('star') ? 1.2 : gv('star') ? .85 : 1, leech: cu0('blood') + 2 * cu0('hunger'), thorn: cu('crown') * 6 + cu('hunger') * 4 - (gv('crown') * 6 + gv('hunger') * 4),
     /* 2026-12-26 のカース */ swarm: cu('swarm') ? 1.3 : gv('swarm') ? .8 : 1, swarmG: !!cu0('swarm'), wrath: !!cu('wrath'), hunted: !!cu('hunted'), lamp: !!cu('lamp'), sandc: !!cu('sand'), night: !!cu('night'), mask: !!cu('mask'), echo: !!cu('echo'), ghost: !!cu0('ghost'), thornC: !!cu0('thorn'),
@@ -241,6 +247,57 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
+// 特別な部屋。確定処理は1つの同期トランザクションで行い、UIから即座に保存する。
+const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
+function workshopSlots(ball) {
+  if (!ball) return [];
+  if (ball.e != null) return (ball.add || []).map((_, i) => D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length) + i);
+  const len = els(ball).length;
+  return len === 1 ? [1] : Array.from({length: len - 1}, (_, i) => i + 1);
+}
+function workshopColors(ball, at) { return workshopSlots(ball).includes(at) ? D.ELS.filter(k => !els(ball).includes(k)) : []; }
+function workshopPreview(ball, at, color) {
+  if (!workshopColors(ball, at).includes(color)) return null;
+  const l = els(ball); l[at] = color;
+  if (l.length > MAXEL || new Set(l).size !== l.length) return null;
+  const z = {...ball};
+  if (ball.e != null) { const base = D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length); z.add = l.slice(base); }
+  else { z.c = l[1]; z.x = l.slice(2); }
+  return z;
+}
+function workshopApply(run, i, at, color) {
+  if (!inRoom(run, 'workshop')) return null;
+  const z = workshopPreview(run.balls[i], at, color); if (!z) return null;
+  run.balls[i] = z; leave(run); return z;
+}
+const prismRank = run => run.arts.includes('rift_prism') ? clamp(run.riftRank || 1, 1, 3) : 0;
+function riftPower(P) { return {...P, ebul: P.ebul * 1.30, bounce: Math.max(2, P.bounce - 2)}; }
+function riftAccept(run) {
+  if (!inRoom(run, 'rift') || run.st.riftAccepted || prismRank(run) >= 3) return false;
+  run.st.riftAccepted = true; return true;
+}
+function riftComplete(run) {
+  if (!inRoom(run, 'rift') || !run.st.riftAccepted || prismRank(run) >= 3) return null;
+  const rank = prismRank(run) + 1;
+  if (rank === 1) run.arts.push('rift_prism');
+  run.riftRank = rank; leave(run); return rank;
+}
+function altarMaxCost(run, perm) {
+  // カースの下限などで実際に最大HPが15減らない場合は利用不可。
+  const max = derive(run, perm).maxHp, preview = {...run, stats: {...run.stats, hp: run.stats.hp - 15}};
+  return max >= 45 && derive(preview, perm).maxHp === max - 15;
+}
+function altarApply(run, choice, i, perm) {
+  if (!inRoom(run, 'altar')) return false;
+  if (choice === 'life') {
+    if (!altarMaxCost(run, perm)) return false;
+    run.stats.hp -= 15; run.stats.atk += .5; run.hp = Math.min(run.hp, derive(run, perm).maxHp);
+  } else if (choice === 'orb') {
+    if (run.balls.length < 2 || !Number.isInteger(i) || !run.balls[i]) return false;
+    run.balls.splice(i, 1); run.stats.bomb += 2; run.stats.small += 2;
+  } else return false;
+  leave(run); return true;
+}
 /* リザルト用: 武器の種類ごと。レベルが上がっても同じ武器にまとめ、合成して形・名前が変わった武器は別行に残す。
    ダメージは防御計算後、残りHPを上限とした実HP減少。死亡後・無効化されたヒット・過剰ダメージは数えない。 */
 const statSource = (key, name, img) => ({key, name, img});
@@ -267,6 +324,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -126,6 +126,7 @@ const ARTS = {
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化がLv +2になる'},
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'エリート戦の報酬にアーティファクトが必ず出現'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光を放つ（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
+  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1'},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力が2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'発射時、20%の確率で同じ玉を追加発射'},
@@ -281,7 +282,7 @@ const BOSSES = {
   space:  [{name:'土星の魔女', pats:['ring','beam','home3']}, {name:'ブラックホールの使者', pats:['pull','spiral','warpfan']}],
   mirror: [{name:'？？？', circle:true, pats:['fan5','clones','prism','ring','warpfan']}],
 };
-const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', boss:'ボス'};
+const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', workshop:'魔法工房', rift:'異界の裂け目', altar:'代償の祭壇', boss:'ボス'};
 // 実績: 3段階。段階ごとに per が足される
 const ACH = [
   {k:'w_forest', name:'森の葉',     cond:'森をクリア',   need:[1,3,8],  bon:'hp',    per:6,   t:v=>`最大HP +${v}`},

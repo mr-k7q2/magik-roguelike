@@ -332,3 +332,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit .cast span canvas.wind{z-index:1}
 .title.rit.scene-ground .cast span > img.broom{position:absolute;z-index:0;visibility:visible;height:auto;pointer-events:none;animation:none!important;transform-origin:50% 50%}
 .title.rit .cast span.windy img:not(.broom){visibility:hidden}
+
+/* 特別な部屋：加工プレビューと属性選択 */
+.room-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}.room-colors button{display:flex;align-items:center;justify-content:center;gap:.25rem;min-width:0;padding:.4rem}.room-colors img{width:1.8rem;height:1.8rem;object-fit:contain}.room-preview .ball:disabled{opacity:1}.room-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px}.legend span{min-width:0;line-height:1.15;overflow-wrap:anywhere}.room-colors .btn{font-size:12px}
+#foePill.rift{border-color:#8e54b5;background:#e9d5fa;color:#4f2967}#foePill.rift::after{content:'異界の試練';font-size:11px;font-weight:bold;margin-left:.3em}
