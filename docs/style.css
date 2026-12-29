@@ -493,3 +493,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .asc-chip{color:#7b3f5d;background:#f0dce8}
 .ultimate-badge{position:absolute;top:5%;left:5%;z-index:1;padding:5px 9px;border:1px solid #dfb87b;background:#542330f2;color:#ffe1a0;border-radius:8px;font-weight:bold;font-size:clamp(10px,3vw,13px);box-shadow:0 2px 6px #27121b77}
 .ultimate-warning{background:#542330;color:#ffe1a0;border:1px solid #a66d59;padding:10px 13px;border-radius:9px;margin:5px 0;text-align:center;font-size:.85rem;line-height:1.5}.ultimate-warning b{font-size:1rem}
+
+/* コースを先に見せ、追加試練は一覧の最後に独立配置する。 */
+.asc-course-footer{margin:18px 0 8px;padding-top:10px;border-top:1px solid rgba(128,86,54,.18)}
