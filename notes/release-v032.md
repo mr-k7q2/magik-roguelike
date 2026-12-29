@@ -6,3 +6,4 @@
 - Completed all 12 remaining general material repairs and 11 boss material repairs, retaining previously approved assets.
 - New 3 Overworld floor plates and 4 wall variations (native engine render, moving wall safety regression verified); dedicated images for 8 journey contracts.
 - Public v0.31.1 UI checked in browser with previously empty development slot 3: course list before ascension. Twin oath selected first Moon orb; second choices Comet/Thunder/Rainbow were non-overlapping and survived reload; selected Thunder, verified map and 2/6 orb inventory, retained HP76/76 and gold50 on second reload. No game-origin errors; unrelated browser extension errors.
+- OP/title: 10 original scene, cloud, rock, mirror and title logo assets received actual matte clay edits. Original text, layout, composition and character motion retained. Compared static title composition at 390×844, 360×640, 844×390 and 1280×720.
