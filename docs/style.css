@@ -613,3 +613,10 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 
 /* Phonological inventory, not original implementation order. */
 .lang-alphabet.phonemes>div{min-height:78px;justify-content:center;gap:5px;padding:8px 3px}.lang-alphabet.phonemes .nev{font-size:30px;line-height:1.15}.lang-alphabet.phonemes small{font-size:12px;white-space:nowrap}.lang-separator{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #c7ab8e;border-radius:12px;background:var(--paper);margin:8px 0 16px}.lang-separator .nev{font-size:30px;min-width:36px;text-align:center}.lang-panel-note{font-size:12px}.language-panel .lang-section p{line-height:1.55}.lang-sound-explain{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:start;margin:8px 0}.lang-sound-explain .nev{font-size:26px}.lang-sound-explain small{font-size:12px;line-height:1.5}
+/* 選択カードは即選択、ダブルタップに詳細を割り当てる。ブラウザの拡大操作を抑える。 */
+.inspectable,.room-colors button{touch-action:manipulation}
+.ball.inspect-locked{opacity:.55}
+.inspect-hint{color:var(--soft);text-align:center;font-size:12px}
+.orb-detail small{display:block;white-space:normal;overflow:visible;line-height:1.5}
+.orb-detail .bim{flex-shrink:0}
+.mix button.out{appearance:none;color:inherit;border:none;background:transparent;padding:0;font:inherit;cursor:pointer}

@@ -407,17 +407,26 @@ function done(text, pic, how){ if (run.phase === 'node') leaveTracked(); save();
 function specialLeave(){ if (run.phase !== 'node') return; leaveTracked(); save(); map(); }
 function roomHead(name){ return `<div class="top"><h1>${name}</h1>${orbPeekBtn()}<button class="btn mini evmap" id="evmap">地図</button></div>`; }
 function specialNav(){ $('evmap').onclick = () => map(true); if ($('nx')) $('nx').onclick = specialLeave; }
-function workshop(i = -1, at = -1, color = ''){
+function workshop(i = -1, at = -1, color = '', tap = {}){
   MUS.play('shop'); const prevScroll = i >= 0 ? scr.scrollTop : 0, b = run.balls[i], opts = C.workshopSlots(b), z = C.workshopPreview(b, at, color,run), list = C.workshopColors(b, at,run);
-  page(`${roomHead('魔法工房')}${scene('sc_room_workshop', 'npc_gear')}<p class="say">色を1回、無料で追加・交換。<small>形・Lv・進化は変わりません。</small></p>
-    <div class="balls">${run.balls.map((q, k) => ballTile(q, !C.workshopSlots(q).length, {sel: i === k ? '選択' : ''})).join('')}</div>
+  page(`${roomHead('魔法工房')}${scene('sc_room_workshop', 'npc_gear')}<p class="say">色を1回、無料で追加・交換。<small>形・Lv・進化は変わりません。玉・属性はダブルタップで詳細。</small></p>
+    <div class="balls">${run.balls.map((q, k) => ballTile(q, false, {sel: i === k ? '選択' : '', inspect: true, locked: !C.workshopSlots(q).length})).join('')}</div>
     ${b ? `<h3 class="ih">加工する色</h3><div class="row grow">${opts.map(k => `<button class="btn ${at === k ? 'main' : ''}" data-at="${k}">${C.els(b)[k] ? D.BALLS[C.els(b)[k]].name + 'を交換' : '色を追加'}</button>`).join('')}</div>` : ''}
-    ${list.length ? `<h3 class="ih">新しい属性を選択</h3><div class="room-colors">${list.map(k => `<button class="btn mini ${color === k ? 'main' : ''}" data-color="${k}">${img('b_' + k)}${D.BALLS[k].name}</button>`).join('')}</div>` : ''}
-    ${z ? `<h3 class="ih">加工前 → 加工後</h3><div class="balls room-preview">${ballTile(b, true)}${ballTile(z, true)}</div><button class="btn main" id="make">この属性に加工する</button>` : ''}
+    ${list.length ? `<h3 class="ih">新しい属性を選択</h3><div class="room-colors">${list.map(k => `<button class="btn mini ${color === k ? 'main' : ''}" data-color="${k}" aria-label="${D.BALLS[k].name}（ダブルタップで詳細）">${img('b_' + k)}${D.BALLS[k].name}</button>`).join('')}</div>` : ''}
+    ${z ? `<h3 class="ih">加工前 → 加工後</h3><div class="balls room-preview">${ballTile(b, false, {inspect:true})}${ballTile(z, false, {inspect:true})}</div><button class="btn main" id="make">この属性に加工する</button>` : ''}
     <button class="btn" id="nx">加工せずに去る</button>${chips()}`);
   if (i >= 0) scr.scrollTop = prevScroll;
-  specialNav(); on('.balls:not(.room-preview) .ball', (e, k) => { if (e.disabled) return; const slots = C.workshopSlots(run.balls[k]); workshop(k, slots.length === 1 ? slots[0] : -1); });
-  on('[data-at]', e => workshop(i, +e.dataset.at)); on('[data-color]', e => workshop(i, at, e.dataset.color));
+  specialNav(); on('.balls:not(.room-preview) .ball', (e, k) => {
+    if (doubleInspect(tap, 'orb:'+k)) return orbDetail(run.balls[k]);
+    const slots = C.workshopSlots(run.balls[k]); if(!slots.length || i===k)return;
+    workshop(k, slots.length === 1 ? slots[0] : -1, '', tap);
+  });
+  on('[data-at]', e => workshop(i, +e.dataset.at)); on('[data-color]', e => {
+    const k=e.dataset.color;
+    if(doubleInspect(tap,'color:'+k))return attributeDetail(k,b);
+    if(color!==k)workshop(i,at,k,tap);
+  });
+  on('.room-preview .ball', (e,k)=>{if(doubleInspect(tap,'preview:'+k))orbDetail(k?z:b);});
   if ($('make')) $('make').onclick = () => { const made = C.workshopApply(run, i, at, color); if (!made) return; ach('work_done'); save(); SFX.play('fuse'); done(`${C.ballName(made)} Lv${made.lv} に加工した！`, ['sc_room_workshop', 'hero_cheer']); };
 }
 function rift(){
@@ -513,16 +522,36 @@ function event(){
 
 // ---------- 玉と合成 ----------
 const dots = b => { const d = C.ballDots(b); return d.length ? `<i class="dots">${d.map(c => `<s style="background:${c}"></s>`).join('')}</i>` : ''; }; // 3つめ・4つめの属性
-const ballTile = (b, dis, o = {}) => `<button class="ball ${o.sel ? 'sel' : ''}" ${dis ? 'disabled' : ''}><span class="lv">Lv${b.lv}${C.formRank(b)?' / '+C.formLabel(b):''}</span>${o.sel ? `<span class="mk">${o.sel}</span>` : ''}<span class="bim">${img(C.ballImg(b))}${dots(b)}</span><b>${C.ballName(b)}</b><small>${C.ballDesc(b)}${b.lv>6?'<br><b class="orb-range">攻撃範囲 +'+Math.round((C.rangeScale(b.lv)-1)*100)+'%</b>':''}</small></button>`;
-function balls(back, sel = []){
+const ballTile = (b, dis, o = {}) => `<button class="ball ${o.sel ? 'sel' : ''}${o.inspect?' inspectable':''}${o.locked?' inspect-locked':''}" ${o.inspect?'title="ダブルタップで詳細"':''} ${dis ? 'disabled' : ''}><span class="lv">Lv${b.lv}${C.formRank(b)?' / '+C.formLabel(b):''}</span>${o.sel ? `<span class="mk">${o.sel}</span>` : ''}<span class="bim">${img(C.ballImg(b))}${dots(b)}</span><b>${C.ballName(b)}</b><small>${C.ballDesc(b)}${b.lv>6?'<br><b class="orb-range">攻撃範囲 +'+Math.round((C.rangeScale(b.lv)-1)*100)+'%</b>':''}</small></button>`;
+// DOMが選択のたびに入れ替わるので、要素のdblclickではなく候補IDと時刻で判定。
+function doubleInspect(tap,key){
+  const now=Date.now(), twice=tap.key===key&&now-tap.at>=0&&now-tap.at<=360;
+  tap.key=twice?'':key;tap.at=now;return twice;
+}
+function attributeDetail(k,ball,back=close){
+  const q=D.BALLS[k]; if(!q)return;
+  open(`${head(q.name+'の属性')}<div class="item orb-detail"><span class="bim">${img('b_'+k)}</span><div><b>形にした場合</b><small>${q.desc}</small><b>色として加えた場合</b><small>${C.colDesc(k,ball)}</small></div></div><button class="btn" id="detailBack">戻る</button>`);
+  $('mClose').onclick=$('detailBack').onclick=back;
+}
+function orbDetail(b,back=close){
+  if(!b)return;
+  const e=C.els(b), rank=C.formRank(b), desc=C.ballDesc(b);
+  open(`${head('玉の詳細')}<div class="item orb-detail"><span class="bim">${img(C.ballImg(b))}${dots(b)}</span><div><b>${C.ballName(b)} Lv${b.lv}${rank===1?'・形Ⅰ':''}</b><small>${desc}${C.rangeLabel(b.lv)}</small></div></div><h3 class="ih">形・色の内訳</h3><div class="items">${e.map((k,i)=>`<div class="item orb-detail">${img('b_'+k)}<div><b>${i?'色':'形'}：${D.BALLS[k].name}</b><small>${i?C.colDesc(k,b):D.BALLS[k].desc}</small></div></div>`).join('')}</div><button class="btn" id="detailBack">戻る</button>`);
+  $('mClose').onclick=$('detailBack').onclick=back;
+}
+function balls(back, sel = [], tap = {}, scroll=0){
   if (sel.length === 2 && !C.canFuse(run, run.balls[sel[0]], run.balls[sel[1]]) && C.canFuse(run, run.balls[sel[1]], run.balls[sel[0]])) sel = [sel[1], sel[0]]; /* 選ぶ順番は問わない（進化した玉をあとに選んでも、入れかえて合成できるようにする。春さん 2026-12-27） */
   const need = run.arts.includes('scroll') ? 1 : 2, [i, j] = sel, bad = j !== undefined && !C.canFuse(run, run.balls[i], run.balls[j]), z = j !== undefined && !bad ? C.fused(run.balls[i], run.balls[j]) : null; const scar=C.hasHex(run,'scar'),cost=C.fusionHexCost(run,perm());if(z&&scar)z.lv=Math.min(C.levelCap(run),z.lv+1); const shapeEvo=!!z&&C.formMerge(run.balls[i],run.balls[j]);const evo = !!z && z.e !== null && C.dexKey(z) !== C.dexKey(run.balls[i]) && C.dexKey(z) !== C.dexKey(run.balls[j]), known = !!z && !!(meta.z || {})[C.dexKey(z)]; /* 進化するか。まだ作ったことのない進化は、合成するまで影だけ */
   if (z) { const jp = C.jackpotMatch(z); if (jp && (meta.z || {})['jackpot_' + jp]) z.j = jp; }
-  open(`${head('玉と合成')}<div class="balls">${run.balls.map((b, k) => ballTile(b, false, {sel: k === i ? '形' : k === j ? '色' : ''})).join('')}${Array.from({length: C.slots(run) - run.balls.length}, () => '<span class="ball none">あき</span>').join('')}</div>
-   <div class="mix">${i === undefined ? `<span class="say">Lv${need}以上の玉を2つ選択<br><small>合成済みの玉も素材にできる（属性上限：${C.MAXEL}）<br>同じ形・同じ段階を合成すると形Ⅰ→Ⅱ→Ⅲ<br>同じ色は1つにまとめる（最大4属性）<br>進化玉同士の合成で極み玉に進化<br>進化玉に属性を追加可能（極み玉は属性上限）<br>枠 ${run.balls.length} / ${C.slots(run)}　Lv上限 ${C.levelCap(run)}</small></span>` : `${img(C.ballImg(run.balls[i]))}<b>＋</b>${j === undefined ? `<span class="say">もう1つ選択<span class="bd">${C.ballName(run.balls[i])}：${C.ballDesc(run.balls[i])}</span></span>` : bad ? `${img(C.ballImg(run.balls[j]))}<span class="say">${C.whyNot(run, run.balls[i], run.balls[j])}</span>` : `${img(C.ballImg(run.balls[j]))}<b>→</b><span class="out${evo ? ' evo' : ''}${evo && !known ? ' unk' : ''}">${shapeEvo?`<em class="evt">${C.formLabel(z)}に進化！</em>`:evo ? `<em class="evt">${z.e2 != null ? '極み玉に進化！' : '進化！'}</em>` : ''}<span class="bim">${img(C.ballImg(z))}${evo && !known ? '' : dots(z)}</span>${evo && !known ? '？？？' : `${C.ballName(z)} Lv${z.lv}`}</span>`}`}</div>
+  open(`${head('玉と合成')}<small class="inspect-hint">玉をダブルタップで詳細</small><div class="balls">${run.balls.map((b, k) => ballTile(b, false, {sel: k === i ? '形' : k === j ? '色' : '', inspect:true})).join('')}${Array.from({length: C.slots(run) - run.balls.length}, () => '<span class="ball none">あき</span>').join('')}</div>
+   <div class="mix">${i === undefined ? `<span class="say">Lv${need}以上の玉を2つ選択<br><small>合成済みの玉も素材にできる（属性上限：${C.MAXEL}）<br>同じ形・同じ段階を合成すると形Ⅰ→Ⅱ→Ⅲ<br>同じ色は1つにまとめる（最大4属性）<br>進化玉同士の合成で極み玉に進化<br>進化玉に属性を追加可能（極み玉は属性上限）<br>枠 ${run.balls.length} / ${C.slots(run)}　Lv上限 ${C.levelCap(run)}</small></span>` : `${img(C.ballImg(run.balls[i]))}<b>＋</b>${j === undefined ? `<span class="say">もう1つ選択<span class="bd">${C.ballName(run.balls[i])}：${C.ballDesc(run.balls[i])}</span></span>` : bad ? `${img(C.ballImg(run.balls[j]))}<span class="say">${C.whyNot(run, run.balls[i], run.balls[j])}</span>` : `${img(C.ballImg(run.balls[j]))}<b>→</b><button class="out${evo ? ' evo' : ''}${evo && !known ? ' unk' : ''} inspectable" id="mixPreview" ${evo&&!known?'disabled':'title="ダブルタップで詳細"'}>${shapeEvo?`<em class="evt">${C.formLabel(z)}に進化！</em>`:evo ? `<em class="evt">${z.e2 != null ? '極み玉に進化！' : '進化！'}</em>` : ''}<span class="bim">${img(C.ballImg(z))}${evo && !known ? '' : dots(z)}</span>${evo && !known ? '？？？' : `${C.ballName(z)} Lv${z.lv}`}</button>`}`}</div>
    ${z ? `<p class="say" style="font-size:14px">${evo && !known ? 'まだ見たことのない玉。合成すると分かる' : C.ballDesc(z)}${!shapeEvo&&[run.balls[i],run.balls[j]].some(q=>C.formRank(q)>1&&C.formBase(q)!==C.formBase(z))?'<br>※ 色の素材にした玉の形段階は引き継がれません':''}</p>${scar?`<p class="say">ヘックス：血刻の坩堝<br>結果のLv +1 ／ 最大HP ${cost>0?'-'+cost:cost<0?'+'+(-cost):'変化なし'}</p>`:''}<button class="btn main${evo||shapeEvo ? ' gold' : ''}" id="fu">${shapeEvo?'形を進化させる':evo ? '進化させる' : '合成する'}</button>` : ''}`);
   $('mClose').onclick = () => { close(); back(); };
-  on('#modal button.ball', (e, k) => { if (sel.includes(k)) return balls(back, sel.filter(x => x !== k)); const b = run.balls[k]; if (!C.canMat(run, b)) return say(C.els(b).length >= C.MAXEL ? `属性上限：${C.MAXEL}` : `合成にはLv${need}以上が必要`); balls(back, sel.length === 2 ? [k] : [...sel, k]); });
+  const box=modal.querySelector?.('.box'), pos=()=>box?.scrollTop||0;
+  if(box)box.scrollTop=scroll;
+  const inspect=(b,selection=sel)=>{const y=pos();orbDetail(b,()=>balls(back,selection,{},y));};
+  on('#modal button.ball', (e, k) => { const b=run.balls[k]; if(doubleInspect(tap,'orb:'+k))return inspect(b,tap.deselected||sel); tap.deselected=sel.includes(k)?sel:null; if (sel.includes(k)) return balls(back, sel.filter(x => x !== k),tap,pos()); if (!C.canMat(run, b)) return say(C.els(b).length >= C.MAXEL ? `属性上限：${C.MAXEL}` : `合成にはLv${need}以上が必要`); balls(back, sel.length === 2 ? [k] : [...sel, k],tap,pos()); });
+  if(z&&(!evo||known))$('mixPreview').onclick=()=>{if(doubleInspect(tap,'preview'))inspect(z);};
   if (z) $('fu').onclick = () => { const ma = {...run.balls[i]}, mb = {...run.balls[j]}, q = C.fuse(run, i, j,perm()); if (!q) return; const jk = C.jackpotKey(q), freshJP = jk && !(meta.z || {})[jk]; save(); const nv = q.e !== null && C.dexKey(q) !== C.dexKey(ma) && C.dexKey(q) !== C.dexKey(mb); SFX.play(freshJP ? 'jackpot' : q.e2 != null && nv ? 'ultimate' : nv||shapeEvo ? 'evolve' : 'fuse', {els: C.els(q)}); /* 進化の音は、できた玉の属性で少し変わる。色を足しただけなら合成の音 */ ach('fuse'); if(nv)ach(q.e2!=null?'ultimate':'evo');if(freshJP)ach('jackpot');if(C.els(q).length>=4)ach('fourcolor');save(); const lg = nv; seen([C.dexKey(q)]); open(`${head(freshJP ? '合成大成功！' : q.e2 != null && nv ? '極み玉へ進化！' : shapeEvo?'形の進化成功！':lg ? '進化成功！' : '合成成功！')}<div class="forge${freshJP ? ' jackpot-forge' : ''}"><i></i>${img(C.ballImg(ma), 'm1')}${img(C.ballImg(mb), 'm2')}${img(C.ballImg(q), 'mz')}</div><p class="say"><b style="font-size:22px">${C.ballName(q)} Lv${q.lv}</b><br>${C.ballDesc(q)}${freshJP ? '<br><b class="jackpot-note">秘伝の組み合わせを発見！ 図鑑に登録</b>' : ''}</p><button class="btn main" id="ok">OK</button>`); FX.at(300, () => { const f = document.querySelector('.forge'); if (!f) return; const [x, y] = FX.mid(f); { FX.flash('#fff', .6, .3); FX.rays(x, y, '#ffe9a8', 260, .9); FX.burst(x, y, {n: 44, c: [C.ballCol(q), '#fff', '#ffe27a'], v: 520, s: 10}); FX.ring(x, y, C.ballCol(q), 210); if (freshJP) { FX.rays(x, y, '#ffc750', 320, 1.2); FX.burst(x,y,{n:60,c:['#fff','#ffe27a',C.ballCol(q)],v:650,s:12}); FX.ring(x,y,'#ffc750',295); } } }); $('mClose').onclick = $('ok').onclick = () => { close(); back(); }; };
 }
 
