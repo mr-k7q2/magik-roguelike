@@ -22,7 +22,10 @@ const norm=a=>Math.atan2(Math.sin(a),Math.cos(a));
  for(const a of [-.84,-.28,.28,.84,1.6]){b.p.x=E.x+Math.cos(a+Math.PI/2)*3.2;b.p.y=E.y+Math.sin(a+Math.PI/2)*3.2;b.hp=70;b.p.inv=0;pr.tick(E,{a:Math.PI/2});assert.equal(b.hp,70,'safe gap or beyond fan');}
  const th=P.ow_thread_cross,act={a:.2,w:th.w,t:th.w};b.eb=[];th.tick(E,act);assert.equal(b.eb.length,10);for(let i=0;i<10;i++)near(norm(Math.atan2(b.eb[i].vy,b.eb[i].vx)-act.a),th.multi[i]);act.t+=.51;th.tick(E,act);assert.equal(b.eb.length,20);for(let i=0;i<10;i++)near(norm(Math.atan2(b.eb[10+i].vy,b.eb[10+i].vx)-act.a),th.multi[i]+.15);assert(th.multi.every(m=>Math.abs(m)>=.2-1e-9),'center gap preview');
  b.eb=[];const fan=P.ow_warpfan,wa={a:.2};fan.end(E,wa);assert.equal(b.eb.length,9);for(let i=0;i<9;i++)near(norm(Math.atan2(b.eb[i].vy,b.eb[i].vx)-wa.a),fan.multi[i]);
- b.hz=[];P.ow_rain.tick(E,{w:P.ow_rain.w,t:P.ow_rain.w});assert.equal(b.hz[0].r,1.32);assert(b.hz[0].warn>=1.15);Bt.stop();
+ b.hz=[];P.ow_rain.tick(E,{w:P.ow_rain.w,t:P.ow_rain.w});assert.equal(b.hz[0].r,1.32);assert(b.hz[0].warn>=1.15);
+ const vis=Bt.addEnemy('x:ouroboros',5.5,6);vis.act={k:'ow_prism_wide',a:Math.PI/2,w:1.25,t:.2};b.shLog={};Bt.draw();assert(b.shLog.fx_ebeam_sheet,'clay beam warning rendered');
+ vis.act={k:'ow_thread_cross',a:Math.PI/2,w:1,t:.2};b.shLog={};Bt.draw();assert(b.shLog.fx_ebeam_sheet,'clay projectile lanes rendered');
+ Bt.stop();
  // Use actual normal-enemy stepping; the same visible fan offsets yield three real projectiles.
  b=await battle('overworld');let e=Bt.addEnemy('x:oubliette',5.5,4.5);e.born=3;e.cd=0;Bt.tick(1/30);assert.equal(e.rs.k,'tel');assert.equal(e.rs.multi.length,3);for(let i=0;i<3;i++)Bt.tick(1/30);assert.equal(e.tel.multi.length,3);const aim=e.tel.a;for(let i=0;i<28;i++)Bt.tick(1/30);assert(b.eb.length>=3);assert.equal(b.eb.filter(q=>q.home>0).length,1);Bt.stop();
  b=await battle('overworld');e=Bt.addEnemy('x:entropy',5.5,4.5);e.born=3;e.cd=0;Bt.tick(1/30);assert(b.hz.some(h=>h.r===1.4&&h.warn===1.2));Bt.stop();
