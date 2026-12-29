@@ -215,6 +215,8 @@ function addEnemy(s, x, y, minion){
   if(e.big&&B.P.hexEliteHp)e.hp*=B.P.hexEliteHp; if (B.T && e.big && B.T.bigHp) e.hp *= B.T.bigHp; /* 2・3層のエリートとボスを強く（開発用の案） */
   // fast: コースごとの敵の身のこなし（動き・ワープ）
   if (LK && !e.eyeOf) e.hp *= LK.hp[B.li]; /* 長期戦: HPを増やす */
+  // Lv10解放後も終極だけは育成し切った構築を前提にした固定難度。レベル連動はしない。
+  if(B.apex&&B.li===2&&e.big&&!e.rare&&!e.pin)e.hp*=e.boss?1.75:1.45;
   e.fast = co.fast || 1; e.spd *= e.fast; if (B.hard) e.spd *= B.hard.spd; e.max = e.hp;
   // 通常の波・エリート・ボス・分裂・直接召喚も、全てこの入口を通して円の入る床に置く。
   // 放浪者は rareInit() で半径.5に変わる。
