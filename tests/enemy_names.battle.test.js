@@ -15,5 +15,14 @@ vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);
  async function check(course,layer,kind,i,name,system){const r=C.newRun(course,749);r.layer=layer;r.map=C.makeMap(r.seed,layer);r.balls=[C.mk('fire',3)];r.char='';await Bt.start({run:r,node:{type:kind,r:0},big:i,P:C.derive(r),seed:11,set:{auto:false,soft:true,shake:false},onEnd:noop});const B=Bt.B,ns=D.nameScript(name);assert.equal(B.title,name,'canonical name for chant and logic unchanged');assert.equal(ns.system,system);assert.equal(document.getElementById('bossName').textContent,ns.glyph);B.st=.6;seenText.length=0;Bt.draw();const text=seenText.find(([k])=>k===ns.glyph);assert(text,'actual canvas cutin draws true name');if(system)assert(text[1].includes(system==='outer'?'OutsideScript':'Nevra'),text.join(' '));if(system)assert(!seenText.some(([k])=>k===name));Bt.stop();}
  for(let L=1;L<=3;L++){for(let i=0;i<D.BL.overworld[L-1].length;i++)await check('overworld',L,'boss',i,D.BL.overworld[L-1][i].name,'outer');for(let i=0;i<D.elitePool('overworld',L).length;i++)await check('overworld',L,'elite',i,D.elitePool('overworld',L)[i].name,'outer');}
  await check('cave',1,'boss',0,D.BL.cave[0][0].name,'nevra');await check('forest',1,'boss',0,D.BL.forest[0][0].name,null);await check('desert',1,'boss',1,D.BL.desert[0][1].name,'nevra');await check('cave',2,'boss',0,D.BL.cave[1][0].name,null);await check('mirror',3,'boss',0,'？？？',null);
- console.log('PASS 12 actual Overworld HUD and canvas cutins; Nevra casters, ordinary golem and hidden mirror unchanged');
+ for(const [course,id] of [['forest','forest_imp'],['forest','forest_treant'],['cave','cave_lizard'],['desert','desert_mummy'],['glacier','glacier_yeti'],['volcano','volcano_imp']]){
+  const e=D.ELITE_C[course].find(q=>q.id===id),pool=D.elitePool(course,e.layer),i=pool.indexOf(e);assert(i>=0);await check(course,e.layer,'elite',i,e.name,'nevra');
+ }
+ for(const name of ['キノコの王さま', '星読みの賢者', 'ミイラの番人', '雪だるま大王', '雪男の長老', '鍛冶屋の魔法使い', '小鬼の親分', '宇宙人の船長']){
+  for(const [course,rows] of Object.entries(D.BL)){const li=rows.findIndex(row=>row.some(q=>q.name===name));if(li>=0)await check(course,li+1,'boss',rows[li].findIndex(q=>q.name===name),name,'nevra');}
+ }
+ for(const name of ['石頭の騎士', '鐘鳴らしの番人', '蝋燭の修道鳥', '宇宙人の科学者', '笑う仮面の道化']){
+  const e=[...D.ELITE_LAYERS.flat(),...Object.values(D.ELITE_C).flat()].find(q=>q.name===name),course=e.course||'forest';await check(course,e.layer,'elite',D.elitePool(course,e.layer).indexOf(e),name,'nevra');
+ }
+ console.log('PASS eight historical boss titles and eleven actual historical elite HUD/canvas names; 12 actual Overworld HUD and canvas cutins; Nevra casters, ordinary golem and hidden mirror unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});
