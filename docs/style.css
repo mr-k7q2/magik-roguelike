@@ -667,3 +667,176 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 
 #tray .slot.meaning-lost{filter:grayscale(.9);outline:2px dashed #b58bd1;opacity:.65}
 #tray .slot.meaning-lost:after{content:'封';position:absolute;inset:0;display:grid;place-items:center;color:#fff2f8;font-size:18px;text-shadow:0 1px 5px #2b0c3e;font-weight:900;pointer-events:none}
+
+/* Little Hexes — handmade clay UI.
+   One tactile material vocabulary across the game: raw clay base, pressed
+   tiles, carved recesses and coloured clay. Keep dimensions, hit areas,
+   illustrations, rarity and accessibility states intact. The quiet grain is
+   one small cached vector tile, not a live canvas/filter on every control. */
+:root{
+  --ink:#3e2a20;--soft:#765742;--paper:#f8ead2;--cream:#eddbc0;--line:#b58c6c;
+  --red:#a9412f;--gold:#dfa747;
+  --clay-rim:#ad8061;--clay-base:#e9cfab;
+  --clay-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 112 112'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.58' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .28 0 0 0 0 .14 0 0 0 0 .07 .14 0 0 0 0'/%3E%3C/filter%3E%3Cpath fill='%23a27858' filter='url(%23g)' d='M0 0h112v112H0z'/%3E%3C/svg%3E");
+  --clay-light:radial-gradient(ellipse at 23% 3%,#fff9e84d,transparent 69%),linear-gradient(153deg,#fff8e52a 0%,transparent 49%,#76492512 100%);
+  --clay-surface:var(--clay-grain),var(--clay-light);
+  --clay-dark:var(--clay-grain),radial-gradient(ellipse at 25% 6%,#ffe3b519,transparent 68%),linear-gradient(165deg,#fff6eb0b,transparent 38%,#23140b30);
+  --clay-edge:inset 0 2px 2px #fff5dd96,inset 2px 0 3px #fff4df35,inset 0 -3px 3px #95643b30,inset -1px 0 3px #79503220;
+  --clay-raise:var(--clay-edge),0 3px 0 #ad805c,0 5px 7px #56371e2e;
+  --clay-press:inset 0 2px 4px #4e291c38,inset 0 -1px 2px #fce9c64d,0 1px 2px #67472c20;
+  --clay-panel:var(--clay-edge),0 2px 3px #66401c1b;
+  --sh:var(--clay-raise);
+}
+html,body,#screen{background-color:var(--clay-base);background-image:var(--clay-grain),radial-gradient(ellipse at 20% 12%,#f9e8cfed,transparent 67%),radial-gradient(ellipse at 93% 60%,#bd8d6650,transparent 61%);background-attachment:fixed}
+#screen:has(.title),#screen:has(.deep),#screen:has(.rewind-page){background-image:none}
+#screen.hard{background-color:#482d38;background-image:var(--clay-dark)}
+/* Headings are pressed into the same slab, not another rectangular plate. */
+.page>.top h1,.maphead .top h1{color:var(--ink);text-shadow:0 1px 0 #fff2d894}
+#screen.hard .top h1{color:#ffe9d2;text-shadow:0 2px 1px #2c171f}
+.page :is(.dh,.ih),.language-panel :is(h2,h3),.lab-panel h2{text-shadow:0 1px 0 #fff6dd66}
+.page .dh{border-bottom:2px solid #bf977445;padding-bottom:3px}
+.page .dh small{color:var(--soft)}
+
+/* Touch controls: rounded hand-pressed tiles, broad lighting, a real underside. */
+body .btn,body .tabs button,body .heat button,body .sn,body .save-slot,body .omen-card,body .grand-details-btn,body .lab-orb,body .asc-option,body .md .perk-toggle,body .sfl .sf{
+  background-image:var(--clay-surface);border-color:var(--clay-rim);
+  border-radius:17px 19px 16px 18px / 18px 17px 19px 16px;
+  box-shadow:var(--clay-raise);
+}
+body .btn:active:not(:disabled),body .tabs button:active:not(:disabled),body .heat button:active:not(:disabled),body .sn:active:not(:disabled),body .save-slot:active:not(:disabled),body .omen-card:active:not(:disabled),body .grand-details-btn:active:not(:disabled),body .lab-orb:active:not(:disabled),body .asc-option:active:not(:disabled),body .md .perk-toggle:active:not(:disabled),body .sfl .sf:active:not(:disabled){
+  box-shadow:var(--clay-press);
+}
+body .btn.main{background-color:#ab4432;background-image:var(--clay-dark);border-color:#843c2b;color:#fff9e9;box-shadow:inset 0 2px 2px #ffe5bc38,inset 0 -3px 3px #5b261c5c,0 3px 0 #753c2c,0 5px 8px #4825114d}
+body .btn.gold{background-color:#deaa51;border-color:#a77a36}
+body .btn.need{background-color:#cedfdf;border-color:#64899b}
+body .btn:disabled,body .card:disabled{box-shadow:var(--clay-press)}
+body .btn.main:active:not(:disabled),body .btn.gold:active:not(:disabled){box-shadow:var(--clay-press)}
+.title.rit .menu .btn{border-color:#967150}
+.title.rit .menu .btn.main{border-color:#773728}
+.title.rit .menu .btn:not(.main):not(.lab-title-btn){background-color:#f5e5c9}
+.title.rit .menu .btn{box-shadow:var(--clay-raise),0 6px 8px #1d101b4c}
+.title.rit .menu .btn.main{box-shadow:inset 0 2px 2px #ffe5bc38,inset 0 -3px 3px #5b261c5c,0 3px 0 #753c2c,0 6px 8px #21101a66}
+.save-select{background-color:#4f3d43;background-image:var(--clay-dark);border-color:#aa8fac;box-shadow:inset 0 1px 2px #e9d3c233,0 3px 0 #312329,0 5px 8px #20132040}
+.lab-title-btn{border-color:#658758!important;background-image:var(--clay-surface)!important}
+
+/* Small tabs/controls: dark selected clay is unambiguous, recessed when on. */
+body .tabs button,body .heat button,body .md .perk-toggle,body .lab-orb{border-radius:12px 14px 13px 12px}
+body .tabs button[aria-selected=true],body .heat button[aria-pressed=true],body .seg button[aria-pressed=true],body .dex-name-switch .btn[aria-pressed=true],body .dex-past-tabs>[aria-selected=true],body .md .perk-toggle[aria-pressed=true]{
+  background-color:#5b3c2d;background-image:var(--clay-dark);border-color:#56392d;color:#fff4de;
+  box-shadow:inset 0 2px 3px #23150e70,inset 0 -1px 1px #f4cc9d44,0 1px 1px #43291a30;
+}
+body .tabs button[aria-selected=true] small{color:#f5dbb6}
+body .seg{border-color:#a47b59;border-radius:14px 15px 13px 15px;background-color:#cba984;background-image:var(--clay-grain);box-shadow:var(--clay-press)}
+body .seg button{background-color:#f6e6ca;background-image:var(--clay-surface);box-shadow:inset 0 1px 2px #fff6e9c0,inset 0 -2px 2px #b1815733}
+body .sw2{border-color:#876b55;background-color:#c5a98f;background-image:var(--clay-grain);box-shadow:var(--clay-press)}
+body .sw2::before{background-color:#f4e3c9;background-image:var(--clay-surface);border-color:#b78b65;box-shadow:var(--clay-raise)}
+body .sw2[aria-checked=true]{background-color:#8aa66e;border-color:#5f8150}
+body .set select,body .dv select,body .dex-course-picker select,body .meta-filters select,body .lab-fields select{
+  background-color:#f2dfbf;background-image:var(--clay-surface);border-color:#b08868;border-radius:12px 13px 11px 13px;box-shadow:var(--clay-press);color:var(--ink);
+}
+.set input[type=range]{accent-color:#b66e37}
+body .save-slot.current{background-color:#f7dfab;border-color:#bc944a;box-shadow:var(--clay-raise)}
+body .save-slot-head small{background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+body .save-slot.current .save-slot-head small{background-image:var(--clay-dark)}
+
+/* Card cases, display moulds, story panels and shop shelves. */
+body .dx,body .ball,body .chr,body .ion-card-wrap,body .md,body .good,body .card,body .scene,body .weapon-results,body .language-panel,body .lab-panel,body .meta-summary,body .box,body #itemPop{
+  background-image:var(--clay-surface);
+  border-radius:18px 20px 17px 19px / 19px 18px 20px 17px;
+  box-shadow:var(--clay-panel);
+}
+body .dx,body .ball,body .chr,body .ion-card-wrap,body .scene,body .weapon-results,body .language-panel,body .lab-panel{border-color:#be9875}
+body .dx,body .ball,body .chr,body .good,body .card,body .omen-card,body .asc-option{box-shadow:var(--clay-raise)}
+body .dx:active:not(:disabled),body .ball:active:not(:disabled),body .chr:active:not(:disabled),body .good:active:not(:disabled),body .card:active:not(:disabled),body .omen-card:active:not(:disabled),body .asc-option:active:not(:disabled){box-shadow:var(--clay-press)}
+body .dx:nth-child(3n+2),body .ball:nth-child(3n+2),body .good:nth-child(3n+2){border-radius:20px 17px 19px 16px / 17px 20px 16px 19px}
+body .dx:nth-child(3n),body .ball:nth-child(3n),body .good:nth-child(3n){border-radius:18px 16px 20px 17px / 17px 18px 16px 20px}
+body .box{background-color:#f7e7ce;border-color:#98704f;border-radius:25px 27px 24px 28px;box-shadow:var(--clay-edge),0 5px 0 #97704f,0 14px 36px #2c1a174c}
+#modal{background:rgba(45,30,25,.66)}
+body .dxbig{background-image:var(--clay-grain),radial-gradient(ellipse at 47% 38%,#fdf1d8,#d5ae83);box-shadow:inset 0 2px 6px #8e573d2c,inset 0 -2px 5px #fff1d398;border-radius:18px 20px 17px 19px}
+body .dxbig.cu{background-image:var(--clay-grain),radial-gradient(ellipse at 45% 32%,#66714a,#2d2926);box-shadow:inset 0 3px 8px #1d171b80}
+body .dx.no,body .ball.none,body .secret-orb{background-color:#d8bfa0;background-image:var(--clay-grain),linear-gradient(165deg,#9c734b21,#fff4d62e);border-color:#ad8969;box-shadow:var(--clay-press);color:#8c7055}
+body .dx em,body .dot,body .tabs i{background-image:var(--clay-dark);box-shadow:var(--clay-panel)}
+body .ball.sel,body .item.sel{border-color:#a35f42;background-color:#f6d6b1;box-shadow:var(--clay-edge),0 0 0 2px #b76f4988,0 3px 0 #a97d5b}
+body .chr.on,body .ion-card-wrap.on{border-color:var(--cc);box-shadow:var(--clay-edge),0 0 0 2px var(--cc),0 3px 0 #a47959}
+body .ion-card-wrap>.chr{border-radius:0;border:0;box-shadow:none}
+body .chr .cb,body .chr .cbo{background-color:#efdbba;background-image:var(--clay-surface);border-color:#af855f;box-shadow:var(--clay-panel)}
+body .card{border-color:var(--c);box-shadow:var(--clay-edge),0 3px 0 var(--c),0 5px 7px #67432132}
+body .card.r2{box-shadow:var(--clay-edge),0 3px 0 var(--c),0 0 13px 1px #9c6ac57d}
+body .card.r3{background-color:#fff0c3;box-shadow:var(--clay-edge),0 3px 0 var(--c),0 0 18px 2px #eaba478a}
+body .card.curse{background-color:#302d29;background-image:var(--clay-grain),radial-gradient(ellipse at 18% 0%,#61594a,#252323 76%);border-color:#6b7250;color:#f9ead3}
+body .card.r4{box-shadow:var(--clay-edge),0 3px 0 var(--c),0 0 18px 3px #7fae1e77}
+body .card.hex{border-color:#9b6cc4;background-color:#352944;background-image:var(--clay-grain),radial-gradient(ellipse at 20% 0%,#5c416e,#251d33 85%);box-shadow:inset 0 1px 2px #d4bff166,0 3px 0 #52375d,0 0 12px #a378d17a}
+body .shelf{background-image:var(--clay-grain),linear-gradient(160deg,#e5c59b,#c49e70);border-color:#96734c;box-shadow:inset 0 2px 4px #8b5f3a33,inset 0 -5px 2px #a07850,0 3px 5px #6e45271a;border-radius:16px 18px 15px 17px}
+body .good{border-color:var(--c);border-radius:11px 13px 12px 10px;box-shadow:var(--clay-edge),0 3px 0 var(--c),0 5px 4px #693d2429}
+body .good.r2{box-shadow:var(--clay-edge),0 3px 0 var(--c),0 0 8px #b070ff8c}
+body .good.r3{background-color:#ffedbc;box-shadow:var(--clay-edge),0 3px 0 var(--c),0 0 10px #e3bc4c99}
+body .good.poor,body .good.sold{box-shadow:var(--clay-press)}
+
+/* Small pressed and recessed tiles, information blocks, logs and labels. */
+body .item,body .set,body .mix,body .diff,body .chip,body .pill,body .gm,body .gb,body .lang-section,body .lang-alphabet>div,body .lang-words>div,body .lang-example,body .outer-word,body .lang-separator,body .dxt .dex-observation,body .preparedList,body .itemHelp,body .lab-preview,body .lab-notice,body .weapon-stat,body .weapon-icon,body .asc-final,body .ach-unlock,body .omen-active,body .map-detail-picture,body .story-unlock{
+  background-image:var(--clay-surface);box-shadow:var(--clay-panel);border-radius:13px 15px 12px 14px;
+}
+body .item,body .set,body .mix,body .diff,body .map-detail-picture{background-color:#f5e5c9}
+body .chip,body .pill{border-color:#b28a64}
+body .pill,body .slot,body #items button{border-color:#9c7b5c}
+body .item.cu,body .chip.cu,body .chip.hx,body .item.hx,body .itemHint,body .weapon-total,body .say1,body .say.nh,body .ultimate-warning,body .ultimate-badge{background-image:var(--clay-dark);box-shadow:inset 0 1px 2px #fff2dc22,inset 0 -2px 2px #28170f40,0 2px 3px #34201540}
+body .gb.good,body .prepared,body .preparedList,body .itemHelp,body .ach-unlock.earned{background-color:#cfe0ac;color:#294c22}
+body .gb.bad{background-color:#e9b1a3;color:#632620}
+body .gm{background-color:#e9daca}
+body .gm.sp{background-color:#eed3c2}
+body .dxt .dex-observation{background-color:#eddbbd;border-left-color:#b38a67;box-shadow:inset 1px 2px 4px #9b724b1c,0 1px 1px #fff8e080}
+body .ball .lv,body .ball .mk,body .dx em,body .slot em,body #btnBomb span,body .card .tg,body .victory-ribbon,body .grand-verdict b{background-image:var(--clay-dark);box-shadow:inset 0 1px 2px #fff7e82b,0 1px 2px #38211635}
+body .meter,body .weapon-meter{background-color:#d1b28e;background-image:var(--clay-grain);box-shadow:inset 0 2px 3px #80593658;border-radius:999px}
+body .meter i,body .weapon-meter span{background-image:var(--clay-grain),linear-gradient(180deg,#f4ca77,#d99b3d 76%,#b78132);border-radius:999px;box-shadow:inset 0 1px 2px #fff6ca96}
+body .lang-section{border-color:#b88e6a}
+body .secret-orb{border-radius:50%}
+body .lab-orb[aria-pressed=true],body .asc-option[aria-checked=true]{background-color:#dce4b9;border-color:#729461;box-shadow:var(--clay-press)}
+body .dex-memory[aria-pressed=true]{background-color:#efc98f;border-color:#ae7d4c}
+
+/* Adventure map. Preserve each course's painted island and danger palettes. */
+body .maphead,body .legend{background-color:#e7d0ad;background-image:var(--clay-surface);border-color:#b18a65;box-shadow:inset 0 2px 3px #fff0d4a0,inset 0 -2px 3px #966b4530}
+body .legend button{border-radius:9px;background-color:#f0dfbf;background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+body .mapwrap,body .peekmap{background-image:var(--clay-grain)}
+body .nd img{filter:drop-shadow(0 3px 1px #21150c8c) drop-shadow(0 5px 4px #160e0870)}
+body .nd.off img{filter:saturate(.75) brightness(.86) drop-shadow(0 3px 1px #21150c88)}
+body .course{filter:drop-shadow(0 4px 3px #68452e55)}
+body .course .q{background-image:var(--clay-dark);box-shadow:inset 0 3px 6px #2f1d1280}
+body .ends{background:linear-gradient(#eddbc000,#eddbc0 28%)}
+/* Painted game environment, boss illustrations and scenery stay untouched. */
+body .story-scene{background-image:var(--clay-dark);box-shadow:inset 0 2px 3px #b0a1bc33,0 4px 0 #41314c,0 9px 15px #2c1a2c33;border-radius:24px 26px 23px 25px}
+body .story-stage{box-shadow:inset 0 3px 6px #1b102e80}
+body .rewind-page{background-image:var(--clay-grain),radial-gradient(ellipse at 50% 38%,#fff1d4,#e6d1b8 64%,#b9a4ad)}
+body .victory-party:not(.grand-clear .victory-party){background-image:var(--clay-grain),radial-gradient(ellipse at 50% 48%,#fff7db,#f4d5a0 39%,#d2a269 100%);border-color:#bf925e;box-shadow:var(--clay-edge),0 4px 0 #a17a54}
+body .slam{background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+body .grand-clear .slam{background-image:var(--clay-dark);box-shadow:inset 0 2px 3px #f9dba82b,0 3px 0 #93653e}
+body .grand-clear .victory-ribbon{background-image:var(--clay-dark)}
+
+/* Live battle HUD: use the same pressed clay without covering the battlefield
+   or changing control sizes, stacking order, input or dynamic geometry. */
+body .slot{background-color:#f0ddbb;background-image:var(--clay-surface);box-shadow:var(--clay-raise)}
+body .slot.out{background-color:#bba58b;background-image:var(--clay-grain);box-shadow:var(--clay-press)}
+body #btnBomb{background-color:#e4aa4d;background-image:var(--clay-surface);border-color:#9a693c;box-shadow:var(--clay-edge),0 4px 0 #7f502e,0 6px 6px #24140d7b;border-radius:49% 51% 48% 52%}
+body #btnRoll{background-color:#a8cbd2;background-image:var(--clay-surface);border-color:#547a83;box-shadow:var(--clay-edge),0 4px 0 #537179,0 6px 6px #24140d75;border-radius:51% 48% 52% 49%}
+body #items button{background-color:#f2dfbc;background-image:var(--clay-surface);box-shadow:var(--clay-edge),0 3px 0 #946b44,0 4px 5px #24140d63}
+body #btnBomb:active:not(:disabled),body #btnRoll:active:not(:disabled),body #items button:active:not(:disabled){box-shadow:var(--clay-press)}
+body .round img,body .bar>img{filter:drop-shadow(0 3px 2px #2d1c1360)}
+body .bar i{background-image:var(--clay-grain),linear-gradient(#291b1b,#44271e);box-shadow:inset 0 2px 2px #23130d66}
+body .bar.boss i{background-image:var(--clay-grain),linear-gradient(#1f1828,#3b2b43)}
+body #bossSecond{border-color:#8c6687;background-image:var(--clay-dark);box-shadow:var(--clay-press)}
+body #bossSecondFill{background-image:var(--clay-grain),linear-gradient(#c2a2c955,transparent,#49315340);box-shadow:inset 0 1px 2px #e5ccd488}
+body #devBtn{background-color:#35694b;background-image:var(--clay-dark);box-shadow:var(--clay-panel)}
+/* No bloom, no layout shift, no extra animated texture; retain the original
+   game illustrations and keyboard focus. The reduced-motion setting still
+   applies to all the animations above. */
+body .story-page{background-color:transparent}
+body .forge{background-image:var(--clay-grain),radial-gradient(ellipse at 45% 40%,#75568b,#392740 74%);box-shadow:inset 0 3px 8px #1b102744,0 3px 0 #6b4c75;border-radius:20px 22px 19px 21px}
+body .tapstart b{padding:9px 22px;border:2px solid #c3a589;border-radius:21px 23px 19px 22px;background-color:#4f3b38eb;background-image:var(--clay-dark);box-shadow:inset 0 2px 2px #efd6b43b,0 4px 0 #352321,0 7px 18px #1c141d85;color:#fff1d9}
+body .tapstart b{animation:clayTap 2.2s ease-in-out infinite}
+@keyframes clayTap{50%{opacity:.8}}
+body .tapstart:active{scale:1}
+body .save-slot-error{background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+body .asc-milestones span,body .sn i,body .bagLabel,body .hdt,body .dots i{background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+body .slot.meaning-lost{box-shadow:var(--clay-press)}
+body .lab-active #devBtn{background-color:#345e99}
+body #screen.hard .diff .seg button[aria-pressed=true]{background-color:#9b3a42;border-color:#7d2d37}
+body .dx.no,body .ball.none,body .secret-orb{color:#62462f}
