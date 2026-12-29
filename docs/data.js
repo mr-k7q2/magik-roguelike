@@ -8,7 +8,7 @@ const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirr
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 // 形段階は色・レベル・既存の進化レシピとは独立。絵が未納の段階は旧基本絵で表示。
 const RANK_FORMS = [...FORM_ELS,'laser','blade'];
-const FORM_RANK_ART = []; // 納品後に、拡張子なしのキーをここへ追加
+const FORM_RANK_ART = RANK_FORMS.flatMap(k=>[2,3].map(r=>'evoform_'+k+'_'+r)); // 18種の専用粘土アイコン
 const FORM_RANK_DESC = {
   wave:['二連波を放つ','三連波を放つ'],
   aura:['内側にもう一つの輪が発動','内側と中間に輪を重ねる'],
