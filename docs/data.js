@@ -16,7 +16,7 @@ const FORM_RANK_ART = RANK_FORMS.flatMap(k=>[2,3].map(r=>'evoform_'+k+'_'+r)); /
 const FORM_RANK_DESC = {
   wave:['二連波を放つ','三連波を放つ'],
   aura:['内側にもう一つの輪が発動','内側と中間に輪を重ねる'],
-  bolt:['時間差で二連落雷','時間差で三連落雷'],
+  bolt:['全員への雷槌を時間差で2回','全員への雷槌を時間差で3回'],
   tornado:['左右に双渦を放つ','中央と左右に三つの渦を放つ'],
   sat:['二重楕円の主衛星4つ、それぞれに小衛星1つ・弾相殺は合計5回まで','三重楕円の主衛星6つ、それぞれに小衛星2つ・弾相殺は合計6回まで'],
   quake:['発射地点を中心に全周へ円状衝撃波','同じ発射地点から全周の衝撃波を時間差で2回'],
@@ -55,7 +55,7 @@ const BALLS = {
   /* cdesc = 新しい形を「色」にしたときの効き目（仮・12/27 春さん「両方」） */
   wave:   {name:'波',     notama:true, form:'wave', fo:true, col:'#7ad0ff', cdesc:'敵を軽く押し流す', desc:'弧状の波で複数の敵を攻撃。壁で1回反射'},
   aura:   {name:'オーラ', notama:true, form:'aura', fo:true, col:'#c0f07a', cdesc:'着弾点の光の輪で継続ダメージ', desc:'周囲の円全体に継続ダメージ（敵弾は防がない）'},
-  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中地点に落雷。周囲最大3体に威力45%の追加攻撃（0.7秒に1回）', desc:'発射時に落雷し、周囲の敵へ連鎖'},
+  bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中地点に落雷。周囲最大3体に威力45%の追加攻撃（0.7秒に1回）', desc:'全ての活動中の敵の真上から、雷槌を同時に落とす。敵数に応じて1体あたりの威力が変わる'},
   tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'命中時、小竜巻で周囲の敵を引き寄せる', desc:'ゆっくり進む竜巻で敵を吸引・継続ダメージ'},
   sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'小衛星1つが形の周りを旋回し、接触で追撃・敵弾を1発まで相殺', desc:'発射方向の長い楕円軌道を旋回。接触した敵を連続攻撃し、敵弾を4発まで相殺（0.45秒に1回）'},
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中時に減速', desc:'前方に弧状の地割れ。壁でその方向だけ止まり、命中時に減速'},

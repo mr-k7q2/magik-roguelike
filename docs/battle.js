@@ -199,6 +199,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
   if (B.slots.some(s => s.s.form==='virus'||s.s.virusColor)) names.push('b_virus');
+  if (B.slots.some(s => s.s.form==='bolt')&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
   if(B.slots.some(q=>q.s.form==='egg'||q.s.orbEgg))names.push('b_egg');
   if(B.slots.some(q=>q.s.timeCocoon))names.push('evo_25');
   if (B.P.ionPower||B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
@@ -284,7 +285,7 @@ const formAccel=(f,stage=formStage(f))=>accelFactor(f.s,stage);
 const formTempo=(f,stage=formStage(f))=>(f.s.ionTempo||1)*formAccel(f,stage);
 const formGrow=(f,stage=formStage(f))=>Math.min(rainbowCap(f.s),1+(f.s.grow||0)*Math.max(0,stage));
 const meteorCritChance=b=>{const speed=b.accelMul||1;return speed>=ACCEL_CAP-1e-8?1:Math.max(0,(speed-1)*.35);};
-const fHit = (f, e, k, dir, stage=formStage(f)) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1)*formGrow(f,stage), accelMul:formAccel(f,stage), growStage:stage, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.rankExtra ? DV_MAX : f.dv || 0, small: f.mini || f.rankExtra}; strike(b, e); if(f.s.orbComet && f.k==='aura') cometSegment(f,e.x,e.y,e.x,e.y); jackpotForm(f, e); };
+const fHit = (f, e, k, dir, stage=formStage(f), allowDerived=true) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1)*formGrow(f,stage), accelMul:formAccel(f,stage), growStage:stage, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: !allowDerived||f.rankExtra ? DV_MAX : f.dv || 0, small: f.mini || f.rankExtra}; strike(b, e); if(f.s.orbComet && f.k==='aura') cometSegment(f,e.x,e.y,e.x,e.y); jackpotForm(f, e); };
 const nearF = (x, y, r, skip) => { let t = null, d = r; for (const e of B.en) if (!e.dead && !e.under && !(skip && skip.has(e))) { const q = hyp(e.x - x, e.y - y); if (q < d) { d = q; t = e; } } return t; };
 const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return hyp(px - ax - dx * t, py - ay - dy * t); };
 const orbRange=s=>s?.rangeScale||1;
@@ -359,6 +360,41 @@ function vortexCollapse(f){
   for(const e of B.en.slice())if(!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&hyp(e.x-f.x,e.y-f.y)<r+e.r&&los(f.x,f.y,e.x,e.y))hurt(e,d,{sub:true,noChain:true,src:f.s.stat});
   B.vortexBurstN=(B.vortexBurstN||0)+1;B.vortexLast={n,r,d};se('pop');
 }
+const boltEligible=e=>!!e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;
+function boltStep(f){
+  if(f.boltStruck||f.t<f.boltDrop)return;
+  f.boltStruck=true;
+  const targets=f.boltTargets.filter(boltEligible);
+  if(!targets.length)return;
+  const color=f.s.col;se('chain');
+  B.boltWaves=(B.boltWaves||0)+1;B.boltHits=(B.boltHits||0)+targets.length;
+  const positions=targets.map(e=>({e,x:e.x,y:e.y,h:e.h||1.5})); // 一斉発動時の落下点。押し出しの順に表示がずれない。
+  f.boltImpacts=positions.map(({x,y,h})=>({x,y,h}));
+  for(let i=0;i<positions.length;i++){
+    const q=positions[i],e=q.e;
+    // 既存属性を継ぐ。分裂/虫/竜巻などの再派生は1波で近い3体まで。残りも親と同じ威力で直撃。
+    if(boltEligible(e))fHit(f,e,f.boltPower,[0,1],f.boltStage,i<3);
+    // 彗星色は地上の落下地点だけに残す。空中の雷を床の連鎖軌道として描かない。
+    cometSegment(f,q.x,q.y,q.x,q.y);
+    B.fx.push({k:'bolt',x:q.x,y:q.y-q.h*.70-2.7,x2:q.x,y2:q.y-q.h*.70,t:0,l:.16,sd:0,col:color});
+    fx('fx_thunder',q.x,q.y-q.h*.70,(f.mini?.60:1.10)*(f.range||1),.25);
+  }
+}
+function boltDraw(f){
+  const im=IMG.fx_thunder_hammer||IMG.fx_thunder,range=f.range||1;
+  if(!im||!im.width)return;
+  const u=clamp(f.t/f.boltDrop,0,1),k=f.boltStruck?clamp(1-(f.t-f.boltDrop)/.14,0,1):1;
+  if(k<=0)return;
+  // 全対象で共通の時間曲線。真上の同じxから加速落下、頭の下面が敵の上部へ到達する。
+  const points=f.boltStruck?f.boltImpacts:f.boltTargets.filter(boltEligible).map(e=>({x:e.x,y:e.y,h:e.h||1.5}));
+  const w=T*(f.mini?.58:f.rankExtra?.88:1.08)*range,hh=w*im.height/im.width,drop=T*(f.mini?1.7:3.0)*(1-u*u);
+  g.save();g.globalAlpha*=k;
+  for(const q of points){
+    const x=X(q.x),y=Y(q.y-q.h*.70)-drop;
+    g.drawImage(im,x-w/2,y-hh,w,hh);
+  }
+  g.restore();
+}
 function formMake(S, a, o, mult=1, rankExtra=false,origin=null){
   if(S.form==='egg')return eggCreate(S,a,o,mult);
   const p = origin || (o ? {x: o.x, y: o.y} : B.p), sc = o ? o.sc : 1, range=orbRange(S), f = {k: S.form, s: S, mult, range, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, rankExtra, dv: rankExtra ? DV_MAX : o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg}; B.fm = B.fm || [];
@@ -366,7 +402,18 @@ function formMake(S, a, o, mult=1, rankExtra=false,origin=null){
   else if (f.k === 'spin') { f.l = 1.8 * sc; f.v = 9; if (!o) se('shoot'); }
   else if (f.k === 'wave') { f.l = 1.6 * sc; f.v = 6; f.d = .3; f.bn = o ? 0 : 1; if (!o) se('shoot'); }
   else if (f.k === 'aura') { f.l = o ? 1.1 : FIRE_T; f.r = (1.9 + Math.min(.9, S.dmg / 60)) * sc * range; } /* 2026-12-26 弱かったので広く */
-  else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; if(!rankExtra)satColorAdd(f,S,'bolt'); return; }
+  else if (f.k === 'bolt') {
+    const live=B.en.filter(boltEligible).sort((a,b)=>hyp(a.x-p.x,a.y-p.y)-hyp(b.x-p.x,b.y-p.y)||a.id-b.id);
+    // 真上から落ちるので本体は床の壁と照準に左右されない。派生小雷槌は旧来の2体上限・近距離。
+    f.boltTargets=o?live.filter(e=>hyp(e.x-p.x,e.y-p.y)<=9*sc*range).slice(0,2):live;
+    f.boltCount=f.boltTargets.length;
+    // 全員同じ基礎倍率と同じ虹/加速段階。敵リストの順番は倍率に影響しない。
+    f.boltStage=Math.min(ACCEL_STEPS,Math.floor(Math.log2(Math.max(1,f.boltCount))));
+    f.boltPower=o?.85:Math.max(1.15,2.1/Math.pow(Math.max(1,f.boltCount),.19));
+    f.boltDrop=Math.max(.16,.32/formTempo(f,f.boltStage));f.l=f.boltDrop+.20;f.boltImpacts=[];
+    if(o)B.miniBolt=(B.miniBolt||0)+1;
+    B.fm.push(f);if(!rankExtra)satColorAdd(f,S,'bolt');return f;
+  }
   else if (f.k === 'tornado') { f.l = o ? 1.2 : 3.2; f.v = o ? 1.2 : 2.4; if(S.vortexCore){f.tr=o?1.9:2.9;f.pull=o?2:3.2;f.vortexSeen=new Set();} }
   else if (f.k === 'sat') { f.l = o ? 1.2 : FIRE_T; f.n2 = o ? 2 : S.formRank===3?6:S.formRank===2?4:S.dmg>40?4:3; f.blocks=o?1:S.formRank===3?6:S.formRank===2?5:4;
     // 10枠すべて形Ⅲでも余裕がある。高速再発射の極端な重複だけ全体144小衛星で止める。
@@ -737,6 +784,7 @@ function formStep(dt){
         break;
       }
     }
+    else if (f.k === 'bolt') boltStep(f);
     else if (f.k === 'quake') quakeStep(f,dt);
     else if (f.k === 'virus') virusSporeStep(f,dt);
     else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { const v = f.v * formTempo(f) * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
@@ -856,6 +904,7 @@ function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, range=f.range||1, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     if (f.k === 'beam') { const after=f.s.radiationBeam&&!f.echoReplay&&f.t>(f.beamLive||.6),a=(after?.48:f.echoReplay?.52:f.mini?.36:.72)*(.3+.7*k), i=Math.min(5,Math.floor(f.t/f.l*6)); for(let j=1;j<f.pts.length;j++){const [x,y]=f.pts[j-1],[xx,yy]=f.pts[j]; shLine('fx_beam_sheet',i,c,x,y-LIFT,xx,yy-LIFT,Math.max(f.s.sword?beamHalfWidth(f)*2:0,(f.s.radiationBeam?.68:f.echoReplay?.44:f.mini?.28:.44)*range),a,.92); shDraw('fx_beam_end_sheet',Math.floor((1-k)*4),c,X(xx),Y(yy-LIFT),T*(f.mini?.34:.55)*range,.5,.5,0,a); } }
+    else if (f.k === 'bolt') boltDraw(f);
     else if (f.k === 'spin' && IMG.fx_blade) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); fsp(IMG.fx_blade, 1.0 * (f.sc || 1)*range); }
     else if (f.k === 'spin') { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); g.strokeStyle = c; g.lineWidth = T * .12 * range; for (let i = 0; i < 2; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-T * .4*range, 0); g.lineTo(T * .4*range, 0); g.stroke(); } }
     else if (f.k === 'wave' && f.fx !== undefined && IMG.fx_wave_sheet) { shDraw('fx_wave_sheet', Math.floor(f.t/f.l*10), c, X(f.fx), Y(f.fy-LIFT), 2*f.w*T/.7,.5,180/256,Math.atan2(f.vy,f.vx)+Math.PI/2,.88); }
