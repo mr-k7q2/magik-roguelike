@@ -74,8 +74,8 @@ b=boot(true);assert.equal(C.opened(b.ui.meta),D.COURSES.length);assert.equal(b.u
 console.log('OK old developer save gets new course access without modifying normal saves');
 
 // Course ratings are display labels, not raw tuning multipliers; endgame has bigger steps.
-b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 8/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 10/);
-b.ui.set.hard=true;b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 15/);assert.match(b.screen(),/オーバーワールド<\/b><span>難易度 20/);
+b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 8/);assert.match(b.screen(),/オーバー<\/span><wbr><span class="course-word">ワールド<\/span><\/b><span>難易度 10/);
+b.ui.set.hard=true;b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大迷宮<\/b><span>難易度 15/);assert.match(b.screen(),/オーバー<\/span><wbr><span class="course-word">ワールド<\/span><\/b><span>難易度 20/);
 console.log('OK mirror and Overworld displayed ratings 8/10 and 15/20');
 
 // Only Ion's old save levelling changes; all other fields survive and repeat loads are idempotent.
