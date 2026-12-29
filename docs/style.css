@@ -1,4 +1,4 @@
-@font-face{font-family:'Nevra';src:url('font/nevra-script.woff') format('woff'),url('font/nevra-script.ttf') format('truetype');font-display:block;unicode-range:U+E100-E11F}
+@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=2') format('woff'),url('font/nevra-script.ttf?v=2') format('truetype');font-display:block;unicode-range:U+E100-E11F}
 .nev{font-family:'Nevra',sans-serif;letter-spacing:.08em}
 :root{--ink:#3a2418;--soft:#7a5a44;--cream:#f9ecd9;--paper:#fff6e8;--line:#c9a27c;--red:#c8462f;--gold:#eab13a;--sh:0 4px 0 #b98d66;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
