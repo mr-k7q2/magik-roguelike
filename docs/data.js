@@ -37,7 +37,7 @@ const BALLS = {
   bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中時、近くの敵1体に電撃が連鎖する', desc:'発射と同時に落雷し、周囲の敵に連鎖する'},
   tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'命中時に小さな竜巻を発生させ、周囲の敵を引き寄せる', desc:'ゆっくり進む竜巻で敵を引き寄せ、継続ダメージを与える'},
   sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'緩やかに敵を追尾する', desc:'周囲を旋回し、接触した敵に継続ダメージ'},
-  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'地面を伝う波。壁で止まり、命中した敵を減速させる'},
+  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'発射地点から前方に弧状に広がる地割れの波。壁でその方向だけ止まり、命中した敵を減速させる'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
   echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},

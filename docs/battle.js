@@ -229,7 +229,7 @@ let uid = 0;
 // ---------- 発射 ----------
 function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !B.q.includes(s)) B.q.push(s); }
 /* ---------- 玉以外のカタチ（2026-12-26 春さんの決め。数字は仮。絵が届くまでは図形で描く） ---------- */
-const fHit = (f, e, k) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: (f.vx || (e.x - B.p.x)) / v, vy: (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1), n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; if (f.s.orbComet) b.k *= 1 + .09 * Math.min(5, f.n - 1); strike(b, e); jackpotForm(f, e); };
+const fHit = (f, e, k, dir) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1), n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; if (f.s.orbComet) b.k *= 1 + .09 * Math.min(5, f.n - 1); strike(b, e); jackpotForm(f, e); };
 const nearF = (x, y, r, skip) => { let t = null, d = r; for (const e of B.en) if (!e.dead && !e.under && !(skip && skip.has(e))) { const q = hyp(e.x - x, e.y - y); if (q < d) { d = q; t = e; } } return t; };
 const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return hyp(px - ax - dx * t, py - ay - dy * t); };
 const orbRange=s=>s?.rangeScale||1;
@@ -268,20 +268,54 @@ function formMake(S, a, o, mult=1){
   else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; return; }
   else if (f.k === 'tornado') { f.l = o ? 1.2 : 3.2; f.v = o ? 1.2 : 2.4; }
   else if (f.k === 'sat') { f.l = o ? 1.2 : FIRE_T; f.n2 = o ? 2 : S.dmg > 40 ? 4 : 3; }
-  else if (f.k === 'quake') { f.l = 1.8 * sc; f.v = 6.5; if (!o) se('shoot'); }
+  else if (f.k === 'quake') { f.v = 6.5; f.travel = 1.8 * sc * range; f.l = f.travel + .22; f.maxR = f.v * f.travel; f.rad = 0; f.half = (o ? .36 : .50) * range; f.th = .30 * (o ? .65 : 1) * range; f.rays = Array.from({length:o?13:25},()=>Infinity); if (!o) se('shoot'); }
   else if (f.k === 'chain') { f.l = 1.6 * sc; f.v = 8; if (!o) se('shoot'); }
   B.fm.push(f);
+}
+// 衝撃波は発射地点を中心とした前方の弧。格子を正確に横切り、壁・壊せる壁の両方でその方向だけ止まる。
+// 元の衝撃波と同じく壁は壊さない。ほかの攻撃で壁を壊しても通過済みの波は復活しない。
+function quakeWall(ox,oy,a,reach){
+  const dx=Math.cos(a),dy=Math.sin(a),sx=Math.sign(dx),sy=Math.sign(dy),tx=Math.abs(dx)>1e-9?1/Math.abs(dx):Infinity,ty=Math.abs(dy)>1e-9?1/Math.abs(dy):Infinity;
+  let x=Math.floor(ox),y=Math.floor(oy),nx=tx===Infinity?Infinity:(sx>0?x+1-ox:ox-x)*tx,ny=ty===Infinity?Infinity:(sy>0?y+1-oy:oy-y)*ty;
+  const blocked=(i,j)=>i<0||j<0||i>=CO||j>=RO||B.m[j][i]>0;
+  if(blocked(x,y))return 0;
+  while(Math.min(nx,ny)<=reach){
+    const d=Math.min(nx,ny);
+    if(Math.abs(nx-ny)<1e-8){if(blocked(x+sx,y)||blocked(x,y+sy))return Math.max(0,d-.001);x+=sx;y+=sy;nx+=tx;ny+=ty;}
+    else if(nx<ny){x+=sx;nx+=tx;}else{y+=sy;ny+=ty;}
+    if(blocked(x,y))return Math.max(0,d-.001);
+  }
+  return Infinity;
+}
+function quakeStep(f,dt){
+  const prev=f.rad,r=f.rad=Math.min(f.maxR,prev+f.v*dt),n=f.rays.length,da=2*f.half/(n-1);
+  if(r<=prev)return;
+  for(let i=0;i<n;i++)if(f.rays[i]>r+f.th)f.rays[i]=Math.min(f.rays[i],quakeWall(f.ox,f.oy,f.a-f.half+i*da,r+f.th));
+  // 円と掃引した弧帯の距離。角度ごとの遮蔽を残すことで壁を抜けない。弧の先端も実際の当たり範囲に含める。
+  for(const e of B.en){
+    if(e.dead||e.under||e.gone>B.t||f.got.has(e))continue;
+    const dx=e.x-f.ox,dy=e.y-f.oy,d=hyp(dx,dy),ang=Math.atan2(dy,dx),off=Math.atan2(Math.sin(ang-f.a),Math.cos(ang-f.a)),q=clamp(off,-f.half,f.half),a=f.a+q,dr=off-q;
+    if(Math.abs(off)>Math.PI/2||d>r+f.th+e.r||d<prev-f.th-e.r)continue;
+    const u=clamp((q+f.half)/da,0,n-1),stop=Math.min(f.rays[Math.floor(u)],f.rays[Math.ceil(u)]);
+    const reach=Math.min(r,stop);if(reach<prev-f.th||stop===0)continue;
+    const along=d*Math.cos(dr),side=d*Math.sin(dr),rr=clamp(along,Math.min(prev,reach),reach);
+    if(hyp(along-rr,side)>f.th+e.r)continue;
+    // 中心までの線も確認。隣の見える角度から壁越しに当てない。
+    if(quakeWall(f.ox,f.oy,ang,d)!==Infinity||d>stop+e.r)continue;
+    f.got.add(e);fHit(f,e,.85,[Math.cos(a),Math.sin(a)]);e.slow=Math.max(e.slow,.8);e.slowK=e.big?.8:.55;
+  }
 }
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd); fHit(f, e, k); };
     if (f.k === 'beam') { for (const e of B.en) if (!e.dead) for (let i = 1; i < f.pts.length; i++) if (segD(e.x, e.y, f.pts[i - 1][0], f.pts[i - 1][1], f.pts[i][0], f.pts[i][1]) < e.r + .22*range) { tick(e, .12, .32); break; } }
-    else if (f.k === 'spin' || f.k === 'chain' || f.k === 'quake' || f.k === 'tornado') { const v = f.v * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
-      if (f.stop) continue; /* 衝撃波は壁で止まって、止まる絵（3コマ）を見せてから消える */ if (solid(nx, ny)) { if (f.k === 'tornado') { if (solid(nx, f.y)) f.vx = -f.vx; if (solid(f.x, ny)) f.vy = -f.vy; } else if (f.k === 'quake') { f.stop = true; f.t = Math.max(f.t, f.l - .25); continue; } else { f.t = f.l; continue; } } else { f.x = nx; f.y = ny; }
+    else if (f.k === 'quake') quakeStep(f,dt);
+    else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { const v = f.v * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
+      if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') { if (solid(nx, f.y)) f.vx = -f.vx; if (solid(f.x, ny)) f.vy = -f.vy; } else { f.t = f.l; continue; } } else { f.x = nx; f.y = ny; }
       if (f.k === 'tornado') { const R = (f.tr || (f.mini ? 1.5 : 2.2))*range, hr = (f.mini ? .7 : 1.1)*range; for (const e of B.en) if (!e.dead && !e.big) { const d = hyp(e.x - f.x, e.y - f.y); if (d < R && d > .2) move(e, (f.x - e.x) / d * (f.pull || 2.2) * dt, (f.y - e.y) / d * (f.pull || 2.2) * dt, e.br); if (d < hr) tick(e, .3, .22); } }
-      else for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const w = (f.k === 'quake' ? .65 : .45) * (f.mini ? .7 : 1)*range, along = (e.x - f.x) * f.vx + (e.y - f.y) * f.vy, side = Math.abs((e.x - f.x) * -f.vy + (e.y - f.y) * f.vx); if (Math.abs(along) < e.r + .3*range && side < e.r + w) { f.got.add(e);
+      else for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const w = .45 * (f.mini ? .7 : 1)*range, along = (e.x - f.x) * f.vx + (e.y - f.y) * f.vy, side = Math.abs((e.x - f.x) * -f.vy + (e.y - f.y) * f.vx); if (Math.abs(along) < e.r + .3*range && side < e.r + w) { f.got.add(e);
         if (f.k === 'chain') { fHit(f, e, 1); let from = e, sk = new Set([e]); for (let i = 0; i < 2; i++) { const t = nearF(from.x, from.y, 3*range, sk); if (!t) break; sk.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); fHit(f, t, .7); from = t; } f.t = f.l; break; }
-        fHit(f, e, f.k === 'quake' ? .85 : 1.4); if (f.k === 'quake') { e.slow = Math.max(e.slow, .8); e.slowK = e.big ? .8 : .55; } } } }
+        fHit(f, e, 1.4); } } }
     else if (f.k === 'wave') { f.d += f.v * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t * 1.2) * (f.mini ? .6 : 1)*range; f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy) && f.bn-- > 0) { f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d; } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
     else if (f.k === 'aura') { if (!f.mini) { f.x = p.x; f.y = p.y; } for (const e of B.en) if (!e.dead && hyp(e.x - f.x, e.y - f.y) < f.r + e.r * .5) tick(e, .35, .5); }
     else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr; for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5*range) tick(e, .3, .7); } } }
@@ -319,6 +353,37 @@ function spawnRift(x,y,progress,scale=1){
 }
 const FPS = 12; // 粘土らしく、1秒12コマ
 function fsp(im, w, dx = 0, dy = 0){ const h = w * im.height / im.width; g.drawImage(im, (dx - w / 2) * T, (dy - h / 2) * T, w * T, h * T); } /* 今の原点を中心に、幅 w マスで絵を置く */
+// 連続する見える弧を、既存の粘土地割れシートの短い接線タイルで描く。幅の拡大と各方向の遮蔽は判定と同じ。
+function quakeDraw(f){
+  if(!f.rays||f.rad<.015)return;
+  const n=f.rays.length,da=2*f.half/(n-1),r=f.rad,fade=clamp((f.l-f.t)/.22,0,1),col=f.s.col,alpha=(f.mini?.68:.94)*fade;
+  const i0=Math.max(0,Math.floor(f.ox-r-f.th-1)),i1=Math.min(CO-1,Math.floor(f.ox+r+f.th+1)),j0=Math.max(0,Math.floor(f.oy-r-f.th-1)),j1=Math.min(RO-1,Math.floor(f.oy+r+f.th+1));
+  g.save();g.beginPath();for(let y=j0;y<=j1;y++)for(let x=i0;x<=i1;x++)if(!B.m[y][x])g.rect(X(x),Y(y),T,T);g.clip();
+  const visible=i=>f.rays[i]>=r-.18,runs=[];let i=0;
+  while(i<n){
+    if(!visible(i)){i++;continue;}const lo=i;while(i+1<n&&visible(i+1))i++;const hi=i++;
+    const a0=f.a-f.half+Math.max(0,lo-.25)*da,a1=f.a-f.half+Math.min(n-1,hi+.25)*da;
+    runs.push({a0,a1,len:Math.max(.08,r*(a1-a0)),tiles:1});
+  }
+  // 一発の描画負荷は固定上限（単独の離れた弧にも最低1タイル）。余った分は長い弧へ。
+  let extra=Math.max(0,(f.mini?7:13)-runs.length);
+  while(extra--){let longest=null;for(const q of runs)if(q.len/q.tiles>1.15&&(!longest||q.len/q.tiles>longest.len/longest.tiles))longest=q;if(!longest)break;longest.tiles++;}
+  for(const {a0,a1,len,tiles} of runs){
+    // 地割れシートの細い溝が明るい床でも読めるように、同じ弧の直下に浅い地面の陰と土色の縁を重ねる。
+    // 輪郭は実際の弧帯の幅より細く、壁側への描き足しはしない。
+    g.save();g.globalAlpha*=alpha*.38;g.strokeStyle='#372b25';g.lineWidth=T*f.th*.95;g.beginPath();g.arc(X(f.ox),Y(f.oy),r*T,a0,a1);g.stroke();
+    g.globalAlpha*=1.35;g.strokeStyle=col||'#e0b070';g.lineWidth=T*f.th*.42;g.stroke();g.restore();
+    for(let j=0;j<tiles;j++){
+      const a=a0+(a1-a0)*(j+.5)/tiles,rad=Math.min(r,f.rays[Math.round(clamp((a-f.a+f.half)/da,0,n-1))]);
+      const x=f.ox+Math.cos(a)*rad,y=f.oy+Math.sin(a)*rad,w=Math.max(.12,len/tiles)/.72*T,hk=(2*f.th*T/.65)/(w*.5);
+      const qi=f.t>=f.travel?6+Math.floor((1-fade)*3):Math.floor(f.t*FPS+j*.7)%6;
+      if(!shDraw('fx_quake_sheet',qi,col,X(x),Y(y),w,.5,.5,a+Math.PI/2,alpha,hk)){
+        g.save();g.globalAlpha*=alpha;g.strokeStyle=col;g.lineWidth=T*f.th;g.beginPath();g.arc(X(f.ox),Y(f.oy),rad*T,a0+(a1-a0)*j/tiles,a0+(a1-a0)*(j+1)/tiles);g.stroke();g.restore();
+      }
+    }
+  }
+  g.restore();
+}
 function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, range=f.range||1, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -332,9 +397,7 @@ function formDraw(){
     else if (f.k === 'tornado') { g.strokeStyle = c; g.lineWidth = T * .1; for (let i = 0; i < 4; i++) { g.globalAlpha = .7 - i * .12; g.beginPath(); g.ellipse(X(f.x), Y(f.y - i * .35), T * (.35 + i * .18)*range, T * (.12 + i * .05)*range, f.t * 8 + i, 0, TAU); g.stroke(); } }
     else if (f.k === 'sat' && IMG.fx_sat) { const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr - LIFT; glow(c, x, y, .45 * rr, .5); g.save(); g.translate(X(x), Y(y)); fsp(IMG.fx_sat, .8 * rr); g.restore(); } }
     else if (f.k === 'sat') { const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y; for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2; glow(c, cx + Math.cos(a) * 1.5*range, cy + Math.sin(a) * 1.1*range - LIFT, .45, .6); g.fillStyle = c; g.beginPath(); g.arc(X(cx + Math.cos(a) * 1.5*range), Y(cy + Math.sin(a) * 1.1*range - LIFT), T * .2*range, 0, TAU); g.fill(); } }
-    else if (f.k === 'quake' && IMG.fx_quake_sheet) { const tl=f.l-f.t, qi=tl<.25?6+(1-tl/.25)*3:Math.floor(f.t*FPS)%6,w=.65*(f.mini?.7:1)*range; shDraw('fx_quake_sheet',qi,c,X(f.x),Y(f.y),2*w*T/.58,.5,.5,Math.atan2(f.vy,f.vx)+Math.PI/2); }
-    else if (f.k === 'quake' && IMG.fx_pebble) { g.strokeStyle = c; g.lineWidth = T * .14; g.globalAlpha = .55; const ox = -f.vy, oy = f.vx; g.beginPath(); for (let i = -4; i <= 4; i++) { const u = i / 4 * .65*range, j = (i % 2) * .18; g.lineTo(X(f.x + ox * u + f.vx * j), Y(f.y + oy * u + f.vy * j)); } g.stroke(); g.globalAlpha = 1; for (let i = 0; i < 3; i++) { const u = (i - 1) * .5*range, ph = (f.t * 5 + i * .37) % 1, hy = Math.sin(ph * Math.PI) * .45; g.save(); g.translate(X(f.x + ox * u), Y(f.y + oy * u - hy)); g.rotate(f.t * 6 + i); fsp(IMG.fx_pebble, .34 + (i === 1) * .06); g.restore(); } /* 地割れの上を小石が跳ねる（当たる幅0.65の中） */ }
-    else if (f.k === 'quake') { g.strokeStyle = c; g.lineWidth = T * .18; g.globalAlpha = .8; const ox = -f.vy, oy = f.vx; g.beginPath(); for (let i = -4; i <= 4; i++) { const u = i / 4 * .65*range, j = (i % 2) * .18; g.lineTo(X(f.x + ox * u + f.vx * j), Y(f.y + oy * u + f.vy * j)); } g.stroke(); }
+    else if (f.k === 'quake') quakeDraw(f);
     else if (f.k === 'chain' && IMG.fx_chain) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.a + Math.sin(f.t * 10) * .25); fsp(IMG.fx_chain, .78 * (f.sc || 1)*range); }
     else if (f.k === 'chain') { g.fillStyle = c; g.strokeStyle = '#3a3a48'; g.lineWidth = 3; g.beginPath(); g.ellipse(X(f.x), Y(f.y - LIFT), T * .26*range, T * .16*range, f.a, 0, TAU); g.fill(); g.stroke(); }
     g.restore(); }
