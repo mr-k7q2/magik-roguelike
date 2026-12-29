@@ -14,9 +14,9 @@ class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
 const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);
 const Bt=ctx.Battle;
-async function init(lv,x=2.5,y=8.5,a=0,split=false){
+async function init(lv,x=2.5,y=8.5,a=0,split=false,rank=1){
  const r=C.newRun('forest',14,true);
- r.balls=[C.mk('quake',lv,r)];if(split){r.balls.push(C.mk('split',lv,r));C.fuse(r,0,1);}
+ r.balls=[C.mk('quake',lv,r)];if(rank>1)r.balls[0].fr=rank;if(split){r.balls.push(C.mk('split',lv,r));C.fuse(r,0,1);}
  await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:8,set:{auto:false,soft:true,shake:false},onEnd:noop});
  const B=Bt.B;B.manual=true;B.god=true;B.state='play';B.en=[];B.warn=[];B.wave=B.waves.length;B.eb=[];B.grw=[];B.small=[];B.wT=1e9;
  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.p.x=x;B.p.y=y;B.aim=a;B.shLog={};return B;
@@ -47,6 +47,15 @@ function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.dra
  {const B=await init(10,2.5,8.5,0,true);for(let i=0;i<10;i++)target(3.5+i*.4,8.2+(i%3)*.25);const f=fire(B);let seen=false;
   for(let i=0;i<105;i++){advance();const m=B.fm.filter(q=>q.mini&&q.k==='quake');assert(m.length<=24);for(const q of m){seen=true;assert(q.maxR<f.maxR);assert(q.half<f.half);assert.equal(q.range,f.range);assert(q.rays.length===13);assert(q.dv<=3);}}
   assert(seen,'split color actually spawned mini quake');Bt.stop();}
+ // Form II is one full circle, III exactly two circles at the initial launch origin.
+ for(const rank of [2,3])for(const wall of [0,1,2]){
+   const B=await init(6,5.5,8.5,0,false,rank);if(wall)B.m[8][7]=wall;
+   const right=target(8.5,8.5),left=target(2.5,8.5),top=target(5.5,5.5),bottom=target(5.5,11.5);
+   const f=fire(B);assert(f.fullCircle&&f.half===Math.PI&&f.rays.length===73);const waves=new Set([f]);advance(8);B.p.x=4.5;B.p.y=12.5;
+   for(let i=0;i<110;i++){advance();for(const q of B.fm)if(q.k==='quake'&&!q.mini){waves.add(q);assert(q.fullCircle);assert.equal(q.ox,5.5);assert.equal(q.oy,8.5);assert.equal(q.th,.3);}if(i===23)capture('rank-'+rank+'-wall-'+wall);}
+   assert.equal(waves.size,rank===2?1:2);for(const q of waves){assert(q.got.has(left)&&q.got.has(top)&&q.got.has(bottom));assert.equal(q.got.has(right),!wall);}
+   assert.equal(right.hp<right.max,!wall);assert.equal(B.m[8][7],wall);assert(left.hp<left.max&&top.hp<top.max&&bottom.hp<bottom.max);Bt.stop();
+ }
  // Uncluttered native proof: vertical aim, expanding arc snapshots before any target collision;
  // second volley with central wall demonstrates a real gap, not a straight projectile.
  if(native&&out){

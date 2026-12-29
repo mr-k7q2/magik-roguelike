@@ -59,7 +59,9 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
   const B=await init('sat',null,6,a,rank),center=target(B.p.x,B.p.y);fire(B);const f=B.fm[0],rr=C.rangeScale(6),offsets=rank===2?[0,Math.PI/2]:[0,Math.PI/3,-Math.PI/3],budget=rank===2?5:6;
   assert.equal(f.n2,rank*2);assert.equal(f.blocks,budget);
   function check(){
-   const nodes=B.satNodes.filter(n=>n.owner===f);assert.equal(nodes.length,rank*2);assert.equal(new Set(nodes.map(n=>n.lane)).size,rank*2);
+   const all=B.satNodes.filter(n=>n.owner===f),nodes=all.filter(n=>!n.sub),kids=all.filter(n=>n.sub);
+   assert.equal(nodes.length,rank*2);assert.equal(kids.length,rank*2*(rank-1));assert.equal(new Set(all.map(n=>n.lane)).size,all.length);
+   for(const parent of nodes){const children=kids.filter(n=>n.parent.lane===parent.lane);assert.equal(children.length,rank-1);for(const n of children){assert(Math.abs(Math.hypot(n.x-parent.x,n.y-parent.y)-.65*rr)<1e-9);assert(Math.abs(n.r-.16*rr)<1e-9);}}
    for(let j=0;j<rank;j++){
     const pair=nodes.filter(n=>n.orbit===j);assert.equal(pair.length,2);
     const theta=a+offsets[j],c=Math.cos(theta),s=Math.sin(theta);
@@ -69,19 +71,25 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
    return nodes;
   }
   let nodes=check();capture('sat-rank-clean-'+rank+'-'+a.toFixed(2));const hits=nodes.map(n=>target(n.x,n.y));advance();assert(hits.every(e=>e.hp<e.max),'every visible satellite has contact damage');assert.equal(center.hp,center.max,'crossed paths do not fill their interior');
+  const children=B.satNodes.filter(n=>n.owner===f&&n.sub),parents=B.satNodes.filter(n=>n.owner===f&&!n.sub),separate=children.find(n=>parents.every(q=>Math.hypot(q.x-n.x,q.y-n.y)>.64));
+  assert(separate,'independent small satellite');const kidTarget=target(separate.x,separate.y);advance();assert(kidTarget.hp<kidTarget.max,'small satellite deals real contact damage');assert(f.childHC.has(kidTarget));
   B.aim=a+1;B.p.x+=.1;advance();check();assert.equal(f.a,a);
   ellipseCalls.length=0;Bt.draw();capture('sat-rank-'+rank+'-'+a.toFixed(2));if(!native){const traces=ellipseCalls.filter(q=>Math.abs(q[2]/q[3]-2.4/.9)<1e-9);for(const theta of offsets.map(x=>a+x))assert(traces.some(q=>Math.abs(q[4]-theta)<1e-9),'drawn ellipse has the same angle as collision');}
   for(let j=0;j<=budget;j++){
-   const n=check()[j%(rank*2)],b=shot(n.x,n.y);B.eb=[b];advance();assert.equal(!!b.dead,j<budget);B.eb=[];if(j<budget)advance(28);
+   const n=j===0?B.satNodes.find(n=>n.owner===f&&n.sub):check()[j%(rank*2)],b=shot(n.x,n.y);B.eb=[b];advance();assert.equal(!!b.dead,j<budget);B.eb=[];if(j<budget)advance(28);
   }
   assert.equal(f.blocks,0);assert.equal(B.satBlocks,budget);Bt.stop();
  }
  // Six independently tracked comet lanes follow the same contacts; acceleration changes actual orbital phase.
  {const B=await init('sat','comet',6,.3,3,'accel'),e=target(B.p.x,B.p.y);fire(B);const f=B.fm[0],before=f.o;advance(36);
-  assert(f.o-before>36*dt*3.2,'accel increases true orbit angular velocity');assert.equal(f.cometSat.length,6);assert.equal(f.cometLanes.length,6);assert.equal(B.satNodes.filter(n=>n.owner===f).length,6);
-  for(const n of B.satNodes.filter(n=>n.owner===f)){const prev=f.cometSat[n.lane];assert(Math.hypot(prev[0]-n.x,prev[1]-n.y)<1e-9);assert(f.cometLanes[n.lane]);}
+  assert(f.o-before>36*dt*3.2,'accel increases true orbit angular velocity');assert.equal(f.cometSat.length,6);assert.equal(f.cometLanes.length,6);assert.equal(B.satNodes.filter(n=>n.owner===f).length,18);
+  for(const n of B.satNodes.filter(n=>n.owner===f&&!n.sub)){const prev=f.cometSat[n.lane];assert(Math.hypot(prev[0]-n.x,prev[1]-n.y)<1e-9);assert(f.cometLanes[n.lane]);}
   assert(B.cometTails.length<=420);assert.equal(e.hp,e.max);Bt.draw();Bt.stop();
  }
+ // Artificially saturate the live fire queue: full sets of child satellites, no unbounded growth.
+ {const B=await init('sat',null,6,0,3),dummy=target(1.5,14.5);for(let i=0;i<20;i++){B.slots[0].ready=true;B.slots[0].cd=0;fire(B);}
+  assert(B.fm.filter(f=>f.k==='sat').length>=20);assert(B.satNodes.filter(n=>n.sub).length<=144);
+  assert(B.fm.filter(f=>f.k==='sat').every(f=>f.satChildren===0||f.satChildren===2));Bt.stop();}
  // Aura covers its interior but does not acquire defensive satellites.
  {const B=await init('aura'),e=target(B.p.x,B.p.y);fire(B);assert(e.hp<e.max);const q=shot(B.p.x+.8,B.p.y);B.eb=[q];advance();assert(!q.dead);assert.equal(B.satNodes.length,0);capture('aura');Bt.stop();}
  // Colors work on actual projectile, laser, blade and all other non-ball forms, including instant bolt.
@@ -102,5 +110,5 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
   for(let i=0;i<40;i++)B.balls.push({...b,slot:null,small:true,dv:1,x:2.5+i%6,y:4.5+Math.floor(i/6),tr:[],satAdded:false});
   advance(3);assert(B.satColors.length<=12);assert(B.satNodes.length<=12);Bt.stop();
  }
- console.log('PASS satellite: rank I/II/III crossed ellipse geometry and aim lock at six combinations; contact only, budget 4, .45s cooldown, aura unchanged; all nine shape/color combinations including instant bolt, special orbs exempt, capped derived effects; '+(native?'native canvas actual sprite proof':'mock canvas'));
+ console.log('PASS satellite: rank I/II/III crossed ellipse geometry + orbiting child satellites and aim lock at six combinations; contact only, budget 4, .45s cooldown, aura unchanged; all nine shape/color combinations including instant bolt, special orbs exempt, capped derived effects; '+(native?'native canvas actual sprite proof':'mock canvas'));
 })().catch(e=>{console.error(e);process.exitCode=1});

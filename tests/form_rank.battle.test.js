@@ -43,7 +43,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   if(k==='sat')assert.equal(maxSat,[0,3,4,6][fr]);
   else if(k==='chain')assert(stat.hits>=3+(fr-1),k+' actual targets '+stat.hits);
   else if(k==='bolt')assert(stat.hits>=fr*4,k+' actual pulses '+stat.hits);
-  else {assert.equal(extra.size,fr-1,k+' exact nonrecursive extra shapes');if(k==='aura')assert.equal(maxAura,fr);}
+  else {assert.equal(extra.size,k==='quake'?(fr===3?1:0):fr-1,k+' exact nonrecursive extra shapes');if(k==='aura')assert.equal(maxAura,fr);}
   report[k+fr]={hits:stat.hits,damage:Math.round(stat.damage),forms:forms.size,extra:extra.size,maxSat,maxAura,boltFx};Bt.stop();
  }
  // Rank III alongside both new independent color effects: actual parent and extra shape retain them.
