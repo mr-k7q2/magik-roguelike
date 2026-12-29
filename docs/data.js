@@ -346,11 +346,11 @@ const ELITE_LAYERS = [
   [
     {id:'l3_chapel', name:'歩く小聖堂', hp:1.10, gim:'guard', gims:['guard','armor'], pats:['chapel_chime','summon','prism'], note:'鐘楼が呼び出す子分と二重の守り。十字の光を避け、鎧が開く隙を狙う。'},
     {id:'l3_door', name:'裂け目の妖精', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'羽の両側から迫る裂け目の弾を放つ。姿を消し、跡に呪いの床を残す。'},
-    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'手から手が生える異形の術師。時間差の砂の輪と交差弾を操る。正面を避け、回復する前に追撃を。'},
+    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'手から手が生える術師。時間差の砂の輪と交差弾を操る。'},
     {id:'l3_hands', name:'灯眼の浮遊体', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['eye_lights','fan5','slam'], note:'周りを浮遊する灯眼がずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
     {id:'l3_chainbeast', name:'鎖喰らいの魔獣', hp:1.14, gim:'enrage', gims:['enrage','front'], pats:['chain_pounce','charge','ring'], note:'鎖を引くような時間差の突進と弾。前盾を避け、怒りで加速する前に削る。'},
     {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
-    {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
+    {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管が順番に弾を放つ。危険床を残す。'},
     {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
   ]
 ];
@@ -359,7 +359,7 @@ for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.a
 const RARE_BOSS_RATE=.01;
 const BOSS_RARE = [
   {id:'l3_exile',name:'首なしの亡命者',img:'el_l3_exile',layer:3,rareBoss:true,hp:1.15,gim:'phase',gims:['phase','regen'],pats:['exile_shed','exile_parry','clones'],sp:{t:'rebirth',name:'終わらない蘇生'},bgm:'rare_exile',note:'死ぬたびに別の器を使い、過去の身体が亡霊になった。突進と反撃、残された器からの時間差攻撃。'},
-  {id:'l3_towerknight',name:'塔に喰われた剣士',img:'el_l3_towerknight',layer:3,rareBoss:true,hp:1.18,gim:'armor',gims:['armor','thorns'],pats:['tower_slash','tower_whirl','slam'],sp:{t:'demon',name:'悪魔化・限界突破'},bgm:'rare_towerknight',note:'登り続けた塔に魂を奪われた剣士。悪魔化するたびに斬撃が強まり、旋風が重なる。鎧の隙を狙え。'},
+  {id:'l3_towerknight',name:'塔に喰われた剣士',img:'el_l3_towerknight',layer:3,rareBoss:true,hp:1.18,gim:'armor',gims:['armor','thorns'],pats:['tower_slash','tower_whirl','slam'],sp:{t:'demon',name:'悪魔化・限界突破'},bgm:'rare_towerknight',note:'塔に魂を奪われた剣士。悪魔化するたびに斬撃と旋風が強まる。'},
   {id:'l3_nighthunter',name:'永夜の狩人',img:'el_l3_nighthunter',layer:3,rareBoss:true,hp:1.14,gim:'enrage',gims:['enrage','trail'],pats:['night_whip','night_cross','night_rain'],sp:{t:'endless',name:'夜明けなき武器進化'},bgm:'rare_nighthunter',note:'夜を生き延びた果てに死神の役目を引き継いだ狩人。横薙ぎの鞭、十字の反射弾、聖なる雨が進化して重なる。'},
   {id:'l3_storykeeper',name:'木彫りの語り部',img:'el_l3_storykeeper',layer:3,rareBoss:true,hp:1.16,gim:'guard',gims:['guard','regen'],pats:['cabin_capture','cabin_beasts','cabin_scale'],sp:{t:'moontrial',name:'最後の月の試練'},bgm:'rare_storykeeper',note:'カメラで命を写し取り、獣の札へ閉じ込めた語り部。獣を生贄にし天秤を傾ける。最後の月は大きな光と弾幕を放つ。'},
 ];
@@ -538,22 +538,22 @@ const EXTRA_ADD = [];
 // 2026-12-26 雑魚を約4倍に。1コースに 1層目4・2層目6・3層目8 を足す（攻撃の動き role は16種、ROLES に説明）。絵が届くまでは仮の絵（tmp）
 // 3層目は、灰と祈りの世界から来た、不穏な者たち
 const ROLES = {
-  homing:'ゆっくり曲がる追尾弾。立ち止まると危険。',
-  fan:'溜めの後、扇状に5発放つ。弾の隙間が回避の鍵。',
-  wave:'波打つ弾を2発放つ。波の谷間が安全地帯。',
+  homing:'緩やかに曲がる追尾弾。',
+  fan:'溜めの後、扇状に5発。',
+  wave:'波打つ弾を2発放つ。',
   ring:'発光を合図に全周へ輪状弾を放つ。',
-  mortar:'足元に予告印を付け、遅れて攻撃を落とす。予告範囲から離れること。',
-  kite:'接近すると後退し、距離を取って射撃する。壁際で追い詰めやすい。',
-  lancer:'赤い予告線に沿って直線突進。横方向に回避する。',
-  feint:'白線はフェイント。停止中は玉の威力1.5倍。本当の突進は赤線で予告する。',
-  summon:'一定間隔で小さな手下を召喚する。増援が増える前に撃破したい。',
-  healer:'緑の光で結んだ仲間を回復する。回復を止めるには術者を先に倒す。',
+  mortar:'予告した足元に攻撃を落とす。',
+  kite:'接近すると後退しながら射撃。',
+  lancer:'赤い予告線に沿って突進。',
+  feint:'白線はフェイント、赤線は突進。停止中は玉の威力1.5倍。',
+  summon:'一定間隔で手下を召喚。',
+  healer:'緑の光で結んだ仲間を回復。',
   aura:'周囲の仲間を守り、玉のダメージを半減させる。',
   bomber:'接近すると発光し、1秒後に爆発する。',
   burrow:'地中に潜り、予告の輪から飛び出して弾を放つ。潜行中は攻撃無効。',
   mason:'周囲に壁を生やして進路を塞ぐ。壁は玉で破壊可能。',
-  sniper:'長い予告線の先に高速弾を1発放つ。予告中に横へ回避する。',
-  orbit:'周囲を旋回しながら射撃する。逆方向への移動が有効。',
+  sniper:'長い予告線に沿って高速弾1発。',
+  orbit:'旋回しながら射撃。',
 };
 const EXTRA2 = {
   forest: [[1,'mossling','苔の見習い','fan'],[1,'sporer','胞子まき','mortar'],[1,'acornguard','どんぐり衛兵','kite'],[1,'leafling','木の葉の使い魔','orbit'],
