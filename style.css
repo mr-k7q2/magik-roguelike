@@ -1,5 +1,5 @@
-@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=2') format('woff'),url('font/nevra-script.ttf?v=2') format('truetype');font-display:block;unicode-range:U+E100-E11F}
-.nev{font-family:'Nevra',sans-serif;letter-spacing:.08em}
+@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=3') format('woff'),url('font/nevra-script.ttf?v=3') format('truetype');font-display:block;unicode-range:U+E100-E11F}
+.nev{font-family:'Nevra',sans-serif;letter-spacing:0;font-weight:normal}
 :root{--ink:#3a2418;--soft:#7a5a44;--cream:#f9ecd9;--paper:#fff6e8;--line:#c9a27c;--red:#c8462f;--gold:#eab13a;--sh:0 4px 0 #b98d66;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;height:100%;overflow:hidden;background:#f6e5cf;overscroll-behavior:none}
@@ -579,7 +579,7 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 実験中は爆弾ボタンを明示（アイコン＋個数はそのまま） */
 .lab-active.inbattle #btnBomb::before{content:'爆弾を置く';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#382817;color:#fff8e9;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:900;pointer-events:none}
 
-@font-face{font-family:OutsideScript;src:url('font/outside-script.woff?v=2') format('woff'),url('font/outside-script.ttf?v=2') format('truetype');font-display:swap;unicode-range:U+E200-E221}
+@font-face{font-family:OutsideScript;src:url('font/outside-script.woff?v=3') format('woff'),url('font/outside-script.ttf?v=3') format('truetype');font-display:swap;unicode-range:U+E200-E22D}
 .outer-glyph{font-family:OutsideScript,sans-serif;letter-spacing:.02em;font-size:1.13em;font-weight:normal}.name-reading{display:block;font-size:.63em;color:var(--soft);font-family:inherit;line-height:1.2}.char-spell{display:block;font-size:.67em;margin:0 auto 3px;color:#725276}.language-page{max-width:760px;margin:0 auto;padding:0 0 32px}.language-panel{border:2px solid #c7ab8e;border-radius:20px;background:var(--paper);padding:16px;margin:12px 0}.language-panel h2{margin:0 0 6px;font-size:23px}.language-panel h3{margin:18px 0 8px;font-size:17px}.language-panel p{line-height:1.55;margin:4px 0 12px}.language-panel small{font-size:12px;color:#725841}.lang-alphabet,.lang-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px}.lang-words{grid-template-columns:repeat(auto-fit,minmax(91px,1fr))}.lang-alphabet>div,.lang-words>div,.lang-example,.outer-word{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff6e6;border:1px solid #d5bda1;border-radius:10px;padding:9px 4px;min-width:0;overflow-wrap:anywhere}.lang-alphabet .nev,.lang-words .nev,.lang-example .nev{font-size:21px;line-height:1.4}.lang-words b{font-size:12px}.lang-example{margin:6px 0;gap:3px}.outer-word{margin:12px 0;gap:7px}.outer-word .outer-glyph{font-size:46px}.outer-word b{font-size:15px}
 
 .character-full-name{display:block;font-size:10px;line-height:1.35;color:#776052;overflow-wrap:anywhere;padding:2px 5px;margin:3px auto 5px;text-align:center;font-weight:normal}
@@ -588,6 +588,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .outer-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.outer-examples .outer-word{margin:4px 0}.outer-examples .outer-glyph{font-size:clamp(27px,8vw,46px)}.lang-example .outer-glyph{font-size:36px}
 
 .lang-alphabet .outer-glyph,.lang-words .outer-glyph{font-size:26px;line-height:1.4}.name-outer{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal}.name-nevra{font-family:Nevra,system-ui,sans-serif;font-weight:normal}.dx .outer-glyph,.dx .nev{line-height:1.4}.outer-choice{font-family:OutsideScript,Nevra,system-ui,sans-serif}
-#bossName.outer-glyph{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal;letter-spacing:.02em}#bossName.nev{font-family:Nevra,system-ui,sans-serif;font-weight:normal;letter-spacing:.04em}.enemy-script-select{font-family:OutsideScript,Nevra,system-ui,sans-serif}.enemy-script-select option{font-family:OutsideScript,Nevra,system-ui,sans-serif}
+#bossName.outer-glyph{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal;letter-spacing:.02em}#bossName.nev{font-family:Nevra,system-ui,sans-serif;font-weight:normal;letter-spacing:0}.enemy-script-select{font-family:OutsideScript,Nevra,system-ui,sans-serif}.enemy-script-select option{font-family:OutsideScript,Nevra,system-ui,sans-serif}
 
 .lang-alphabet>div b{font-size:12px;line-height:1.3}.lang-alphabet>div small{font-size:11px;overflow-wrap:anywhere}
+
+.mark-tier{font-size:14px;margin:9px 0 6px;color:var(--soft)}.outer-mark-tier.tier-1>div{border-color:#9b82b5;background:#f0e7f5}.outer-mark-tier.tier-2>div{border-color:#b58446;background:#f8e8cd}.outer-mark-tier.tier-2 .outer-glyph{color:#805334}
