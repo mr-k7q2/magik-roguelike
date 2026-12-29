@@ -61,10 +61,32 @@ const CH_T = {
   'ガラスの蝶': {sp: ['ish meni-en sha ka', '小さな鏡たちよ、降りよ'], g: ['ish mel ka', '鏡よ、返せ']},
   '動く大鏡': {sp: ['ish vael khel ka', '大いなる鏡よ、裂け'], g: ['ish mel ka', '鏡よ、返せ']},
   '？？？': {sp: ['neth-en na ish orva ka', '鏡の影たちよ、目覚めよ'], g: ['neth sha ka', '影よ、降りよ']},
+  // ---- オーバーワールド: 人外と概念の詠唱 ----
+  '混生の母胎': {sp:['mira-en neth-en hara ka','命も影も、ひとつに集え'],g:['mira ne vor ka','命よ、消えるな']},
+  '境界の脱皮者': {sp:['ish na mira khel ka','命の境界よ、裂けよ'],g:['ish du vor','鏡の中に、消える']},
+  '異相の王冠': {sp:['ora-en na esh mel ka','星と核の相を返せ'],g:['ora-en ren ka','核たちよ、巡れ']},
+  '生存圧の化身': {sp:['mira vael drun ka','命よ、巨大な圧に崩れよ'],g:['mira orva ka','命よ、目覚めよ']},
+  '名付けられぬ原初': {sp:['neth na mira vael orva ka','未分の命よ、目覚めよ'],g:['mira na ish mel ka','命と鏡よ、返せ']},
+  '事象の終端': {sp:['esh-en mira-en leth ka','星も命も、最後に鎮まれ'],g:['ora thur rakh ka','静かな核よ、縛れ']},
   // ---- エリート（ギミックだけ） ----
+  '膜の捕食者':{g:['mira na neth sha ka','命と影よ、降りよ']},
+  '屈折する旅人':{g:['ish na esh mel ka','鏡と星よ、返せ']},
+  '上書きされた記憶':{g:['neth neri leth ka','古き影よ、鎮まれ']},
+  '群体の王':{g:['mira-en ren ka','命たちよ、巡れ']},
+  '相反する存在':{g:['ora-en na ish vor ka','相反する相よ、虚ろになれ']},
+  '運命の織り手':{g:['ves neri rakh ka','古き呪いよ、縛れ']},
   '石頭の騎士': {g: '正面から来い。受けて立つ'}, '人形つかい': {g: 'わたしの人形たち、守って'}, 'よみの占星術師': {g: '星は、あなたの玉をはじく'},
   '歯車の発明家': {g: 'さわったら、ぜんぶお返しするよ！'}, '鉄槌の戦士': {g: 'この鎧、抜けるものなら抜いてみろ'}, 'かげぼうし': {g: ['neth du vor', '影の中に、消える']},
   '鏡の令嬢': {g: 'わたくしに、触れないでくださる？'}, '爆弾っ子': {g: 'へへっ、足もと注意だよ！'},
+  '鐘鳴らしの番人': {g:['thal ren ka','石よ、響き巡れ']}, '逆さ灯の狩人': {g:['zar du sha','炎の上に、降りる']},
+  '糸車の蜘蛛': {g:['ves rakh ka','呪いよ、糸で縛れ']}, '二面の仮面師': {g:'さあ、どちらが本当の顔でしょう？'},
+  '封蝋の巨蟹': {g:['ora rakh ka','核よ、縛れ']}, '蝋燭の修道鳥': {g:['mira na zar ne vor ka','炎の命よ、消えるな']},
+  '羅針盤の旅人': {g:'北だ！ 北！ 北！ あははっ！'}, '壺呑みの大蛇': {g:['ves orva ka','呪いよ、目覚めよ']},
+  '歩く小聖堂': {g:['esh thur rakh ka','静かな星よ、縛れ']}, '裂け目の妖精': {g:'ふふふ、こっちだよ。ずっと一緒ね'},
+  '百指の時織師': {g:'砂はまだ落ちる。あなたの時は止まる'}, '灯眼の浮遊体': {g:['ves-en mel ka','呪いたちよ、返せ']},
+  '鎖喰らいの魔獣': {g:['ora vael orva ka','大いなる核よ、目覚めよ']}, '黒羽の戴冠者': {g:'黒い羽に、私の名を刻め'},
+  '響きの雲霊': {g:['thal thur mel ka','静かな石よ、返せ']}, '形なき深淵': {g:['esh-en ren ka','星々よ、巡れ']},
+  '首なしの亡命者': {g:'まだ、逃げ足りない',sp:'何度でも、この器へ戻る'}, '塔に喰われた剣士': {g:'次の階へ。次の階へ……',sp:'契約よ、我が力を喰らえ'}, '永夜の狩人': {g:'夜明けは、どこへ行った',sp:'夜は、永遠に明けない'}, '木彫りの語り部': {g:'次は、君の物語を撮ろう',sp:'最後の札。月よ、昇れ'},
   '暴れ牙の大イノシシ': {g: ['ora na thal rakh ka', '石の核よ、縛れ']}, '毒牙の大輪花': {g: ['ves zura hara ka', '赤い呪いよ、集まれ']},
   '小悪魔の頭目': {g: ['neth meni vor', '小さな影が、消える']}, '千年の大木': {g: ['nash neri leth ka', '古き根よ、鎮まれ']},
   '吸血コウモリの長': {g: ['neth thur vor', '静かな影が、消える']}, 'ふくれた光スライム': {g: ['mira khel ka', '命よ、裂けよ']},
@@ -81,9 +103,9 @@ const CH_T = {
   '影の本体': {g: ['neth khel ka', '影よ、裂けよ']}, '笑う仮面の道化': {g: 'あれれぇ～？ どこ見てるのさぁ！'},
 };
 /* 台本にない敵（あとで増えた敵）: コースの名詞＋ギミックの動詞で作る */
-const CH_NOUN = {forest: 'nash', cave: 'thal', desert: 'umer', glacier: 'khai', volcano: 'zar', space: 'esh', mirror: 'ish'};
+const CH_NOUN = {forest: 'nash', cave: 'thal', desert: 'umer', glacier: 'khai', volcano: 'zar', space: 'esh', mirror: 'ish',overworld:'mira'};
 const CH_VERB = {armor: ['rakh', '縛れ'], split: ['khel', '裂け'], regen: ['leth', '鎮まれ'], reflect: ['mel', '返せ'], phase: ['vor', '虚ろになれ'], enrage: ['orva', '目覚めよ'], guard: ['ren', '巡れ'], thorns: ['mel', '返せ'], trail: ['sha', '降りよ'], front: ['rakh', '縛れ']};
-const CH_NN = {nash: '根の底', thal: '石', umer: '砂', khai: '氷', zar: '炎', esh: '星', ish: '鏡'};
+const CH_NN = {nash: '根の底', thal: '石', umer: '砂', khai: '氷', zar: '炎', esh: '星', ish: '鏡',mira:'命'};
 function chantOf(name, kind, course, gim){
   const c = CH_T[name] && CH_T[name][kind]; if (c) return typeof c === 'string' ? {j: c} : {n: c[0], m: c[1], g: NEVRA.enc(c[0])};
   if (kind !== 'g' || !gim) return null; const n = CH_NOUN[course] || 'neth', v = CH_VERB[gim] || ['orva', '目覚めよ'], r = `${n} ${v[0]} ka`;

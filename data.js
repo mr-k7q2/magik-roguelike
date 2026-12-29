@@ -1,12 +1,16 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.22.7';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.29.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
-const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed'];
+const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
-const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS];
+const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
+const UNLOCKABLE_BALLS = {
+  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成の大当たりを発見'
+};
+const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS, ...Object.keys(BALL_UNLOCKS)];
 const BALLS = {
   moon:   {name:'月',   col:'#f5d9a8', desc:'敵を追尾する'},
   fire:   {name:'炎',   col:'#ff7a3a', desc:'命中した敵を燃焼させる'},
@@ -36,6 +40,13 @@ const BALLS = {
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'地面を伝う波。壁で止まり、命中した敵を減速させる'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
+  echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},
+  clock:{name:'時', col:'#84c6e9', desc:'命中地点の周囲2.2マスの敵弾を1.2秒、速度45%にする（0.6秒に1回）'},
+  deflect:{name:'磁針', col:'#d25173', desc:'命中地点の周囲2.6マスから敵弾1発を吸収し、玉の威力65%で敵に反撃（0.55秒に1回）'},
+  comet:{name:'彗星', col:'#60d6cc', desc:'壁や敵で反射するたび速度・威力上昇（5回まで）。図形の色なら命中ごとに威力上昇（5段階まで）'},
+  seal:{name:'封印', col:'#936ac7', desc:'命中した敵の新たな攻撃・ギミックを0.9秒封印（再発動まで2.6秒）。ボス・エリートは0.4秒、再発動4.5秒'},
+  resonance:{name:'共鳴', col:'#e8a36d', desc:'命中時、発射待ちの別の玉1つの再発射を0.7秒早める（0.6秒に1回）'},
+  barrier:{name:'バリア', col:'#78d8d0', desc:'発射するたびにバリアを張り、次に当たる敵の弾を1発だけ防ぐ（重複しない）'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
 const EVOS = [
@@ -66,6 +77,15 @@ EVOS.push(
   {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', name:'永遠のブーメラン', col:'#ffd860', desc:'10秒間、戻らず敵から敵へ飛び続ける'},
 );
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
+// 合成大当たり：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
+const JACKPOTS = {
+  blizzard: {base:'tornado', colors:['ice','thunder'], name:'白雷の吹雪', desc:'親竜巻の3回目の命中で、全属性を引き継ぐ小竜巻を1つ放つ（1発射につき1回）'},
+  prism: {base:'laser', colors:['mirror','split'], name:'万華鏡光線', desc:'親レーザーの初命中から、全属性を引き継ぐ小レーザー2本が左右に発生（1発射につき1回）'},
+  sanctuary: {base:'aura', colors:['barrier','vamp'], name:'祝福の聖域', desc:'発射時に張ったバリアが敵弾を防ぐとHP +2（1.5秒に1回まで）'},
+  rootquake: {base:'quake', colors:['grav','seed'], name:'根脈の地鳴り', desc:'初命中で近くの敵4体を引き寄せ、5秒間攻撃する種を植える（1発射につき1回）'},
+  wildfire: {base:'wave', colors:['wind','fire'], name:'紅蓮の大波', desc:'初命中地点の周囲2.8マスの敵弾を最大8発消す（1発射につき1回）'},
+  venom: {base:'sat', colors:['poison','star'], name:'毒星の環', desc:'3回目の命中で、周囲の敵4体に毒を3つ付与する（1発射につき1回）'}
+};
 const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';
 const STATS = {
@@ -125,6 +145,7 @@ const ARTS = {
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化がLv +2になる'},
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'エリート戦の報酬にアーティファクトが必ず出現'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光を放つ（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
+  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1'},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力が2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'発射時、20%の確率で同じ玉を追加発射'},
@@ -202,7 +223,7 @@ const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'],
 const ITEM_MAX = 3; // 持てるアイテムの数
 // 合成の壺: 薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる（使いきり）
 const POT = {name:'合成の壺', desc:'薬2つを合成し、両方の効果を持つ「まぜた薬」を生成。一度きりの使用'};
-// 爆弾（注文書の8個）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
+// 爆弾（通常8個＋レジェンド専用メテオ）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
 const BOMBS = {
   ice:      {name:'氷の爆弾',     desc:'爆発範囲の敵を凍結'},
   thunder:  {name:'雷の爆弾',     desc:'爆発後、周囲の敵に電撃が連鎖'},
@@ -212,6 +233,7 @@ const BOMBS = {
   flower:   {name:'癒しの花',     desc:'爆発せず、HPを回復'},
   firework: {name:'花火',         desc:'小規模な爆発を連続発生'},
   barrier:  {name:'鏡の結界',     desc:'一定時間、敵弾を反射する結界を展開'},
+  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り注ぎ、着弾範囲の敵に連続してダメージを与える', r:3, img:'b_meteor'},
   /* キャラの初めの爆弾（2026-12-27。報酬やお店には出ない。絵は仮） */
   starf:    {name:'星花',         desc:'通常より広範囲に爆発', ch: true, img: 'bo_firework'},
   stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true, img: 'bo_hole'},
@@ -248,8 +270,19 @@ const CURSES = {
   echo:   {grp:'灰の契約',   name:'反響する爆弾', good:'爆弾の威力2倍',                  bad:'爆弾使用時に敵弾を消去できない'},
 };
 for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
+// 高難易度限定の上位契約。カースとは別枠（所持・抽選・図鑑も別）。取得は任意・その冒険中は解除不可。
+const HEXES = {
+  hollow:    {name:'虚ろな聖杯', img:'hx_hollow', good:'玉の基本威力 +45%', bad:'回復倍率35%（休憩・回復薬など。吸血など固定回復は対象外）', inv:'回復倍率125%'},
+  hourglass: {name:'逆流の砂時計', img:'hx_hourglass', good:'反射回数 +3', bad:'玉が戻らない時の自動再装填 3.5秒→7秒（戻った玉はすぐ使える）', inv:'自動再装填 2.5秒'},
+  tithe:     {name:'徴税の天秤', img:'hx_tithe', good:'戦闘報酬の金貨 +35%', bad:'ショップの商品・手当ての価格 +60%', inv:'ショップの商品・手当て 20%引き'},
+  aftershot: {name:'反響する魔眼', img:'hx_aftershot', good:'会心率 +20%', bad:'敵弾に0.7秒の予告付き追撃2発（全体で2.2秒に1回まで）', inv:'追撃なし・敵弾の速度 -12%'},
+  trial:     {name:'審判の仮面', img:'hx_trial', good:'エリート・層ボスの報酬金貨 +45%', bad:'エリート・ボス戦で7秒ごとに予告付き危険床が出現', inv:'危険床追加なし・エリートとボスのHP -10%'},
+  scar:      {name:'血刻の坩堝', img:'hx_scar', good:'合成した玉のLv +1', bad:'合成するたび最大HP -4（最低30、既に30未満なら減少なし）', inv:'合成した時 最大HP +2'},
+  sacrifice: {name:'生贄の爆心', img:'hx_sacrifice', good:'爆弾の威力 +60%', bad:'爆弾を置くたびHP -6（HP7未満では使用不可）', inv:'爆弾を置くたびHP +3'},
+  stride:    {name:'逃亡者の枷', img:'hx_stride', good:'移動速度 +20%', bad:'回避の待ち時間2.5倍', inv:'回避の待ち時間35%短縮'},
+};
 // 高難易度の強さ（ふつうを1としたときの倍率）
-const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65};
+const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65, hex:.6};
 // 敵: shot=撃つ rush=近づく
 const COURSES = [
   {id:'forest', name:'森',   lv:1, dim:'rgba(16,30,10,.52)',  bg:'#1c2a12', base:'#3a3018', bul:'#a8f05a', hp:1.00, dmg:1.00, shot:{name:'どんぐり魔法使い',pat:'single',cd:2.4}, rush:{name:'落ち葉魔法使い',pat:'chase',spd:1.75}},
@@ -259,6 +292,8 @@ const COURSES = [
   {id:'volcano',name:'火山', lv:5, dim:'rgba(18,4,2,.64)',   bg:'#200c08', base:'#24120e', bul:'#ff7a3a', hp:1.26, dmg:1.16, shot:{name:'マグマ魔法使い',pat:'burst',cd:2.9},   rush:{name:'黒曜の槍',pat:'boom',spd:2.1}},
   {id:'space',  name:'宇宙', lv:6, dim:'rgba(4,4,26,.30)',   bg:'#0c0c22', base:'#1a1a38', bul:'#ff9af0', hp:1.2, dmg:1.08, shot:{name:'惑星魔法使い',pat:'home',cd:2.8},     rush:{name:'星くずフード',pat:'warp',spd:1.9}},
   {id:'mirror', name:'鏡の大迷宮', lv:7, mirror:true, dim:'rgba(22,50,118,.16)', bg:'#9fb8d8', base:'#7f97bd', bul:'#e6b8ff', hp:1.44, dmg:1.26, fast:1.3, shot:{name:'かけら帽子の魔法使い',pat:'twin',cd:2.6}, rush:{name:'ひび割れの鏡像',pat:'warp',spd:2.0}},
+  // 最後の世界では層を跨いだ雑魚や共通ボスの混入を避ける。
+  {id:'overworld',name:'オーバーワールド',lv:8,strictDepth:true,independent:true,depthNames:['混生圏','異相圏','事象圏'],dim:'rgba(11,35,44,.28)',bg:'#102c35',base:'#33373b',bul:'#e4f999',hp:1.65,dmg:1.33,fast:1.3,shot:{name:'晶膜の漂流者',pat:'twin',cd:2.6},rush:{name:'歩く境界線',pat:'warp',spd:2.0}},
 ];
 const ELITES = [
   {id:'knight', name:'石頭の騎士',     pats:['charge','fan3'], hp:1.1, shield:1, gim:'front'},
@@ -270,6 +305,40 @@ const ELITES = [
   {id:'mirror', name:'鏡の令嬢',       pats:['bouncers','warpfan'], hp:.9, gim:'reflect'},
   {id:'bomber', name:'爆弾っ子',       pats:['lob','charge'], hp:1, gim:'trail'},
 ];
+// Common elites now belong to exactly one layer; keep the original eight only in L1.
+for (const e of ELITES) Object.assign(e, {layer:1, img:'el_'+e.id, hp:+(e.hp*1.10).toFixed(3)});
+const ELITE_LAYERS = [
+  ELITES,
+  [
+    {id:'l2_bell', name:'鐘鳴らしの番人', hp:1.14, gim:'armor', gim2:'thorns', pats:['bell_echo','slam','ring'], note:'鐘の響きが時間差で広がる。鎧が開く打ち鳴らしの直後が狙い目。'},
+    {id:'l2_lantern', name:'逆さ灯の狩人', hp:1.05, gim:'trail', gim2:'front', pats:['lamp_path','beam','charge'], note:'歩いた跡に火を残し、足場に予告された灯を並べて狩る。'},
+    {id:'l2_spindle', name:'糸車の蜘蛛', hp:1.03, gim:'guard', gim2:'regen', pats:['thread_cross','summon','bouncers'], note:'離れた糸の交点を狙い、護衛と跳ね返る糸玉で進路を塞ぐ。'},
+    {id:'l2_mask', name:'二面の仮面師', hp:1.02, gim:'reflect', gim2:'thorns', pats:['mask_duet','clones','warpfan'], note:'ふたつの面が交互に弾幕を放つ。分身と反射の切れ目を見極める。'},
+    {id:'l2_waxcrab', name:'封蝋の巨蟹', hp:1.19, gim:'front', gim2:'enrage', pats:['seal_press','charge','fan3'], note:'正面は厚い封蝋の盾。鋏で左右を押さえ、逃げ道を狭める。'},
+    {id:'l2_candlebird', name:'蝋燭の修道鳥', hp:1.03, gim:'regen', gim2:'trail', pats:['candle_wind','rain','home3'], note:'灯火を羽根のように散らす。追い続けなければ蝋が再生する。'},
+    {id:'l2_compass', name:'羅針盤の旅人', hp:1.09, gim:'thorns', gim2:'phase', pats:['compass_rose','spiral','home3'], note:'方位を基準に針を放ち、向きの違う二つの波で追いつめる。'},
+    {id:'l2_jarserpent', name:'壺呑みの大蛇', hp:1.10, gim:'enrage', gim2:'front', pats:['jar_burst','lob','pull'], note:'尻尾にも頭を持つ蛇。壺からはね返る破片を吐き、傷つくと動きが速くなる。'},
+  ],
+  [
+    {id:'l3_chapel', name:'歩く小聖堂', hp:1.10, gim:'guard', gims:['guard','armor'], pats:['chapel_chime','summon','prism'], note:'鐘楼が呼び出す子分と二重の守り。十字の光を避け、鎧が開く隙を狙う。'},
+    {id:'l3_door', name:'裂け目の妖精', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'羽の両側から迫る裂け目の弾を放つ。姿を消し、跡に呪いの床を残す。'},
+    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'手から手が生える異形の術師。時間差の砂の輪と交差弾を操る。正面を避け、回復する前に追撃を。'},
+    {id:'l3_hands', name:'灯眼の浮遊体', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['eye_lights','fan5','slam'], note:'周りを浮遊する灯眼がずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
+    {id:'l3_chainbeast', name:'鎖喰らいの魔獣', hp:1.14, gim:'enrage', gims:['enrage','front'], pats:['chain_pounce','charge','ring'], note:'鎖を引くような時間差の突進と弾。前盾を避け、怒りで加速する前に削る。'},
+    {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
+    {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
+    {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
+  ]
+];
+for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.assign(e,{layer:i+1,img:'el_'+e.id});
+// Rare third-layer bosses: one mutually exclusive draw, 1% each (4% total), all courses.
+const RARE_BOSS_RATE=.01;
+const BOSS_RARE = [
+  {id:'l3_exile',name:'首なしの亡命者',img:'el_l3_exile',layer:3,rareBoss:true,hp:1.15,gim:'phase',gims:['phase','regen'],pats:['exile_shed','exile_parry','clones'],sp:{t:'rebirth',name:'終わらない蘇生'},bgm:'rare_exile',note:'死ぬたびに別の器を使い、過去の身体が亡霊になった。突進と反撃、残された器からの時間差攻撃。'},
+  {id:'l3_towerknight',name:'塔に喰われた剣士',img:'el_l3_towerknight',layer:3,rareBoss:true,hp:1.18,gim:'armor',gims:['armor','thorns'],pats:['tower_slash','tower_whirl','slam'],sp:{t:'demon',name:'悪魔化・限界突破'},bgm:'rare_towerknight',note:'登り続けた塔に魂を奪われた剣士。悪魔化するたびに斬撃が強まり、旋風が重なる。鎧の隙を狙え。'},
+  {id:'l3_nighthunter',name:'永夜の狩人',img:'el_l3_nighthunter',layer:3,rareBoss:true,hp:1.14,gim:'enrage',gims:['enrage','trail'],pats:['night_whip','night_cross','night_rain'],sp:{t:'endless',name:'夜明けなき武器進化'},bgm:'rare_nighthunter',note:'夜を生き延びた果てに死神の役目を引き継いだ狩人。横薙ぎの鞭、十字の反射弾、聖なる雨が進化して重なる。'},
+  {id:'l3_storykeeper',name:'木彫りの語り部',img:'el_l3_storykeeper',layer:3,rareBoss:true,hp:1.16,gim:'guard',gims:['guard','regen'],pats:['cabin_capture','cabin_beasts','cabin_scale'],sp:{t:'moontrial',name:'最後の月の試練'},bgm:'rare_storykeeper',note:'カメラで命を写し取り、獣の札へ閉じ込めた語り部。獣を生贄にし天秤を傾ける。最後の月は大きな光と弾幕を放つ。'},
+];
 const BOSSES = {
   forest: [{name:'森の古木ドルイド', pats:['rain','ring','summon']}, {name:'キノコの王さま', pats:['lob','bouncers','summon']}],
   cave:   [{name:'水晶の大魔導士', pats:['fan5','rain','bouncers']}, {name:'コウモリ伯爵', pats:['warpfan','charge','home3']}],
@@ -279,7 +348,7 @@ const BOSSES = {
   space:  [{name:'土星の魔女', pats:['ring','beam','home3']}, {name:'ブラックホールの使者', pats:['pull','spiral','warpfan']}],
   mirror: [{name:'？？？', circle:true, pats:['fan5','clones','prism','ring','warpfan']}],
 };
-const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', boss:'ボス'};
+const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', workshop:'魔法工房', rift:'異界の裂け目', altar:'代償の祭壇', boss:'ボス'};
 // 実績: 3段階。段階ごとに per が足される
 const ACH = [
   {k:'w_forest', name:'森の葉',     cond:'森をクリア',   need:[1,3,8],  bon:'hp',    per:6,   t:v=>`最大HP +${v}`},
@@ -294,7 +363,7 @@ const ACH = [
   {k:'big',      name:'角のドクロ', cond:'エリートかボスを倒す', need:[1,10,40], bon:'atk', per:.03, t:v=>`玉の威力 +${pct(v)}`},
   {k:'chest',    name:'宝の箱',     cond:'宝箱を開ける', need:[3,15,50], bon:'luck', per:.06, t:v=>`レア出現率 +${pct(v)}`},
   {k:'kill',     name:'風のほうき', cond:'敵を倒す',     need:[50,400,2000], bon:'spd', per:.03, t:v=>`移動速度 +${pct(v)}`},
-  {k:'rare',     name:'禁呪をしのいだ者', cond:'低確率の強敵を撃破', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
+  {k:'rare',     name:'禁呪をしのいだ者', cond:'異端者を撃破', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
 ];
 const EVENTS = [
   {id:'fortune', npc:'npc_fortune', name:'旅の占い師', text:'「カードがあなたを呼んでいる。」', ops:[
@@ -405,13 +474,14 @@ const NOTE = {
 // 層: 1コースは3つの層。深い層ほど敵が強く、種類が増え、景色が禍々しくなる。ボスは各層に2体の候補
 const LAYERS = [
   {name:'第1層', hp:1.00, dmg:1.00, pre:'',          kinds:['shot', 'rush']},
-  {name:'第2層', hp:2.4, dmg:1.38, pre:'怒れる',    kinds:['shot', 'rush', 'brute', 'heavy'], pulse:'', tint:'rgba(70,0,60,.24)',  vein:'rgba(255,60,140,', veins:6,  wall:'rgba(90,10,70,.28)', aura:'#c040a0', wisp:8},
-  {name:'第3層', hp:3.8, dmg:1.7, pre:'禍々しき',  kinds:['shot', 'rush', 'brute', 'heavy', 'dark', 'fiend'], pulse:'blood', tint:'rgba(60,0,10,.40)', vein:'rgba(255,40,40,', veins:14, wall:'rgba(110,0,20,.42)', aura:'#ff2a2a', wisp:16},
+  {name:'第2層', hp:2.59, dmg:1.38, pre:'怒れる',    kinds:['shot', 'rush', 'brute', 'heavy'], pulse:'', tint:'rgba(70,0,60,.24)',  vein:'rgba(255,60,140,', veins:6,  wall:'rgba(90,10,70,.28)', aura:'#c040a0', wisp:8},
+  {name:'第3層', hp:4.26, dmg:1.7, pre:'禍々しき',  kinds:['shot', 'rush', 'brute', 'heavy', 'dark', 'fiend'], pulse:'blood', tint:'rgba(60,0,10,.40)', vein:'rgba(255,40,40,', veins:14, wall:'rgba(110,0,20,.42)', aura:'#ff2a2a', wisp:16},
 ];
 // コースごとの深い層の雰囲気（なければ LAYERS のまま＝禍々しく）。宇宙は混沌に、鏡は燦燦と
 const DEEP = {
   space:  [{tint:'rgba(30,0,70,.22)', vein:'rainbow', veins:8, wall:'rgba(80,20,140,.25)', aura:'#b060ff', wisp:10, pulse:''},
            {tint:'rgba(20,0,50,.34)', vein:'rainbow', veins:18, wall:'rgba(120,0,160,.35)', aura:'#ff40ff', wisp:18, pulse:'chaos'}],
+  overworld:[{tint:'rgba(31,78,59,.16)',vein:'rainbow',veins:8,wall:'rgba(65,91,64,.20)',aura:'#f0cc9c',wisp:9,pulse:''},{tint:'rgba(35,14,60,.22)',vein:'rainbow',veins:14,wall:'rgba(43,54,91,.3)',aura:'#bbf7b5',wisp:16,pulse:'chaos'}],
   mirror: [{tint:'rgba(255,236,190,.16)', vein:'rgba(255,214,120,', veins:6, wall:'rgba(255,230,160,.22)', aura:'#ffe27a', wisp:0, motes:12, pulse:''},
            {tint:'rgba(255,246,215,.28)', vein:'rgba(255,240,170,', veins:12, wall:'rgba(255,240,190,.36)', aura:'#fff2a0', wisp:0, motes:24, pulse:'shine'}],
 };
@@ -434,8 +504,8 @@ const TUNES = {
   O: {name:'N＋コースごとに敵の数と仕掛けを増やす（HPはあまり上げない）。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{cave:{cdAll:1.03, cd:1.03, cnt:1.1}, desert:{eHp:1.24, cdAll:1.06, cd:1.06, cnt:1.2, sk2:1}, glacier:{eHp:1.1, cdAll:1.1, cd:1.1, cnt:1.25, sk2:1, gim2:1, ebs:1.2, waveF:1.2}, volcano:{eHp:1.15, cdAll:1.15, cd:1.15, cnt:1.3, sk2:1, gim2:1, waveF:1.2}, space:{eHp:1.33, cdAll:1.25, cd:1.25, cnt:1.35, sk2:1, gim2:1, ebs:1.15, waveF:1.3}, mirror:{eHp:1.2, cdAll:1.3, cd:1.3, cnt:1.45, sk2:1, gim2:1, waveF:1.4}}},
   O2: {name:'O をもっと強く（敵の数・3層の雑魚はスキル3つ）。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{cave:{cdAll:1.03, cd:1.03, cnt:1.15}, desert:{eHp:1.24, cdAll:1.06, cd:1.06, cnt:1.35, sk2:1}, glacier:{eHp:1.1, cdAll:1.1, cd:1.1, cnt:1.6, sk2:1, sk3:1, gim2:1, ebs:1.2, waveF:1.3}, volcano:{eHp:1.15, cdAll:1.15, cd:1.15, cnt:1.55, sk2:1, sk3:1, gim2:1, waveF:1.3}, space:{eHp:1.33, cdAll:1.25, cd:1.25, cnt:1.7, sk2:1, sk3:1, gim2:1, ebs:1.15, waveF:1.5}, mirror:{eHp:1.2, cdAll:1.3, cd:1.3, cnt:1.7, sk2:1, sk3:1, gim2:1, waveF:1.5}}},
   O3: {name:'O2 をさらに（洞くつ・氷河・宇宙を中心に敵の数と弾）。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{cave:{cdAll:1.08, cd:1.08, cnt:1.35, sk2:1}, desert:{eHp:1.24, cdAll:1.06, cd:1.06, cnt:1.35, sk2:1}, glacier:{eHp:1.1, cdAll:1.3, cd:1.25, cnt:1.9, sk2:1, sk3:1, gim2:1, ebs:1.35, waveF:1.6}, volcano:{eHp:1.15, cdAll:1.2, cd:1.2, cnt:1.75, sk2:1, sk3:1, gim2:1, waveF:1.4}, space:{eHp:1.33, cdAll:1.4, cd:1.35, cnt:2.0, sk2:1, sk3:1, gim2:1, ebs:1.3, waveF:1.8}, mirror:{eHp:1.2, cdAll:1.35, cd:1.35, cnt:1.9, sk2:1, sk3:1, gim2:1, waveF:1.6}}},
-  O4: {name:'O3 から 宇宙・鏡をさらに、氷河を少し、砂漠を少しゆるめる。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{cave:{cdAll:1.08, cd:1.08, cnt:1.35, sk2:1}, desert:{eHp:1.2, cdAll:1.05, cd:1.05, cnt:1.25, sk2:1}, glacier:{eHp:1.1, cdAll:1.35, cd:1.3, cnt:2.0, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:1.7}, volcano:{eHp:1.15, cdAll:1.2, cd:1.2, cnt:1.75, sk2:1, sk3:1, gim2:1, waveF:1.4}, space:{eHp:1.33, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:2.1}, mirror:{eHp:1.2, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.2, waveF:2.0}}},
-  O5: {name:'O4 に 森・洞くつ・砂漠の2〜3層の敵の数と攻撃の回数を足す（適当なプレイでは勝てないように）。O3 から 宇宙・鏡をさらに、氷河を少し、砂漠を少しゆるめる。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{forest:{from2:1, cnt:1.3, cdAll:1.12, cd:1.12, sk2:1}, cave:{from2:1, cdAll:1.15, cd:1.15, cnt:1.6, sk2:1}, desert:{eHp:1.2, cdAll:1.12, cd:1.12, cnt:1.5, sk2:1}, glacier:{eHp:1.1, cdAll:1.35, cd:1.3, cnt:2.0, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:1.7}, volcano:{eHp:1.15, cdAll:1.2, cd:1.2, cnt:1.75, sk2:1, sk3:1, gim2:1, waveF:1.4}, space:{eHp:1.33, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:2.1}, mirror:{eHp:1.2, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.2, waveF:2.0}}},
+  O4: {name:'O3 から 宇宙・鏡をさらに、氷河を少し、砂漠を少しゆるめる。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{cave:{cdAll:1.08, cd:1.08, cnt:1.35, sk2:1}, desert:{eHp:1.2, cdAll:1.05, cd:1.05, cnt:1.25, sk2:1}, glacier:{eHp:1.1, cdAll:1.35, cd:1.3, cnt:2.0, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:1.7}, volcano:{eHp:1.15, cdAll:1.2, cd:1.2, cnt:1.75, sk2:1, sk3:1, gim2:1, waveF:1.4}, space:{eHp:1.33, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:2.1}, mirror:{eHp:1.2, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.2, waveF:2.0}, overworld:{from2:1,eHp:1.18,cdAll:1.48,cd:1.4,cnt:2.1,sk2:1,sk3:1,gim2:1,ebs:1.18,waveF:1.85}}},
+  O5: {name:'O4 に 森・洞くつ・砂漠の2〜3層の敵の数と攻撃の回数を足す（適当なプレイでは勝てないように）。O3 から 宇宙・鏡をさらに、氷河を少し、砂漠を少しゆるめる。上手な自動プレイヤーで 7・4・3・3・2・2・1（8回中）をめざす', L:[{skill:1}, {spd:1.3, cd:1.6, rng:1.2, dmg:1.3, mix:.8, combo:2, eHp:1.25, cdAll:1.5, cdBig:1.45, bigHp:1.2, skill:1, wave:{v:6.6, f:1.25}}, {spd:1.5, cd:2.0, rng:1.35, dmg:1.55, mix:.9, combo:3, eHp:1.55, cdAll:2.0, cdBig:1.9, bigHp:1.45, skill:1, wave:{v:7.4, f:1.6}}], co:{forest:{from2:1, cnt:1.3, cdAll:1.12, cd:1.12, sk2:1}, cave:{from2:1, cdAll:1.15, cd:1.15, cnt:1.6, sk2:1}, desert:{eHp:1.2, cdAll:1.12, cd:1.12, cnt:1.5, sk2:1}, glacier:{eHp:1.1, cdAll:1.35, cd:1.3, cnt:2.0, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:1.7}, volcano:{eHp:1.15, cdAll:1.2, cd:1.2, cnt:1.75, sk2:1, sk3:1, gim2:1, waveF:1.4}, space:{eHp:1.33, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.4, waveF:2.1}, mirror:{eHp:1.2, cdAll:1.55, cd:1.5, cnt:2.3, sk2:1, sk3:1, gim2:1, ebs:1.2, waveF:2.0}, overworld:{from2:1,eHp:1.18,cdAll:1.48,cd:1.4,cnt:2.1,sk2:1,sk3:1,gim2:1,ebs:1.18,waveF:1.85}}},
   C: {name:'質＋複合配置（系統のちがう攻撃を同じ波に）', L:[null, {spd:1.15, cd:1.2, rng:1.15, dmg:1.15, mix:.75, combo:2}, {spd:1.3, cd:1.4, rng:1.3, dmg:1.35, mix:.85, combo:3}]},
 };
 const FAM = {mortar:'床', bomber:'床', burrow:'床', mason:'床', sniper:'狙い', kite:'狙い', orbit:'狙い', homing:'狙い', fan:'広がり', wave:'広がり', ring:'広がり', lancer:'近接', feint:'近接', summon:'支援', healer:'支援', aura:'支援'}; // 攻撃の系統
@@ -464,27 +534,27 @@ const ROLES = {
 const EXTRA2 = {
   forest: [[1,'mossling','苔の見習い','fan'],[1,'sporer','胞子まき','mortar'],[1,'acornguard','どんぐり衛兵','kite'],[1,'leafling','木の葉の使い魔','orbit'],
     [2,'shroomdancer','毒きのこの踊り子','ring'],[2,'vinesprite','つる編みの精','mason'],[2,'sapslug','樹液のなめくじ','wave'],[2,'honeybee','蜜吸い蜂','homing'],[2,'mosstortoise','苔むした亀','aura'],[2,'pollenpipe','花粉の吹き矢','sniper'],
-    [3,'barkwitch','黒い樹皮の呪い師','healer'],[3,'rootcrawler','根の這い手','burrow'],[3,'rotgiant','腐れ葉の巨人','lancer'],[3,'maskdeer','仮面の鹿','feint'],[3,'eyefruit','目玉の果実','bomber'],[3,'oldwarden','古木の墓守','summon'],[3,'ashmoth','灰の羽虫','homing'],[3,'hollowknight','うつろな森の騎士','lancer']],
+    [3,'barkwitch','黒い樹皮の呪い師','healer'],[3,'rootcrawler','根の這い手','burrow'],[3,'rotgiant','腐れ葉の巨人','lancer'],[3,'maskdeer','仮面の鹿','feint'],[3,'eyefruit','目玉の果実','bomber'],[3,'oldwarden','古木の墓守','summon'],[3,'ashmoth','骨翅の蛾','homing'],[3,'hollowknight','うつろな森の騎士','lancer']],
   cave: [[1,'gemapprentice','宝石みがきの見習い','fan'],[1,'dripcaller','しずく呼び','mortar'],[1,'lanternmole','ランタンもぐら','kite'],[1,'crystalwisp','水晶のひとだま','orbit'],
     [2,'glowworm','光る地虫','burrow'],[2,'stalaguard','つららの番兵','mason'],[2,'echobat','こだまコウモリ','wave'],[2,'oreeater','鉱石くい','aura'],[2,'gemspitter','宝石はき','sniper'],[2,'mushkeeper','きのこの番人','healer'],
     [3,'blindmonk','盲目の祈り手','ring'],[3,'chainminer','鎖の坑夫','lancer'],[3,'deepeye','深淵の目','homing'],[3,'bonelamp','骨のランプ持ち','summon'],[3,'shardwraith','かけらの亡霊','feint'],[3,'cryingstone','泣く石像','mortar'],[3,'tunnelmaw','坑道の口','bomber'],[3,'darkcrystal','黒水晶のかたまり','aura']],
   desert: [[1,'sandscribe','砂文字の見習い','wave'],[1,'jarmage','つぼの魔法使い','mortar'],[1,'dunehopper','砂丘とび','kite'],[1,'sunwisp','日だまりの精','orbit'],
     [2,'beetleroller','ふんころがし','lancer'],[2,'mirageimp','かげろうの小鬼','feint'],[2,'thornlizard','とげトカゲ','fan'],[2,'oasisfrog','オアシスがえる','healer'],[2,'sandshark','砂ザメ','burrow'],[2,'brickgolem','れんがゴーレム','mason'],
-    [3,'cursedpriest','呪われた神官','ring'],[3,'tombscarab','墓守のスカラベ','summon'],[3,'ashjackal','灰色ジャッカル','lancer'],[3,'hourglassman','砂時計の男','sniper'],[3,'wrapwitch','包帯の魔女','aura'],[3,'sunkenking','沈んだ王の影','homing'],[3,'saltstatue','塩の像','bomber'],[3,'gravedigger','墓掘り','mortar']],
+    [3,'cursedpriest','呪われた神官','ring'],[3,'tombscarab','墓守のスカラベ','summon'],[3,'ashjackal','枯骨のジャッカル','lancer'],[3,'hourglassman','砂時計の男','sniper'],[3,'wrapwitch','包帯の魔女','aura'],[3,'sunkenking','沈んだ王の影','homing'],[3,'saltstatue','塩の像','bomber'],[3,'gravedigger','墓掘り','mortar']],
   glacier: [[1,'frostscribe','霜の見習い','fan'],[1,'snowtosser','雪玉なげ','mortar'],[1,'pengmage','ペンギンの魔法使い','kite'],[1,'flakewisp','雪のひとだま','orbit'],
     [2,'iceseal','氷のアザラシ','lancer'],[2,'aurorafish','オーロラ魚','wave'],[2,'snowmole','雪もぐら','burrow'],[2,'icebuilder','氷の大工','mason'],[2,'frostowl','霜のフクロウ','sniper'],[2,'hotspring','湯気の精','healer'],
     [3,'frozenbride','凍えた花嫁','ring'],[3,'icelancer','氷槍の亡者','lancer'],[3,'mournbell','弔いの鐘つき','summon'],[3,'paleyeti','青白い雪男','feint'],[3,'shiverghost','ふるえる亡霊','homing'],[3,'icecoffin','氷の棺','aura'],[3,'avalanche','なだれの化身','mortar'],[3,'frostbomb','凍った火薬樽','bomber']],
   volcano: [[1,'emberscribe','火の粉の見習い','fan'],[1,'magmatoss','溶岩なげ','mortar'],[1,'coalkid','石炭っ子','kite'],[1,'flamewisp','火のひとだま','orbit'],
     [2,'lavaeel','溶岩ウナギ','wave'],[2,'ashmole','灰もぐら','burrow'],[2,'forgeimp','かじ場の小鬼','mason'],[2,'fireant','火アリの兵隊','lancer'],[2,'smokebird','けむり鳥','sniper'],[2,'pumicehealer','軽石の癒し手','healer'],
-    [3,'burnedmonk','焼けた修道士','ring'],[3,'chainedbeast','鎖つきの獣','feint'],[3,'cinderqueen','燃えさしの女王','summon'],[3,'obsidianknight','黒曜石の騎士','lancer'],[3,'magmaheart','溶岩の心臓','bomber'],[3,'ashpriest','灰の司祭','aura'],[3,'brimstone','硫黄のかたまり','mortar'],[3,'hellwatcher','見張りの目','homing']],
+    [3,'burnedmonk','焼けた修道士','ring'],[3,'chainedbeast','鎖つきの獣','feint'],[3,'cinderqueen','燃えさしの女王','summon'],[3,'obsidianknight','黒曜の骸騎士','lancer'],[3,'magmaheart','溶岩の心臓','bomber'],[3,'ashpriest','灰の司祭','aura'],[3,'brimstone','硫黄のかたまり','mortar'],[3,'hellwatcher','見張りの目','homing']],
   space: [[1,'starscribe','星読みの見習い','wave'],[1,'cometcaller','ほうき星呼び','mortar'],[1,'moonhopper','月うさぎ','kite'],[1,'satellite','小さな衛星','orbit'],
     [2,'ufo','円盤','sniper'],[2,'nebulaslug','星雲なめくじ','homing'],[2,'warpimp','ワープ小僧','burrow'],[2,'asteroid','小惑星','lancer'],[2,'robotmedic','おくすりロボ','healer'],[2,'gravitycube','重力キューブ','mason'],
-    [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','目玉の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
+    [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','化石の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
   mirror: [[1,'glassscribe','ガラス文字の見習い','fan'],[1,'prismcaller','プリズム呼び','mortar'],[1,'reflectkid','うつしっ子','kite'],[1,'shardwisp','かけらのひとだま','orbit'],
-    [2,'twinmask','ふたご仮面','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
+    [2,'twinmask','合わせの双子','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
     [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],
 };
-const EN_ART = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）
+const EN_ART = ['forest', 'cave', 'desert', 'glacier', 'volcano', 'space', 'mirror', 'overworld']; // 新しい雑魚の専用の絵が届いたコース（届くまでは同じ層の雑魚の絵を借りる）
 for (const [c, l] of Object.entries(EXTRA2)) for (const [layer, id, name, role] of l) EXTRA_ADD.push([c, {id, name, layer, role, tmp: !EN_ART.includes(c), nw: true}]);
 const EXTRA = {
   forest: [{"id": "boar", "name": "牙イノシシ", "layer": 2, "role": "rush"}, {"id": "flower", "name": "人食い花", "layer": 2, "role": "shot"}, {"id": "imp", "name": "森の小悪魔", "layer": 3, "role": "swarm"}, {"id": "treant", "name": "歩く大木", "layer": 3, "role": "tank"}],
@@ -495,6 +565,38 @@ const EXTRA = {
   space: [{"id": "jelly", "name": "星くずクラゲ", "layer": 2, "role": "fly"}, {"id": "golem", "name": "隕石ゴーレム", "layer": 2, "role": "tank"}, {"id": "alien", "name": "宇宙人", "layer": 3, "role": "shot"}, {"id": "beast", "name": "星座の獣", "layer": 3, "role": "rush"}],
   mirror: [{"id": "fairy", "name": "鏡の妖精", "layer": 2, "role": "shot"}, {"id": "hand", "name": "動く手鏡", "layer": 2, "role": "shield"}, {"id": "shadow", "name": "影の分身", "layer": 3, "role": "swarm"}, {"id": "clown", "name": "仮面の道化", "layer": 3, "role": "trap"}],
 };
+// 既存の6コースの第3層のボス12体は、外界で別種へ変異し、2層目の通常敵になった。
+// origin は図鑑で参照できる由来。1/3層目には決して出ない。
+const OW_EXTRA = [
+  [1,'bloom','反芻する花骨','fan','花も骨も同じ根で呼吸する。'],
+  [1,'echo','反響の獣','wave','反響した声が次の胴体となる。'],
+  [1,'shell','殻の中の海','aura','巻貝の薄膜内に海流と魚が混生する。'],
+  [1,'glassmoss','擬態する光藻','mason','光を真似る苔が物質に変わる。'],
+  [2,'forestdevil','根の再編者','summon','菌糸と鉱物が悪魔の輪郭を描き直した。','boss_forest_3_0'],
+  [2,'owlking','羽眼の聖王','homing','羽根と鱗に拡散した眼が王の残存意識を宿す。','boss_forest_3_1'],
+  [2,'batcount','結晶膜の伯爵','feint','飛膜が鉱脈のような樹の根へ置き換わる。','boss_cave_1'],
+  [2,'blinddragon','透骨の盲竜','sniper','生きた洞窟が透明な骨格を持った。','boss_cave_3_1'],
+  [2,'pharaoh','標本の黄金王','ring','砂と金属と標本繊維の群体が冠を形作る。','boss_desert_0'],
+  [2,'mummyguard','包根の番人','healer','包帯は皮膚へ、石棺は根へと分かたれる。','boss_desert_3_1'],
+  [2,'yetielder','逆温の長老','lancer','氷の毛皮の内側に熱そのものが棲みついた。','boss_glacier_3_0'],
+  [2,'icedragon','晶鱗の氷竜','wave','竜の鱗が生きた雪結晶と共鳴する。','boss_glacier_3_1'],
+  [2,'hornedking','冷炎の角王','bomber','燃えない溶岩の裡に骨と珊瑚が増殖する。','boss_volcano_0'],
+  [2,'impchief','小鬼の群体長','summon','個体だった小鬼たちの境界がなくなった。','boss_volcano_3_1'],
+  [2,'blackhole','湾曲する使者','orbit','事象の地平に触れ、身体そのものが曲がる。','boss_space_1'],
+  [2,'aliencaptain','胞艦の船長','mortar','艦内が器官になり、船長と宇宙船が一体化した。','boss_space_3_1'],
+  [3,'entropy','崩壊の法則','mortar','整然とした形をむしばむ、法則そのもの。'],
+  [3,'chronoskin','時間の抜け殻','burrow','過去の皮を捨て、まだない未来から這い出す。'],
+  [3,'causality','因果の結び目','mason','原因と結果の糸が絡まり、地形になる。'],
+  [3,'oubliette','忘却の穴','homing','記憶を食べて形のない空白を広げる。'],
+  [3,'ouroboros','異化したウロボロス','ring','尾も口も無限に分岐する永劫の輪。'],
+  [3,'atlas','重力のアトラス','lancer','天球を支えるはずの巨人を、重力が内へ折る。'],
+  [3,'narcissus','影となったナルキッソス','feint','像に愛された者が自分の影へ変異した。'],
+  [3,'chimera','神話の断片群体','summon','忘れられた物語たちの断片が一個体を名乗る。'],
+];
+EXTRA.overworld=OW_EXTRA.map(([layer,id,name,role,note,origin])=>({layer,id,name,role,note,origin,nw:true}));
+NOTE.en_overworld_shot='晶膜に植物の静脈が生えた漂流者。二つの方向へ光弾を放つ。';
+NOTE.en_overworld_rush='生きた裂け目が歩く。予告の輪を残して瞬間移動する。';
+for(const q of EXTRA.overworld) NOTE['en_overworld_'+q.id]=q.note+' '+ROLES[q.role];
 for (const [c, q] of EXTRA_ADD) EXTRA[c].push(q); // 新しい雑魚を足す
 // 雑魚の絵の名前。新しい雑魚は絵が届くまで、同じ層の今の雑魚の絵を借りる（tmp）
 for (const [c, l] of Object.entries(EXTRA)) for (const q of l) if (q.nw && !NOTE[`en_${c}_${q.id}`]) NOTE[`en_${c}_${q.id}`] = (q.layer === 3 ? '' : '') + ROLES[q.role]; // 新しい雑魚の図鑑の説明
@@ -510,6 +612,22 @@ const BL = {
   mirror: [[{"name": "双子の魔女", "pats": ["clones", "fan5", "warpfan"], "img": "boss_mirror_1_0"}, {"name": "仮面の奇術師", "pats": ["warpfan", "prism", "home3"], "img": "boss_mirror_1_1"}], [{"name": "ガラスの蝶", "pats": ["spiral", "ring", "home3"], "img": "boss_mirror_2_0"}, {"name": "動く大鏡", "pats": ["prism", "bouncers", "ring"], "img": "boss_mirror_2_1"}], [{...BOSSES.mirror[0], img:'boss_mirror_0'}]],
 };
 
+// 外界のボスは独立した存在。通常敵の異化したボスとも共通エリートとも別種。
+BL.overworld=[
+  [{name:'混生の母胎',img:'boss_overworld_1_0',pats:['summon','lob','ring'],hp:1.05,gim:'regen',sp:{t:'army',name:'種の境界を越えて'},note:'さまざまな命と無生物を孵化させる母胎。'},
+   {name:'境界の脱皮者',img:'boss_overworld_1_1',pats:['warpfan','clones','prism'],hp:1.02,gim:'phase',sp:{t:'cage',name:'皮膜の反転'},note:'脱ぎ捨てた皮が自らの世界に変わる。'}],
+  [{name:'異相の王冠',img:'boss_overworld_2_0',pats:['ring','beam','bouncers'],hp:1.09,gim:'guard',sp:{t:'cross',name:'全相の戴冠'},note:'覇者たちの記憶が一つの概念なき王冠に凝集した。'},
+   {name:'生存圧の化身',img:'boss_overworld_2_1',pats:['charge','slam','pull'],hp:1.12,gim:'enrage',sp:{t:'stampede',name:'淘汰の連鎖'},note:'生存競争が生きた圧力となり、あらゆる形を押し流す。'}],
+  [{name:'名付けられぬ原初',img:'boss_overworld_3_0',pats:['prism','pull','rain','ring'],hp:1.12,gim:'reflect',sp:{t:'vortex',name:'世界以前の呼吸'},note:'分かたれる以前の命・物質・時間・意識が同居する。'},
+   {name:'事象の終端',img:'boss_overworld_3_1',pats:['beam','spiral','slam','warpfan'],hp:1.15,gim:'armor',sp:{t:'nova',name:'最後の因果'},note:'有と無の境界、因果そのものの終着点。'}]
+];
+for(const b of BL.overworld.flat())NOTE[b.img]=b.note;
+BOSSES.overworld=BL.overworld[2];
+// The explicit developer picker lists rare bosses only in the final layer.
+function bossPool(course,layer){const normal=BL[course]?.[layer-1]||[];return layer===3&&course!=='overworld'?[...normal,...BOSS_RARE]:normal.slice();}
+function pickBoss(course,layer,baseRoll,rareRoll,forced=-1){const normal=BL[course][layer-1];if(forced>=0){const pool=bossPool(course,layer);return pool[forced%pool.length];}
+  if(layer===3&&course!=='overworld'&&rareRoll>=0&&rareRoll<RARE_BOSS_RATE*BOSS_RARE.length)return BOSS_RARE[Math.min(BOSS_RARE.length-1,Math.floor(rareRoll/RARE_BOSS_RATE))];
+  return normal[Math.min(normal.length-1,Math.floor(baseRoll*normal.length))];}
 // エリートとボスのギミック（1体に1つ）。ボスはそれに加えて必殺技を持つ
 const GIM = {
   armor:  {col:'#c8d0d8', name:'鎧',     desc:'通常時は被ダメージ半減。技の直後に鎧が無防備になる'},
@@ -523,7 +641,7 @@ const GIM = {
   trail:  {col:'#e0b050', name:'足あと', desc:'移動した跡に危険床を残す'},
   front:  {col:'#ffe27a', name:'前盾',   desc:'正面からの攻撃を50%軽減'},
 };
-const SPECIAL = {meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚'};
+const SPECIAL = {meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚',rebirth:'以前の器が出現し、複数方向から時間差で襲う',demon:'悪魔化で斬撃が強まり、隙間のある旋風刃が何度も広がる',endless:'鞭・聖なる雨・十字の進化武器が段階的に重なる',moontrial:'大きな月を呼び、獣の札と月光の弾幕で囲む'};
 /* 長期戦の調整（2026-12-27 春さん「戦闘が双方短期決戦すぎる」。数字は仮）。層ごと [1層, 2層, 3層]
    hit: 敵の1発のダメージの倍率（大技 big はこれより重いまま） / hp: 敵のHPの倍率 / cd: 攻撃の回数の倍率 / cnt: 敵の数の倍率 */
 const LONG = {hit: [.8, .62, .55], big: [.95, .85, .8], hp: [1.15, 1.4, 1.5], cd: [1.1, 1.12, 1.15], cnt: [1, 1.06, 1.1]}; /* 2026-12-28 測定: 攻撃の回数と数を増やしすぎると連続の被弾が増えたので、少し戻した */
@@ -546,6 +664,18 @@ const ELITE_C = {
   mirror: [{id:'c_fairy', from:'fairy', name:'合わせ鏡の妖精', pats:['ring','home3'], hp:.9, gim:'reflect'}, {id:'c_hand', from:'hand', name:'よろい手鏡', pats:['bouncers','fan3'], hp:1.05, gim:'guard'}, {id:'c_shadow', from:'shadow', name:'影の本体', pats:['clones','warpfan'], hp:.95, gim:'split'}, {id:'c_clown', from:'clown', name:'笑う仮面の道化', pats:['lob','warpfan'], hp:.95, gim:'phase'}],
 };
 for (const [c, l] of Object.entries(ELITE_C)) for (const e of l){ const x = EXTRA[c].find(q => q.id === e.from); e.id = c + '_' + e.from; e.img = `en_${c}_${e.from}`; e.layer = x.layer; e.course = c; e.base = x.name; }
+// 外界のエリートは通常敵の上位個体ではなく、次元を食べる別種。
+ELITE_C.overworld=[
+ {id:'overworld_membrane',from:'bloom',name:'膜の捕食者',layer:1,hp:1.12,gim:'trail',pats:['lob','charge','ring'],note:'他の生命の膜を奪って歩く、ひとつの表面。'},
+ {id:'overworld_refraction',from:'echo',name:'屈折する旅人',layer:1,hp:1.05,gim:'reflect',pats:['prism','warpfan','home3'],note:'屈折角を歩く旅人。その姿は見る方向によって変わる。'},
+ {id:'overworld_palimpsest',from:'pharaoh',name:'上書きされた記憶',layer:2,hp:1.10,gim:'regen',gims:['regen','thorns'],pats:['clones','bouncers','summon'],note:'記憶が次々に新しい個体へ上書きされる。'},
+ {id:'overworld_organism',from:'impchief',name:'群体の王',layer:2,hp:1.15,gim:'guard',gims:['guard','enrage'],pats:['summon','slam','pull'],note:'ある一つの生態系が歩き、抗うものを取り込む。'},
+ {id:'overworld_paradox',from:'causality',name:'相反する存在',layer:3,hp:1.14,gim:'phase',gims:['phase','thorns'],pats:['warpfan','prism','beam'],note:'相反する法則を同時に満たす、不可能な個体。'},
+ {id:'overworld_fate',from:'chronoskin',name:'運命の織り手',layer:3,hp:1.16,gim:'armor',gims:['armor','trail'],pats:['thread_cross','rain','prism'],note:'未だ起きていない出来事を織り込み、回避経路を狭める。'},
+];
+for(const e of ELITE_C.overworld){e.course='overworld';e.img='el_'+e.id;e.base=EXTRA.overworld.find(q=>q.id===e.from).name;NOTE[e.img]=e.note;}
+// The same pool is used by actual battle selection AND the debug picker.
+function elitePool(course, layer){ if(course==='overworld')return ELITE_C.overworld.filter(e=>e.layer===layer); return [...(ELITE_LAYERS[layer-1] || ELITES), ...(ELITE_C[course] || []).filter(e=>e.layer<=layer)]; }
 // ボスのギミックと必殺技 [ギミック, 必殺技の型, 必殺技の名前]
 const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森の古木ドルイド':['regen','flood','根っこの大地'], '大きな花の精':['regen','nova','花ふぶき'], '花の女王':['guard','cage','いばらの檻'], 'キノコの王さま':['thorns','flood','胞子の海'], '古い森の悪魔':['phase','army','悪魔の影武者'], '知恵のあるフクロウの王':['reflect','cross','知恵の十字光'],
   '水晶の大魔導士':['reflect','cross','水晶の十字'], '宝石商の魔導士':['guard','meteor','宝石の雨'], '鉱石のゴーレム':['armor','stampede','岩なだれ突進'], '光るスライムの母':['regen','flood','スライムの海'], 'コウモリ伯爵':['phase','stampede','夜の急降下'], '地底の盲目竜':['enrage','nova','地鳴りの咆哮'],
@@ -558,7 +688,7 @@ for (const l of Object.values(BL)) for (const L of l) for (const b of L){ const 
 // 届いた専用の絵（アイテムは item_<名前>、カースは curse_<名前>）。薬は色つきの薬びん、合成の壺は ic_pot
 for (const [k, q] of Object.entries(ITEMS)) if (q.kind !== 'potion' && k !== 'pot' && !q.img) q.img = 'item_' + k;
 for (const [k, q] of Object.entries(CURSES)) if (q.tmp) { q.img = 'curse_' + k; delete q.tmp; }
-const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3], glacier: [2, 3], volcano: [2, 3], space: [2, 3], mirror: [2, 3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
+const DEEP_ART = {forest: [2, 3], cave: [2, 3], desert: [2, 3], glacier: [2, 3], volcano: [2, 3], space: [2, 3], mirror: [2, 3], overworld:[2,3]}; // 2層目・3層目の専用の景色（マップ map_<コース>_L<層>・戦闘の床 floor_<コース>_L<層>）が届いたコースと層
 for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar', 'ashaltar', 'pilgrim', 'grave', 'bell'].includes(e.id)) e.bg = 'sc_ev_' + e.id; // できごとの専用の場面
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
 /* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
@@ -571,7 +701,8 @@ const CHARS = [
   {id: 'neko',   name: 'ネコ',       ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
   {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊可能な壁を壊すとHP +2、種の小玉を生成。壁からのアイテム出現率上昇'},
-  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カースの代償を恩恵に変え、所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
+  {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
+  {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'玉に重ねた追加属性1つにつき直接威力 +8%（最大 +24%）'},
 ];
 /* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
 const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダメージ -25%', crown:'戦闘開始時 HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵弾の速度 -20%',
@@ -580,9 +711,77 @@ const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダ�
   mask:'ボスの必殺技が1回減少', greed:'休憩の回復量 +50%', oath:'戦闘ごとに最大HP +1（最大20）', echo:'爆弾所持上限 +1'};
 
 /* 動き方（2026-12-27）。run: 移動中に6コマの絵（k は立ち絵との大きさ合わせ）。bob: 上下のゆれ [幅, 速さ]。fly: 足が地面につかない */
-const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
+const MOVE = {ion:{kind:'float',bob:[.045,1.7],fly:true},'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
-const API = {LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+for (const e of [...ELITE_LAYERS.slice(1).flat(),...BOSS_RARE]) NOTE[e.img]=e.note;
+
+// 個別装着。旧13項目のキーと報酬はそのまま維持する。
+const LEGACY_ACH = ACH.map(a=>a.k);
+const ACH_GROUPS = {course:'探索・コース', character:'キャラクター', weapons:'玉・合成', combat:'戦闘', rooms:'施設・秘境', challenge:'アセンション'};
+const PERK_TEXT = {hp:v=>`最大HP +${v}`,atk:v=>`玉の威力 +${pct(v)}`,bspd:v=>`玉の速度 +${pct(v)}`,spd:v=>`移動速度 +${pct(v)}`,bpow:v=>`爆弾の威力 +${pct(v)}`,crit:v=>`会心率 +${pct(v)}`,luck:v=>`レア出現率 +${pct(v)}`,gold0:v=>`初期所持金 +${v}`};
+const reward = {hp:2,atk:.01,bspd:.01,spd:.01,bpow:.025,crit:.01,luck:.01,gold0:3};
+function medal(k,name,cond,need,group,img,bon='hp',per=reward[bon]) { ACH.push({k,name,cond,need,group,img,bon,per,t:PERK_TEXT[bon]}); }
+ACH.forEach((a,i)=>{a.img='md_'+i;a.group=a.k.startsWith('w_')?'course':a.k==='fuse'?'weapons':a.k==='chest'?'rooms':'combat';});
+medal('w_mirror','鏡の向こう側','鏡の大迷宮をクリア',[1,3,8],'course','card_mirror','hp');
+for(const c of COURSES.filter(c=>c.id!=='overworld')){
+ medal('h_'+c.id,c.name+'の征服者',c.name+'を高難易度でクリア',[1,3,8],'course','card_'+c.id,'atk');
+ medal('asc_'+c.id,c.name+'の試練',c.name+'をアセンション1以上でクリア',[1,3,8],'challenge','card_'+c.id,'gold0');
+ for(let l=1;l<=3;l++) medal('boss_'+c.id+'_'+l,c.name+' 第'+l+'層の覇者',c.name+'の第'+l+'層ボスを撃破',[1,5,15],'course','card_'+c.id,'hp',1);
+}
+for(const c of CHARS.filter(c=>c.id!=='ion')){
+ const id=c.id||'hero';
+ medal('char_'+id,c.name+'の旅路',c.name+'でコースをクリア',[1,3,8],'character',heroImg(c.id,'_cheer'),'hp');
+ medal('charhard_'+id,c.name+'の伝説',c.name+'で高難易度をクリア',[1,3,8],'character',heroImg(c.id),'atk');
+}
+for(const k of ELS) if(k!=='barrier') medal('wd_'+k,BALLS[k].name+'の使い手',`基本の${BALLS[k].name}で累計ダメージを与える`,[500,5000,25000],'weapons','b_'+k,'bspd');
+medal('barrier_guard','結界の守護者','バリア玉で敵弾を防ぐ',[10,100,500],'weapons','b_barrier','hp');
+for(const [k,n,c,need,img,bon] of [
+ ['evo','進化の魔法','進化玉を新たに合成',[1,10,30],'evo_0','atk'],
+ ['ultimate','極みへの道','極み玉を新たに合成',[1,5,20],'evo_1','atk'],
+ ['jackpot','秘伝の錬金術','未発見の秘伝合成を発見',[1,3,5],'evo_2','luck'],
+ ['fourcolor','四色の輝き','4属性の玉を合成',[1,10,30],'b_rainbow','bspd'],
+ ['combo100','覚醒','100 HIT以上に到達した戦闘',[1,10,60],'b_star','crit'],
+ ['combo200','OVERDRIVE','200 HIT以上に到達した戦闘',[1,5,30],'b_star','crit'],
+ ['combo300','限界の向こう','300 HIT以上に到達した戦闘',[1,3,20],'b_star','crit'],
+ ['dodge','風を読む者','ジャスト回避に成功',[10,100,500],'b_wind','spd'],
+ ['limit','逆境の輝き','限界突破を発動',[1,10,50],'fx_star','hp'],
+ ['killchain','連鎖の魔術師','連鎖撃破を発動',[20,200,1000],'b_chain','atk'],
+ ['bombuse','爆発の芸術家','爆弾を使用',[10,100,500],'ic_bomb','bpow'],
+ ['bossno','完璧な勝利','無傷でボス戦に勝利',[1,5,20],'ic_trophy','hp'],
+ ['closecall','紙一重の生還','HP10以下で戦闘に勝利',[1,5,20],'ic_heart','hp'],
+ ['no_bomb','玉だけの勝利','爆弾を使わずボス戦に勝利',[1,5,20],'b_moon','atk'],
+ ['dot','じわじわ蝕む','継続ダメージを与える',[1000,10000,50000],'b_poison','atk'],
+ ['mikiri','見切りの達人','ボスの必殺技を見切る',[1,10,50],'b_mirror','spd'],
+ ['elitewin','精鋭狩り','エリートの戦闘に勝利',[1,10,50],'ic_trophy','atk'],
+ ['wins','勝利の足跡','戦闘に勝利',[10,100,500],'ui_clear','hp'],
+ ['allclear','旅の終着','全コース通算クリア',[1,10,50],'ic_trophy','gold0']
+]) medal(k,n,c,need,['evo','ultimate','jackpot','fourcolor'].includes(k)?'weapons':'combat',img,bon);
+for(const k of ['rest','event','shop','workshop','rift','altar']) medal('visit_'+k,NODES[k]+'の旅人',NODES[k]+'の部屋を探索し終える',[1,10,30],'rooms','node_'+k,'gold0');
+medal('work_done','色を編む者','魔法工房で属性を加工',[1,10,30],'rooms','node_workshop','bspd');
+medal('rift_win','異界の踏破者','異界の裂け目の試練に勝利',[1,5,20],'rooms','ar_rift_prism','atk');
+medal('altar_paid','代償の覚悟','代償の祭壇で供物を捧げる',[1,5,20],'rooms','node_altar','hp');
+for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1,3,8],'rooms',q.img,'luck');
+for(const q of BOSS_RARE)medal('rare_boss_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'combat',q.img,'atk',.03);
+medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1,3,8],'rooms','node_rift','spd');
+medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
+const ASCENSION = [
+ {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25},
+ {id:'count',name:'群勢',desc:'通常戦の敵数 +30%（最低1体増加）',img:'node_battle',factor:1.30},
+ {id:'bullet',name:'疾弾',desc:'敵の弾の速度 +20%',img:'b_accel',factor:1.2},
+ {id:'rate',name:'猛攻',desc:'敵の攻撃間隔カウント +20%速く進む（予告時間は維持）',img:'b_thunder',factor:1.2},
+ {id:'move',name:'疾走',desc:'敵の通常移動速度 +15%',img:'b_wind',factor:1.15},
+ {id:'damage',name:'破壊',desc:'敵の攻撃ダメージ +20%',img:'ic_bomb',factor:1.2}
+];
+for(const q of ASCENSION) medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
+for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'アセンション'+n+'以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
+// 絵の発見状態は md_番号で保存されているので、新項目は旧項目の後ろに追加。
+medal('w_overworld','境界を越えし者','オーバーワールドをクリア',[1,3,8],'course','card_overworld','atk');
+medal('h_overworld','混沌を生きる者','オーバーワールドを高難易度でクリア',[1,3,8],'course','card_overworld','atk');
+medal('asc_overworld','外界の試練','オーバーワールドをアセンション1以上でクリア',[1,3,8],'challenge','card_overworld','gold0');
+for(let l=1;l<=3;l++)medal('boss_overworld_'+l,'外界 第'+l+'層の覇者','オーバーワールドの第'+l+'層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
+medal('char_ion','イオンの旅路','イオンでコースをクリア',[1,3,8],'character','hero_ion_cheer','hp');
+medal('charhard_ion','イオンの伝説','イオンで高難易度をクリア',[1,3,8],'character','hero_ion','atk');
+const API = {BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

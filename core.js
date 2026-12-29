@@ -47,11 +47,35 @@ function makeMap(seed, layer = 1){
     const free = rows.flat().filter(n => !n.fixed && n.type === 'battle' && n.r > 1); free.push(...rows.flat().filter(n => !n.fixed && n.r > 1 && ['event', 'chest'].includes(n.type) && n.type !== t && rows.flat().filter(q => q.type === n.type).length > 1)); // 戦闘マスが足りなければ、余っているイベント・宝箱からも
     while (rows.flat().filter(n => n.type === t).length < min && free.length){ const n = free.splice(Math.floor(R() * free.length), 1)[0]; if (ok(n, t)) n.type = t; }
   }
+  // 元の配分・確定マス・道を守ってから、余分な通常戦闘を特別な選択マスへ。
+  const special = rng(hash(seed, 'special-rooms', layer)), kinds = ['workshop', 'rift', 'altar'];
+  for (const t of kinds) {
+    const free = rows.flat().filter(n => !n.fixed && n.r >= 2 && n.r <= ROWS - 2 && n.type === 'battle' && rows[n.r].length > 1 && !rows[n.r].some(q => kinds.includes(q.type)) && !parents(n).some(q => kinds.includes(q.type)) && !n.next.some(i => kinds.includes(byId[i].type)));
+    if (free.length) pick(special, free).type = t;
+  }
   rows[ROWS - 1].forEach(n => n.next = ['boss']);
   rows.push([{id: 'boss', r: ROWS, c: 2, type: 'boss', next: []}]);
+  if (layer === 3) finalShop(rows); // 最終層はどの道でも、休憩→ショップ→ボス
   rows.flat().forEach(n => { delete n.done; delete n.fixed; });
   return rows;
 }
+// 既存の最終休憩マスを残し、そのすべてを1つのショップに接続する。
+function finalShop(rows){
+  const last = rows[rows.length - 1], boss = last[0], prev = rows[rows.length - 2];
+  if (!boss || boss.id !== 'boss' || !prev || prev.some(n => n.type !== 'rest')) return false;
+  if (rows.some(row => row.some(n => n.id === 'final-shop'))) return false;
+  const shop = {id: 'final-shop', r: boss.r, c: 2, type: 'shop', next: ['boss']};
+  prev.forEach(n => { n.next = ['final-shop']; });
+  boss.r++;
+  rows.splice(rows.length - 1, 0, [shop]);
+  return true;
+}
+// 旧版の途中セーブは選んだ道や報酬を変えずにショップだけ追加。既に最終ボスへ入っていたらその戦いを維持。
+function upgradeMap(run){
+  if (!run || run.layer !== 3 || !run.map || run.node === 'boss' || run.pos === 'boss') return false;
+  return finalShop(run.map);
+}
+const totalRooms = run => (ROWS + 1) * D.LAYERS.length + ((run.layer || 1) < 3 || run.map.length > ROWS + 1 ? 1 : 0);
 const node = (run, id) => run.map.flat().find(n => n.id === id);
 function choices(run){ // いま選べるノード
   if (run.phase === 'node' || run.phase === 'reward') return [run.node];
@@ -64,26 +88,85 @@ function choices(run){ // いま選べるノード
 const opened = meta => Math.min(D.COURSES.length, D.COURSES.reduce((n, c, i) => meta.c['w_' + c.id] ? i + 2 : n, 1));
 const hardOpen = meta => !!meta.c.w_space; // 宇宙をクリアすると、全コースで高難易度を選べる
 const tier = (m, a) => a.need.filter(n => (m.c[a.k] || 0) >= n).length;
-function permanent(meta, on){ const b = {}; if (on) for (const a of D.ACH) b[a.bon] = (b[a.bon] || 0) + a.per * tier(meta, a); return b; }
-function count(meta, k, n = 1){ // 数を足して、新しく届いた段階を返す
-  const a = D.ACH.find(x => x.k === k); if (!a) { meta.c[k] = (meta.c[k] || 0) + n; return null; } const before = tier(meta, a); meta.c[k] = (meta.c[k] || 0) + n; const now = tier(meta, a);
-  return now > before ? {a, tier: now} : null;
+// 旧13実績は旧セーブの装着済みとして移行。新しい実績は未装着。
+function normalizeMeta(meta){
+  meta.c ||= {};
+  if (!Array.isArray(meta.perks)) {meta.perks=D.LEGACY_ACH.filter(k=>tier(meta,D.ACH.find(a=>a.k===k))>0);}
+  meta.perks=[...new Set(meta.perks)].filter(k=>D.ACH.some(a=>a.k===k&&tier(meta,a)>0));
+  meta.ascension=ascIds(meta.ascension);
+  // 一度だけ旧解放条件で解放済みのキャラを保持。以後、旧条件を達成しても新規解放しない。
+  if(!meta.mirrorStoryVersion){meta.storyLegacy={...(meta.storyLegacy||{})};if(meta.c.clear3curse)meta.storyLegacy.curse=true;if(meta.c.w_mirror)meta.storyLegacy.luna=true;meta.mirrorStoryVersion=1;}
+  if(!meta.storySeen || typeof meta.storySeen!=='object' || Array.isArray(meta.storySeen))meta.storySeen={};
+  return meta;
 }
-
+const ascIds = list => Array.isArray(list) ? D.ASCENSION.filter(a=>list.includes(a.id)).map(a=>a.id) : [];
+function ascFactors(run){const keys=ascIds(run?.ascension);return Object.fromEntries(D.ASCENSION.map(a=>[a.id,keys.includes(a.id)?a.factor:1]));}
+function permanent(meta,on=true){ normalizeMeta(meta); const b={}; if(on) for(const a of D.ACH) if(meta.perks.includes(a.k)) b[a.bon]=(b[a.bon]||0)+a.per*tier(meta,a);return b;}
+function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);if(!a||!tier(meta,a))return false;meta.perks=meta.perks.includes(k)?meta.perks.filter(x=>x!==k):[...meta.perks,k];return true;}
+function toggleAsc(meta,k){normalizeMeta(meta);if(!D.ASCENSION.some(a=>a.id===k))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
+function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
+function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
+const CHAR_LOCKS={curse:{key:'w_mirror',desc:'鏡の大迷宮の最終層をクリア'},luna:{key:'boss_mirror_1',desc:'鏡の大迷宮の第1層ボスを倒して救出'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'},ion:{key:'w_overworld',desc:'オーバーワールドの最終層をクリア'}};
+function charUnlocked(meta,id){const q=CHAR_LOCKS[id];return !q||!!(meta.c?.[q.key]||meta.c?.['char_'+id]||meta.z?.['ch_'+id]||meta.storyLegacy?.[id]);}
+/* 呼び出し時点は勝利の実績を加算する前。演出は解放の条件を付与せず、実戦結果が条件を満たす。 */
+function storyKind(meta,run,event){
+ if(!run || !['beforeBoss','victory'].includes(event)) return null;
+ const n=node(run,run.node); if(n?.type!=='boss') return null;
+ const l=run.layer||1;
+ if(run.course==='mirror' && l===1 && !charUnlocked(meta,'luna')){
+   const k=event==='beforeBoss'?'lunaPrison':'lunaRescue';return meta.storySeen?.[k]?null:k;
+ }
+ if(event==='victory' && l>=D.LAYERS.length){
+   if(run.course==='space'&&!charUnlocked(meta,'hoshi')&&!meta.storySeen?.hoshi)return 'hoshi';
+   if(run.course==='mirror'&&!charUnlocked(meta,'curse'))return 'curse';
+   if(run.course==='overworld'&&!charUnlocked(meta,'ion'))return 'ion';
+ }
+ return null;
+}
+function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
+function configureRun(run,meta,on=true){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascIds(meta.ascension);run.unlockedBalls=unlockedBallIds(meta);return run;}
+function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;return true;}
+function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now}:null;}
+function achievementBattle(run,r){
+  const list=[], add=(k,n=1)=>{if(n>0)list.push([k,n]);};
+  add('dodge',r.dodges||0);add('limit',r.limit||0);add('killchain',r.chain||0);add('bombuse',r.bombs||0);add('barrier_guard',r.barriers||0);add('mikiri',r.mikiri||0);
+  for(const n of [100,200,300])if(r.combo>=n)add('combo'+n);
+  for(const a of Object.values(r.weaponStats||{})){add('dot',a.dot||0);for(const k of D.ELS)if(k!=='barrier'&&a.key===ballStat(mk(k,1)).key)add('wd_'+k,a.damage||0);}
+  if(r.rareFled)add('rare_flee');
+  if(r.win){add('wins');if(r.boss&&r.rareBoss&&D.BOSS_RARE.some(q=>q.id===r.rareBoss))add('rare_boss_'+r.rareBoss);if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}
+  return list;
+}
+function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=ascIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.length>=n)list.push(['asc_level_'+n,1]);}return list;}
 // ---- 能力
 const BADK = ['heart', 'chain', 'eye', 'crown', 'flame', 'star', 'blood', 'mirror', 'hunger', 'shackle', 'frenzy', 'ghost', 'thorn', 'swarm', 'wrath', 'hunted', 'lamp', 'sand', 'night', 'mask', 'greed', 'oath', 'echo'];
+const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run.hexes:[]).filter(k=>Object.hasOwn(D.HEXES,k)))] : [];
+const hasHex = (run,k) => hexes(run).includes(k);
+const hexPool = run => run && run.hard ? Object.keys(D.HEXES).filter(k=>!hasHex(run,k)) : [];
+function normalizeHexes(run){if(!run)return false;const a=hexes(run);if(JSON.stringify(run.hexes)===JSON.stringify(a))return false;run.hexes=a;return true;}
+const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1));
+const hexRewardGold = (run,big) => big&&hasHex(run,'trial')?1.45:1;
+function fusionHexCost(run,perm={}){if(!hasHex(run,'scar'))return 0;if(run.char==='curse')return -2;return Math.min(4,Math.max(0,derive(run,perm).maxHp-30));}
 function derive(run, perm = {}){
-  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
+  perm=run.perkSnapshot??perm;
+  const s = run.stats, has = a => run.arts.includes(a), p = k => perm[k] || 0, inv = run.char === 'curse', nC = (run.curses || []).length + hexes(run).length, cu0 = k => (run.curses || []).includes(k) ? 1 : 0, cu = k => inv && BADK.includes(k) ? 0 : cu0(k), gv = k => inv ? cu0(k) : 0;
   /* 呪いの子（2026-12-27 春さんの案・数字は仮）: 悪い効果を持つカース（BADK）は cu() が0になり、かわりに gv() で反転した効果がつく。良い効果は cu0() でそのまま */
   const P0 = {
-    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
-    bspd: 1 + s.bspd + p('bspd') + .4 * cu0('frenzy') + .15 * cu0('crown') + .25 * cu0('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu0('night') + .05 * gv('night') + (has('orb') ? .1 : 0) + .3 * cu0('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu0('chain'), bounce: Math.max(2, 7 + s.bounce + (has('spring') ? 2 : 0) + 6 * cu0('mirror') - 3 * cu('frenzy') + 3 * gv('frenzy')), def: Math.min(.6, s.def + .25 * gv('eye')) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
+    maxHp: Math.max(cu('oath') ? 30 : 20, 70 + s.hp + p('hp') + (has('heart') ? 25 : 0) + (has('iron') ? 20 : 0) - 30 * cu('heart') - 20 * cu('blood') + 30 * gv('heart') + 20 * gv('blood') + (inv ? -15 + Math.min(20, run.oathUp || 0) : 0)), atk: 1 + .15 * prismRank(run) + s.atk + p('atk') + .5 * cu0('shackle') + .35 * cu0('lamp') + .4 * cu0('sand') + (has('purse') ? .05 * Math.floor((run.gold || 0) / 100) : 0) + .7 * cu0('heart') + .45 * cu0('crown') + .25 * cu0('flame') + (inv ? -.15 + .08 * Math.min(5, nC) : 0), spd: 3.5 * (1 + s.spd + p('spd') + (has('boots') ? .2 : 0) - (has('iron') ? .05 : 0) - .18 * cu('chain') + .18 * gv('chain')),
+    bspd: 1 + s.bspd + p('bspd') + .4 * cu0('frenzy') + .15 * cu0('crown') + .25 * cu0('mirror'), crit: .05 + s.crit + p('crit') + .25 * cu0('night') + .05 * gv('night') + (has('orb') ? .1 : 0) + .3 * cu0('eye'), small: 2 + s.small + (has('moon2') ? 1 : 0) + 5 * cu0('chain'), bounce: Math.max(2, 7 + prismRank(run) + s.bounce + (has('spring') ? 2 : 0) + 6 * cu0('mirror') - 3 * cu('frenzy') + 3 * gv('frenzy')), def: Math.min(.6, s.def + .25 * gv('eye')) - .25 * cu('eye'), regen: s.regen + (has('potion') ? 6 : 0),
     bombs: 2 + s.bomb + (has('bombbag') ? 1 : 0) + gv('echo'), bpow: (1 + p('bpow') + (has('keg') ? .6 : 0)) * (cu0('echo') ? 2 : 1) * (run.bomb === 'seal' ? 1 + .25 * Math.min(5, nC) : 1), brad: (has('powder') ? 1.35 : 1) * (has('keg') ? 1.15 : 1), fuse: has('fuse'), shrap: has('shrap'), twin: has('twin'), bombT: run.bomb || null, gold: (has('coin') ? 1.5 : 1) * (cu0('greed') ? 1.8 : 1) * (gv('hunted') ? 1.2 : 1), luck: p('luck') + (has('book') ? .5 : 0) + (has('shard') ? .3 : 0) + (cu0('oath') ? 1 : 0), ebul: (has('glass') ? .8 : 1) * (cu('mirror') ? 1.25 : 1) * (cu('ghost') ? 1.15 : 1) * (gv('mirror') ? .8 : 1) * (gv('ghost') ? .87 : 1), shield: has('shield'),
     burn: cu0('flame'), heal: cu('flame') ? .5 : gv('flame') ? 1.5 : 1, ehp: cu('star') ? 1.2 : gv('star') ? .85 : 1, leech: cu0('blood') + 2 * cu0('hunger'), thorn: cu('crown') * 6 + cu('hunger') * 4 - (gv('crown') * 6 + gv('hunger') * 4),
     /* 2026-12-26 のカース */ swarm: cu('swarm') ? 1.3 : gv('swarm') ? .8 : 1, swarmG: !!cu0('swarm'), wrath: !!cu('wrath'), hunted: !!cu('hunted'), lamp: !!cu('lamp'), sandc: !!cu('sand'), night: !!cu('night'), mask: !!cu('mask'), echo: !!cu('echo'), ghost: !!cu0('ghost'), thornC: !!cu0('thorn'),
     /* 呪いの子の反転 */ inv, wrathI: !!gv('wrath'), lampI: !!gv('lamp'), sandI: !!gv('sand'), maskI: !!gv('mask'), trait: run.char || '',
     /* 第2弾のアーティファクト（戦闘で使うもの） */ first: has('first'), backw: has('backw'), ribbon: has('ribbon') ? 1.5 : 0, clock: has('clock'), spike: has('spike') ? 10 : 0, fang: has('fang'), tseed: has('tseed'), drum: has('drum'), mshield: has('mshield'), gear: has('gear'), scythe: has('scythe'), bells: has('bells'),
-  }; return P0;
+  };
+  if(hasHex(run,'hollow')){P0.atk+=.45;P0.hexHeal=inv?1.25:.35;P0.heal*=P0.hexHeal;}
+  if(hasHex(run,'hourglass')){P0.bounce+=3;P0.hexReload=inv?2.5:7;}
+  if(hasHex(run,'tithe'))P0.gold*=1.35;
+  if(hasHex(run,'aftershot')){P0.crit+=.2;if(inv)P0.ebul*=.88;else P0.hexAftershot=true;}
+  if(hasHex(run,'trial')){if(inv)P0.hexEliteHp=.9;else P0.hexTrial=true;}
+  if(hasHex(run,'sacrifice')){P0.bpow*=1.6;P0.hexBomb=inv?-3:6;}
+  if(hasHex(run,'stride')){P0.spd*=1.2;P0.hexRoll=inv?.65:2.5;}
+  return P0;
 }
 // ---- 玉
 // 玉 = {b: 形, c: 2つめの属性, x: [3つめ・4つめ], e: 進化の番号, lv}
@@ -99,10 +182,16 @@ const ultName = x => '極・' + D.EVOS[x.e].name.replace(/玉$/, '') + D.EVOS[x.
 const ultKey = x => 'u_' + Math.min(x.e, x.e2) + '_' + Math.max(x.e, x.e2);
 const dexKey = x => x.e2 != null ? ultKey(x) : x.e !== null ? 'evo_' + x.e : ballImg(x); // 図鑑で開く名前
 const addName = x => (x.add || []).length ? x.add.map(k => D.BALLS[k].name).join('と') + 'の' : '';
-const ballName = x => { if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
+const normalBallName = x => { if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
+// 保存された印も実属性・形と照合し、工房などで必要属性を失った場合は無効化。
+const jackpotMatch = x => { const l = els(x); if (x.e != null || l.length < 3 || l.length > MAXEL || new Set(l).size !== l.length) return null; return Object.keys(D.JACKPOTS).find(k => {const q = D.JACKPOTS[k]; return q.base === l[0] && q.colors.every(c => l.slice(1).includes(c));}) || null; };
+const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
+const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
+const ballName = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const colDesc = k => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k)).join('');
-const ballDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k) : D.BALLS[k].desc).join('／');
+const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k) : D.BALLS[k].desc).join('／');
+const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大当たり】' + jackpotOf(x).desc : '');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
@@ -116,7 +205,13 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     if (el === 'poison') o.poison += (1.5 + .7 * L) * P.atk; if (el === 'star') o.crit += .2 + .05 * L; if (el === 'rainbow') o.grow += .13 + .03 * L; if (el === 'moon') o.home += 1.6 + .35 * L;
     if (el === 'vamp') o.vamp += .14 + .03 * L; if (el === 'accel') o.accel += .08 + .02 * L; if (el === 'laser') { o.laser = true; o.pierce = true; o.spd *= 1.9; o.dmg *= .85; }
     if (el === 'bug') o.bug += .3 + .05 * L; if (el === 'rang') o.rang = true; if (el === 'blade') { o.pierce = true; o.blade = true; o.dmg *= 1.1; } if (el === 'grav') o.grav = 1.6 + .15 * L;
-    if (el === 'wind') o.wind = .75 + .08 * L; if (el === 'mirror') o.mirror = true; if (el === 'seed') o.seed += .18 + .03 * L;
+    if (el === 'echo') o.echoStrike = true;
+    if (el === 'clock') o.orbClock = true;
+    if (el === 'deflect') o.orbDeflect = true;
+    if (el === 'comet') o.orbComet = true;
+    if (el === 'seal') o.orbSeal = true;
+    if (el === 'resonance') o.orbResonance = true;
+    if (el === 'wind') o.wind = .75 + .08 * L; if (el === 'mirror') o.mirror = true; if (el === 'barrier') o.barrier = true; if (el === 'seed') o.seed += .18 + .03 * L;
   };
   l.forEach((el, i) => add(el, i)); o.dmg *= MULT[l.length - 1]; o.r = [.2, .23, .25, .27][l.length - 1];
   const evoFx = e => {
@@ -125,7 +220,9 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     const k = D.EVOS[e].k; if (k) { o[k] = true; if (k === 'fang') o.vamp = 1; if (k === 'sword') o.r = .36; if (k === 'queen') { o.bug = Math.max(o.bug, .7); o.bugP = true; } if (k === 'meteor') o.accel *= 1.5; if (k === 'eternal') o.pierce = true; } // 第2弾の進化
   };
   if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
+  if (P.trait==='ion') o.dmg*=1+.08*Math.min(3,Math.max(0,l.length-1));
   if (P.burn) o.burn += 5 * P.atk;
+  if (jackpotOf(x)) o.jackpot = x.j;
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
@@ -144,7 +241,7 @@ function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a 
   return 'この組み合わせは合成不可'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
   if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
-function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
+function fuse(run, i, j, perm={}){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y), scarCost=fusionHexCost(run,perm), jp = jackpotMatch(z); if (jp) z.j = jp; if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ if(hasHex(run,'scar')){const cost=scarCost;run.stats.hp-=cost;run.hp=Math.max(1,Math.min(derive(run,perm).maxHp,run.hp+Math.max(0,-cost)));z.lv=Math.min(MAXLV,z.lv+1);} return z; }
 
 // ---- ラン
 /* アイテム（もとは「消耗品」） */
@@ -159,9 +256,33 @@ function itemName(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {name: '？
 function itemDesc(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {desc: ''}).desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む： ${D.POTIONS[k].drink}／投げる： ${D.POTIONS[k].thr}` : '未鑑定'))].join('<br>'); }
 const itemCol = (run, it) => !isPot(it) ? null : it.p === 'mix' ? potCol(run, it.a)[1] : potCol(run, it.p)[1];
 function identify(run, it){ if (!isPot(it)) return []; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], n = ks.filter(k => !known(run, k)); run.known = [...new Set([...(run.known || []), ...ks])]; return n; }
+// 戦闘前の薬: 鑑定済みだけ。回復・毒はその場で反映し、時限効果は次の戦闘1回分として保存する。
+const PRE_BUFFS = ['power', 'haste', 'ice', 'thunder', 'fire', 'magnet', 'mist', 'giant'];
+const pendingDrinks = run => [...new Set((Array.isArray(run.preDrinks) ? run.preDrinks : []).filter(k => PRE_BUFFS.includes(k)))];
+const canPreDrink = (run, retry = false) => run.phase === 'map' || run.phase === 'reward' || (run.phase === 'node' && ['shop', 'rest', 'chest', 'workshop', 'altar', 'rift'].includes(node(run, run.node)?.type) && !(node(run, run.node)?.type === 'rift' && run.st?.riftAccepted)) || (retry && run.phase === 'node' && ['battle','elite','boss'].includes(node(run, run.node)?.type));
+function preDrinkPlan(run, it, pm = {}, retry = false){
+  if (!it || !isPot(it)) return {ok: false, reason: '薬ではありません'};
+  const ks = it.p === 'mix' ? [it.a, it.b] : [it.p];
+  if (ks.some(k => !D.POTIONS[k] || !known(run, k))) return {ok: false, reason: '未鑑定（戦闘で使うか、鑑定する）'};
+  if (!canPreDrink(run, retry)) return {ok: false, reason: 'マップや安全な部屋で飲めます'};
+  const p = derive(run, pm), queued = pendingDrinks(run), added = [], effects = []; let hp = run.hp;
+  for (const k of ks) {
+    if (k === 'heal') { const old = hp; hp = Math.min(p.maxHp, hp + Math.round(p.maxHp * .3 * p.heal)); effects.push('HP +' + (hp - old)); }
+    else if (k === 'poison') { const old = hp; hp = Math.max(1, hp - 12); effects.push('HP -' + (old - hp)); }
+    else if (!queued.includes(k)) { queued.push(k); added.push(k); effects.push('次の戦闘：' + D.POTIONS[k].drink); }
+  }
+  if (hp === run.hp && !added.length && !ks.includes('poison')) return {ok: false, reason: ks.includes('heal') ? 'HP全快・効果なし' : '次の戦闘に準備済み'};
+  if (hp === run.hp && !added.length && ks.includes('poison') && !ks.includes('heal')) return {ok: false, reason: 'これ以上HPは減りません'};
+  return {ok: true, hp, queued, effects, keys: ks, poison: ks.includes('poison')};
+}
+function drinkBeforeBattle(run, k, pm = {}, retry = false){
+  const it = (run.items || [])[k], q = preDrinkPlan(run, it, pm, retry); if (!q.ok) return q;
+  run.hp = q.hp; run.preDrinks = q.queued; run.items.splice(k, 1); return q;
+}
+function takePreDrinks(run){ const q = pendingDrinks(run); delete run.preDrinks; return q; }
 function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
 function newRun(cid, seed, hard = false){
-  return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+  return {v: 1, hard, curses: [], hexes: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0, max = 3){
   const w = [64, 27 * (1 + luck), .46 * (1 + luck * 1.6 + boost), .153 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘の3枚に、エピック以上が1枚でも入るのは約2%・レジェンドは約0.5%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
@@ -169,12 +290,12 @@ function rollRar(R, luck, min = 0, boost = 0, max = 3){
 }
 function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉だけから選ぶ
   const own = x => run.balls.find(q => q.b === x && q.c === null && q.e === null), full = run.balls.length >= slots(run);
-  if (fresh){ const c = full ? [] : D.ELS.filter(b => !used.has(b) && !own(b)); if (!c.length) return null; const b = pick(R, c); used.add(b); return {k: 'ball', b, n: Math.min(2, r) + 1, r: Math.min(2, r)}; }
+  if (fresh){ const c = full ? [] : availableBalls(run).filter(b => !used.has(b) && !own(b)); if (!c.length) return null; const b = pick(R, c); used.add(b); return {k: 'ball', b, n: Math.min(2, r) + 1, r: Math.min(2, r)}; }
   if (r === 3){ // レジェンド: 進化玉
-    const c = D.EVOS.map((e, i) => i).filter(i => D.EVOS[i].els.length === 2 && !run.balls.some(q => q.e === i) && (!full || own(D.EVOS[i].a) || own(D.EVOS[i].b)) && !used.has('e' + i));
+    const c = D.EVOS.map((e, i) => i).filter(i => D.EVOS[i].els.length === 2 && D.EVOS[i].els.every(k=>availableBalls(run).includes(k)) && !run.balls.some(q => q.e === i) && (!full || own(D.EVOS[i].a) || own(D.EVOS[i].b)) && !used.has('e' + i));
     if (!c.length) return null; const e = pick(R, c); used.add('e' + e); return {k: 'evo', e, r: 3};
   }
-  const opts = D.ELS.filter(b => !used.has(b) && (own(b) ? own(b).lv < MAXLV : !full));
+  const opts = availableBalls(run).filter(b => !used.has(b) && (own(b) ? own(b).lv < MAXLV : !full));
   const ups = run.balls.map((q, i) => i).filter(i => (run.balls[i].c || run.balls[i].e !== null) && run.balls[i].lv < MAXLV && !used.has('u' + i));
   const w = opts.map(b => own(b) ? 2.6 : 1).concat(ups.map(() => 2.4)); if (!w.length) return null;
   let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < w.length - 1) i++;
@@ -188,14 +309,23 @@ function cards(run, R, n, opt = {}){
   for (let i = 0; i < n; i++){
     const r0 = rollRar(R, opt.luck || 0, opt.min || 0, opt.boost || 0, opt.max === undefined ? 3 : opt.max), x = R(), fo = opt.force >= 0 && opt.force < 4, r = fo ? opt.force : r0; let c = null;
     if (i === 1 && !fo && run.balls.length < slots(run) && !out.some(q => q.k === 'ball' && !run.balls.some(b => b.b === q.b && b.c === null && b.e === null))) c = ballCard(run, R, r, used, true); // 枠があいている間は、新しい玉が必ず1枚出る
-    if (c); else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo && r >= 1) c = artCard(run, R, used, r, r); /* アーティファクトも、引いたレア度のものにする（前はレア度と関係なくエピック以上が4割） */ else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb && !D.BOMBS[k].ch); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
+    if (c); else if (r === 3 && opt.only !== 'ball' && x < .18 && run.bomb !== 'meteor_legend' && !used.has('bomb')) { used.add('bomb'); c = {k: 'bomb', t: 'meteor_legend', r}; } /* メテオはレジェンドだけ。レア度の抽選確率は変えない */
+    else if (opt.only === 'ball' || i === 0 || (i > 0 && x < .42)) c = ballCard(run, R, r, used); else if (x < .54 && !fo && r >= 1) c = artCard(run, R, used, r, r); /* アーティファクトも、引いたレア度のものにする（前はレア度と関係なくエピック以上が4割） */ else if (x < .64 && !fo && !used.has('item') && (run.items || []).length < itemMax(run)) { used.add('item'); c = {k: 'item', it: {p: itemPick(run, R)}, r}; } /* アイテム */ else if (r >= 2 && x > .84 && !fo && !used.has('bomb')) { const bs = Object.keys(D.BOMBS).filter(k => k !== run.bomb && !D.BOMBS[k].ch && D.BOMBS[k].r !== 3); if (bs.length) { used.add('bomb'); c = {k: 'bomb', t: pick(R, bs), r}; } } // 爆弾はエピック以上
     out.push(c || statCard(run, R, r, used));
   }
   if (opt.force === 4) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); for (let i = 0; i < n && c.length; i++) out[i] = {k: 'curse', c: c.splice(Math.floor(R() * c.length), 1)[0], r: 4}; return out; } // 開発者モードの確認用
-  if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) { const c = Object.keys(D.CURSES).filter(k => !(run.curses || []).includes(k)); if (c.length) out[n - 1] = {k: 'curse', c: pick(R, c), r: 4}; }
+  if(opt.force===5&&run.hard){const h=hexPool(run);for(let i=0;i<n&&h.length;i++)out[i]={k:'hex',h:h.splice(Math.floor(R()*h.length),1)[0],r:4};return out;}
+  // Only explicit battle reward calls pass opt.curse. Normal mode always excludes HEX even under debug forcing.
+  if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) {
+    const h=hexPool(run), c=Object.keys(D.CURSES).filter(k=>!(run.curses||[]).includes(k));
+    if(h.length&&(!c.length||R()<D.HARD.hex))out[n-1]={k:'hex',h:pick(R,h),r:4};
+    else if(c.length)out[n-1]={k:'curse',c:pick(R,c),r:4};
+  }
   return out;
 }
 function cardInfo(run, c){
+  if(c.k==='hex'){const q=D.HEXES[c.h];if(!q)return {img:'fx_dark',name:'不明なヘックス',tag:'取得不可',desc:''};const inv=run.char==='curse';return {img:q.img,name:q.name,tag:'高難易度限定・ヘックス',good:q.good,bad:inv?q.inv:q.bad,inverted:inv,desc:q.good+'／'+(inv?q.inv:q.bad)};}
+
   if (c.k === 'curse'){ const q = D.CURSES[c.c]; return {img: q.img, name: q.name, tag: '呪いの力', good: q.good, bad: q.bad, desc: `${q.good}／${q.bad}`}; }
   if (c.k === 'ball'){ const o = run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: o ? `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}` : `新しい玉 Lv${c.n}`, desc: D.BALLS[c.b].desc}; }
   if (c.k === 'up'){ const o = run.balls[c.i]; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(MAXLV, o.lv + c.n)}`, desc: ballDesc(o)}; }
@@ -206,22 +336,103 @@ function cardInfo(run, c){
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
 function apply(run, c, perm){
+  if(c.k==='hex'&&(!run.hard||!Object.hasOwn(D.HEXES,c.h)||hasHex(run,c.h)))return run;
+
   const own = b => run.balls.find(q => q.b === b && q.c === null && q.e === null), before = derive(run, perm).maxHp;
-  if (c.k === 'ball'){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) { run.balls.push(mk(c.b, c.n)); if (run.arts.includes('journal')) run.jn = (run.jn || 0) + 1; } }
+  if (c.k === 'ball' && (!D.BALL_UNLOCKS[c.b] || (run.unlockedBalls || []).includes(c.b))){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) { run.balls.push(mk(c.b, c.n)); if (run.arts.includes('journal')) run.jn = (run.jn || 0) + 1; } }
   if (c.k === 'bomb') run.bomb = c.t;
   if (c.k === 'item' && (run.items = run.items || []).length < itemMax(run)) run.items.push(c.it);
   if (c.k === 'up') run.balls[c.i].lv = Math.min(MAXLV, run.balls[c.i].lv + c.n);
   if (c.k === 'evo'){ const E = D.EVOS[c.e], o = own(E.a) || own(E.b), z = {b: E.a, c: E.b, x: [], e: c.e, lv: o ? Math.max(2, o.lv) : 2}; if (o) run.balls[run.balls.indexOf(o)] = z; else if (run.balls.length < slots(run)) run.balls.push(z); }
   if (c.k === 'art' && !run.arts.includes(c.a)) run.arts.push(c.a);
   if (c.k === 'curse' && !(run.curses = run.curses || []).includes(c.c)) { run.curses.push(c.c); if (c.c === 'star') run.balls.forEach(b => b.lv = Math.min(MAXLV, b.lv + 1)); }
+  if(c.k==='hex'){normalizeHexes(run);run.hexes.push(c.h);}
   if (c.k === 'stat') run.stats[c.s] += D.STATS[c.s].v[c.r];
   const P = derive(run, perm); run.hp = Math.min(P.maxHp, run.hp + Math.max(0, P.maxHp - before)); if (run.jn) { run.hp = Math.min(P.maxHp, run.hp + 5 * run.jn); run.jn = 0; } /* 冒険者の手帳 */ return run;
 }
-const price = (c, run) => Math.round([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1)); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
+const price = (c, run) => shopPrice([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1),run); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+// 特別な部屋。確定処理は1つの同期トランザクションで行い、UIから即座に保存する。
+const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
+function workshopSlots(ball) {
+  if (!ball) return [];
+  if (ball.e != null) return (ball.add || []).map((_, i) => D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length) + i);
+  const len = els(ball).length;
+  return len === 1 ? [1] : Array.from({length: len - 1}, (_, i) => i + 1);
+}
+function workshopColors(ball, at, run) { return workshopSlots(ball).includes(at) ? availableBalls(run).filter(k => !els(ball).includes(k)) : []; }
+function workshopPreview(ball, at, color, run) {
+  if (!workshopColors(ball, at, run).includes(color)) return null;
+  const l = els(ball); l[at] = color;
+  if (l.length > MAXEL || new Set(l).size !== l.length) return null;
+  const z = {...ball};
+  if (ball.e != null) { const base = D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length); z.add = l.slice(base); }
+  else { z.c = l[1]; z.x = l.slice(2); }
+  if (!jackpotOf(z)) delete z.j;
+  return z;
+}
+function workshopApply(run, i, at, color) {
+  if (!inRoom(run, 'workshop')) return null;
+  const z = workshopPreview(run.balls[i], at, color, run); if (!z) return null;
+  run.balls[i] = z; leave(run); return z;
+}
+const prismRank = run => run.arts.includes('rift_prism') ? clamp(run.riftRank || 1, 1, 3) : 0;
+function riftPower(P) { return {...P, ebul: P.ebul * 1.30, bounce: Math.max(2, P.bounce - 2)}; }
+function riftAccept(run) {
+  if (!inRoom(run, 'rift') || run.st.riftAccepted || prismRank(run) >= 3) return false;
+  run.st.riftAccepted = true; return true;
+}
+function riftComplete(run) {
+  if (!inRoom(run, 'rift') || !run.st.riftAccepted || prismRank(run) >= 3) return null;
+  const rank = prismRank(run) + 1;
+  if (rank === 1) run.arts.push('rift_prism');
+  run.riftRank = rank; leave(run); return rank;
+}
+function altarMaxCost(run, perm) {
+  // カースの下限などで実際に最大HPが15減らない場合は利用不可。
+  const max = derive(run, perm).maxHp, preview = {...run, stats: {...run.stats, hp: run.stats.hp - 15}};
+  return max >= 45 && derive(preview, perm).maxHp === max - 15;
+}
+function altarApply(run, choice, i, perm) {
+  if (!inRoom(run, 'altar')) return false;
+  if (choice === 'life') {
+    if (!altarMaxCost(run, perm)) return false;
+    run.stats.hp -= 15; run.stats.atk += .5; run.hp = Math.min(run.hp, derive(run, perm).maxHp);
+  } else if (choice === 'orb') {
+    if (run.balls.length < 2 || !Number.isInteger(i) || !run.balls[i]) return false;
+    run.balls.splice(i, 1); run.stats.bomb += 2; run.stats.small += 2;
+  } else return false;
+  leave(run); return true;
+}
+/* リザルト用: 武器の種類ごと。レベルが上がっても同じ武器にまとめ、合成して形・名前が変わった武器は別行に残す。
+   ダメージは防御計算後、残りHPを上限とした実HP減少。死亡後・無効化されたヒット・過剰ダメージは数えない。 */
+const statSource = (key, name, img) => ({key, name, img});
+const ballStat = b => statSource('ball:' + ballImg(b) + ':' + ballName(b), ballName(b), ballImg(b));
+const bombStat = k => statSource('bomb:' + (k || 'base'), (D.BOMBS[k] || {}).name || '通常の爆弾', k && D.BOMBS[k] ? D.bombImg(k) : 'ic_bomb');
+const otherStat = (key, name, img = 'ic_bomb') => statSource('other:' + key, name, img);
+function recordDamage(log, src, amount = 0, o = {}) {
+  if (!log || !src || !src.key) return;
+  const row = log[src.key] || (log[src.key] = {...src, damage: 0, hits: 0, kills: 0, max: 0, dot: 0, shots: 0});
+  if (Number.isFinite(amount) && amount > 0) {
+    row.damage += amount; row.max = Math.max(row.max, amount);
+    if (o.dot) row.dot += amount; else row.hits++;
+  }
+  if (o.kill && amount > 0) row.kills++;
+  if (o.shot) row.shots++;
+  return row;
+}
+function mergeFightStats(run, report) {
+  if (!run.weaponStats) { run.weaponStats = {}; run.statsPartial = !!(run.kills || run.time); }
+  for (const r of Object.values(report.weaponStats || {})) {
+    const row = recordDamage(run.weaponStats, statSource(r.key, r.name, r.img));
+    if (row) { for (const k of ['damage','hits','kills','dot','shots']) row[k] += Number.isFinite(r[k]) ? r[k] : 0; row.max = Math.max(row.max, r.max || 0); }
+  }
+  const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
+  f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
+}
+const API = {storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

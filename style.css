@@ -236,10 +236,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #1b121a99);animation:mGateIn 1.2s ease-out both}
 @keyframes mGateIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .title.rit.scene-ground .cast span{transform:translate(-50%,-100%);filter:none;transform-origin:50% 100%}
-.title.rit.scene-ground .cast span.on img{animation:none;filter:drop-shadow(1px 1px 1px #34231e88)} /* 体ごと揺らさない（風は wind の canvas で布と髪だけ） */
+.title.rit.scene-ground .cast span.on img{animation:none;filter:drop-shadow(1px 1px 1px #34231e88)} /* 体ごと揺らさない（風は8枚の描き下ろし） */
 .title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-.6%;left:var(--sl,12%);width:var(--sw,76%);height:max(5px,6%);background:radial-gradient(closest-side,#1a0f0bcc,#1a0f0b55 60%,transparent);border-radius:50%;z-index:-1} /* 足もとの影（接地） */
 .title.rit.scene-ground .cast span[data-g=blue]{--sl:20%;--sw:62%}.title.rit.scene-ground .cast span[data-g=pair]{--sl:8%;--sw:84%}.title.rit.scene-ground .cast span[data-g=trio]{--sl:2%;--sw:96%}
-.title.rit .cast span.windy img{visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
+.title.rit .cast span.windy img:not(.broom){visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
 .title.rit #rfg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2} /* 手前の砂塵と小石（キャラより前） */
 .scene-c .cband{position:absolute;left:0;display:flex;width:max-content;pointer-events:none;animation:cBand linear infinite}.scene-c .cband img{height:100%;width:auto;flex:none;margin-right:-6%}
 .scene-c .cb-far{top:-3%;height:24%;opacity:.34;animation-duration:70s}.scene-c .cb-mid{top:5%;height:30%;opacity:.5;animation-duration:26s;filter:brightness(.7)}
@@ -299,3 +299,129 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit .cmist{opacity:calc(.82 * var(--fade,1))}.title.rit .clight{opacity:var(--fade,1)}.title.rit #rfg{opacity:var(--fade,1)}
 #wflash{background:radial-gradient(circle at 70% 30%,#fffaf0,#fff3dc 60%,#fbe9cc)}
 .title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 寄るとき、描き直さずに絵をそのまま大きくする */
+
+/* コースクリア: 認識している各キャラ（戦闘・選択画面と共通素材）で集合絵を組む。 */
+.victory-party{height:clamp(242px,38vh,380px);isolation:isolate;margin:2px auto 6px;width:100%;max-width:640px;border-radius:24px;background:radial-gradient(ellipse at 50% 48%,#fff9e0 0%,#ffe6a2 39%,#ecc394 75%,#d7a67d 100%);overflow:hidden;border:2px solid #e5b56f;box-shadow:inset 0 2px 18px #fff7d9,0 4px 0 #b48655}
+.victory-party .sun{z-index:-1;opacity:.8;top:40%;background:repeating-conic-gradient(#fff9efaa 0 6deg,#ffc96338 6deg 11deg,#0000 11deg 25deg);animation-duration:28s}
+.victory-halo{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 72%,#fff6b6bb 0%,transparent 53%);opacity:.9}
+.party-cast{position:absolute;inset:12px 9% 36px;z-index:1}
+.party-member{position:absolute;left:var(--px);top:var(--py);width:23%;height:54%;min-width:0;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);animation:victoryMember .7s var(--delay) backwards}
+.party-member img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px #61381e55)}
+@keyframes victoryMember{0%{opacity:0;transform:translate(-50%,30px) scale(.7)}75%{transform:translate(-50%,-5px) scale(1.04)}100%{opacity:1;transform:translateX(-50%)}}
+.victory-party .victory-hero{position:absolute;z-index:3;bottom:6px;left:50%;height:58%;width:36%;margin:0;object-fit:contain;filter:drop-shadow(0 7px 3px #5d381e77);transform:translateX(-50%);animation:victoryHop 1.14s .36s ease-in-out infinite}
+@keyframes victoryHop{0%,100%{transform:translateX(-50%) translateY(0) scale(1.02,.96)}22%{transform:translateX(-50%) translateY(-14px) scale(.97,1.06)}48%{transform:translateX(-50%) translateY(-28px) scale(1.02)}78%{transform:translateX(-50%) translateY(0) scale(1.03,.96)}}
+.victory-ribbon{display:block;position:absolute;z-index:4;top:5px;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:.22em;font-size:clamp(9px,2.8vw,15px);color:#7e421d;text-shadow:0 1px 0 white;background:#fff5d4e6;border:1px solid #e3ae5f;padding:3px 10px;border-radius:20px;box-shadow:0 2px 5px #ac763033}
+.soft .party-member{animation:none}.soft .victory-party .victory-hero{animation:none;transform:translateX(-50%)}
+/* ダメージ記録: 桁が増えても幅に収まり、読みやすさを優先。 */
+.weapon-results{background:var(--paper);border:2px solid var(--line);padding:12px;border-radius:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 3px 0 #cfac8b}
+.weapon-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.weapon-title h2,.weapon-results h2{margin:0;font-size:19px;font-weight:900}.weapon-title>span{font-size:9px;letter-spacing:.1em;color:var(--soft)}
+.weapon-total{display:grid;grid-template-columns:1fr auto;gap:6px;border-radius:12px;background:#3e291e;padding:9px 12px;color:#fff3d2}
+.weapon-total>div{min-width:0;display:flex;flex-direction:column;justify-content:center}.weapon-total>div:last-child{text-align:right}.weapon-total small{font-size:11px;color:#ecd2ac}.weapon-total strong{font-size:clamp(23px,7vw,38px);color:#ffe27a;font-weight:900;line-height:1.15;overflow-wrap:anywhere}.weapon-total b{font-size:clamp(17px,5.4vw,27px);color:#fff8e7}
+.weapon-overview{display:flex;flex-wrap:wrap;gap:4px 9px;font-size:11px;color:#7a5a44}.weapon-overview b{color:var(--ink);font-size:13px}
+.weapon-list{display:flex;flex-direction:column;gap:9px}.weapon-stat{min-width:0;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;gap:8px;background:#f7e8d3;border-radius:12px;padding:8px;border:1px solid #e2c6a3}.weapon-stat.top-weapon{background:#ffedbe;border-color:#e9bd54}
+.weapon-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#fff7e8}.weapon-icon img{max-width:100%;max-height:100%;object-fit:contain}.weapon-body{min-width:0}
+.weapon-head{display:flex;align-items:baseline;justify-content:space-between;gap:5px}.weapon-head b{font-size:12px;overflow-wrap:anywhere;min-width:0;line-height:1.25}.weapon-head strong{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:15px;flex:none;color:#855018}.weapon-head small{font-size:8px;color:#7a5a44}
+.weapon-meter{height:7px;border-radius:6px;background:#dfc8aa;margin:5px 0 4px;overflow:hidden}.weapon-meter span{display:block;height:100%;min-width:0;background:linear-gradient(90deg,#c98b30,#f4b94c 75%,#ffe27a);border-radius:6px}
+.weapon-detail{font-size:10px;color:#71533f;display:flex;flex-wrap:wrap;gap:2px 7px;line-height:1.35}.weapon-note,.weapon-results.empty p{font-size:10px;color:var(--soft);line-height:1.5;margin:0;overflow-wrap:anywhere}
+@media(max-width:350px){.weapon-head{display:block}.weapon-head strong{display:block;font-size:14px}.weapon-results{padding:9px}.weapon-icon{width:30px;height:30px}.weapon-stat{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}.party-cast{inset:10px 8% 38px}}
+
+/* タイトルv2: 同じ原画の足をアンカーにする。風のcanvasと静止絵が描画できた姿だけを切り替える。
+   箒は主人公より後ろに描き、箒を含むreach以降の絵の交換時に消す。 */
+.title.rit.scene-ground .cast span{isolation:isolate}
+.title.rit.scene-ground .cast span > img:not(.broom){position:relative;z-index:1;width:100%;height:100%}
+.title.rit .cast span canvas.wind{z-index:1}
+.title.rit.scene-ground .cast span > img.broom{position:absolute;z-index:0;visibility:visible;height:auto;pointer-events:none;animation:none!important;transform-origin:50% 50%}
+.title.rit .cast span.windy img:not(.broom){visibility:hidden}
+
+/* 特別な部屋：加工プレビューと属性選択 */
+.room-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}.room-colors button{display:flex;align-items:center;justify-content:center;gap:.25rem;min-width:0;padding:.4rem}.room-colors img{width:1.8rem;height:1.8rem;object-fit:contain}.room-preview .ball:disabled{opacity:1}.room-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px}.legend span{min-width:0;line-height:1.15;overflow-wrap:anywhere}.room-colors .btn{font-size:12px}
+#foePill.rift{border-color:#8e54b5;background:#e9d5fa;color:#4f2967}#foePill.rift::after{content:'異界の試練';font-size:11px;font-weight:bold;margin-left:.3em}
+
+/* 秘伝合成：既存の粘土素材を金色の祝福で引き立てる */
+.jackpot-forge{background:radial-gradient(ellipse,#fff6cd88 4%,#f2ab4880 36%,transparent 72%);border-radius:24px}.jackpot-forge .mz{filter:drop-shadow(0 0 18px #ffbb38)}.jackpot-note{display:block;color:#a8680c;margin:.65em 0}
+
+/* アイテムの場所・操作と、次の戦闘で使う薬を明示する。 */
+.bagLabel{background:#f4ddb7}.prepared{background:#dcead4;color:#36542d}.preparedList,.itemHelp{margin:0;padding:8px 10px;border-radius:12px;background:#eaf0db;font-size:13px;color:#36542d;line-height:1.5}.prepReason{padding:4px 0;font-size:12px;color:var(--soft)}
+#items{align-items:center;gap:6px}#items:empty{display:none}.itemHint{color:#fff;background:#3a2418e6;border-radius:9px;padding:3px 6px;text-align:center;line-height:1.15;font-size:12px;pointer-events:none}.itemHint small{font-size:10px}#items button{border-radius:14px;flex-direction:column;gap:0;height:52px;width:54px;touch-action:manipulation}#items button img{width:29px;max-height:29px}#items button span{font-size:10px;line-height:1.1;font-weight:900}#itemPop .itemGuide{padding:7px;border-radius:8px;background:#f4e5cc}
+@media(orientation:landscape) and (max-height:500px){#items{bottom:calc(92px + var(--sab));flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:min(280px,40vw)}.itemHint{flex-basis:100%;margin-left:auto;width:auto;max-width:108px}#items button{width:45px;height:45px}}
+
+/* High-only HEX contracts: separate violet/gold presentation from green ordinary curses. */
+.card.hex{background:linear-gradient(125deg,#1c1435,#38204b 60%,#221933);border-color:#b977ff;box-shadow:0 0 0 1px #c09aff44 inset}
+.card.hex .tg{color:#e4c6ff;font-weight:900}
+.item.hx{background:#2d1e42;color:#f2e5ff}
+.chip.hx{background:#312048;border-color:#b977ff}
+.gb.inv::before{content:"呪いの子・代償反転"}
+
+#btnBomb[data-hex-cost]:not([data-hex-cost=""])::after{content:attr(data-hex-cost);position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;white-space:nowrap;background:#322046;color:#fff1fb;border-radius:7px;padding:1px 5px}
+
+/* 個別実績装着と敵強化の選択 */
+.meta-summary{padding:14px;background:var(--paper);border-radius:18px;margin-bottom:14px;text-align:center}.meta-summary>b{font-size:18px}.meta-summary p{font-size:13px;line-height:1.5;margin:6px 0 12px}.meta-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.meta-filters label{min-width:0;font-size:12px;font-weight:700}.meta-filters select{width:100%;padding:9px 4px;border-radius:9px;font:inherit;background:#fff7e6;color:#342818}.md.equipped{outline:2px solid #80a150;outline-offset:-2px}.md .perk-toggle{width:96%;min-height:42px;border-radius:11px;border:1px solid #b39b72;background:#fff7e6;font-weight:800;color:#342818;margin-top:auto}.md .perk-toggle[aria-pressed=true]{background:#dbe9c1;border-color:#66863e;color:#294c1c}.md .perk-toggle:disabled{opacity:.55}.asc-launch{width:100%;margin:6px 0 12px}.asc-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px;background:var(--paper);border:2px solid #ddc7a9;border-radius:17px;text-align:left;color:#342818;margin-bottom:10px}.asc-option img{width:48px;height:48px;object-fit:contain}.asc-option span{flex:1;min-width:0}.asc-option b,.asc-option small{display:block}.asc-option small{font-size:12px;line-height:1.35}.asc-option em{font-style:normal;font-weight:800;min-width:40px;text-align:center}.asc-option[aria-checked=true]{background:#f2dfd6;border-color:#bd6a59}.asc-option[aria-checked=true] em{color:#8e352c}.asc-result{font-weight:700}.chr.locked-char{filter:saturate(.55);opacity:.8;cursor:not-allowed}.chr.locked-char .ctr{color:#713c2e;font-weight:800}
+
+/* 鏡の世界の物語。原画をそのまま動かし、閃光やカメラ揺れを使わない。 */
+.story-page{max-width:620px;min-height:100%;justify-content:center;background:#f6e5cf}
+.story-scene{display:flex;flex-direction:column;gap:14px;background:#17152d;color:#f7e9d9;border:3px solid #59476e;border-radius:24px;overflow:hidden;padding:clamp(12px,3vw,20px);box-shadow:0 15px 35px #26152c29}
+.story-scene header{text-align:center}.story-scene header span{font-size:11px;letter-spacing:.2em;color:#d7c8e6}.story-scene header h1{font-size:clamp(20px,5vw,30px);margin:4px 0 0;line-height:1.25;color:#fff6eb}
+.story-stage{isolation:isolate;position:relative;overflow:hidden;height:clamp(240px,47dvh,440px);border-radius:16px;background:radial-gradient(ellipse at 65% 30%,#40365c,#18162d 65%);border:1px solid #b6a5cd55}
+.story-stage .story-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0}
+.story-stage .story-character{position:absolute;z-index:2;left:50%;bottom:9%;width:42%;height:64%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 8px 10px #14102588)}
+.story-stage .story-cage{position:absolute;z-index:3;left:50%;bottom:4%;width:76%;height:82%;object-fit:contain;transform:translateX(-50%)}
+.story-glimmer{position:absolute;z-index:1;left:52%;top:40%;width:7px;height:7px;background:#fff2d8;border-radius:50%;box-shadow:0 0 15px 7px #ffe4b44d;opacity:0}
+.story-scene.hoshi .story-character{animation:storyHoshi 5.9s ease-out both;bottom:8%;width:46%;height:66%}
+.story-scene.hoshi .story-glimmer{animation:storyGlimmer 2.1s ease-out both}
+@keyframes storyHoshi{0%,15%{opacity:0;transform:translate(-62%,7%) scale(.88)}24%{opacity:1;transform:translate(-60%,4%) scale(.91)}35%{opacity:1;transform:translate(-50%,0) scale(1)}63%,100%{opacity:1;transform:translate(-85%,0) scale(.94)}}
+@keyframes storyGlimmer{0%,25%,100%{opacity:0;transform:scale(.5)}48%{opacity:.8;transform:scale(1)}75%{opacity:.2;transform:scale(1.5)}}
+.story-scene.lunaPrison .story-character{filter:brightness(.85) drop-shadow(0 8px 9px #13102c80)}
+.story-scene.lunaPrison .story-cage{animation:storyCageHeld 4.2s ease-in-out both}
+@keyframes storyCageHeld{0%{opacity:.96}50%{opacity:.8}100%{opacity:.96}}
+.story-scene.lunaRescue .story-cage{animation:storyCageRelease 4.4s ease-out both}
+.story-scene.lunaRescue .story-character{animation:storyLunaRelease 4.4s ease-out both}
+@keyframes storyCageRelease{0%,18%{opacity:1}54%,100%{opacity:0}}
+@keyframes storyLunaRelease{0%,25%{filter:brightness(.85) drop-shadow(0 8px 9px #13102c80);transform:translate(-50%,0)}65%,100%{filter:brightness(1) drop-shadow(0 8px 9px #13102c80);transform:translate(-50%,2%) scale(1.05)}}
+.story-copy{min-height:70px;text-align:center;line-height:1.5;font-size:clamp(12px,3.5vw,15px)}
+.story-copy p{margin:0 0 6px;color:#e5d9eb}.story-copy strong{display:block;color:#ffdfaa;font-size:1.05em;animation:storyCopy 4.2s ease-out both}
+@keyframes storyCopy{0%,30%{opacity:0}50%,100%{opacity:1}}
+.story-skip{display:block;min-height:46px;width:100%;background:#f1e2c6;color:#30223f;border-color:#aa91be}
+.story-unlock{display:flex;align-items:center;gap:14px;border:2px solid #c6a8db;border-radius:17px;padding:12px;background:linear-gradient(120deg,#f8e8dc,#eee1f4);color:#422d59}
+.story-unlock-hero{width:clamp(70px,25vw,130px);height:clamp(85px,30vw,150px);object-fit:contain}.story-unlock>div{display:flex;flex-direction:column;gap:5px}.story-unlock b{font-size:20px}.story-unlock span,.story-unlock small{font-size:12px}
+.story-scene.story-soft .story-character,.story-scene.story-soft .story-cage,.story-scene.story-soft .story-glimmer,.story-scene.story-soft .story-copy strong{animation:none}
+.story-scene.story-soft.lunaRescue .story-cage{opacity:0}
+@media(prefers-reduced-motion:reduce){.story-scene .story-character,.story-scene .story-cage,.story-scene .story-glimmer,.story-scene .story-copy strong{animation:none!important}.story-scene.lunaRescue .story-cage{opacity:0}}
+
+.story-ritual{position:absolute;z-index:1;inset:0;pointer-events:none}.story-stage .story-star{position:absolute;z-index:2;object-fit:contain;width:12%;height:12%;opacity:0;animation:storyStar 5.9s ease-out both}.story-star.s0{left:37%;top:30%}.story-star.s1{left:52%;top:23%;animation-delay:.12s}.story-star.s2{left:64%;top:41%;animation-delay:.23s}.story-stage .story-mirror{position:absolute;left:56%;bottom:7%;width:40%;height:74%;object-fit:contain;opacity:0;animation:storyMirror 5.9s ease-out both;filter:drop-shadow(0 0 14px #dec2ff65)}
+@keyframes storyStar{0%,37%{opacity:0;transform:translate(-45%,32%) scale(.5)}48%{opacity:.9;transform:translate(0,0) scale(1)}64%,100%{opacity:0;transform:translate(55%,-30%) scale(.6)}}
+@keyframes storyMirror{0%,59%{opacity:0;transform:scale(.75)}78%,100%{opacity:1;transform:scale(1)}}
+.story-ritual-copy{animation:storyRitualCopy 5.9s ease-out both}.story-scene.hoshi .story-copy strong{animation:storyFinalCopy 5.9s ease-out both}
+@keyframes storyRitualCopy{0%,30%{opacity:0}46%,100%{opacity:1}}
+@keyframes storyFinalCopy{0%,66%{opacity:0}84%,100%{opacity:1}}
+.story-scene.story-soft .story-ritual-copy,.story-scene.story-soft .story-copy strong,.story-scene.story-soft .story-star,.story-scene.story-soft .story-mirror{animation:none}.story-scene.story-soft .story-mirror{opacity:1}.story-scene.story-soft.hoshi .story-character{transform:translateX(-85%)}
+@media(prefers-reduced-motion:reduce){.story-scene .story-ritual-copy,.story-scene .story-copy strong,.story-scene .story-star,.story-scene .story-mirror{animation:none!important}.story-scene .story-mirror{opacity:1}.story-scene.hoshi .story-character{transform:translateX(-85%)}}
+
+.story-scene.hoshi .story-copy p:first-child{animation:storyFirstCopy 5.9s ease-out both}
+@keyframes storyFirstCopy{0%,15%{opacity:0}25%,100%{opacity:1}}
+@keyframes softHoshi{0%,15%{opacity:0}25%,100%{opacity:1}}
+@keyframes softMirror{0%,59%{opacity:0}78%,100%{opacity:1}}
+@keyframes softCage{0%,18%{opacity:1}54%,100%{opacity:0}}
+.story-scene.story-soft.hoshi .story-character{animation:softHoshi 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-mirror{animation:softMirror 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-copy strong{animation:storyFinalCopy 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-ritual-copy{animation:storyRitualCopy 5.9s linear both!important}
+.story-scene.story-soft.lunaRescue .story-cage{animation:softCage 4.4s linear both!important}
+@media(prefers-reduced-motion:reduce){
+.story-scene.hoshi .story-character{animation:softHoshi 5.9s linear both!important}
+.story-scene.hoshi .story-mirror{animation:softMirror 5.9s linear both!important}
+.story-scene.hoshi .story-copy strong{animation:storyFinalCopy 5.9s linear both!important}
+.story-scene.hoshi .story-ritual-copy{animation:storyRitualCopy 5.9s linear both!important}
+.story-scene.lunaRescue .story-cage{animation:softCage 4.4s linear both!important}
+}
+
+/* 鏡を通過した直後と冒険の初期選択だけ、軽く滑り込ませる。既存画面の日常操作はそのまま。 */
+.page.entry-arrive{animation:entryArrive .46s cubic-bezier(.2,.75,.35,1) both}
+@keyframes entryArrive{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.page.entry-arrive{animation:entrySoft .16s ease-out both}}
+@keyframes entrySoft{from{opacity:0}to{opacity:1}}
+.page.entry-arrive.entry-soft{animation:entrySoft .16s ease-out both}
+
+/* 外界の層移動: 物質と生命が偏光膜で分離・再接続する世界 */
+.course.overworld{grid-column:1/-1;width:min(100%,300px);margin:0 auto}.deep.overworld{background:conic-gradient(from 31deg,#122e32,#665a43,#442f56,#396358,#122e32)}.deep.overworld.L3{background:conic-gradient(from 150deg,#121727,#283f44,#4a2147,#1b162f,#121727)}.deep.overworld h1{color:#eefcdb;text-shadow:0 0 12px #78dfb8,0 0 32px #bf7dd0}.deep.overworld .say small{color:#e8f1d6}
