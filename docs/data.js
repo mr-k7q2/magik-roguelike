@@ -363,7 +363,7 @@ const ACH = [
   {k:'big',      name:'角のドクロ', cond:'エリートかボスを倒す', need:[1,10,40], bon:'atk', per:.03, t:v=>`玉の威力 +${pct(v)}`},
   {k:'chest',    name:'宝の箱',     cond:'宝箱を開ける', need:[3,15,50], bon:'luck', per:.06, t:v=>`レア出現率 +${pct(v)}`},
   {k:'kill',     name:'風のほうき', cond:'敵を倒す',     need:[50,400,2000], bon:'spd', per:.03, t:v=>`移動速度 +${pct(v)}`},
-  {k:'rare',     name:'禁呪をしのいだ者', cond:'異端者を撃破', need:[1,2,3], bon:'gold0', per:15, t:v=>`はじめのお金 +${v}`},
+  {k:'rare',     name:'禁呪をしのいだ者', cond:'異端者を撃破', need:[1], bon:'gold0', per:45, t:v=>`はじめのお金 +${v}`},
 ];
 const EVENTS = [
   {id:'fortune', npc:'npc_fortune', name:'旅の占い師', text:'「カードがあなたを呼んでいる。」', ops:[
@@ -761,9 +761,10 @@ for(const k of ['rest','event','shop','workshop','rift','altar']) medal('visit_'
 medal('work_done','色を編む者','魔法工房で属性を加工',[1,10,30],'rooms','node_workshop','bspd');
 medal('rift_win','異界の踏破者','異界の裂け目の試練に勝利',[1,5,20],'rooms','ar_rift_prism','atk');
 medal('altar_paid','代償の覚悟','代償の祭壇で供物を捧げる',[1,5,20],'rooms','node_altar','hp');
-for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1,3,8],'rooms',q.img,'luck');
+// Rare encounters are single-clear achievements; retain their old maximum perk reward.
+for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'rooms',q.img,'luck',.03);
 for(const q of BOSS_RARE)medal('rare_boss_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'combat',q.img,'atk',.03);
-medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1,3,8],'rooms','node_rift','spd');
+medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1],'rooms','node_rift','spd',.03);
 medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
 const ASCENSION = [
  {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25},
