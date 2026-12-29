@@ -280,12 +280,12 @@ function formMake(S, a, o, mult=1){
   else if (f.k === 'spin') { f.l = 1.8 * sc; f.v = 9; if (!o) se('shoot'); }
   else if (f.k === 'wave') { f.l = 1.6 * sc; f.v = 6; f.d = .3; f.bn = o ? 0 : 1; if (!o) se('shoot'); }
   else if (f.k === 'aura') { f.l = o ? 1.1 : FIRE_T; f.r = (1.9 + Math.min(.9, S.dmg / 60)) * sc * range; } /* 2026-12-26 弱かったので広く */
-  else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; return; }
+  else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; satColorAdd(f,S,'bolt'); return; }
   else if (f.k === 'tornado') { f.l = o ? 1.2 : 3.2; f.v = o ? 1.2 : 2.4; }
-  else if (f.k === 'sat') { f.l = o ? 1.2 : FIRE_T; f.n2 = o ? 2 : S.dmg > 40 ? 4 : 3; }
+  else if (f.k === 'sat') { f.l = o ? 1.2 : FIRE_T; f.n2 = o ? 2 : S.dmg > 40 ? 4 : 3; f.blocks=o?1:4; }
   else if (f.k === 'quake') { f.v = 6.5; f.travel = 1.8 * sc * range; f.l = f.travel + .22; f.maxR = f.v * f.travel; f.rad = 0; f.half = (o ? .36 : .50) * range; f.th = .30 * (o ? .65 : 1) * range; f.rays = Array.from({length:o?13:25},()=>Infinity); if (!o) se('shoot'); }
   else if (f.k === 'chain') { f.l = 1.6 * sc; f.v = 8; if (!o) se('shoot'); }
-  B.fm.push(f);
+  B.fm.push(f); satColorAdd(f,S,'form');
 }
 // 衝撃波は発射地点を中心とした前方の弧。格子を正確に横切り、壁・壊せる壁の両方でその方向だけ止まる。
 // 元の衝撃波と同じく壁は壊さない。ほかの攻撃で壁を壊しても通過済みの波は復活しない。
@@ -371,6 +371,60 @@ function cometDraw(){
   }
   g.restore();
 }
+/* 衛星: 楕円の長軸は発射方向。照準を動かしても軌道は跳ねない。
+   円の面そのものを攻撃するオーラとは違い、見える衛星の中心にだけ接触判定がある。 */
+function satellitePoints(f){
+  const p=B.p,cx=f.mini?f.ox:p.x,cy=f.mini?f.oy:p.y,rr=(f.mini?.6:1)*f.range;
+  const c=Math.cos(f.a),s=Math.sin(f.a),nodes=[];
+  for(let i=0;i<f.n2;i++){
+    const a=(f.o||0)+i*TAU/f.n2,u=Math.cos(a)*2.4*rr,v=Math.sin(a)*.9*rr;
+    nodes.push({x:cx+c*u-s*v,y:cy+s*u+c*v,r:.4*rr,owner:f,col:f.s.col});
+  }
+  return {cx,cy,rx:2.4*rr,ry:.9*rr,a:f.a,nodes};
+}
+function satNodeActive(n){return !solid(n.x,n.y);}
+function satCanReach(n,e){return !e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&hyp(e.x-n.x,e.y-n.y)<e.r+n.r&&quakeWall(n.x,n.y,Math.atan2(e.y-n.y,e.x-n.x),hyp(e.x-n.x,e.y-n.y))===Infinity;}
+function satColorAdd(carrier,s,kind){
+  if(!s.orbSat||carrier.satAdded)return;
+  carrier.satAdded=true;
+  const list=B.satColors ||= [];
+  // 本体を優先する。派生の色は残すが、同時12個までの小衛星とする。
+  const mini=!!(carrier.mini||carrier.small||s.mini||carrier.dv);
+  if(list.length>=12){const i=list.findIndex(q=>q.mini);if(mini||i<0)return;list.splice(i,1);}
+  list.push({carrier,s,kind,mini,t:0,l:kind==='bolt'?1.2:3.5,blocks:1,hc:new Map(),a:carrier.a??Math.atan2(carrier.vy||0,carrier.vx||1)});
+}
+function satColorStep(dt){
+  for(const b of B.balls)if(!b.dead&&!b.hold)satColorAdd(b,b.s,'ball');
+  if(!B.satColors)return;
+  B.satColors=B.satColors.filter(q=>{
+    const c=q.carrier;q.t+=dt;
+    if(q.t>=q.l||c.dead||c.hold||q.kind==='form'&&c.t>=c.l&&q.t>=1.2)return false; // 短い技でも小衛星は1.2秒まで残る
+    let x=c.x,y=c.y;
+    if(q.kind==='form'){
+      if(c.k==='wave'&&Number.isFinite(c.fx)){x=c.fx;y=c.fy;}
+      else if(!c.mini&&['aura','sat'].includes(c.k)){x=B.p.x;y=B.p.y;}
+    }
+    const rr=(q.mini?.65:1)*orbRange(q.s),u=Math.cos(q.t*6)*.8*rr,v=Math.sin(q.t*6)*.38*rr,ca=Math.cos(q.a),sa=Math.sin(q.a);
+    const n=q.node={x:x+u*ca-v*sa,y:y+u*sa+v*ca,r:.19*rr,owner:q,col:D.BALLS.sat.col};
+    if(!satNodeActive(n))return true;
+    B.satNodes.push(n);
+    // 小衛星は固定の小威力追撃。合成の再発動や自己増殖を起こさず、持ち主の武器統計に入る。
+    for(const e of B.en)if(satCanReach(n,e)&&!(q.hc.get(e)>B.t)){q.hc.set(e,B.t+.5);hurt(e,q.s.dmg*(q.mini?.10:.18),{sub:true,src:q.s.stat});}
+    return true;
+  });
+}
+function satelliteGuard(b,ox,oy){
+  // 通常の飛び弾だけ。禁呪の特殊オーブやボスの波、接触・床攻撃は防げない。
+  if(b.dead||b.orb||B.satGuardNext>B.t||!B.satNodes?.length)return false;
+  for(const n of B.satNodes){
+    const f=n.owner;if((f.blocks||0)<=0||f.blockNext>B.t)continue;
+    if(segD(n.x,n.y,ox,oy,b.x,b.y)>=n.r+b.r)continue;
+    f.blocks--;f.blockNext=B.t+.45;B.satGuardNext=B.t+.12;b.dead=true;B.satBlocks=(B.satBlocks||0)+1;
+    if(B.fx.length<240)B.fx.push({k:'pop',x:b.x,y:b.y,t:0,l:.2,r:.34,col:n.col});
+    spark(n.x,n.y-LIFT*.6,4,n.col,4);se('clank');return true;
+  }
+  return false;
+}
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd); fHit(f, e, k); };
@@ -384,7 +438,16 @@ function formStep(dt){
         fHit(f, e, 1.4); } } }
     else if (f.k === 'wave') { f.d += f.v * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t * 1.2) * (f.mini ? .6 : 1)*range; cometSegment(f,f.fx??f.ox,f.fy??f.oy,fx,fy); f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy) && f.bn-- > 0) { f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d; } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
     else if (f.k === 'aura') { if (!f.mini) { if(hyp(p.x-f.x,p.y-f.y)>.02)cometSegment(f,f.x,f.y,p.x,p.y); f.x = p.x; f.y = p.y; } for (const e of B.en) if (!e.dead && hyp(e.x - f.x, e.y - f.y) < f.r + e.r * .5) tick(e, .35, .5); }
-    else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr; if(f.s.orbComet){const pts=f.cometSat||(f.cometSat=[]),old=pts[i]||[x,y];cometSegment(f,...old,x,y,i);pts[i]=[x,y];} for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5*range) tick(e, .3, .7); } } }
+    else if (f.k === 'sat') {
+      if(f.t>=f.l)continue;
+      f.o=(f.o||0)+dt*3.2;
+      for(const [i,n] of satellitePoints(f).nodes.entries()){
+        if(f.s.orbComet){const pts=f.cometSat||(f.cometSat=[]),old=pts[i]||[n.x,n.y];cometSegment(f,...old,n.x,n.y,i);pts[i]=[n.x,n.y];}
+        if(!satNodeActive(n))continue;
+        B.satNodes.push(n);
+        for(const e of B.en)if(satCanReach(n,e))tick(e,.3,.7);
+      }
+    } }
   B.fm = B.fm.filter(f => f.t < f.l);
 }
 /* 範囲エフェクトの絵（ti-yo 12/27 納品。横一列のシート）。白い粘土の素地を、ゲームが玉の色に染める（染めたコマは小さく作って取っておく）。
@@ -450,6 +513,15 @@ function quakeDraw(f){
   }
   g.restore();
 }
+function satDrawNode(n){
+  const x=X(n.x),y=Y(n.y-LIFT*.6),r=n.r*T;g.save();g.globalAlpha=1;
+  glow(n.col,n.x,n.y-LIFT*.6,n.r*1.6,.42);
+  g.strokeStyle='#563047';g.lineWidth=Math.max(1,T*.038);g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
+  if(IMG.fx_sat){g.translate(x,y);fsp(IMG.fx_sat,n.r*2);}
+  else{g.fillStyle=n.col;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}
+  g.restore();
+}
+function satColorDraw(){if(B.state!=='play')return;for(const q of B.satColors||[])if(q.node&&satNodeActive(q.node))satDrawNode(q.node);}
 function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, range=f.range||1, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -461,8 +533,12 @@ function formDraw(){
     else if (f.k === 'aura') { const a=(f.mini?.32:.65)*(f.mini?Math.min(1,k*3):1); artCircle('fx_aura_sheet',Math.floor((B.t+(f.ph||0))*8/.7)%8,c,f.x,f.y,f.r,a,.89,1.76); }
     else if (f.k === 'tornado' && IMG.fx_tornado) { artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,c,f.x,f.y,(f.mini?.7:1.1)*range,.35,.89,1.76); const tl = f.l - f.t, ti = f.t < .25 ? f.t / .25 * 3 : tl < .33 ? 11 + (1 - tl / .33) * 4 : 3 + Math.floor((f.t - .25) * FPS) % 8; if (!shDraw('fx_tornado_sheet', ti, c, X(f.x + Math.sin(f.t * 9) * .04), Y(f.y + .2), 2.1 * T * (f.mini ? .55 : 1)*range, .5, 370 / 384)) { g.globalAlpha = Math.min(1, k * 4); g.translate(X(f.x + Math.sin(f.t * 9) * .06), Y(f.y + .2)); g.scale((Math.sin(f.t * 14) > 0 ? 1 : -1) * (f.mini ? .55 : 1), f.mini ? .55 : 1); fsp(IMG.fx_tornado, 1.9*range, 0, -.95); } }
     else if (f.k === 'tornado') { g.strokeStyle = c; g.lineWidth = T * .1; for (let i = 0; i < 4; i++) { g.globalAlpha = .7 - i * .12; g.beginPath(); g.ellipse(X(f.x), Y(f.y - i * .35), T * (.35 + i * .18)*range, T * (.12 + i * .05)*range, f.t * 8 + i, 0, TAU); g.stroke(); } }
-    else if (f.k === 'sat' && IMG.fx_sat) { const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr - LIFT; glow(c, x, y, .45 * rr, .5); g.save(); g.translate(X(x), Y(y)); fsp(IMG.fx_sat, .8 * rr); g.restore(); } }
-    else if (f.k === 'sat') { const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y; for (let i = 0; i < f.n2; i++) { const a = (f.o || 0) + i * TAU / f.n2; glow(c, cx + Math.cos(a) * 1.5*range, cy + Math.sin(a) * 1.1*range - LIFT, .45, .6); g.fillStyle = c; g.beginPath(); g.arc(X(cx + Math.cos(a) * 1.5*range), Y(cy + Math.sin(a) * 1.1*range - LIFT), T * .2*range, 0, TAU); g.fill(); } }
+    else if (f.k === 'sat') {const o=satellitePoints(f);
+      // 細い軌跡は目印。攻撃する面ではない。個々の衛星の画像が実際の接触範囲。
+      g.save();g.globalAlpha=.55;g.strokeStyle='#422d48';g.lineWidth=T*.075;g.beginPath();g.ellipse(X(o.cx),Y(o.cy-LIFT*.6),o.rx*T,o.ry*T,o.a,0,TAU);g.stroke();
+      g.strokeStyle=c;g.lineWidth=T*.035;g.stroke();g.restore();
+      for(const n of o.nodes)if(satNodeActive(n))satDrawNode(n);
+    }
     else if (f.k === 'quake') quakeDraw(f);
     else if (f.k === 'chain' && IMG.fx_chain) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.a + Math.sin(f.t * 10) * .25); fsp(IMG.fx_chain, .78 * (f.sc || 1)*range); }
     else if (f.k === 'chain') { g.fillStyle = c; g.strokeStyle = '#3a3a48'; g.lineWidth = 3; g.beginPath(); g.ellipse(X(f.x), Y(f.y - LIFT), T * .26*range, T * .16*range, f.a, 0, TAU); g.fill(); g.stroke(); }
@@ -1373,11 +1449,11 @@ function tick(dt){
   for (const s of [...B.slots, ...B.small]) if (s.cd > 0) s.cd -= dt; for (const s of B.slots) if (!s.ready && s.reT > 0 && (s.reT -= dt * (limitOn()?1.75:1)) <= 0) { s.ready = true; s.cd = .12; } /* 時間でも撃てる */ B.qT -= dt; if (B.q.length && B.qT <= 0) { const s = B.q.shift(); if (s.ready) { if (s.cd > 0) B.q.push(s); else { launch(s); B.qT = limitOn() ? .05 : .085; } } }
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); formStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); B.satNodes=[]; formStep(dt); satColorStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);
-  for (const b of B.eb) { if (B.stopT > 0) continue; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
+  for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
-    if (b.t > b.l) b.dead = true; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
+    if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
   for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) damage(h.dmg, h); if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
@@ -1668,6 +1744,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   if(B.wells)for(const w of B.wells) artCircle('fx_pool_sheet',Math.floor(B.t*10)%6,'#7dffb0',w.x,w.y,1.6,.7*Math.min(1,5-w.t),.86);
   if (B.tur) for (const t of B.tur) { const im = IMG[t.img || 'b_seed']; if (!im) continue; const w = T * .62 * (t.range||1) * Math.min(1, t.t * 5), a = t.l - t.t < 1 ? (t.l - t.t) : 1; g.globalAlpha = a; g.drawImage(im, X(t.x) - w / 2, Y(t.y) - w, w, w); g.globalAlpha = 1; }
   for (const b of B.balls){ const s = b.s, y = b.y - LIFT; for (let i = 0; i < b.tr.length; i += 2){ const k = i / b.tr.length; g.globalAlpha = k * .4; g.fillStyle = s.col; g.beginPath(); g.arc(X(b.tr[i]), Y(b.tr[i + 1] - LIFT), s.r * T * (.35 + k * .55), 0, TAU); g.fill(); } g.globalAlpha = 1; glow(s.col, b.x, y, s.r * 2.5, .55); const im = IMG[s.img], z = s.r * 2.95 * T * (1 + (b.k - 1) * .16) / Math.max(im.width, im.height); const va = Math.atan2(b.vy, b.vx), sp = b.ret ? 0 : Math.min(.22, hyp(b.vx, b.vy) * .011), q = (b.sq || 0) * .32; g.save(); g.translate(X(b.x), Y(y)); g.rotate(va); g.scale(1 + sp - q, 1 - sp * .6 + q * .8); g.rotate((s.pierce ? Math.PI / 2 : b.rot - va)); g.drawImage(im, -im.width * z / 2, -im.height * z / 2, im.width * z, im.height * z); g.restore(); if (s.dots && s.dots.length) s.dots.forEach((c, i) => { const a = B.t * 7 + i * TAU / s.dots.length, R2 = s.r * 1.25 * T; g.fillStyle = '#3a0f28'; g.beginPath(); g.arc(X(b.x) + Math.cos(a) * R2, Y(y) + Math.sin(a) * R2, T * .085, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(X(b.x) + Math.cos(a) * R2, Y(y) + Math.sin(a) * R2, T * .06, 0, TAU); g.fill(); }); /* 3つめ・4つめの属性は、まわりを回る点 */ }
+  satColorDraw();
   for (const b of B.eb){ if (b.orb) { const k = b.sp - b.t, i = k < .4 ? 4 + (k < .2 ? 1 : 0) : Math.floor(B.t * 12) % 4; glow('#b04aff', b.x, b.y - LIFT * .6, b.r * 3, .7); shDraw('fx_forbid_orb_sheet', i, '#c070ff', X(b.x), Y(b.y - LIFT * .6), b.r * 2.6 * T); continue; } if (ebul(b)) continue; const y = b.y - LIFT * .6, r = b.r * T; glow(B.co.bul, b.x, y, b.r * 2.9, .7); g.fillStyle = '#fff'; g.globalAlpha = .75 + .25 * Math.sin(B.t * 14 + b.x * 3); g.beginPath(); g.arc(X(b.x), Y(y), r * 1.55, 0, TAU); g.fill(); g.globalAlpha = 1; g.fillStyle = '#3a0f28'; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.3, 0, TAU); g.fill(); g.fillStyle = B.co.bul; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.02, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(b.x) - r * .25, Y(y) - r * .25, r * .48, 0, TAU); g.fill(); }
   amb('over'); for (const f of B.fx) part(f); g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const t of B.txt){ // 数字は跳ねて出る。大きいダメージほど大きく、赤く
