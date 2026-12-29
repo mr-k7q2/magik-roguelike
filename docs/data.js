@@ -665,12 +665,12 @@ const NORMAL_FINAL_BOSSES={overworld:{
  phase2:{img:'boss_overworld_4_mentor_phase2',hp:.92,pats:['mentor_fragments','thread_cross','prism','mentor_fragments'],gim:'guard',gims:['guard','thorns'],sp:{t:'memory',name:'守護の残片'}},
  past:{img:'boss_overworld_4_mentor_past',name:'かつての庇護者',diary:'師は大きな術を難なく放つのに、守護の術を結ぶのは苦手だった。幼い私を守るため、三本の指で何度も結び直してくれた。あの日の祝福は、まだ私を離れない。',images:[{img:'boss_overworld_4_mentor_memory',label:'幼い日の記憶'},{img:'boss_overworld_4_mentor_guard',label:'守護'},{img:'boss_overworld_4_mentor_face',label:'面影'},{img:'boss_overworld_4_mentor_home',label:'異界の住処'},{img:'boss_overworld_4_mentor_home_life',label:'住処でのひととき'}]}
 }},HARD_FINAL_BOSSES={overworld:{
- id:'ow_final_threat',name:'白無垢',img:'boss_overworld_4_threat',pendingArt:true,hp:1.55,pats:['threat_erasure','threat_split','prism','threat_erasure','organ_chord'],gim:'phase',gims:['phase','thorns'],
- sp:{t:'unmake',name:'存在の剥離'},note:'裂け目の線に当たると玉1つが短時間封じられる。玉が1つだけなら威力が落ちる。回避や盾で防げる。',diary:'あれが通り過ぎた跡には、形のよく似た空洞だけが残る。空洞に何があったか、思い出そうとするほど言葉が遠くなる。'
+ id:'ow_final_threat',name:'白無垢',img:'boss_overworld_4_threat',arenaImg:'boss_overworld_4_threat_arena',pendingArt:true,hp:1.55,pats:['threat_pull_beam','threat_split','threat_gate_fan','threat_erasure','threat_split','threat_pull_beam'],gim:'phase',gims:['phase','thorns'],
+ sp:{t:'unmake',name:'存在の剥離'},note:'引き寄せ、反射弾、召喚門を組み合わせる。白い裂け目の核を狙う。剥離の線に当たると玉1つが短時間封じられる（1つだけなら威力低下）。回避や盾で防げる。',diary:'あれが通り過ぎた跡には、形のよく似た空洞だけが残る。空洞に何があったか、思い出そうとするほど言葉が遠くなる。'
 }};
 const OW_FINAL_ZONE='終域';
 // Do not send an adventure to an unfinished finale. Both approved boss definitions activate Layer 4 together.
-const finalArtReady=b=>!!b&&(!b.pendingArt||[b.img,b.phase2?.img,b.past?.img,...(b.past?.images||[]).map(q=>q.img)].filter(Boolean).every(k=>Object.hasOwn(ASSET_REVISIONS,k)));
+const finalArtReady=b=>!!b&&(!b.pendingArt||[b.img,b.arenaImg,b.phase2?.img,b.past?.img,...(b.past?.images||[]).map(q=>q.img)].filter(Boolean).every(k=>Object.hasOwn(ASSET_REVISIONS,k)));
 function courseFinalLayer(course){return course==='overworld'&&finalArtReady(NORMAL_FINAL_BOSSES.overworld)&&finalArtReady(HARD_FINAL_BOSSES.overworld)?4:3;}
 function fixedFinalBoss(course,layer,hard=false){return course==='overworld'&&layer===4&&courseFinalLayer(course)===4?(hard?HARD_FINAL_BOSSES:NORMAL_FINAL_BOSSES)[course]||null:null;}
 function specialFinalBosses(course){return [NORMAL_FINAL_BOSSES[course],HARD_FINAL_BOSSES[course]].filter(b=>b&&(!b.pendingArt||courseFinalLayer(course)===4));}

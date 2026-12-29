@@ -8,7 +8,7 @@ for (const c of D.COURSES) { for (const k of ['shot', 'rush']) t(A.has(`en_${c.i
 for (const e of [...D.ELITE_LAYERS.flat(), ...Object.values(D.ELITE_C).flat()]) t(e.tmp || A.has(e.img), 'エリート ' + e.name);
 for(const b of D.BOSS_RARE)t(A.has(b.img),'稀少ボス '+b.name);
 for (const l of Object.values(D.BL)) for (const L of l) for (const b of L) t(A.has(b.img), 'ボス ' + b.name);
-for (const c of D.COURSES) for(const b of D.specialFinalBosses(c.id)) t(A.has(b.img), '限定ボス '+b.name);
+for (const c of D.COURSES) for(const b of D.specialFinalBosses(c.id)){t(A.has(b.img), '限定ボス '+b.name);if(b.arenaImg)t(A.has(b.arenaImg)&&c.id==='overworld'&&b===D.HARD_FINAL_BOSSES.overworld,'白無垢の専用アリーナ');}
 for(const b of [...Object.values(D.BL).flat(2),...D.BOSS_RARE,...D.COURSES.flatMap(c=>D.specialFinalBosses(c.id))])if(b.past)t(A.has(b.past.img)&&(b.past.images||[]).every(q=>A.has(q.img)&&q.label)&&typeof b.past.diary==='string'&&b.past.diary.length>0,'ボスの過去姿 '+b.name);
 D.EVOS.forEach((e, i) => t(e.tmp || A.has('evo_' + i), '進化 ' + e.name));
 for (const a of Object.values(D.ARTS)) t(a.tmp || A.has(a.img), 'アーティファクト ' + a.name);
