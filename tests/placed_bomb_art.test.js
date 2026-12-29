@@ -4,6 +4,16 @@
 const assert = require('node:assert/strict'), vm = require('node:vm');
 const fs = require('node:fs'), path = require('node:path');
 const D = require('../docs/data.js'), C = require('../docs/core.js'), A = path.join(__dirname, '../docs/assets');
+const hashes=new Set();
+for(const k of Object.keys(D.BOMBS)){
+ const id=D.bombImg(k);assert.equal(id,'bo_'+k);
+ const b=fs.readFileSync(path.join(A,id+'.webp')), sha=require('node:crypto').createHash('sha256').update(b).digest('hex');
+ assert(!hashes.has(sha),'duplicate bomb sprite '+id);hashes.add(sha);
+ const r=C.newRun('forest',1);
+ assert.equal(C.cardInfo(r,{k:'bomb',t:k,r:3}).img,id);
+ assert.equal(C.bombStat(k).img,id);
+}
+assert.equal(hashes.size,Object.keys(D.BOMBS).length);
 const drawn = new Set(), els = new Map(), noop = () => {};
 const grad = () => ({addColorStop: noop,setTransform:noop});
 function el(){
@@ -33,6 +43,7 @@ for(const k of [null,...Object.keys(D.BOMBS)]){
  const B=Bt.B;while(B.state==='intro')Bt.tick(1/60);
  drawn.clear();Bt.bomb();assert.equal(B.bombs.length,1);assert.equal(B.bombs[0].type,k);
  Bt.draw();const wanted=D.assetUrl(k?D.bombImg(k):'ic_bomb');assert(drawn.has(wanted),wanted+' is drawn at bomb position');
+ assert(Bt.IMG[k?D.bombImg(k):'ic_bomb']?.width>0);
  Bt.stop();
 }
 console.log('OK placed bomb sprite for all 14 equipped bombs and the default');

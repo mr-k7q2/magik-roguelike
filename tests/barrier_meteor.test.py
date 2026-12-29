@@ -35,7 +35,7 @@ with sync_playwright() as p:
       for(let i=0;i<660;i++){go(1/60);if(B.meteorN!==undefined&&B.meteorN!==oldN){if(firstT===null)firstT=B.t;lastT=B.t;oldN=B.meteorN;}
         for(const f of B.fx){if(f.k==='meteorFall'){seenFall=true;cells.add(Math.floor((f.y-1)/3)*3+Math.floor((f.x-1)/3));}if(f.k==='meteorImpact')seenImpact=true;}
         maxFx=Math.max(maxFx,B.fx.length);if(i%12===0)Bt.draw();}
-      const out={armed,hp,first,second,inv,nonProjectile,meteor:{calls:B.meteorN,span:lastT-firstT,afterBomb,initial,targets:targets.filter(z=>z.hp<z.max).length,cells:[...cells].sort((a,b)=>a-b),seenFall,seenImpact,maxFx,bombs:B.bombT,assets:['fx_barrier_active','fx_barrier_break','b_meteor','fx_meteor_fall','fx_meteor_impact'].every(k=>Bt.IMG[k]?.width>0)}};
+      const out={armed,hp,first,second,inv,nonProjectile,meteor:{calls:B.meteorN,span:lastT-firstT,afterBomb,initial,targets:targets.filter(z=>z.hp<z.max).length,cells:[...cells].sort((a,b)=>a-b),seenFall,seenImpact,maxFx,bombs:B.bombT,assets:['fx_barrier_active','fx_barrier_break','bo_meteor_legend','fx_meteor_fall','fx_meteor_impact'].every(k=>Bt.IMG[k]?.width>0)}};
       Bt.stop();return out;
     }""")
     print(result)

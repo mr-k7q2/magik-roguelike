@@ -267,15 +267,15 @@ const BOMBS = {
   flower:   {name:'癒しの花',     desc:'爆発せず、HPを回復'},
   firework: {name:'花火',         desc:'小規模な爆発を連続発生'},
   barrier:  {name:'鏡の結界',     desc:'一定時間、敵弾を反射する結界'},
-  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り、着弾範囲に連続ダメージ', r:3, img:'b_meteor'},
-  /* キャラの初めの爆弾（2026-12-27。報酬やお店には出ない。絵は仮） */
-  starf:    {name:'星花',         desc:'通常より広範囲に爆発', ch: true, img: 'bo_firework'},
-  stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true, img: 'bo_hole'},
-  meteor:   {name:'流星',         desc:'周囲の敵に6個の星を降らせる', ch: true, img: 'b_star'},
-  root:     {name:'根の檻',       desc:'爆発範囲の敵を根で短時間拘束', ch: true, img: 'b_seed'},
-  seal:     {name:'呪印',         desc:'カースの所持数に応じて威力上昇（最大5つ）', ch: true, img: 'cu_heart'},
+  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り、着弾範囲に連続ダメージ', r:3},
+  /* キャラの初めの爆弾（報酬やお店には出ない。専用絵） */
+  starf:    {name:'星花',         desc:'通常より広範囲に爆発', ch: true},
+  stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true},
+  meteor:   {name:'流星',         desc:'周囲の敵に6個の星を降らせる', ch: true},
+  root:     {name:'根の檻',       desc:'爆発範囲の敵を根で短時間拘束', ch: true},
+  seal:     {name:'呪印',         desc:'カースの所持数に応じて威力上昇（最大5つ）', ch: true},
 };
-const bombImg = k => (BOMBS[k] && BOMBS[k].img) || 'bo_' + k;
+const bombImg = k => 'bo_' + k; // 全種類を専用の置き物・図鑑・カードの同一アセットで描く
 // カース: 高難易度の報酬だけに出る。強い効果 good と、引き換えの bad。1つのランで同じものは1回だけ
 const CURSE_TUNING = {blood:{per:1,cap:12},hunger:{per:2,cap:16,cost:10},star:{enemyHp:1.45,critDamage:3},frenzy:{reload:.75},greed:{gold:1.75},oath:{luck:.9}};
 const CURSES = {

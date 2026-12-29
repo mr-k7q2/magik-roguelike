@@ -12,9 +12,9 @@ assert(C.spec(C.fused(C.mk('barrier', 2), C.mk('fire', 3)), P).burn > 0);
 assert(!C.spec(C.mk('mirror'), P).barrier, '鏡の効果とは別');
 const info = C.cardInfo(r, {k:'bomb',t:'meteor_legend',r:3});
 assert.equal(info.name,'メテオ');
-assert.equal(info.img,'b_meteor');
+assert.equal(info.img,'bo_meteor_legend');
 assert.equal(D.BOMBS.meteor_legend.r,3);
-for (const k of ['b_barrier','b_meteor','fx_barrier_active','fx_barrier_break','fx_meteor_fall','fx_meteor_impact']) assert(fs.existsSync(path.join(__dirname,'../docs/assets',k+'.webp')));
+for (const k of ['b_barrier','bo_meteor_legend','fx_barrier_active','fx_barrier_break','fx_meteor_fall','fx_meteor_impact']) assert(fs.existsSync(path.join(__dirname,'../docs/assets',k+'.webp')));
 let found = 0;
 for(let i=0;i<1200;i++){
   const cs = C.cards(r,C.rng(i),3,{force:3});

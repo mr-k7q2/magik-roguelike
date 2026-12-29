@@ -12,6 +12,7 @@ for (const c of D.COURSES) for(const b of D.specialFinalBosses(c.id)) t(A.has(b.
 for(const b of [...Object.values(D.BL).flat(2),...D.BOSS_RARE,...D.COURSES.flatMap(c=>D.specialFinalBosses(c.id))])if(b.past)t(A.has(b.past.img)&&typeof b.past.diary==='string'&&b.past.diary.length>0,'ボスの過去姿 '+b.name);
 D.EVOS.forEach((e, i) => t(e.tmp || A.has('evo_' + i), '進化 ' + e.name));
 for (const a of Object.values(D.ARTS)) t(a.tmp || A.has(a.img), 'アーティファクト ' + a.name);
+for (const [k,b] of Object.entries(D.BOMBS)) t(A.has(D.bombImg(k)) && D.bombImg(k)==='bo_'+k,'爆弾 '+b.name);
 for (const c of Object.values(D.CURSES)) t(c.tmp || A.has(c.img), 'カース ' + c.name);
 for (const [k, q] of Object.entries(D.ITEMS)) { if (q.kind === 'potion') continue; t(q.tmp || A.has(k === 'pot' ? 'ic_pot' : q.img), 'アイテム ' + q.name); }
 for (let i = 0; i < D.PCOLS.length; i++) t(A.has('ic_bottle_' + i), '薬びん ' + i); t(A.has('ic_bottle'), '薬びん（まだ色が分からない）');
