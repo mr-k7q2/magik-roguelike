@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.25.0';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.25.1';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -319,13 +319,13 @@ const ELITE_LAYERS = [
   ],
   [
     {id:'l3_chapel', name:'歩く小聖堂', hp:1.10, gim:'guard', gims:['guard','armor'], pats:['chapel_chime','summon','prism'], note:'鐘楼が呼び出す子分と二重の守り。十字の光を避け、鎧が開く隙を狙う。'},
-    {id:'l3_door', name:'喰らう扉', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'扉の両脇から迫る弾を放つ。姿を消し、跡に呪いの床を残す。'},
-    {id:'l3_hourglass', name:'砂時計の執行者', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','rain','beam'], note:'時間差のある砂の輪が道を遮る。正面を避け、回復する前に追撃を。'},
-    {id:'l3_hands', name:'百指の番兵', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['hundred_fingers','fan5','slam'], note:'指ごとにずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
+    {id:'l3_door', name:'裂け目の妖精', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'羽の両側から迫る裂け目の弾を放つ。姿を消し、跡に呪いの床を残す。'},
+    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'無数の手で時間差の砂の輪と交差弾を操る。正面を避け、回復する前に追撃を。'},
+    {id:'l3_hands', name:'灯眼の浮遊体', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['eye_lights','fan5','slam'], note:'触手の灯眼ごとにずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
     {id:'l3_chainbeast', name:'鎖喰らいの魔獣', hp:1.14, gim:'enrage', gims:['enrage','front'], pats:['chain_pounce','charge','ring'], note:'鎖を引くような時間差の突進と弾。前盾を避け、怒りで加速する前に削る。'},
     {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
-    {id:'l3_organ', name:'沈黙のパイプオルガン', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'管の音列から順番に弾が飛ぶ。鎧が開く隙に、足跡の危険床を避けて近づく。'},
-    {id:'l3_sphere', name:'欠けた天球儀', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'中心を欠いた軌道弾が二方向から巡る。護衛が回り、半分の体力で加速する。'},
+    {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
+    {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
   ]
 ];
 for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.assign(e,{layer:i+1,img:'el_'+e.id});

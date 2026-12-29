@@ -799,6 +799,7 @@ const PAT = {
   door_hunger:{w:.8,dur:.9,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.4))for(const q of [-1,1])shoot(e.x,e.y,a.a+q*(.9-a.n*.2),3.0,{home:.6,dmg:8,l:4});}},
   sand_count:{w:.7,go(e){const p=B.p,a=toP(e);for(let i=0;i<5;i++){const t=a+(i-2)*TAU/7,x=p.x+Math.cos(t)*1.8,y=p.y+Math.sin(t)*1.8;if(!solid(x,y))zone(x,y,.7,.85+i*.22,.4,9,'smoke');}}},
   hundred_fingers:{w:.65,dur:1.25,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.32))for(let i=-1;i<=1;i++)shoot(e.x,e.y,a.a+i*.34+Math.sin(a.n*1.5)*.24,3.5,{dmg:8,l:4});}},
+  eye_lights:{w:.7,dur:1.2,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42)){const n=5,o=a.a+(a.n-1)*.36;for(let i=1;i<n;i++)shoot(e.x,e.y,o+i*TAU/n,3.15,{r:.17,dmg:8,l:4,wv:.15});}}},
   chain_pounce:{w:.8,dur:.6,line:1,wind(e,a){a.a=toP(e)},tick(e,a,dt){move(e,Math.cos(a.a)*8.2*dt,Math.sin(a.a)*8.2*dt,e.br);if(every(a,.32))for(const d of [-1.1,1.1])shoot(e.x,e.y,a.a+d,2.75,{dmg:8,l:3});}},
   raven_flock:{w:.8,dur:1.2,tick(e,a){if(every(a,.5)){const an=toP(e);for(const d of [-.68,.68])shoot(e.x,e.y,an+d,2.8,{home:1.15,r:.15,dmg:8,l:4});}}},
   organ_chord:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.35))for(let i=0;i<3;i++)shoot(e.x,e.y,a.a+(i-1)*.47+(a.n%2?.16:-.16),3.25,{dmg:9,l:4});}},
