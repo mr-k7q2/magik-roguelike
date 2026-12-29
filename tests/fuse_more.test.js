@@ -4,7 +4,7 @@ const run={arts:[],curses:[],char:''},P={atk:1,bspd:1,crit:0,bounce:1},b=(k,lv=3
 const FO=Object.keys(D.BALLS).filter(k=>D.BALLS[k].fo);
 ok(FO.length===7&&FO.every(k=>D.BALLS[k].cdesc), '新しい形7つすべてに「色」の効き目がある');
 for(const k of FO){const x=b(k==='wind'?'fire':'fire'),z=C.fused(x,b(k));ok(C.canFuse(run,x,b(k)), `炎玉＋${D.BALLS[k].name} が合成できる`);
-  const s0=C.spec(b('fire'),P),s=C.spec(z,P);ok(['wind','pool','chain','grav','tornC','home','orbSat','ice','freeze'].some(f=>f==='pool'?!!s.pool&&!s0.pool:(s[f]||0)>(s0[f]||0)), `${D.BALLS[k].name}を色にすると効き目が足される`);
+  const s0=C.spec(b('fire'),P),s=C.spec(z,P);ok(['wind','pool','chain','boltColor','grav','tornC','home','orbSat','ice','freeze'].some(f=>f==='pool'?!!s.pool&&!s0.pool:(s[f]||0)>(s0[f]||0)), `${D.BALLS[k].name}を色にすると効き目が足される`);
   ok(C.ballDesc(z).includes(D.BALLS[k].cdesc), `${D.BALLS[k].name}の色の説明が出る`);}
 {const s=C.spec(b('wave'),P);ok(s.form==='wave'&&!s.wind, '波が1つ目（形）のときは形だけで、色の効き目は足さない');}
 {const z=C.fused(b('wave'),b('tornado'));ok(C.canFuse(run,b('wave'),b('tornado'))&&C.ballName(z)==='竜巻の波'&&C.spec(z,P).form==='wave'&&C.spec(z,P).tornC>0, '波＋竜巻 → 竜巻の波（波の形で、当たると小さな竜巻が起きる）');}
