@@ -12,7 +12,7 @@ class Matrix {translate(){return this;}scale(){return this;}}
 const ctx=vm.createContext({C,D,document,Image:Img,DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});
 ctx.window=ctx;ctx.MUS={on:false,heat:noop,pace:noop};
 vm.runInContext(fs.readFileSync(require.resolve('../docs/battle.js'),'utf8'),ctx);const Bt=ctx.Battle;
-const key=n=>'assets/'+n+'.webp',exists=n=>fs.existsSync(path.join(__dirname,'../docs/assets',n+'.webp'));
+const key=n=>D.assetUrl(n),exists=n=>fs.existsSync(path.join(__dirname,'../docs/assets',n+'.webp'));
 (async()=>{
  let n=0;
  for(const co of D.COURSES)for(const l of [1,2,3])for(const land of [false,true]){
