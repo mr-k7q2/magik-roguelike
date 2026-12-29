@@ -163,7 +163,7 @@ function courses(){
 }
 /* キャラ選択（2026-12-27。能力は仮で、最初の玉の選択肢にその子の玉が必ず入るだけ） */
 const ionNormalText='追加属性1つごとに玉の直接威力 +8%（最大 +24%）。アセンション達成対象。';
-const charDisplay=(c,mode='power')=>c.id==='ion' ? `${mode==='normal'?'幼少期の ':''}<span class="outer-glyph" aria-label="イオン">${D.ION_GLYPHS}</span><span class="name-reading">イオン</span>` : c.name;
+const charDisplay=(c,mode='power')=>c.id==='ion' ? `${mode==='normal'?'幼少期の ':''}<span class="outer-glyph" aria-label="イオン">${mode==='normal'?D.ION_YOUNG_GLYPHS:D.ION_GLYPHS}</span><span class="name-reading">イオン</span>` : c.name;
 const fullCharName=c=>c.fullName?`<small class="character-full-name">${c.fullName}</small>`:'';
 const spellMark=id=>D.CHAR_SPELLS[id]&&window.CHANT?`<span class="nev char-spell" aria-label="${D.CHAR_SPELLS[id].text}">${CHANT.NEVRA.enc(D.CHAR_SPELLS[id].text)}</span>`:'';
 function charPick(){
@@ -629,7 +629,7 @@ function languageDex(T,i){
  const wordCards=N?Object.entries(lex).map(([w,m])=>`<div><span class="nev">${N.enc(w)}</span><b>${w}</b><small>${m}</small></div>`).join(''):'';
  const example=N?['mira orva ka','ish mel ka','esh-en ren ka'].map((w,j)=>`<div class="lang-example"><span class="nev">${N.enc(w)}</span><b>${w}</b><small>${['命よ、目覚めよ','鏡よ、返せ','星々よ、巡れ'][j]}</small></div>`).join(''):'';
  const names=D.CHARS.filter(c=>D.CHAR_SPELLS[c.id]&&(all||C.charUnlocked(meta,c.id))).map(c=>{const q=D.CHAR_SPELLS[c.id];return `<div class="lang-example">${spellMark(c.id)}<b>${c.name}</b><small>${q.text}／${q.meaning}</small></div>`;}).join('');
- const outer=all||C.charUnlocked(meta,'ion')?`<section class="language-panel"><h2>異界の文字</h2><p>ネヴラ文字とは別系統。今の世界の法則では読み解けない。</p><div class="outer-word"><span class="outer-glyph" aria-label="イオン">${D.ION_GLYPHS}</span><b>イオン</b></div><small>確認できた名の字形。読みは便宜上の呼称で、文字ごとの音や意味は不明。</small></section>`:'';
+ const outer=all||C.charUnlocked(meta,'ion')?`<section class="language-panel"><h2>異界の文字</h2><p>オーバーワールドでは概念と存在が融合している。存在することで意味を獲得し、その意味が再び自らの存在を規定する。</p><h3>存在を証明する名前</h3><p>獲得した意味が、名前の中に発音されない置き字として現れる。存在が変われば名前の字形も変わるが、読みは変わらない。</p><div class="outer-examples"><div class="outer-word"><small>幼少期</small><span class="outer-glyph" aria-label="イオン">${D.ION_YOUNG_GLYPHS}</span><b>イオン</b></div><div class="outer-word"><small>覚醒後</small><span class="outer-glyph" aria-label="イオン">${D.ION_GLYPHS}</span><b>イオン</b></div></div><div class="lang-example"><span class="outer-glyph" aria-label="発音されない置き字">${D.ION_EXISTENCE_MARK}</span><b>置き字</b><small>覚醒後に得た、存在の意味を現す証明。音としては読まない。何を意味するかは、この世界からは解明できない。</small></div></section>`:'';
  page(`<div class="top"><h1>図鑑</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><div class="tabs" role="tablist">${tabs.map((t,k)=>`<button role="tab" aria-selected="${i===k}">${t}</button>`).join('')}</div><div class="language-page"><section class="language-panel"><h2>ネヴラ語</h2><p>古くから異形のものが詠唱に使う言葉。</p><h3>文字</h3><div class="lang-alphabet">${alphabet}</div><h3>言葉の組み立て</h3><p>名詞の後に動詞を置き、ka で呼びかける。-en は複数、na は結びつき、du は場所、ne は否定。</p>${example}<h3>語彙</h3><div class="lang-words">${wordCards}</div>${names?`<h3>呪文から生まれた名</h3>${names}`:''}</section>${outer}</div>`);$('bk').onclick=title;on('.tabs button',(e,k)=>dex(k));
 }
 let dexCourse = 'all';

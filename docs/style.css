@@ -584,3 +584,5 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 .character-full-name{display:block;font-size:10px;line-height:1.35;color:#776052;overflow-wrap:anywhere;padding:2px 5px;margin:3px auto 5px;text-align:center;font-weight:normal}
 .dxt .character-full-name,.map-detail-picture+.character-full-name{font-size:15px;margin:12px auto}
+
+.outer-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.outer-examples .outer-word{margin:4px 0}.outer-examples .outer-glyph{font-size:clamp(27px,8vw,46px)}.lang-example .outer-glyph{font-size:36px}
