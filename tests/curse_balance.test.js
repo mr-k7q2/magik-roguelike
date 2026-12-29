@@ -51,9 +51,9 @@ vm.runInContext(fs.readFileSync('docs/battle.js','utf8').replace('window.Battle 
  console.log('OK actual battle: curse thieves including Overworld, inverse no thieves, first-wave swarm, bomb cost, dodge, danger warning+damage, time tax, independently capped kill healing and boss phases');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 // Actual UI victory processing, hunted gold tax (earned reward is calculated separately).
-const ui=fs.readFileSync('docs/ui.js','utf8'),ended=ui.slice(ui.indexOf('function ended(r){'),ui.indexOf('/* 低確率の強敵を倒したとき')),oath=ui.slice(ui.indexOf('function oathCut(){'),ui.indexOf('function reward(show)'));
+const ui=fs.readFileSync('docs/ui.js','utf8'),ended=ui.slice(ui.indexOf('function ended('),ui.indexOf('/* 低確率の強敵を倒したとき')),oath=ui.slice(ui.indexOf('function oathCut(){'),ui.indexOf('function reward(show)'));
 let r=make(['hunted','oath'],'','forest',2);C.enter(r,r.map[0][0].id);let savedRun;
-const uc=vm.createContext({C,D,run:r,meta:C.normalizeMeta({c:{}}),DEV:false,dev:{},Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(uc.run),R:()=>C.rng(22),perm:()=>({}),ach:noop,save:()=>savedRun=clone(uc.run),saveMeta:noop,cleared:noop,over:noop,reward:noop,rareReward:noop});
+const uc=vm.createContext({C,D,run:r,meta:C.normalizeMeta({c:{}}),DEV:false,dev:{},labSession:null,Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(uc.run),R:()=>C.rng(22),perm:()=>({}),ach:noop,save:()=>savedRun=clone(uc.run),saveMeta:noop,cleared:noop,over:noop,reward:noop,rareReward:noop});
 vm.runInContext(ended+oath,uc);uc.ended({win:true,boss:false,big:false,nodmg:false,coins:7,kills:1,bombK:0,time:20,combo:10,hp:45,weaponStats:{}});
 assert.equal(savedRun.reward.curseLoss,20);assert.equal(savedRun.gold,80+savedRun.reward.gold);assert.equal(C.derive(savedRun).maxHp,66);for(let i=0;i<30;i++)uc.oathCut();assert.equal(C.derive(uc.run).maxHp,30);
 console.log('OK actual victory and oath floor; gold tax visible in saved reward');

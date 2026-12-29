@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),C=require('../docs/core'),D=require('../docs/data');
 global.window={};require('../docs/music.js');const MUS=window.MUS;
 const source=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8'),start=source.indexOf('const slam ='),end=source.indexOf('// ---------- 図鑑 ----------',start),body=source.slice(start,end);
-const ended=source.slice(source.indexOf('function ended(r){'),source.indexOf('/* 低確率の強敵を倒したとき'));
+const ended=source.slice(source.indexOf('function ended('),source.indexOf('/* 低確率の強敵を倒したとき'));
 const R={win:true,boss:true,big:true,nodmg:true,coins:4,kills:1,bombK:0,time:15,combo:96,hp:60,name:'テストのボス',weaponStats:{}};
 function harness(course,layer=3,soft=false){
  const run=C.newRun(course,77,true);run.layer=layer;run.map=C.makeMap(run.seed,layer);run.char='goggle';run.balls=[C.mk('fire',3),C.mk('sat',4)];run.time=632;run.kills=150;run.combo=246;run.got=[['kill',1],['fuse',1]];
@@ -14,7 +14,7 @@ function harness(course,layer=3,soft=false){
  const noop=()=>{},rec=(key)=>(...args)=>events.push({key,args,t:now}),makeEl=()=>({onclick:null,scrollIntoView:o=>{nav='details';stageVisible=false;events.push({key:'scroll',args:[o],t:now});}});
  const stage={getBoundingClientRect:()=>stageVisible?{top:160,bottom:610,width:362,height:450}:{top:-700,bottom:-250,width:362,height:450}};
  const img=(n,c='')=>`<img src="assets/${n}.webp" class="${c}">`;
- const ctx=vm.createContext({C,D,run,meta,set:{soft},DEV:false,dev:{},endCh:'',img,rimg:img,omenInfo:()=>'',dots:()=>'',innerWidth:390,innerHeight:844,
+ const ctx=vm.createContext({C,D,run,meta,set:{soft},DEV:false,dev:{},labSession:null,endCh:'',img,rimg:img,omenInfo:()=>'',dots:()=>'',innerWidth:390,innerHeight:844,
   scr:{querySelector:k=>k==='.victory-party'&&cls.includes('grand-clear')?stage:null,querySelectorAll:()=>[]},
   $:k=>nodes[k]||(nodes[k]=makeEl()),
   page:(h,c)=>{html=h;cls=c;timers=[];nodes={};},

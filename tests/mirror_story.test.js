@@ -16,11 +16,11 @@ const old=C.normalizeMeta({c:{clear3curse:1,w_mirror:1,w_space:1}});for(const id
 const used=C.normalizeMeta({c:{},z:{ch_luna:1,ch_curse:1}});assert(C.charUnlocked(used,'luna')&&C.charUnlocked(used,'curse'));
 const scene=ui.slice(ui.indexOf('const STORY ='),ui.indexOf('// ---------- 戦闘'));
 const fight=ui.slice(ui.indexOf('function fight(){'),ui.indexOf("  const n = C.node(run, run.node); $('tray'"))+' startCount++; }';
-const ended=ui.slice(ui.indexOf('function ended(r){'),ui.indexOf('/* 低確率の強敵を倒したとき'));
+const ended=ui.slice(ui.indexOf('function ended('),ui.indexOf('/* 低確率の強敵を倒したとき'));
 const reward=ui.slice(ui.indexOf('function reward(show){'),ui.indexOf('  const w = run.reward, lose'))+' rewardCount++; }';
 function harness(m,r,soft=false){
  let serial=0,tm=new Map(),nodes={},html='',savedMeta=null,savedRun=null, clears=[],sounds=[],now=0;
- const noop=()=>{},ctx=vm.createContext({C,D,meta:m,run:r,set:{soft},DEV:false,dev:{},startCount:0,rewardCount:0,
+ const noop=()=>{},ctx=vm.createContext({C,D,meta:m,run:r,set:{soft},DEV:false,dev:{},labSession:null,startCount:0,rewardCount:0,
    close:noop,MUS:{play:noop},SFX:{play:k=>sounds.push(k)},Battle:{stop:noop},ADAPT:{stop:noop},
    rimg:(id,cl)=>'<img src="assets/'+id+'.webp" class="'+cl+'">',
    page:(h)=>{html=h;nodes=h.includes('id="storyScene"')?{storyScene:{},storySkip:{}}:{};},
