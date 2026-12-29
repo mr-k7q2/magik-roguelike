@@ -41,7 +41,7 @@ class El {
 class Img extends El {
   constructor(){super('img');this.complete=false;this.naturalWidth=0;this.naturalHeight=0;}
   get src(){return this.attributes.src||'';}
-  set src(v){this.attributes.src=v; const n=v.split('/').pop().replace('.webp',''), w=window.RIT.GROUPS.find(g=>g.wait===n||g.wind===n||g.poses.some(([,p])=>p===n)); this.naturalWidth=w?w.size[0]*(n===w.wind?8:1):448;this.naturalHeight=w?w.size[1]:248;this.complete=true;}
+  set src(v){this.attributes.src=v; const n=v.split('/').pop().replace('.webp',''), w=window.RIT.GROUPS.find(g=>g.wait===n||g.wind===n||g.poses.some(([,p])=>p===n)||n.startsWith(g.id+'_wind_')||n.startsWith(g.id+'_pose')); const mid=w&&(n.startsWith(w.id+'_wind_')||n.startsWith(w.id+'_pose'));this.naturalWidth=w?Math.round(w.size[0]*(mid?.65:1))*(n===w.wind||n.startsWith(w.id+'_wind_')?8:1):448;this.naturalHeight=w?Math.round(w.size[1]*(mid?.65:1)):248;this.complete=true;}
   decode(){ const n=this.src.split('/').pop().replace('.webp',''); return readyLater.get(n)?.p||Promise.resolve(); }
 }
 global.Image=Img;
@@ -66,27 +66,28 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
 (async()=>{
  // No forgotten/placeholder files and no reuse of old cached title paths.
  for(const q of R.GROUPS){
-   for(const n of [q.wait,q.wind,...q.poses.map(([,n])=>n)])assert.ok(fs.statSync(path.join(assetDir,n+'.webp')).size>1000,n);
+   for(const n of [q.wait,q.wind,...q.poses.map(([,n])=>n),...q.poses.flatMap((_,i)=>[1,2].map(j=>'inbetween/'+q.id+'_pose'+i+'_'+j)),...([1,2].map(j=>'inbetween/'+q.id+'_wind_'+j))])assert.ok(fs.statSync(path.join(assetDir,n+'.webp')).size>1000,n);
    assert.ok(R.asset(q.wait).includes('title-motion-v2/'));
  }
  assert.ok(fs.existsSync(path.join(assetDir,'hero_title_broom.webp')));
  const {sc,box}=setup();await Promise.resolve();
- const windSets=box.children.map(()=>new Set());
- advance(16,2368,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined)windSets[i].add(+c.dataset.frame);}));
+ const windSets=box.children.map(()=>new Set()), windMids=box.children.map(()=>new Set());
+ advance(16,2368,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined){windSets[i].add(+c.dataset.frame);windMids[i].add(+c.dataset.inbetween);}}));
  // Hero uses only the gentle wind samples; pair/trio keep their original eight animated drawings.
  assert.deepEqual([...windSets[0]].sort((a,b)=>a-b),[0,1,7]);
- assert.ok(windSets.slice(1).every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s])));
+ assert.ok(windSets.slice(1).every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s]))); assert(windMids.every(s=>s.has(0)&&s.has(1)&&s.has(2)),JSON.stringify(windMids.map(s=>[...s])));
  assert.ok(box.children.every(e=>e.classList.contains('windy')));
  const lastDraws=box.children.map(e=>e.children.find(x=>x.className==='wind').draws.at(-1));
- for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert.equal(im.src,R.asset(q.wind));assert.equal(sx%q.size[0],0);assert.equal(sy,0);assert.equal(sw,q.size[0]);assert.equal(sh,q.size[1]);
+ for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert([R.asset(q.wind),R.asset("inbetween/"+q.id+"_wind_1"),R.asset("inbetween/"+q.id+"_wind_2")].includes(im.src));assert.equal(sx%sw,0);assert.equal(sy,0);assert.equal(sw,im.naturalWidth/8);assert.equal(sh,im.naturalHeight);
    const c=box.children[i].children.find(x=>x.className==='wind'),fit=q.windFit||[1,0,0];
    assert.equal(dx,fit[1]*c.width/q.size[0]);assert.equal(dy,fit[2]*c.height/q.size[1]);assert.equal(dw,c.width*fit[0]);assert.equal(dh,c.height*fit[0]);}
  assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>820);
  assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_reach_broom')[0]);
  console.log('OK 主人公の穏やかな3コマを固定アンカーで描画、他の2組は8コマの風を維持（画素変形なし）');
+ const midSeen=box.children.map(()=>new Set());
  let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false;
  advance(base+16,base+1952,16,()=>{
-   box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);});
+   box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);if(e.dataset.frame?.includes("inbetween/"))midSeen[i].add(e.dataset.frame);});
    const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
    if(hero.classList.contains('launched')){heroXs.push(parseFloat(hero.style.left));heroTilts.push(+hero.style.transform.match(/rotate\(([^)]+)deg\)/)[1]);}
    if(broom)separate=true;
@@ -94,6 +95,7 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
    cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
  });
  for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
+ for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
  assert.ok(separate&&merged);assert.equal(done,1);
  assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
  assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[0,3,6]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
