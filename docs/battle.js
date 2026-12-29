@@ -127,6 +127,10 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   B.dmg*=B.asc.damage;
   if (kind === 'elite') B.dmg *= .72; if (kind === 'boss') B.dmg *= .78 - .025 * (co.lv - 1); /* ボスとエリートの攻撃は控えめに。うしろのコースほど少し弱める */ B.sc = sc * B.asc.hp * (rift ? .85 : 1); if (run.guard1) { B.guard1 = true; run.guard1 = false; } B.total = B.waves.flat().length; B.brk0 = B.m.flat().filter(v => v === BRK).length; B.amb = ambient(co.id);
   B.hk = D.heroImg(run.char); B.mv = D.MOVE[run.char || ''] || D.MOVE['']; const names = [...FX, 'eb_' + co.id, ...(B.rare === 'maskbook' || B.rare === 'eyemage' ? ['body','cast','big','down'].map(x => D.RARE[B.rare].img + '_' + x).concat(B.rare === 'maskbook' ? ['el_rare_maskbook_book_sheet','fx_page_sheet','fx_letters_sheet'] : ['el_rare_eyemage_eye_sheet','fx_gaze_sheet','fx_eyebeam_sheet']) : []), B.hk, B.hk + '_hurt', B.hk + '_down', B.hk + '_cheer', ...Array.from({length: B.mv.run || 0}, (_, i) => B.hk + '_run' + i), ...(co.mirror ? ['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), co.id + '_floor', ...((D.DEEP_ART[co.id] || []).includes(li + 1) ? [`floor_${co.id}_L${li + 1}`] : []), co.id + '_wall', co.id + '_brk', `en_${co.id}_shot`, `en_${co.id}_rush`, ...(D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => D.exImg(co.id, q)), ...B.slots.map(s => s.s.img), ...(B.slots.some(s => s.s.seed) ? ['b_seed'] : []), ...(B.slots.some(s => s.s.bug) ? ['b_bug'] : []), ...(kind !== 'battle' ? ['node_chest'] : []), 'node_chest', 'b_seed', ...(run.items || []).map(it => C.itemImg(it, run)), 'sp_thief', 'sp_glutton', 'sp_pinata', ...(B.rare ? [D.RARE[B.rare].img, ...Object.values(D.RARE[B.rare].poses || {}), 'fx_forbid_circle_sheet', 'fx_forbid_safe_sheet', 'fx_forbid_orb_sheet', 'fx_forbid_gate_sheet', 'fx_escape_gate_sheet'] : [])];
+  // ？？？だけは、闘いながら迷宮そのものが変形する。稀少ボスへの入れ替わりや鏡の他の戦闘は従来通り。
+  if (co.id === 'mirror' && kind === 'boss' && li === 2 && B.waves[0][0]?.img === 'boss_mirror_0') {
+    B.morph = {r: C.rng(C.hash(o.seed, 'mirror-morph')), wait: 2.8, phase: 'rest', cycle: 0, removed: 0, grown: 0, skipped: 0, erase: []};
+  }
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
   if (B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
   if (B.P.bombT === 'meteor_legend') names.push('b_meteor','fx_meteor_fall','fx_meteor_impact');
@@ -626,9 +630,84 @@ function bossFun(dt){ const e = bigFoe(); if (!e || B.state !== 'play') return;
 function brkAdd(e, crit){ if (!e.big || e.down > B.t || e.dead) return; e.bg = (e.bg || 0) + (crit ? 2 : 1); e.bgN = e.bgN || (e.boss ? 40 : 28); if (e.bg < e.bgN) return;
   e.bg = 0; e.bgN = Math.round(e.bgN * 1.35); e.down = B.t + 3; e.act = null; B.brkN = (B.brkN || 0) + 1; B.shake = .6; glare('#fff6d8', .5, .3); se('brk'); later(.4, () => se('down')); if (!set.soft) B.stop = .12; B.brkT = B.t;
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; burstTo(e.x + Math.cos(a) * 2.6, e.y + Math.sin(a) * 2.6, 1, 1); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .5, col: '#ffe27a', r: 3.2}); }
+// ？？？の地形変化。外周は固定、床の見通しだけが変わる。壁はダメージ源ではない。
+// 先に崩れる壁を予告・消去し、その後に生える壁の予告。重なった瞬間に押し出す処理はしない。
+const innerWalls = () => { const a = []; for (let y = 1; y < RO - 1; y++) for (let x = 1; x < CO - 1; x++) if (B.m[y][x]) a.push({x,y}); return a; };
+const MORPH_CAP = 15; // 135床のうち最大15マスを変形させる。ボスの攻撃中も逃げ道は広く保つ。
+function morphCanGrow(x, y){
+  if (x <= 0 || x >= CO - 1 || y <= 0 || y >= RO - 1 || B.m[y][x]) return false;
+  const cx = x + .5, cy = y + .5;
+  // 予告後にプレイヤーが逃げ込んだ場合も中止。回避の進行方向も覆わない。
+  if (hyp(B.p.x - cx, B.p.y - cy) < 2.35 || taken(x, y)) return false;
+  // 弾の途中に壁を生やして、不自然に反射させたり壁の中へ置いたりしない。
+  if (B.eb.some(b=>!b.dead&&Math.floor(b.x)===x&&Math.floor(b.y)===y)) return false;
+  const protectedSpots = [B.gate, ...B.bombs, ...(B.pk || []), ...(B.tur || []), ...(B.wells || []), ...(B.hz || []).filter(h => !h.dead)];
+  // 禁呪の安全地帯・回復・召喚の床などを塞がない。味方の仕掛けや爆弾も壊さない。
+  if (B.forbid?.safe) protectedSpots.push(...B.forbid.safe.map(([x,y,r]) => ({x,y,r})));
+  if (protectedSpots.some(o => o && Number.isFinite(o.x) && !o.dead && hyp(cx-o.x,cy-o.y) < (o.r || .5) + .72)) return false;
+  if (innerWalls().length >= MORPH_CAP || !opens(x, y)) return false;
+  return true;
+}
+function morphPlanAdd(m, removed){
+  let n = 0;
+  const ar = [];
+  for (let y = 2; y <= RO - 3; y++) for (let x = 1; x < CO - 1; x++) if (!B.m[y][x] && !removed.some(w=>w.x===x&&w.y===y)) ar.push({x,y,k:m.r()});
+  ar.sort((a,b)=>a.k-b.k);
+  for (const p of ar) {
+    if (n >= m.want || innerWalls().length + B.grw.length >= MORPH_CAP) break;
+    if (B.grw.some(w=>w.x===p.x&&w.y===p.y) || !morphCanGrow(p.x,p.y)) continue;
+    // 鏡板（反射する壁）と割れる柱を混ぜる。通常の柱は従来の効果。
+    B.grw.push({x:p.x,y:p.y,t:0,w:1.25,v:m.r()<.65?WALL:BRK,shift:true});
+    n++;
+  }
+  if (n) se('warn');
+}
+function morphStep(dt){
+  const m = B.morph;
+  if (m.phase === 'erase') {
+    m.t += dt;
+    if (m.t < 1.05) return;
+    let changed = false;
+    for (const w of m.erase) {
+      // 玉や爆弾で先に破壊済みなら何もしない。通常の破壊報酬を再発生させない。
+      if (!B.m[w.y][w.x] || ![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!B.m[w.y+dy][w.x+dx])) continue;
+      B.m[w.y][w.x] = FLOOR; delete B.hpB[w.x+','+w.y]; delete B.gl[w.x+','+w.y];
+      m.removed++; changed = true;
+      spark(w.x+.5,w.y+.35,9,'#c0ebff',4);
+      B.fx.push({k:'ring',x:w.x+.5,y:w.y+.5,t:0,l:.45,r:.75,col:'#8ce7ff'});
+    }
+    if (changed) { B.flowT=0; se('crumble'); }
+    morphPlanAdd(m,m.erase); m.erase = []; m.phase='rest'; m.wait=4.6+m.r()*1.8;
+    return;
+  }
+  if ((m.wait -= dt) > 0) return;
+  m.cycle++;
+  const mode=(m.cycle-1)%3; // 拡張 → 後退 → 組み替え。毎回壁が増えるだけにならない。
+  const walls=innerWalls().filter(w=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!B.m[w.y+dy][w.x+dx])).map(w=>({...w,k:m.r()})).sort((a,b)=>a.k-b.k);
+  const n=mode===0?1:mode===1?4:3;
+  m.want=mode===0?4:mode===1?1:3;
+  // 壁の少ない時にも成長の演出が起きる。多数ある場合は先に空間を広げる。
+  if (walls.length<=2) m.want=Math.max(m.want,3);
+  m.erase=walls.slice(0,Math.min(walls.length,n)); m.phase='erase'; m.t=0;
+  if (m.erase.length) se('warn');
+  if (m.cycle===1) B.txt.push({x:CO/2,y:2.4,t:0,v:'迷宮が変わる…',w:1,col:'#c0ebff'});
+}
 function grow(dt){
+  if (B.morph) morphStep(dt);
   for (const w of B.grw) w.t += dt;
-  for (const w of B.grw.filter(w => w.t >= .9)) { B.grw.splice(B.grw.indexOf(w), 1); if (taken(w.x, w.y) || !opens(w.x, w.y)) continue; B.m[w.y][w.x] = BRK; B.grown = (B.grown || 0) + 1; delete B.hpB[w.x + ',' + w.y]; B.flowT = 0; fx('fx_smoke', w.x + .5, w.y + .4, .9, .35); spark(w.x + .5, w.y + .2, 6, '#fff3c8', 4); se('grow'); }
+  for (const w of B.grw.filter(w => w.t >= (w.w || .9))) {
+    B.grw.splice(B.grw.indexOf(w), 1);
+    if (B.morph ? !morphCanGrow(w.x,w.y) : taken(w.x,w.y) || !opens(w.x,w.y)) { if(w.shift) B.morph.skipped++; continue; }
+    B.m[w.y][w.x] = w.v || BRK;
+    // 最終の円判定は独立。絶対に自機を壁の中へ押し出したり、壁のダメージを与えたりしない。
+    if (B.morph && !bodyClear(B.p.x,B.p.y,.27)) { B.m[w.y][w.x]=FLOOR; if(w.shift)B.morph.skipped++; continue; }
+    B.grown = (B.grown || 0) + 1; if(w.shift) B.morph.grown++;
+    delete B.hpB[w.x + ',' + w.y]; B.flowT = 0;
+    if(w.shift){ B.gl[w.x+','+w.y]=B.t; B.fx.push({k:'ring',x:w.x+.5,y:w.y+.5,t:0,l:.5,r:.8,col:'#c0ebff'}); }
+    else fx('fx_smoke', w.x + .5, w.y + .4, .9, .35);
+    spark(w.x + .5, w.y + .2, 6, w.shift?'#afeaff':'#fff3c8', 4); se('grow');
+  }
+  if (B.morph) return; // 通常のランダム壁の代わりに、？？？専用の増減・変形を使用
   if ((B.wT -= dt) > 0) return; B.wT = rnd(3, 5.5) * (B.hard ? .8 : 1); let n = 0; for (const r of B.m) for (const v of r) if (v === BRK) n++; if (n + B.grw.length >= B.brk0 + 3) return;
   for (let i = 0; i < 30; i++){ const x = 1 + Math.floor(rnd(CO - 2)), y = 2 + Math.floor(rnd(RO - 4)); if (B.m[y][x] || B.grw.some(w => w.x === x && w.y === y) || hyp(x + .5 - B.p.x, y + .5 - B.p.y) < 2.4 || taken(x, y) || !opens(x, y)) continue; B.grw.push({x, y, t: 0}); return; }
 }
@@ -1194,7 +1273,9 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
       else if(im){const w=h.r*T*(on?1.4:.95),hh=w*im.height/im.width;g.save();g.globalAlpha=on?.65:.2+.3*k;g.drawImage(im,X(h.x)-w/2,Y(h.y)-hh/2,w,hh);g.restore();}
     }
   }
-  for(const w of B.grw){ const k=clamp(w.t/.9,0,1), im=IMG[B.co.id+'_brk'], sz=T*(.35+.6*k); shDraw('fx_wallwarn_sheet',Math.floor(k*6),null,X(w.x+.5),Y(w.y+.5),T/.84,.5,.5,0,.85); g.globalAlpha=.25+.35*k;g.drawImage(im,X(w.x+.5)-sz/2,Y(w.y+.8)-sz,sz,sz*im.height/im.width);g.globalAlpha=1; } // 壁が生える予告
+  for(const w of B.grw){ const k=clamp(w.t/(w.w||.9),0,1), im=IMG[B.co.id+(w.v===WALL?'_wall':'_brk')], sz=T*(.35+.6*k); shDraw('fx_wallwarn_sheet',Math.floor(k*6),w.shift?'#aaddff':null,X(w.x+.5),Y(w.y+.5),T/.84,.5,.5,0,.85); g.globalAlpha=.25+.35*k;g.drawImage(im,X(w.x+.5)-sz/2,Y(w.y+.8)-sz,sz,sz*im.height/im.width);g.globalAlpha=1;
+    if (w.shift){g.save();g.strokeStyle='#c9f0ff';g.globalAlpha=.75;g.lineWidth=T*.055;g.strokeRect(X(w.x)+T*.08,Y(w.y)+T*.08,T*.84,T*.84);g.restore();}
+  } // 壁が生える予告
   amb('under');
   for(const w of B.warn) spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
   for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?'#ffce85':'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?.88:.48,on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
@@ -1216,7 +1297,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   // 奥から順に: 岩・キャラ・爆弾
   const act = []; for (const e of B.en) act.push({y: e.y, e}); act.push({y: p.y, p}); for (const b of B.bombs) act.push({y: b.y, b}); act.sort((a, b) => a.y - b.y); let ai = 0;
   const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = mir ? tint(B.co.id + '_wall', 'rgba(40,70,150,.12)') : B.L.wall ? tint(B.co.id + '_wall', B.L.wall) : wi;
-  for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = v === WALL ? wt : bi; g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1; const w = T * (mir ? 1.1 : 1.24), h = T * (mir ? 1.42 : v === WALL ? 1.2 : 1.06), k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = C.hash(x, y) & 1; g.save(); g.translate(X(x + .5), Y(y + 1.06)); g.scale(flip ? -1 : 1, 1 - j); g.drawImage(im, -w / 2, -h, w, h); g.restore(); if (mir && v === WALL) glint(x, y); } }
+  for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = v === WALL ? wt : bi; g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1; const w = T * (mir ? 1.1 : 1.24), h = T * (mir ? 1.42 : v === WALL ? 1.2 : 1.06), k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = C.hash(x, y) & 1; g.save(); g.translate(X(x + .5), Y(y + 1.06)); g.scale(flip ? -1 : 1, 1 - j); const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y), ek=er?clamp(B.morph.t/1.05,0,1):0; if(er){g.globalAlpha=1-ek*.68;g.scale(1,1-ek*.18);} g.drawImage(im, -w / 2, -h, w, h); g.restore(); if (mir && v === WALL) glint(x, y); if(er){shDraw('fx_wallwarn_sheet',Math.min(5,Math.floor(ek*6)),'#97edff',X(x+.5),Y(y+.5),T/.84,.5,.5,0,.85);g.save();g.strokeStyle='#a6f4ff';g.globalAlpha=.8;g.lineWidth=T*.05;g.beginPath();g.moveTo(X(x+.18),Y(y+.2));g.lineTo(X(x+.82),Y(y+.8));g.moveTo(X(x+.82),Y(y+.2));g.lineTo(X(x+.18),Y(y+.8));g.stroke();g.restore();} } }
   while (ai < act.length) actor(act[ai++]);
   if(B.rw)for(const w of B.rw) artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#ffb070',w.x,w.y,w.r,.85,.89,1.76);
   /* バリアの絵だけを乗せる。プレイヤーの当たり判定・無敵は変えない。 */
