@@ -665,7 +665,7 @@ const NORMAL_FINAL_BOSSES={overworld:{
  phase2:{img:'boss_overworld_4_mentor_phase2',hp:.92,pats:['mentor_fragments','thread_cross','prism','mentor_fragments'],gim:'guard',gims:['guard','thorns'],sp:{t:'memory',name:'守護の残片'}},
  past:{img:'boss_overworld_4_mentor_past',name:'かつての庇護者',diary:'師は大きな術を難なく放つのに、守護の術を結ぶのは苦手だった。幼い私を守るため、三本の指で何度も結び直してくれた。あの日の祝福は、まだ私を離れない。',images:[{img:'boss_overworld_4_mentor_memory',label:'幼い日の記憶'},{img:'boss_overworld_4_mentor_guard',label:'守護'},{img:'boss_overworld_4_mentor_face',label:'面影'},{img:'boss_overworld_4_mentor_home',label:'異界の住処'},{img:'boss_overworld_4_mentor_home_life',label:'住処でのひととき'}]}
 }},HARD_FINAL_BOSSES={overworld:{
- id:'ow_final_threat',name:'意味の剥離',img:'boss_overworld_4_threat',pendingArt:true,hp:1.55,pats:['threat_erasure','threat_split','prism','threat_erasure','organ_chord'],gim:'phase',gims:['phase','thorns'],
+ id:'ow_final_threat',name:'白無垢',img:'boss_overworld_4_threat',pendingArt:true,hp:1.55,pats:['threat_erasure','threat_split','prism','threat_erasure','organ_chord'],gim:'phase',gims:['phase','thorns'],
  sp:{t:'unmake',name:'存在の剥離'},note:'裂け目の線に当たると玉1つが短時間封じられる。玉が1つだけなら威力が落ちる。回避や盾で防げる。',diary:'あれが通り過ぎた跡には、形のよく似た空洞だけが残る。空洞に何があったか、思い出そうとするほど言葉が遠くなる。'
 }};
 const OW_FINAL_ZONE='終域';
@@ -952,7 +952,7 @@ const OUTER_NAME_SIGNS={
  '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
  '異相の王冠':[21,42,17,28,15], '生存圧の化身':[16,43,2,32,21],
  '名付けられぬ原初':[25,44,8,32,4], '事象の終端':[20,45,25,33,24],
- '庇護の残響':[7,37,41,27], 'かつての庇護者':[7,37,27], '意味の剥離':[11,45,25],
+ '庇護の残響':[7,37,41,27], 'かつての庇護者':[7,37,27], '白無垢':[11,45,25],
 };
 const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=outerGlyph(signs);return [name,{glyph,system:'outer',meaning:name,etymology:outerAnalysis(signs).join('・'),...outerRead(glyph)}];}));
 // Distinguished elders, spellcasters, civic leaders and old-world titles bear Nevra true names.
