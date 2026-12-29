@@ -6,6 +6,18 @@ M.floor=1;
 const sha=require('node:crypto').createHash;
 assert.equal(sha('sha256').update(JSON.stringify(M.trace('battle_overworld',96,3))).digest('hex'),'b16941ef83cb9d9187d9b1763b68000737cf46f8410a01af12c9b5ee44f735f5','accepted L1 score stays identical');
 assert.equal(sha('sha256').update(fs.readFileSync(path.join(__dirname,'../docs/audio/overworld/overworld_L1.m4a'))).digest('hex'),'4440dbf1d5777ee16b9df07f139d3c38fb34c979b48f1965a1b1526e3ca7c8e8','accepted L1 audio stays identical');
+M.floor=2;
+assert.equal(sha('sha256').update(JSON.stringify(M.trace('battle_overworld',96,3))).digest('hex'),'a6dbbe50e14dba1c88830449cb1cfa044d68de4f59571cf704fc83862bf423ec','accepted L2 score stays identical');
+assert.equal(sha('sha256').update(fs.readFileSync(path.join(__dirname,'../docs/audio/overworld/overworld_L2.m4a'))).digest('hex'),'11ce37c8f57d8e739ec5e4d1ee3fee682ba6ac84c74911ec079fd8acbcc4cede','accepted L2 audio stays identical');
+M.floor=3;
+const broken=new Set(['owRuin','owShard','owGrit']),original=M.trace('battle_overworld',96,3).filter(q=>!broken.has(q.k));
+assert.equal(sha('sha256').update(JSON.stringify(original)).digest('hex'),'c7009655e4daaf883a5a7f681360e4a7f7f7f638b91e7b88c39757b2d779f791','L3 original underlying harmony and rhythm stay identical');
+const fractures=M.trace('battle_overworld',48,0).filter(q=>broken.has(q.k));
+assert(fractures.length>=130&&new Set(fractures.map(q=>q.k)).size===3);
+assert(fractures.filter(q=>M.owSection(q.bar).s==='chorus').length>=80);
+assert(fractures.filter(q=>M.owSection(q.bar).s==='break').length<=4);
+assert(fractures.some(q=>Math.abs(q.pan)>.9));
+assert(fractures.some(q=>Math.abs(q.exactT/(60/166/4)-Math.round(q.exactT/(60/166/4)))>.15),'fractional-step fragments');
 for(let f=1;f<=3;f++){
  M.floor=f;M.form=true;
  const e=M.trace('battle_overworld',96,0),first=e.filter(x=>x.bar<48),part=s=>first.filter(x=>M.owSection(x.bar).s===s);

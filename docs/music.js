@@ -9,11 +9,11 @@
 
   // 異世界の外側: 同じ肉体が葦・金属・胞子へ変化するような新しい合成音色。
   // 実機もオフライン試聴も、以下の決定的なPCM音色と譜面を共有する。波形や音源の引用はない。
-  const OW_SR=24000, OW_KINDS=['owReed','owMycelium','owShell','owMembrane','owBloom','owTendon','owRoot','owPressure','owImpact','owBreath'];
+  const OW_SR=24000, OW_KINDS=['owReed','owMycelium','owShell','owMembrane','owBloom','owTendon','owRoot','owPressure','owImpact','owBreath','owRuin','owShard','owGrit'];
   const owPCM = (kind,m,d) => {
     d=Math.max(.035,Math.min(6,d));const f=note(m), tau=2*Math.PI, k=OW_KINDS.indexOf(kind), R=rng(8301+Math.round(m*79)+k*9127);
     const perc=['owShell','owMembrane','owImpact'].includes(kind), tail=kind==='owPressure'?.02:perc?.34:.42, N=Math.ceil((d+tail)*OW_SR), x=new Float32Array(N);
-    let lp=0,lp2=0,phase=0;
+    let lp=0,lp2=0,phase=0,held=0,smooth=0;
     for(let j=0;j<N;j++){
       const t=j/OW_SR, z=Math.min(1,t/d), rem=Math.max(0,t-d), noise=R()*2-1;lp+=.13*(noise-lp);lp2+=.014*(noise-lp2);
       const vibr=.007*Math.sin(tau*(4.2+(.08*m%1))*t), gl=kind==='owBloom'?.13*Math.exp(-t*12):kind==='owReed'?.022*Math.exp(-t*18):0;
@@ -30,6 +30,28 @@
         case 'owPressure': v=.75*Math.sin(p)+.12*Math.sin(p*2);e=t<d?Math.sin(Math.PI*z)**1.5:0;break;
         case 'owImpact': {const u=tau*(46*t+108/16*(1-Math.exp(-t*16)));v=.84*Math.sin(u)*Math.exp(-t*7.5)+.15*Math.sin(u*2.4)*Math.exp(-t*26)+.19*(lp-lp2)*Math.exp(-t*34);e=Math.min(1,t/.004)*Math.exp(-rem*13);break;}
         case 'owBreath': v=.25*lp+.18*lp2+.08*Math.sin(p*.501)*(.6+.4*Math.sin(tau*.75*t));e=Math.min(1,t/.17)*Math.exp(-rem*9);break;
+        // 第3層だけの崩壊音。金属共鳴・サンプルホールド・緩い量子化を音程のある素材へ適用。
+        // 白いノイズだけを重ねず、帯域の中心と包絡を異ならせる。
+        case 'owRuin': {
+          const w=Math.sin(p+.94*Math.sin(2.47*p)*(1-.55*z))+.57*Math.sin(1.49*p)+.28*Math.sin(3.61*p)+.12*(lp-lp2);
+          const period=5+Math.floor(3*(.5+.5*Math.sin(tau*7.3*t)));
+          if(j%period===0)held=Math.round(Math.tanh(w*(2.9+1.2*Math.sin(tau*3.9*t)))*15)/15;
+          smooth+=.41*(held-smooth);
+          v=.77*smooth+.10*Math.sin(p*2.1);
+          e=Math.min(1,t/.009)*(.56+.44*Math.sin(tau*13.6*t)**2)*Math.exp(-rem*15);break;
+        }
+        case 'owShard': {
+          const w=.51*Math.sin(p*1.001+2.1*Math.sin(2.72*p))+.29*Math.sin(3.15*p)+.15*(noise-lp);
+          if(j%4===0)held=Math.round(Math.tanh(w*2.5)*10)/10;
+          smooth+=.57*(held-smooth);v=.73*smooth;
+          const g=.34+.66*(Math.sin(tau*(17.3+z*4)*t)>.05?1:.05);
+          e=Math.min(1,t/.004)*g*Math.exp(-t*6)*Math.exp(-rem*28);break;
+        }
+        case 'owGrit': {
+          const w=(.45*Math.sin(p*.83)+.24*Math.sin(p*1.73)+.19*Math.sin(p*3.19))*(.5+1.2*(lp-lp2))+.30*(lp-lp2);
+          v=.52*Math.tanh(w*(3.1+z*2))+.10*Math.sin(p*5.03)*Math.exp(-t*7);
+          e=Math.min(1,t/.025)*(.49+.51*Math.sin(tau*8.2*t)**2)*Math.exp(-t*.7)*Math.exp(-rem*17);break;
+        }
       }
       x[j]=v*e;
     }
@@ -508,10 +530,60 @@
   for (const S of Object.values(SONG)) S.play = groove(S);
   // オーバーワールドは通常の四つ打ちを離れ、拍子も生態も混ざる独自の譜面。
   const OW_METERS=[[14,14,18,14,20,14,18,12],[14,18,14,20,14,22,18,12],[18,14,22,14,20,18,22,12]];
-  const OW_BPM=[102,142,166], OW_GAIN=[3.25,2.43,2.12];
+  const OW_BPM=[102,142,166], OW_GAIN=[3.25,2.43,1.98];
   const OW_SECTIONS=[['intro',4],['A',8],['B',8],['break',6],['chorus',12],['rest',6],['coda',4]];
   const owSection=b=>{const cycle=Math.floor(b/48);let x=b%48;for(const [s,n] of OW_SECTIONS){if(x<n)return {s,bi:x,len:n,last:x===n-1,cycle};x-=n;}};
   const OW_PROG=prog(['EbmM9','Amaj7s11','Fm11','B7alt','Dmaj7s11','AmM9','Gbmaj7s11','E7b9'],54);
+  // 生物とデジタルの境界が壊れる第3層の対旋律。分数ステップの破片・不規則な左右の応答。
+  function owChaos(K,c,F,accents){
+    const {i,n,t,dt,bar,ch,heat}=c,b=F.bi,phase=(bar+F.cycle)%4,v=ch.v;
+    const odd=[.19,.61,.31,.77][phase],side=phase%2?-1:1;
+    const play=(kind,at,offset,nn,len,vol,pan)=>{if(i===at&&at>=0&&at<n&&at+offset<n)K[kind](t+dt*offset,nn,dt*Math.max(.28,Math.min(len,n-at-offset)),vol,pan);};
+    const pitch=(j,oct=12)=>v[(j+phase+F.cycle)%v.length]+oct;
+    if(F.s==='intro'){
+      if(b===3)play('owGrit',n-3,.35,pitch(1),2.2,.29,-.73*side);return;
+    }
+    if(F.s==='break'){
+      if(b===4)play('owGrit',n-5,.21,pitch(2),2.2,.21,-.67*side);
+      if(b===5){play('owRuin',n-5,.15,pitch(0),2.4,.34,side*.62);play('owShard',n-2,.59,pitch(3,24),.8,.27,-side*.86);}return;
+    }
+    if(F.s==='rest'||F.s==='coda'){
+      // 末尾に向けて崩壊音が遠のく。周回の頭に余白を戻す。
+      if((F.s==='rest'&&b<3)||(F.s==='coda'&&b<3)){
+        play('owGrit',Math.floor(n*.36),odd,pitch(2),2.0,.24+(F.s==='coda'?.09:0),side*.71);
+        if(b%2===0)play('owShard',n-4,.23,pitch(1,24),.7,.23,-side*.86);
+      }
+      return;
+    }
+    if(F.s==='A'){
+      if(phase!==0)play('owRuin',Math.floor(n*.39),odd,pitch(1),1.8,.32,-side*.72);
+      if(phase===2)play('owShard',n-3,.43,pitch(2,24),.65,.33,side*.86);return;
+    }
+    if(F.s==='B'){
+      const a=Math.floor(n*.30),last=n-3,g=.29+b*.023;
+      play('owRuin',a,.16+odd*.3,pitch(0),2.2,g,side*.72);
+      play('owGrit',Math.floor(n*.63),.47,pitch(2),2.7,g*.83,-side*.66);
+      play('owShard',last,.21,pitch(3,24),.84,g*.86,side*.92);
+      if(b>=4)play('owShard',last,.68,pitch(1,12),.72,g*.78,-side*.92);
+      if(b>=6)play('owRuin',0,.55,pitch(2,0),3.4,g*.95,-side*.33);
+      return;
+    }
+    // サビ：元のグルーヴは残し、隙間を裂く金属片と歪んだ別の声を編み込む。
+    const late=b>=8,volume=.50+(late?.12:0)+Math.min(3,heat||0)*.025,mid=Math.floor(n*.49),last=n-3;
+    play('owRuin',0,.28,pitch(1),3.4,volume,side*.75);
+    play('owShard',Math.max(1,accents[1]-1),odd,pitch(2,24),.73,volume*.88,-side*.94);
+    play('owShard',Math.max(1,accents[1]-1),.91,pitch(0),.62,volume*.77,side*.86);
+    play('owGrit',mid,.13,pitch(3),2.9,volume*.86,-side*.67);
+    play('owRuin',Math.min(n-2,mid+2),.48,pitch(2),2.5,volume*.91,side*.80);
+    play('owShard',last,.15,pitch(0,24),.67,volume*.82,side*.92);
+    play('owShard',last,.66,pitch(3),.65,volume*.75,-side*.88);
+    if(phase%2||late)play('owGrit',Math.max(1,last-2),.29,pitch(1),1.9,volume*.73,side*.5);
+    if(late){
+      play('owRuin',Math.max(1,accents[1]+1),.32,pitch(3,0),2.9,volume*.81,-side*.44);
+      play('owShard',Math.floor(n*.71),.53,pitch(1,24),.8,volume*.81,side*.96);
+    }
+    if(b%4===3)play('owGrit',n-2,.32,pitch(2),1.5,volume*.94,-side*.79);
+  }
   const owPlay=(K,c)=>{
     const {i,n,t,dt,bar,ch,heat,R,floor=1,boss=false}=c,l=floor-1,F=owSection(bar),s=F.s,b=F.bi,
       intro=s==='intro',br=s==='break',chor=s==='chorus',rest=s==='rest'||s==='coda',build=s==='B',
@@ -522,6 +594,7 @@
     // まとまりの末尾を増減させるので、14・18・20・22・12の拍子が実際に切り替わる。
     const accents=n===14?[0,4,8]:n===18?[0,6,10,14]:n===20?[0,6,12,16]:n===22?[0,6,12,16]:[0,4,8];
     const end=n-2;
+    if(l===2)owChaos(K,c,F,accents);
     // 生物の息、長い胞子和音。休符は残す。階を下るほど密度を増す。
     if(i===0){
       const ns=chor?v:[v[0],v[2]];

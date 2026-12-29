@@ -39,18 +39,28 @@
     "layer": 3,
     "bpm": 166,
     "loopSeconds": 75.903625,
-    "events": 621,
-    "rawPeakDb": -9.002036997881042,
-    "rawLufs": -24.89,
-    "runtimeGain": 2.12,
-    "runtimeGainOffsetDb": 3.2993571738755305,
-    "previewGainDb": 6.190000000000001,
-    "lufs": -18.7,
-    "truePeak": -2.81,
-    "breakDb": -31.91639696014523,
-    "chorusDb": -22.365967048556293,
-    "contrastDb": 9.550429911588939,
-    "decodedBoundaryDelta": 0.0003313971683382988,
-    "ordinaryStepP95": 0.021516311913728714
+    "events": 776,
+    "rawPeakDb": -8.126992930022345,
+    "rawLufs": -23.94,
+    "runtimeGain": 1.98,
+    "runtimeGainOffsetDb": 2.7059437605311247,
+    "previewGainDb": 5.240000000000002,
+    "lufs": -18.74,
+    "truePeak": -2.99,
+    "breakDb": -31.742006108861244,
+    "chorusDb": -21.627541114530576,
+    "contrastDb": 10.114464994330667,
+    "decodedBoundaryDelta": 0.0008485880680382252,
+    "ordinaryStepP95": 0.024036569520831108,
+    "chorusTextureBefore": {
+      "highBandFraction": 0.008299344219267368,
+      "spectralCentroidHz": 337.5281025341482,
+      "sideMidDb": -16.522260665893555
+    },
+    "chorusTextureAfter": {
+      "highBandFraction": 0.014016477391123772,
+      "spectralCentroidHz": 410.273830282379,
+      "sideMidDb": -13.08326244354248
+    }
   }
 ]
