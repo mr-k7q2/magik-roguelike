@@ -13,6 +13,7 @@ for(const [k,t] of Object.entries(D.EN_FLAVOR)){
  assert(t.length>=20&&t.length<=120,k+' concise and complete');
  assert(!/[<>]/.test(t),k+' plain text');
  assert(!t.includes('イオン'),k+' no writer identity spoiler in text');
+ assert(!t.includes('崩壊'),k+' era remains implicit in observations');
 }
 // Continuity guardrails: young/short-lived subjects are encountered recently; historical observations refer to a lineage or custom.
 const recent=['en_forest_shot','en_cave_shot','en_cave_gemapprentice','en_desert_shot','en_desert_jarmage','en_glacier_shot','en_volcano_shot','en_space_rush','en_mirror_shot'];
