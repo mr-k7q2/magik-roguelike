@@ -16,11 +16,11 @@ const RIT = (() => {
   };
   /* 各組は同じ原画キャンバスと足のアンカー。既存の奥行きと飛び込み時刻を維持する。
      画像名は新しい版の専用ディレクトリで解決（更新前のブラウザキャッシュを使わない）。
-     poses: ボタンを押してからの時刻[ms]。主人公は空中で箒を掴み、他の組は肩を貸したままゆっくり鏡へ向く。 */
+     poses: ボタンを押してからの時刻[ms]。主人公は地面に立ったまま箒を掴み、他の組は肩を貸したままゆっくり鏡へ向く。 */
   const GROUPS = [
-    // 主人公だけは風に踏ん張る。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
+    // 主人公だけは風に踏ん張る。箒を地上でキャッチしてから騎乗する。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
     // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
-    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 820, broomTarget: {x:28,y:237,w:288,tilt:17}, poses: [[150,'hero_title_crouch'], [330,'hero_title_push'], [480,'hero_title_rise'], [650,'hero_title_reach_broom'], [820,'hero_title_catch_broom'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
+    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 770, broomTarget: {x:20,y:229,w:322,tilt:15}, poses: [[350,'hero_title_ground_reach'], [770,'hero_title_ground_catch'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
     {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
@@ -70,7 +70,15 @@ const RIT = (() => {
     const b = ART[w > h ? 'wide' : 'tall'];
     let gw = w * b.gw; if (gw * MR > h * b.gmaxH) gw = h * b.gmaxH / MR;
     const gh = gw * MR, cx = w * b.gate[0], cy = h * b.gate[1], k0 = Math.min(b.kw * w, b.kh * h) / 725;
-    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y0]]) => { const y = x + .14 > floorX ? Math.min(y0, floorMax) : y0; return [id, [x, y, k0 * depthAt(b, y)]]; }));
+    // Use the visible width of each sprite, not a universal 14% padding. On
+    // a short landscape screen that padding incorrectly lifted the pair into
+    // the sky above the ruined-city terrace even though neither touched the menu.
+    const rightPx={blue:200,pair:280,trio:360};
+    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y0]]) => {
+      const right=x+rightPx[id]*k0*depthAt(b,y0)/w;
+      const y = right > floorX ? Math.min(y0, floorMax) : y0;
+      return [id, [x, y, k0 * depthAt(b, y)]];
+    }));
     return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, mr: b.mr, depth: y => depthAt(b, y), groups};
   }
   function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
@@ -138,7 +146,7 @@ const RIT = (() => {
           }
           if (f.gr.id === 'blue') flyBroom(f, el);
           const u = clamp01((el - f.lag) / (f.gr.dur || DUR));
-          if (u <= 0) continue;
+          if (u <= 0 || (f.gr.id==='blue' && !['hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose))) continue;
           if (!f.leapt){ f.leapt = true; f.el.classList.add('launched'); }
           const p = flightPoint(f, {x: cx, y: cy}, u, f.i, A.W, f.end);
           f.el.style.left = p.x + 'px'; f.el.style.top = p.y + 'px'; f.el.style.transform = `translate(-50%,-100%) rotate(${p.tilt}deg) scale(${p.scale})`; f.el.style.opacity = String(p.opacity); f.el.style.zIndex=String(10+Math.round(p.y/A.H*100));
@@ -194,12 +202,12 @@ const RIT = (() => {
     f.el.classList.remove('windy');
     return true;
   }
-  /* 左手を後ろに伸ばすreachまでは箒を別に飛ばす。catchの中割り2枚目で初めて絵に箒が入る。
+  /* 接地したまま左手を後ろに伸ばすreachまでは箒を別に飛ばす。catchの中割り2枚目で初めて絵に箒が入る。
      実際に描画できた絵を境界にするので、デコードが遅れても箒が瞬間消失したり二重にならない。 */
   function hasCaughtBroom(f){
-    return ['hero_title_catch_broom','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)||f.frame==='inbetween/blue_pose4_2';
+    return ['hero_title_ground_catch','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)||f.frame==='inbetween/blue_pose1_2';
   }
-  function broomArrival(q){const i=q.poses.findIndex(([,n])=>n==='hero_title_catch_broom');const a=q.poses[i-1][0],b=q.poses[i][0];return a+(b-a)*2/3;}
+  function broomArrival(q){const i=q.poses.findIndex(([,n])=>n==='hero_title_ground_catch');const a=q.poses[i-1][0],b=q.poses[i][0];return a+(b-a)*2/3;}
   function broomPoint(q,el,k,x){
     const u=clamp01((el-q.broomStart)/(broomArrival(q)-q.broomStart)),sm=1-Math.pow(1-u,1.7),dest=q.broomTarget;
     const startX=-x-340*k;
@@ -261,6 +269,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done) finishEntry(thisGo); }, go.d + 250);
   }
-  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; if(cv&&!go) { const r=cv.getBoundingClientRect(); A=geometry(r.width,r.height); } }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;

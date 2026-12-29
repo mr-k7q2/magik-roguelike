@@ -122,7 +122,13 @@ const MIRROR_CHANTS={
  '合わせ鏡の妖精':{g:['ish mel ka','鏡よ、返せ']},
  '笑う仮面の道化':{g:['ti mi-ta məl ha','おまえは私を見ているか']},
 };
-function chantOf(name, kind, course, gim){
+const OUTER_FINALE_CHANTS={
+ '庇護の残響':[{g:[[0,27,7,2],'こちらの結びは内に保たれる'],sp:[[7,27,13,2],'包む関係は編まれ続ける']},{g:[[20,27,13,2],'残る痕と結びを編み続ける'],sp:[[7,25,2,20],'包内の持続は成立しない、痕が残る']}],
+ '白無垢':[{g:[[4,25,2,20],'界の持続は成立しない'],sp:[[11,23,25,2],'断裂が開き、持続が解ける']}],
+};
+function chantOf(name, kind, course, gim,phase=1){
+  const outer=OUTER_FINALE_CHANTS[name]?.[phase-1]?.[kind];
+  if(outer&&window.D){const g=String.fromCharCode(...outer[0].map(n=>0xe200+n));return {g,n:window.D.outerRead(g).reading,m:outer[1],system:'outer'};}
   const mirror=window.D?.isMirrorNative(name)&&(MIRROR_CHANTS[name]?.[kind]||CH_T[name]?.[kind]);
   if(Array.isArray(mirror)){const q=window.D.mirrorRead(mirror[0]);return {n:q.reading,m:mirror[1],g:q.glyph,system:'mirror',source:mirror[0]};}
   const c = CH_T[name] && CH_T[name][kind];
@@ -165,4 +171,4 @@ const NEVRA_GRAMMAR={
   {text:'neth vor ka',meaning:'影よ、虚ろになれ。',gloss:'影 虚ろになる 祈願',register:'儀礼・確定名の由来'},
  ],
 };
-window.CHANT = {NEVRA, NEVRA_GRAMMAR, GRAMMAR:NEVRA_GRAMMAR, LEXICON: NEVRA_LEXICON, T: CH_T,MIRROR_CHANTS, chantOf, get fontOk(){ return ok; },get mirrorFontOk(){return mirrorOk;}};
+window.CHANT = {NEVRA, NEVRA_GRAMMAR, GRAMMAR:NEVRA_GRAMMAR, LEXICON: NEVRA_LEXICON, T: CH_T,MIRROR_CHANTS,OUTER_FINALE_CHANTS, chantOf, get fontOk(){ return ok; },get mirrorFontOk(){return mirrorOk;}};
