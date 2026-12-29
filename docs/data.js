@@ -100,6 +100,17 @@ const STATS = {
   regen:{name:'ひとやすみ',   img:'fx_heal',   v:[2,4,6,9],         t:v=>`戦闘終了時 HP +${v}`},
   bomb: {name:'ばくだん',     img:'ic_bomb',   v:[1,1,2,3],         t:v=>`戦闘中の爆弾上限 +${v}`, min:1},
 };
+// 裂け目は取得済み段階ではなく、次に獲得する段階を試す。
+const RIFT_TRIALS = [
+  {name:'屈折の試練',hp:1.10,bullet:1.30,bounce:2,count:1,interval:10,marks:1,warning:1.5,radius:1.15,damage:8},
+  {name:'分光の試練',hp:1.18,bullet:1.40,bounce:3,count:1.10,interval:8,marks:2,warning:1.4,radius:1.2,damage:10},
+  {name:'虹の試練',hp:1.25,bullet:1.50,bounce:3,count:1.20,interval:6.5,marks:3,warning:1.3,radius:1.25,damage:12},
+];
+const PRISM_EFFECTS = [
+  {name:'屈折',cooldown:10,desc:'敵の弾が当たると1発を無効化（10秒に1回）'},
+  {name:'分光',cooldown:2.5,damage:18,desc:'本体の玉が命中すると基礎18の追加ダメージ（2.5秒に1回）'},
+  {name:'虹の護り',threshold:.35,heal:12,inv:1.5,desc:'被弾後HP35%以下でHP12回復・1.5秒無敵（1戦1回、致死ダメージでは発動しない）'},
+];
 const ARTS = {
   boots: {name:'羽のブーツ',   img:'ar_boots',  r:1, desc:'移動速度 +20%'},
   heart: {name:'大きなハート', img:'ar_heart',  r:1, desc:'最大HP +25（増加分回復）'},
@@ -145,7 +156,7 @@ const ARTS = {
   whet:   {name:'魔法の砥石',     img:'ar_whet', r:2, desc:'休憩時の玉強化がLv +2になる'},
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常のエリート戦の宝に未所持レジェンドを1つ保証（残りがある限り）'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに、近くの敵3体へ呪いの光を放つ（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
-  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1'},
+  rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1。段階1：'+PRISM_EFFECTS[0].desc+'／段階2：'+PRISM_EFFECTS[1].desc+'／段階3：'+PRISM_EFFECTS[2].desc+'。効果は累積し、回復補正は有効。'},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発ごとに次の玉の威力が2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉の発射時、30%の確率で同じ玉を追加発射'},
@@ -808,6 +819,6 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

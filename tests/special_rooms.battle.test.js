@@ -35,8 +35,13 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   await Bt.start({...cfg,node,onEnd(q){calls++;result=q; if(q.win) C.riftComplete(r);}});B=Bt.B;
   assert(B.rift&&B.kind==='battle'&&!B.rare&&!B.title);
   assert.equal(B.P.ebul,p.ebul*1.3);assert.equal(B.P.bounce,p.bounce-2);
-  assert.equal(B.slots[0].s.bounce,p.bounce-2);assert.equal(B.sc,sc*.85);assert.equal(B.total,count);
+  assert.equal(B.slots[0].s.bounce,p.bounce-2);assert.equal(B.sc,sc*1.10);assert.equal(B.total,count);
   assert.equal(C.derive(r).ebul,p.ebul);assert.equal(C.prismRank(r),0);
+  assert.equal(B.riftTrial.name,'屈折の試練');
+  // Dedicated hazard callbacks under real tick. First mark is warned, does not hit instantly.
+  while(B.state==='intro')Bt.tick(1/60);
+  B.god=true; while(!B.en.length)Bt.tick(1/60); B.t=10.1; Bt.tick(1/60);
+  const marks=B.hz.filter(q=>q.trial);assert.equal(marks.length,1);assert(marks[0].t<marks[0].warn);assert(marks[0].warn>=1.5);Bt.draw();
   B.god=true;
   for(let i=0;i<3000&&!B.done;i++){
     Bt.tick(1/60);
@@ -47,5 +52,21 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   assert.equal(C.prismRank(r),1);assert.equal(r.phase,'map');assert(!C.riftComplete(r));assert.equal(r.path.at(-1),node.id);
   for(let i=0;i<100;i++)Bt.tick(1/60);
   assert.equal(calls,1);Bt.stop();
+  // Higher tiers get harder: compare each to the same normal encounter.
+  for(const rank of [1,2]){
+    r.riftRank=rank;r.layer=rank+1;r.map=C.makeMap(r.seed,r.layer);r.path=[];r.phase='map';r.st={};const n=r.map.flat().find(q=>q.type==='rift');assert(n);C.enter(r,n.id);assert(C.riftAccept(r));
+    const p=C.derive(r);await Bt.start({...cfg,run:r,node:{...n,type:'battle'},P:p});const normal={scale:Bt.B.sc,count:Bt.B.total};Bt.stop();
+    await Bt.start({...cfg,run:r,node:n,P:p});const b=Bt.B,q=D.RIFT_TRIALS[rank];assert(Math.abs(b.sc/normal.scale-q.hp)<1e-9);assert.equal(b.P.ebul,p.ebul*q.bullet);assert.equal(b.P.bounce,Math.max(2,p.bounce-q.bounce));assert(b.total>normal.count);
+    b.god=true;while(b.state==='intro'||!b.en.length)Bt.tick(1/60);b.t=q.interval+.1;Bt.tick(1/60);assert(b.hz.some(h=>h.trial&&h.warn>=q.warning));assert(b.hz.filter(h=>h.trial).length<=q.marks);Bt.draw();Bt.stop();
+  }
+  // Old saves with just the artifact receive rank1. Every fight gets its own cooldown state.
+  r.riftRank=undefined;r.layer=1;r.map=C.makeMap(r.seed,1);r.phase='map';r.path=[];r.node=null;
+  const testNode=r.map[0][0];const start=async rank=>{r.riftRank=rank;await Bt.start({...cfg,run:r,node:testNode,P:C.derive(r)});const b=Bt.B;while(b.state==='intro')Bt.tick(1/60);b.p.inv=0;b.p.shield=false;b.p.ward=0;b.hp=60;b.en=[];return b;};
+  let b=await start(undefined),bullet={vx:2,vy:1};assert.equal(b.prismRank,1);Bt.damage(5,bullet);assert.equal(b.hp,60);assert.equal(b.prismGuardN,1);Bt.damage(5,bullet);assert(b.hp<60);b.p.inv=0;b.t=b.prismGuardAt+.01;let hp=b.hp;Bt.damage(5,bullet);assert.equal(b.hp,hp);assert.equal(b.prismGuardN,2);b.p.inv=0;Bt.damage(5,{k:'dark'});assert(b.hp<hp);Bt.stop();
+  b=await start(2);const e=Bt.addEnemy('rush',5.5,5.5);e.hp=e.max=10000;e.born=3;
+  const s=b.slots[0].s,ball={s,slot:b.slots[0],x:e.x,y:e.y,vx:1,vy:0,k:1,n:0,small:false};
+  Bt.strike(ball,e);assert.equal(b.prismSplitN,1);const stat=Object.values(b.weaponStats).find(x=>x.img==='ar_rift_prism');assert.equal(stat.damage,18);Bt.strike(ball,e);assert.equal(b.prismSplitN,1);b.t=b.prismSplitAt+.01;Bt.strike({...ball,small:true},e);assert.equal(b.prismSplitN,1);Bt.strike(ball,e);assert.equal(b.prismSplitN,2);assert.equal(stat.damage,36);Bt.stop();
+  b=await start(3);b.hp=20;Bt.damage(5,null);assert(b.prismRescue);assert(b.hp>20);assert(b.p.inv>=1.5);b.p.inv=0;b.hp=20;Bt.damage(5,null);assert(b.hp<20);Bt.stop();
+  b=await start(3);b.hp=1;Bt.damage(99,null);assert.equal(b.state,'lose');assert(!b.prismRescue);Bt.stop();
   console.log('OK real rift battle victory: '+count+' enemies, '+sc.toFixed(2)+' → '+B.sc.toFixed(2)+' scale; exactly one prism claim');
 })().catch(e=>{console.error(e);process.exitCode=1;});

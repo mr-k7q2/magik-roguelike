@@ -102,11 +102,11 @@ const LK = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (loca
 const TUNE_K = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]tune=(\w+)/) || [])[1]; return q === 'none' ? null : q || 'O5'; })(); // 難しさの案。ふつうは O5（v0.18.0 で採用）。開発用に ?debug&tune=X で切り替え、tune=none で前の値
 function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   const run = o.run, co = C.course(run.course), hard = run.hard ? D.HARD : null, kind = o.node.type === 'rift' ? 'battle' : o.node.type, R = C.rng(o.seed), row = Math.min(C.ROWS, o.node.r); // 最終ショップを足してもボスの強さは元のまま
-  const rift = o.node.type === 'rift'; if (rift) o = {...o, P: C.riftPower(o.P)};
+  const rift = o.node.type === 'rift'; if (rift) o = {...o, P: C.riftPower(o.P,run)};
   set = o.set; mv = null; aimPt = null; mouse.down = false; for (const k in keys) keys[k] = false;
   B = {o, run, co, kind, row, P: o.P, m: arena(R, kind), hpB: {}, t: 0, state: 'intro', st: 0, en: [], eb: [], balls: [], bombs: [], hz: [], fx: [], txt: [], coins: 0, shake: 0, hit: false, kills: 0, bombK: 0, cb: 0, cbT: 0, cbMax: 0, cbShow: 0, wave: 0, waves: [], bombs_left: o.P.bombs, aim: -Math.PI / 2, q: [], qT: 0, warn: [],
     grw: [], wT: 2.5, amb: [], p: {x: 5.5, y: 14.5, vx: 0, vy: 0, face: -1, inv: 1, hurt: 0, shield: o.P.shield, lean: 0, cast: 0}, hp: run.hp, hard, stop: 0, slowT: 0, later: [], glare: null, gl: {}};
-  B.asc = C.ascFactors(run); B.apex=!!(hard&&co.id==='overworld'&&typeof C.ascPts==='function'&&C.ascPts(run.ascension)>=30); B.rift = rift; B.weaponStats = {}; B.slots = run.balls.map((x, i) => ({s: {...C.spec(x, o.P), stat: C.ballStat(x)}, ready: true, cd: 0, i})); for (const q of B.slots) C.recordDamage(B.weaponStats, q.s.stat); if (o.P.bombs) C.recordDamage(B.weaponStats, C.bombStat(o.P.bombT)); B.small = Array.from({length: o.P.small}, () => ({s: {stat: C.otherStat('moon', '月の小玉', 'b_moon'), img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk, spd: 7.6 * o.P.bspd, crit: o.P.crit, r: .13, bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
+  B.asc = C.ascFactors(run); B.apex=!!(hard&&co.id==='overworld'&&typeof C.ascPts==='function'&&C.ascPts(run.ascension)>=30); B.rift = rift; B.riftTrial = rift ? C.riftTrial(run) : null; B.prismRank=C.prismRank(run); B.weaponStats = {}; B.slots = run.balls.map((x, i) => ({s: {...C.spec(x, o.P), stat: C.ballStat(x)}, ready: true, cd: 0, i})); for (const q of B.slots) C.recordDamage(B.weaponStats, q.s.stat); if (o.P.bombs) C.recordDamage(B.weaponStats, C.bombStat(o.P.bombT)); B.small = Array.from({length: o.P.small}, () => ({s: {stat: C.otherStat('moon', '月の小玉', 'b_moon'), img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk, spd: 7.6 * o.P.bspd, crit: o.P.crit, r: .13, bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
   B.terrain = TERRAIN_COURSES.has(co.id);
   const li = (run.layer || 1) - 1, L = {...D.LAYERS[li], ...(li && D.DEEP[co.id] ? D.DEEP[co.id][li - 1] : {})}; B.L = L; B.li = li; B.terrainTint=L.wall?.replace(/,[.\d]+\)$/,li===2?',.19)':',.13)'); B.T = TUNE_K && D.TUNES && D.TUNES[TUNE_K] ? D.TUNES[TUNE_K].L[li] || null : null; /* 開発用の調整案（?debug&tune=） */ if (B.T) { const tk = D.TUNES[TUNE_K], ck = tk.co && tk.co[co.id] && !(tk.co[co.id].from2 && li < 1) ? tk.co[co.id] : {} /* from2: 2層から */, cs = 1 + .03 * ((co.lv || 1) - 1); B.T = {...B.T}; for (const k of ['eHp', 'cdAll', 'cd']) if (ck[k]) B.T[k] = (B.T[k] || 1) * ck[k]; if (ck.cdAll) B.T.cdBig = (B.T.cdBig || 1) * ck.cdAll; /* エリートとボスも、コースの順に */ if (ck.bigHp) B.T.bigHp = (B.T.bigHp || 1) * ck.bigHp; if (ck.ebs) B.T.ebs = ck.ebs; for (const k of ['cnt', 'sk2', 'sk3', 'gim2']) if (ck[k]) B.T[k] = ck[k]; if (ck.waveF && B.T.wave) B.T.wave = {...B.T.wave, f: (B.T.wave.f || 1) * ck.waveF}; /* コースごと: エリートとボスのHP・すべての敵の弾の速さ・ボスの波の回数 */ if (li >= 1 && tk.co) for (const k of ['spd', 'rng', 'cd']) B.T[k] = (B.T[k] || 1) * cs; } /* コースごとの上乗せと、うしろのコースほど攻撃を広く速く */ const sc = co.hp * L.hp * (1 + .15 * row) * (hard ? hard.hp : 1) * o.P.ehp * (B.T && B.T.eHp || 1); B.dmg = co.dmg * L.dmg * (1 + .05 * row) * (hard ? hard.dmg : 1) * (B.T && B.T.eDmg || 1); if (o.P.thorn) B.hp = Math.min(o.P.maxHp, Math.max(1, B.hp - o.P.thorn)); /* 呪いの子は負の値で回復 */
   if (kind === 'battle' && co.strictDepth){
@@ -145,6 +145,11 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     const choices=B.waves.flat().filter(k=>typeof k==='string');
     if(choices.length){const n=Math.max(1,Math.ceil(choices.length*(B.asc.count-1))); for(let i=0;i<n;i++) {const wave=B.waves.find(w=>w.every(k=>typeof k==='string')&&w.length<9);if(wave)wave.push(choices[i%choices.length]);else B.waves.push([choices[i%choices.length]]);} }
   }
+  if (rift && B.riftTrial.count > 1) { // 元の波を壊さず、最後に追加の波を1つ足す
+    const pool=B.waves.flat().filter(k=>typeof k==='string'&&!['thief','glutton'].includes(k));
+    const n=Math.ceil(pool.length*(B.riftTrial.count-1)-1e-8);
+    for(let i=0;i<n;i+=7)B.waves.push(Array.from({length:Math.min(7,n-i)},(_,j)=>pool[(i+j)%pool.length]));
+  }
   // 最終コースの高難度だけ、育成したビルド・回避・防御の価値を少し増す。
   // 初戦と通常難度はそのまま。HPや敵数、予告時間には追加倍率を掛けない。
   if(hard&&li>0){if(co.id==='overworld')B.dmg*=li===2?1.12:1.08;else if(co.id==='mirror')B.dmg*=li===2?1.08:1.05;}
@@ -152,7 +157,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   // 既存の攻撃の重さだけを段階的に上げる（通常の初戦は不変）。
   if(B.apex)B.dmg*=[1.10,1.42,2.50][li];
   B.dmg*=B.asc.damage;
-  if (kind === 'elite') B.dmg *= .72; if (kind === 'boss') B.dmg *= .78 - .025 * (co.lv - 1); /* ボスとエリートの攻撃は控えめに。うしろのコースほど少し弱める */ B.sc = sc * B.asc.hp * (rift ? .85 : 1); if (run.guard1) { B.guard1 = true; run.guard1 = false; } B.total = B.waves.flat().length; B.brk0 = B.m.flat().filter(v => v === BRK).length; B.amb = ambient(co.id);
+  if (kind === 'elite') B.dmg *= .72; if (kind === 'boss') B.dmg *= .78 - .025 * (co.lv - 1); /* ボスとエリートの攻撃は控えめに。うしろのコースほど少し弱める */ B.sc = sc * B.asc.hp * (B.riftTrial?.hp || 1); if (run.guard1) { B.guard1 = true; run.guard1 = false; } B.total = B.waves.flat().length; B.brk0 = B.m.flat().filter(v => v === BRK).length; B.amb = ambient(co.id);
   B.hk = D.heroImg(run.char); B.mv = D.MOVE[run.char || ''] || D.MOVE['']; const names = [...FX, 'eb_' + co.id, ...(B.rare === 'maskbook' || B.rare === 'eyemage' ? ['body','cast','big','down'].map(x => D.RARE[B.rare].img + '_' + x).concat(B.rare === 'maskbook' ? ['el_rare_maskbook_book_sheet','fx_page_sheet','fx_letters_sheet'] : ['el_rare_eyemage_eye_sheet','fx_gaze_sheet','fx_eyebeam_sheet']) : []), B.hk, B.hk + '_hurt', B.hk + '_down', B.hk + '_cheer', ...Array.from({length: B.mv.run || 0}, (_, i) => B.hk + '_run' + i), ...(co.mirror ? B.terrain?['mirror_shard']:['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), ...(B.terrain?[]:[co.id + '_floor', ...((D.DEEP_ART[co.id] || []).includes(li + 1) ? [`floor_${co.id}_L${li + 1}`] : []),co.id+'_wall',co.id+'_brk']), `en_${co.id}_shot`, `en_${co.id}_rush`, ...(D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => D.exImg(co.id, q)), ...B.slots.map(s => s.s.img), ...(B.slots.some(s => s.s.seed) ? ['b_seed'] : []), ...(B.slots.some(s => s.s.bug) ? ['b_bug'] : []), ...(kind !== 'battle' ? ['node_chest'] : []), 'node_chest', 'b_seed', ...(run.items || []).map(it => C.itemImg(it, run)), 'sp_thief', 'sp_glutton', 'sp_pinata', ...(B.rare ? [D.RARE[B.rare].img, ...Object.values(D.RARE[B.rare].poses || {}), 'fx_forbid_circle_sheet', 'fx_forbid_safe_sheet', 'fx_forbid_orb_sheet', 'fx_forbid_gate_sheet', 'fx_escape_gate_sheet'] : [])];
   // 鏡では？？？戦専用。オーバーワールドでは、通常戦もエリートもボスも常に世界が変形する。
   if (co.id === 'mirror' && kind === 'boss' && li === 2 && B.waves[0][0]?.img === 'boss_mirror_0') {
@@ -542,6 +547,10 @@ function strike(b, e){
   combo(); B.hitN = (B.hitN || 0) + 1; se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? 2 : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb, 40) * .01);
   { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; e.sq = e.big ? .5 : 1; b.sq = 1; if (B.fx.length < 240) B.fx.push({k: 'pop', x: (b.x + e.x) / 2, y: (b.y + e.y) / 2, t: 0, l: crit ? .16 : .11, r: (b.small ? .32 : .5) * (crit ? 1.5 : 1), col: crit ? '#fff2a0' : '#fff'}); if (crit && !set.soft && !(B.hs > B.t)) { B.stop = .045; B.hs = B.t + .2; B.shake = Math.max(B.shake, .1); } spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
   d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; hurt(e, d, {crit, b}); unlockHit(b, e);
+  if(B.prismRank>=2&&!b.small&&!e.dead&&!e.under&&!(B.prismSplitAt>B.t)){
+    const q=D.PRISM_EFFECTS[1];B.prismSplitAt=B.t+q.cooldown;B.prismSplitN=(B.prismSplitN||0)+1;
+    B.fx.push({k:'bolt',x:b.x,y:b.y,x2:e.x,y2:e.y-.4,t:0,l:.25,sd:7});hurt(e,q.damage,{sub:true,src:C.otherStat('rift_prism','異界のプリズム・分光','ar_rift_prism')});
+  }
   if ((B.P.tseed && (B.tsN = (B.tsN || 0) + 1) % 3 === 0) || bon('zap')) { let from = e; const done = new Set([e]); for (let i = 0; i < 2; i++) { let t = null, td = 3.4; for (const q of B.en) if (!done.has(q) && !q.dead) { const l = hyp(q.x - from.x, q.y - from.y); if (l < td) { td = l; t = q; } } if (!t) break; done.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .22, sd: rnd(99)}); hurt(t, d * .4, {sub: true, src: s.stat}); from = t; } if (done.size === 1) fx('fx_thunder', e.x, e.y, .6, .25); } /* 雷の種 */
   if (s.burn) { statusSource(e, 'burn', s.burn, s.stat); e.burn = Math.max(e.burn, s.burn); e.burnT = 3; } if (s.poison) { e.poi = Math.min(5, e.poi + 1); statusSource(e, 'poiD', s.poison * .6, s.stat); e.poiD = Math.max(e.poiD, s.poison * .6); e.poiT = 5; if (s.spread) {e.spread = true;e.spreadRange=Math.max(e.spreadRange||1,range);} }
   if (s.ice && Math.random() < s.ice) { e.slow = 1.8; e.slowK = e.big ? .75 : .5; } if (s.freeze && Math.random() < s.freeze * (e.big ? .35 : 1)) { e.frz = e.big ? .45 : 1; fx('fx_ice', e.x, e.y, .9, .5); ykFreeze(e); }
@@ -1197,11 +1206,20 @@ function damage(n, src){
   B.hurtN = (B.hurtN || 0) + 1; /* ガードで防いでも「当たった」に数える（見切ったの判定） */
   if (p.shield) { se('shield'); p.shield = false; p.inv = 1; B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: 'ガード', w: 1}); hud(); return; }
   if (p.ward > 0) { p.ward--; p.inv = .7; se('shield'); B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '防御', w: 1}); return; }
+  // 盾・障壁を先に使った後、プリズムは当たるはずだった敵弾だけを無効化する。
+  if(B.prismRank>=1&&src&&!src.hc&&Number.isFinite(src.vx)&&Number.isFinite(src.vy)&&!(B.prismGuardAt>B.t)){
+    B.prismGuardAt=B.t+D.PRISM_EFFECTS[0].cooldown;B.prismGuardN=(B.prismGuardN||0)+1;se('shield');
+    B.fx.push({k:'ring',x:p.x,y:p.y,t:0,l:.4,col:'#b8e8ff',r:1.2});B.txt.push({x:p.x,y:p.y-1.4,t:0,v:'屈折',w:1});return;
+  }
   if (src && src.hc && B.P.spike && !src.dead) hurt(src, B.P.spike * B.P.atk, {sub: true, src: C.otherStat('spike', 'とげの鎧', 'ar_spike')}); /* とげの鎧 */
   // 終極3層の続けざまの被弾だけが重くなる。5秒無被弾かジャスト回避で解除。
   // 盾が防いだヒットでは増えず、元の防御・無敵時間も有効。
   let chainFactor=1;if(B.apex&&B.li===2){B.apexChain=B.t-(B.apexLastHit??-99)<5?Math.min(2,(B.apexChain||0)+1):0;B.apexLastHit=B.t;chainFactor=1+B.apexChain*.15;if(B.apexChain&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-2,t:0,v:'裂傷 '+(B.apexChain+1),w:1,col:'#ff917e'});}
   n = Math.max(1, Math.round(n * chainFactor * (B.apex&&B.li===2&&bigHit()?1.30:1) * (LK ? (bigHit() ? LK.big : LK.hit)[B.li] : 1) * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); if(B.apex)B.apexMaxHit=Math.max(B.apexMaxHit||0,n); B.statTaken = (B.statTaken || 0) + Math.max(0, Math.min(n, B.hp)); B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 2, {sub: true, src: C.otherStat('thornC', '茨の契約', 'ar_spike')}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
+  if(B.prismRank>=3&&!B.prismRescue&&B.hp>0&&B.hp<=B.P.maxHp*D.PRISM_EFFECTS[2].threshold){
+    const q=D.PRISM_EFFECTS[2],old=B.hp;B.prismRescue=true;B.hp=Math.min(B.P.maxHp,B.hp+Math.round(q.heal*B.P.heal));p.inv=Math.max(p.inv,q.inv);
+    fx('fx_heal',p.x,p.y-.5,1.4,.9);se('heal');B.txt.push({x:p.x,y:p.y-1.7,t:0,v:'虹の護り +'+(B.hp-old),w:1});
+  }
   if (B.hp <= 0){ const fi = (B.run.items || []).findIndex(q => q.p === 'feather'); if (fi >= 0) { B.run.items.splice(fi, 1); B.hp = Math.round(B.P.maxHp * .3); p.inv = 2.5; fx('fx_heal', p.x, p.y - .5, 1.8, .9); B.eb = []; B.txt.push({x: p.x, y: p.y - 1.7, t: 0, v: 'よみがえりの羽！', w: 1}); if (B.o.onSeen) B.o.onSeen('it_feather'); itemsHud(); } else if (B.run.arts.includes('charm') && !B.run.revived) { B.run.revived = true; B.hp = Math.round(B.P.maxHp * .6); p.inv = 2.5; fx('fx_heal', p.x, p.y - .5, 1.8, .9); B.eb = []; B.txt.push({x: p.x, y: p.y - 1.7, t: 0, v: '復活！', w: 1}); } else { B.hp = 0; B.state = 'lose'; B.st = 0; } } hud();
 }
 
@@ -1220,10 +1238,26 @@ function apexFracture(){
   for(const [x,y] of marks){zone(x,y,r,1.25,.35,26,'dark');const h=B.hz.at(-1);h.apex=true;h.warn=Math.max(1.25,h.warn);}
   B.apexFractures=(B.apexFractures||0)+1;
 }
+// 裂け目の試練だけの危険床。予告時間を確保し、3歩以内の逃げ先が1つは残る組み合わせだけを選ぶ。
+function trialFracture(){
+  const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
+  B.trialFractureAt=B.t+q.interval;
+  const f=flow(p.x,p.y), reachable=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
+  const marks=[[p.x,p.y]],r=q.radius;
+  const safe=()=>reachable.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45));
+  if(!safe())return;
+  const dirs=[[1,0],[0,1],[-1,0],[0,-1]],start=(B.trialFractureN||0)%4;
+  for(let i=0;i<4&&marks.length<q.marks;i++){
+    const d=dirs[(i+start)%4],x=p.x+d[0]*2.1,y=p.y+d[1]*2.1;
+    if(!bodyClear(x,y,.2))continue;marks.push([x,y]);if(!safe())marks.pop();
+  }
+  for(const [x,y] of marks){zone(x,y,r,q.warning,.3,q.damage,'dark');const h=B.hz.at(-1);h.trial=true;h.warn=Math.max(q.warning,h.warn);}
+  B.trialFractureN=(B.trialFractureN||0)+1;
+}
 function tick(dt){
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 90 && (B.sdT = (B.sdT || 0) + dt) >= 1) { B.sdT -= 1; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }

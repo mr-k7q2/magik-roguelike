@@ -47,7 +47,7 @@ function enter(type) {
  assert.equal(C.riftPower(before).bounce,before.bounce-2);
  assert.equal(C.riftComplete(run),1);assert(run.arts.includes('rift_prism'));
  assert.equal(run.hp,hp);assert.equal(run.gold,gold);assert(!C.riftComplete(clone(run)));
- assert.equal(C.derive(run).atk,before.atk+.15);assert.equal(C.derive(run).bounce,before.bounce+1);
+ assert.equal(C.riftTrial(run),D.RIFT_TRIALS[1]);assert(C.prismDescription(1).includes(D.PRISM_EFFECTS[0].desc));assert.equal(C.derive(run).atk,before.atk+.15);assert.equal(C.derive(run).bounce,before.bounce+1);
  for(let l=2;l<=3;l++) {run.map=C.makeMap(7,l);run.phase='map';run.path=[];run.node=null;const n=run.map.flat().find(q=>q.type==='rift');assert(n);C.enter(run,n.id);assert(C.riftAccept(run));assert.equal(C.riftComplete(run),l);}
  assert.equal(run.arts.filter(k=>k==='rift_prism').length,1);assert.equal(C.prismRank(run),3);
  const skip=enter('rift'), hp0=skip.hp;C.leave(skip);assert.equal(skip.hp,hp0);assert(!C.riftComplete(skip));assert(!C.riftAccept(skip));
