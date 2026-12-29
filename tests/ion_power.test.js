@@ -30,7 +30,7 @@ async function init(r,shape='fire'){r.balls=[C.mk(shape,3)];await Bt.start({run:
 const advance=n=>{for(let i=0;i<n;i++)Bt.tick(1/60)};
 const bullet=(x,y)=>({x,y,vx:0,vy:0,t:0,l:10,dmg:10,r:.13,bn:0});
 (async()=>{
- let B=await init(run),hp=B.hp;B.q=[B.slots[0]];B.qT=0;advance(1);assert.equal(B.balls.length,2);assert(B.balls.some(b=>b.small&&b.dv===3));assert.equal(B.ionEchoN,1);assert(B.p.orbBarrier);assert(Bt.IMG.fx_barrier_active);Bt.damage(10);assert.equal(B.hp,hp);assert.equal(B.p.orbBarrier,false);assert.equal(B.orbBlocks,1);assert(B.p.ionBarrierAt>B.t+1.4);advance(50);assert(!B.p.orbBarrier);Bt.damage(5);assert(B.hp<hp);advance(65);assert(B.p.orbBarrier);
+ let B=await init(run),hp=B.hp;assert.equal(B.hk,'hero_ion');B.q=[B.slots[0]];B.qT=0;advance(1);assert.equal(B.balls.length,2);assert(B.balls.some(b=>b.small&&b.dv===3));assert.equal(B.ionEchoN,1);assert(B.p.orbBarrier);assert(Bt.IMG.fx_barrier_active);Bt.damage(10);assert.equal(B.hp,hp);assert.equal(B.p.orbBarrier,false);assert.equal(B.orbBlocks,1);assert(B.p.ionBarrierAt>B.t+1.4);advance(50);assert(!B.p.orbBarrier);Bt.damage(5);assert(B.hp<hp);advance(65);assert(B.p.orbBarrier);
  // Projectile removal calls the same sole shield charge; no stacking.
  const q=bullet(B.p.x,B.p.y);B.eb.push(q);advance(1);assert(q.dead);assert.equal(B.orbBlocks,2);assert(!B.p.orbBarrier);
  advance(95);assert(B.p.orbBarrier);Bt.draw();
@@ -43,6 +43,6 @@ const bullet=(x,y)=>({x,y,vx:0,vy:0,t:0,l:10,dmg:10,r:.13,bn:0});
    const measure=async r=>{const b=await init(r,shape);b.p.x=3.5;b.p.y=8.5;b.aim=0;b.q=[b.slots[0]];b.qT=0;advance(1);const f=b.fm.find(q=>!q.mini);assert(f);const field=shape==='quake'?'rad':shape==='wave'?'d':shape==='sat'?'o':shape==='virus'?'travel':'x';const before=f[field]||0;advance(4);const speed=f[field]-before,range=f.range;Bt.draw();Bt.stop();return{speed,range}};
    const a=await measure(other),b=await measure(run);near(b.speed/a.speed,1.5);near(b.range/a.range,1.6);
  }
- B=await init(normal);hp=B.hp;B.q=[B.slots[0]];B.qT=0;advance(1);assert.equal(B.balls.length,1);assert(!B.ionEchoN);assert(!B.p.orbBarrier);Bt.damage(10);assert(B.hp<hp);Bt.bomb();const regular=bullet(9.1,8.5);B.eb.push(regular);advance(20);assert.equal(regular.x,9.1);assert(!regular.dead);Bt.stop();
+ B=await init(normal);assert.equal(B.hk,'hero_ion_young');assert(Bt.IMG.hero_ion_young);assert.equal(D.heroImg('ion','_cheer','normal'),'hero_ion_young');B.p.hurt=.2;Bt.draw();B.state='lose';Bt.draw();B.state='win';Bt.draw();B.state='play';B.p.hurt=0;hp=B.hp;B.q=[B.slots[0]];B.qT=0;advance(1);assert.equal(B.balls.length,1);assert(!B.ionEchoN);assert(!B.p.orbBarrier);Bt.damage(10);assert(B.hp<hp);Bt.bomb();const regular=bullet(9.1,8.5);B.eb.push(regular);advance(20);assert.equal(regular.x,9.1);assert(!regular.dead);Bt.stop();
  console.log('PASS Ion exact orb stats all attributes, level floor and legacy migration, one regenerating shield contact/projectile, real placed bomb blank + new projectile suction until detonation, non-Ion unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});

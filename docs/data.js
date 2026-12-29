@@ -742,7 +742,7 @@ const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダ�
 /* 動き方（2026-12-27）。run: 移動中に6コマの絵（k は立ち絵との大きさ合わせ）。bob: 上下のゆれ [幅, 速さ]。fly: 足が地面につかない */
 const MOVE = {ion:{kind:'float',bob:[.045,1.7],fly:true},'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
-const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
+const heroImg = (ch, pose = '', mode='power') => ch==='ion'&&mode==='normal'?'hero_ion_young':'hero'+(ch?'_'+ch:'')+pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
 for (const e of [...ELITE_LAYERS.slice(1).flat(),...BOSS_RARE]) NOTE[e.img]=e.note;
 
 // 個別装着。旧13項目のキーと報酬はそのまま維持する。
