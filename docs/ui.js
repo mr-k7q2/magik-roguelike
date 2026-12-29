@@ -619,7 +619,9 @@ const results = (s, t0) => `${omenInfo(s)}${ascResult(s)}${s.curseLostGold?'<p c
 /* 結果の内訳: 画面を左右に広げず、スマホでも武器名・数値を読める。旧セーブは今回からの記録だけを明示。 */
 const statEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enemyName=n=>{const q=D.nameScript(n);return q.system?'<span class="'+(q.system==='outer'?'outer-glyph':q.system==='mirror'?'mirror-glyph':'nev')+'">'+statEsc(q.glyph)+'</span>':statEsc(n);};
-const enemyNameDetails=n=>{const q=D.nameScript(n);return q.system==='outer'?'<small>音の目安：'+statEsc(q.kana)+' /'+statEsc(q.reading)+'/</small><small>便宜上の意味：'+statEsc(q.meaning)+'（置き字は発音しない）</small>'+(q.etymology?'<small>語源：'+statEsc(q.etymology)+'</small>':'') :q.system==='mirror'?'<small><span class="mirror-glyph">'+statEsc(q.glyph)+'</span><br>'+(q.kind==='title'?'称号':'真名')+'の読み：/'+statEsc(q.reading)+'/<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':q.system==='nevra'?'<small>' +(q.kind==='title'?'称号':'真名')+'の読み：'+statEsc(q.reading)+(q.kana||window.CHANT?.NEVRA.read(q.reading)?'（'+statEsc(q.kana||window.CHANT.NEVRA.read(q.reading))+'）':'')+'<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':'';};
+const nameLanguage=system=>({nevra:'ネヴラ語',mirror:'反転ネヴラ語',outer:'異界語'})[system]||'';
+const languageLabel=system=>nameLanguage(system)?'<small class="name-language">言語：'+nameLanguage(system)+'</small>':'';
+const enemyNameDetails=n=>{const q=D.nameScript(n);return languageLabel(q.system)+(q.system==='outer'?'<small>音の目安：'+statEsc(q.kana)+' /'+statEsc(q.reading)+'/</small><small>便宜上の意味：'+statEsc(q.meaning)+'（置き字は発音しない）</small>'+(q.etymology?'<small>語源：'+statEsc(q.etymology)+'</small>':'') :q.system==='mirror'?'<small><span class="mirror-glyph">'+statEsc(q.glyph)+'</span><br>'+(q.kind==='title'?'称号':'真名')+'の読み：/'+statEsc(q.reading)+'/<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':q.system==='nevra'?'<small>' +(q.kind==='title'?'称号':'真名')+'の読み：'+statEsc(q.reading)+(q.kana||window.CHANT?.NEVRA.read(q.reading)?'（'+statEsc(q.kana||window.CHANT.NEVRA.read(q.reading))+'）':'')+'<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':'');};
 const enemyDevName=n=>{const q=D.nameScript(n);return q.system?q.glyph+' ／ '+n:n;};
 
 const fmtStat = v => Math.round(Number.isFinite(v) ? v : 0).toLocaleString('ja-JP');
@@ -699,8 +701,8 @@ const dexName = x => dexTranslated()&&x.plain!==undefined?x.plain:x.n;
 const dexEnemyName = n => dexTranslated()&&D.nameScript(n).system?statEsc(n):enemyName(n);
 const dexNameSwitch = id => `<div class="dex-name-switch"><span>名前の表記</span><button class="btn" id="${id}" type="button" aria-label="翻訳表示" aria-pressed="${dexTranslated()}">${dexTranslated()?'翻訳':'通常表記'} <span aria-hidden="true">⇄</span></button></div>`;
 function toggleDexTranslation(){set.dexTranslated=!dexTranslated();write(K.set,set);}
-const dexIonSpelling = young => {const g=young?D.ION_YOUNG_GLYPHS:D.ION_GLYPHS;return '<small>名前の読み：イオン<br><span class="outer-glyph">'+statEsc(g)+'</span><br>発音：'+statEsc(D.outerRead(g).reading)+'</small>';};
-const dexCharSpell = c => {if(c.id==='ion')return dexIonSpelling(false);const q=D.CHAR_SPELLS[c.id],N=window.CHANT?.NEVRA;return q?`<small>名前の読み：${statEsc(c.name)}${N?'<br><span class="nev">'+statEsc(N.enc(q.text))+'</span>':''}<br>呪文：${statEsc(q.meaning)}<br>発音：${statEsc(q.text)}</small>`:'';};
+const dexIonSpelling = young => {const g=young?D.ION_YOUNG_GLYPHS:D.ION_GLYPHS;return languageLabel('outer')+'<small>名前の読み：イオン<br><span class="outer-glyph">'+statEsc(g)+'</span><br>発音：'+statEsc(D.outerRead(g).reading)+'</small>';};
+const dexCharSpell = c => {if(c.id==='ion')return dexIonSpelling(false);const q=D.CHAR_SPELLS[c.id],N=window.CHANT?.NEVRA;return q?languageLabel('nevra')+`<small>名前の読み：${statEsc(c.name)}${N?'<br><span class="nev">'+statEsc(N.enc(q.text))+'</span>':''}<br>呪文：${statEsc(q.meaning)}<br>発音：${statEsc(q.text)}</small>`:'';};
 const ritaDiary = k => '<section class="dex-observation rita-diary"><b>リタの手記</b><p>'+RITA_NOTE[k]+'</p></section>';
 function dexTabs(){
   const diary = k => D.EN_FLAVOR[k] ? '<section class="dex-observation"><b>'+(C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記')+'</b><p>'+D.EN_FLAVOR[k]+'</p></section>' : '';

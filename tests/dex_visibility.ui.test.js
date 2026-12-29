@@ -88,3 +88,17 @@ const mt=boot(),mi=mt.ui,mirrorName='ガラス職人',mg=D.nameScript(mirrorName
 mi.dex(lang);assert(!mt.screen().includes('<h2>鏡文字</h2>'));
 mi.meta.z={[mid]:1};mi.meta.zn=[mid];mi.dex(0,'mirror');assert(mt.screen().includes(mg.glyph));assert(!mt.screen().includes('<b>'+mirrorName+'</b>'));mt.get('dexNameMode').onclick();assert(mt.screen().includes('<b>'+mirrorName+'</b>'));assert(!mt.screen().includes(mg.glyph));mt.card(mid);assert(mt.modal().includes(mg.glyph)&&mt.modal().includes('/'+mg.reading+'/')&&mt.modal().includes('<h1>'+mirrorName+'</h1>'));mt.get('mClose').onclick();mi.dex(lang);assert(mt.screen().includes('<h2>鏡文字</h2>')&&mt.screen().includes(D.mirrorRead('ish mel ka').glyph));assert(!mt.screen().includes('異界の文字'));
 console.log('OK independent mirror card and translation detail, discovery-gated language panel');
+
+
+// Language labels appear only in discovered special-name details, independent of translation.
+const names=boot(),u=names.ui;
+u.meta.z={el_cave_bats:1,boss_mirror_1_0:1,en_overworld_shot:1,en_forest_shot:1};
+const checks=[[1,'cave','el_cave_bats','ネヴラ語'],[2,'mirror','boss_mirror_1_0','反転ネヴラ語'],[0,'overworld','en_overworld_shot','異界語'],[0,'forest','en_forest_shot',null]];
+for(const [tab,co,k,language] of checks){
+ u.dex(tab,co);assert(!names.screen().includes('name-language'));names.card(k);
+ const label=()=>[...names.modal().matchAll(/class="name-language">言語：([^<]+)</g)].map(m=>m[1]);
+ assert.deepEqual(label(),language?[language]:[]);names.get('dexDetailNameMode').onclick();assert.deepEqual(label(),language?[language]:[]);
+ names.get('mClose').onclick();
+}
+delete u.meta.z.boss_mirror_1_0;u.dex(2,'mirror');assert(!names.screen().includes('boss_mirror_1_0'));assert(!names.modal().includes('反転ネヴラ語'));
+console.log('OK language labels appear only in discovered special names, including translated details');
