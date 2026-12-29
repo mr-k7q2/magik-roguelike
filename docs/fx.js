@@ -38,5 +38,7 @@ function loop(now){
 for (const n of ['ic_heart', 'ic_coin']) { IM[n] = new Image(); IM[n].src = `assets/${n}.webp`; }
 // 画面が変わったら、まだ始まっていない演出は取りやめる
 const at = (ms, f) => timers.push(setTimeout(f, ms)), stop = () => { timers.forEach(clearTimeout); timers = []; };
-return {RC, burst, confetti, hearts, coins, flash, pillar, rays, ring, quake, mid, reveal, at, stop, get n(){ return P.length + L.length; }, get soft(){ return soft; }, set soft(v){ soft = v; document.body.classList.toggle('soft', v); }};
+// クリア画面のボタンで演出を飛ばす場合だけ、発生済みの紙吹雪も止める。
+const clear=()=>{P=[];L=[];if(raf)cancelAnimationFrame(raf);raf=0;g.clearRect(0,0,W,H);};
+return {RC, burst, confetti, hearts, coins, flash, pillar, rays, ring, quake, mid, reveal, at, stop, clear, get n(){ return P.length + L.length; }, get soft(){ return soft; }, set soft(v){ soft = v; document.body.classList.toggle('soft', v); }};
 })();

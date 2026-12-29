@@ -532,29 +532,48 @@ function weaponResults(s) {
   return `<section class="weapon-results" aria-label="戦闘統計"><div class="weapon-title"><h2>戦闘統計</h2><span>WEAPON BREAKDOWN</span></div><div class="weapon-total"><div><small>総ダメージ</small><strong>${fmtStat(total)}</strong></div><div><small>平均DPS${s.statsPartial ? '（参考）' : ''}</small><b>${fmtStat(total / Math.max(1,s.time || 0))}</b></div></div><div class="weapon-overview"><span>被ダメージ <b>${fmtStat(fs.taken)}</b></span><span>爆弾使用 <b>${fmtStat(fs.bombs)}</b></span><span>ジャスト回避 <b>${fmtStat(fs.dodges)}</b></span></div><div class="weapon-list">${cells}</div><p class="weapon-note">敵の実際のHP減少を集計（過剰ダメージを除く）。継続ダメージは現在の最大威力の武器に計上し、命中数とは別。武器が進化・合成で変わったときは別行に残ります。${s.statsPartial ? '<br>この冒険の途中から集計を開始したため、以前の戦闘は含まれていません。' : ''}</p></section>`;
 }
 /* イラストに描き直さず、キャラ選択・実戦と同じ個別の絵を集合させる。前列にプレイ中のキャラ。 */
-const victoryParty = (ch,m=null) => {
-  const others = D.CHARS.filter(c => c.id !== ch && (!m||C.charUnlocked(m,c.id))), cast = others.map((c,i) => {
-    const pos = (others.length>8?[[5,4],[27,0],[50,0],[73,0],[94,4],[8,45],[28,39],[72,39],[92,45]]:[[8,4],[33,0],[59,0],[84,4],[8,45],[28,39],[72,39],[92,45]])[i] || [50,8];
-    return `<span class="party-member" style="--px:${pos[0]}%;--py:${pos[1]}%;--delay:${i * .08}s"><img src="assets/${D.heroImg(c.id, '_cheer')}.webp" alt="${statEsc(c.name)}"></span>`;
+const victoryParty = (ch,m=null,course='forest') => {
+  const others = D.CHARS.filter(c => c.id !== ch && (!m||C.charUnlocked(m,c.id))), n=others.length, rear=Math.ceil(n/2), front=n-rear;
+  const cast = others.map((c,i) => {
+    let pos=i<rear?[rear===1?50:11+i*78/(rear-1),25]:[front===1?23:front===2?[22,78][i-rear]:(i-rear)<Math.ceil(front/2)?13+(i-rear)*17:70+(i-rear-Math.ceil(front/2))*17,53];
+    return `<span class="party-member" style="--px:${pos[0]}%;--py:${pos[1]}%;--delay:${.45+i*.085}s"><img src="assets/${D.heroImg(c.id, '_cheer')}.webp" alt="${statEsc(c.name)}"></span>`;
   }).join('');
-  return `<div class="party victory-party"><i class="sun"></i><i class="victory-halo"></i><div class="party-cast">${cast}</div>${rimg(D.heroImg(ch,'_cheer'),'hop victory-hero')}<span class="victory-ribbon">VICTORY</span></div>`;
+  return `<div class="party victory-party" style="--stage-art:url('assets/terrain_${course}_L3.webp')"><i class="sun"></i><i class="victory-halo"></i><i class="grand-arch"></i><i class="grand-floor"></i><div class="grand-lights" aria-hidden="true"><i></i><i></i><i></i></div><div class="grand-trophy">${rimg('ic_trophy')}<i></i></div><div class="party-cast">${cast}</div>${rimg(D.heroImg(ch,'_cheer'),'hop victory-hero')}<span class="victory-ribbon">VICTORY</span><div class="grand-stars" aria-hidden="true">${[0,1,2,3,4,5,6,7].map(i=>`<i style="--i:${i};--sx:${4+i*13}%;--sy:${12+(i%3)*9}%"></i>`).join('')}</div></div>`;
 };
 const medals = (s,t0)=>{const m=new Map();for(const [k,t,b] of s.got||[]){const a=m.get(k);m.set(k,{t:Math.max(t,a?.t||0),b:Math.min(b??t-1,a?.b??Infinity)});}return m.size?`<p class="say gott">獲得実績</p><div class="gots">${[...m].map(([k,{t,b}],i)=>{const a=D.ACH.find(x=>x.k===k);if(!a)return '';return '<div class="gmd" style="--d:'+(t0+Math.min(i,8)*160)+'ms">'+img(a.img)+'<b>'+'★'.repeat(t)+'</b><span>'+a.name+'</span><small>'+a.t(a.per*t)+'</small>'+C.rewardUnlocks(k,b,t).map(q=>'<small class="unlock-got">'+q.kind+'解放：'+q.name+'</small>').join('')+'</div>';}).join('')}</div>`:'';};
 const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
-  scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
+  scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); if(win&&(y<0||y>innerHeight))return; FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
 function over(s, r){ endCh = s.char || ''; SFX.play('lose'); MUS.play('over');
   page(`<div class="plate">${img('ui_clear')}<b>ゲームオーバー</b></div>${img('sc_over_cut', 'end lose')}${r.name ? `<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}に敗北……</p>` : ''}${results(s, 300)}${medals(s, 800)}${weaponResults(s)}${ballRow(s)}<p class="say" style="font-size:14px">実績による永続強化は、次の冒険にも引き継がれます</p><div class="row ends"><button class="btn main" id="a">もう一度</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show fin');
   $('a').onclick = courses; $('b').onclick = title; boom(false);
 }
-function cleared(s, r, nw, nh, newChar=null){ endCh = s.char || ''; SFX.play('clear'); MUS.play('clear');
-  page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div>${victoryParty(endCh,meta)}<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.rareBoss?'<b class="hdt">稀少ボス</b>　':''}${r.name}を撃破！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">新コース解放<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b>${nw.id==='overworld'?'<br><small>世界の外側。異なる命、次元、概念の境界が溶け合う混沌の地。</small>':''}</p></div>` : ''}${nh ? '<p class="say new nh"><b>高難易度</b>解放（全コース）</p>' : ''}${newChar?`<div class="story-unlock">${rimg(D.heroImg(newChar),'story-unlock-hero')}<div><small>新しい仲間が解放されました</small><b>${D.CHARS.find(c=>c.id===newChar).name}</b><span>${newChar==='ion'?'世界の境界を越え、外界から同行する者。<br>':''}次の冒険から選択できます</span></div></div>`:''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${weaponResults(s)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">次のコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
-  $('a').onclick = courses; $('b').onclick = title; FX.at(90, () => { const [x, y] = FX.mid(scr.querySelector('.party')); FX.flash('#fff6d0', .6, .4); FX.rays(x,y,'#ffe6ae',Math.max(innerWidth,innerHeight)*.78,1.8); FX.confetti(260, {rain: 2.6}); FX.quake(); for (let i = 0; i < 5; i++) FX.pillar(innerWidth * (.1 + i * .2), i % 2 ? '#ffb52e' : '#fff0a0', innerWidth * .16, 1.6, i * .11); });
-  FX.at(440, () => { const [x, y] = FX.mid(scr.querySelector('.hop')); FX.burst(x, y, {n: 80, v: 640, s: 13, c: ['#fff','#ffc64b','#ff8ad0','#9fdcff']}); FX.ring(x, y, '#ffe27a', 280, .9); });
-  for (const t of [2200, 4000, 6100]) FX.at(t, () => { const e = scr.querySelector('.party'); if (!e || e.getBoundingClientRect().bottom <= 0) return; const [x,y] = FX.mid(e); FX.confetti(130, {rain: 1.25}); FX.ring(x,y,'#fff6c8',190,.75); });
-  boom(true);
-  if (nw) FX.at(1150, () => { const [x, y] = FX.mid(scr.querySelector('.uc')); FX.flash('#e8f4ff', .45, .3); FX.rays(x, y, '#ffe9a8', 240, 1); FX.burst(x, y, {n: 44, v: 480, c: ['#ffe27a', '#fff', '#9fdcff'], s: 9}); FX.ring(x, y, '#fff3c8', 170); });
+function cleared(s, r, nw, nh, newChar=null){
+  endCh=s.char||'';SFX.play('clear');MUS.play('clear');
+  const co=C.course(s.course),quiet=!!set.soft||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+  page(`<section id="grandOpening" class="grand-opening"><div class="grand-heading"><span class="grand-kicker">✦　COURSE COMPLETE　✦</span><div class="plate">${img('ui_clear')}<h1>${co.name}<strong>完全踏破！</strong></h1></div><p class="grand-verdict">${s.hard?'<b>高難易度</b>':''}${r.rareBoss?'<b>稀少ボス</b>':''}${statEsc(r.name)}を撃破！</p></div>${victoryParty(endCh,meta,s.course)}<button class="grand-details-btn" id="grandDetailsBtn">戦闘記録を見る <span>↓</span></button></section>
+  <section id="grandDetails" class="grand-results"><header class="grand-result-head"><span>THE ADVENTURE</span><h2>冒険の記録</h2></header>${results(s,1650)}</section>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">新コース解放<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b>${nw.id==='overworld'?'<br><small>世界の外側。異なる命、次元、概念の境界が溶け合う混沌の地。</small>':''}</p></div>` : ''}${nh ? '<p class="say new nh"><b>高難易度</b>解放（全コース）</p>' : ''}${newChar?`<div class="story-unlock">${rimg(D.heroImg(newChar),'story-unlock-hero')}<div><small>新しい仲間が解放されました</small><b>${D.CHARS.find(c=>c.id===newChar).name}</b><span>${newChar==='ion'?'世界の境界を越え、外界から同行する者。<br>':''}次の冒険から選択できます</span></div></div>`:''}${medals(s,nw?2750:2400)}${weaponResults(s)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">次のコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin grand-clear');
+  // ボタンは演出の終了を待たず、最初から有効。統計・解放・保存は従来通り。
+  $('a').onclick=()=>{FX.clear();courses();};$('b').onclick=()=>{FX.clear();title();};
+  $('grandDetailsBtn').onclick=()=>{FX.clear();$('grandDetails').scrollIntoView({behavior:quiet?'instant':'smooth',block:'start'});};
+  const stage=()=>{const e=scr.querySelector('.victory-party');if(!e)return null;const r=e.getBoundingClientRect();return r.bottom>80&&r.top<innerHeight-100?e:null;};
+  const cue=(t,fn)=>FX.at(t,()=>{const e=stage();if(e)fn(...FX.mid(e));});
+  // 音楽の小節頭に合わせて、三段階の花火と冠。画面を離れたら新しい花火は出さない。
+  const marks=MUS.clearMarks||[80,1808,3536,5264,6992,8720,10448,12176];
+  const palette=['#fff5bc','#ffe086','#ffb64d','#f18e90','#9ce8ee','#ffffff'];
+  if(!quiet){
+    cue(marks[0],(x,y,w,h)=>{FX.flash('#fff5cf',.32,.46);FX.rays(x,y-h*.18,'#ffe4a0',Math.min(540,w*1.26),1.2);FX.confetti(180,{rain:.7});FX.ring(x,y-h*.18,'#ffefb0',w*.46,.85);});
+    cue(marks[1],(x,y,w,h)=>{for(const d of [-1,1])FX.burst(x+d*w*.34,y-h*.24,{n:42,v:270,s:8,l:1.3,c:palette,g:150});FX.ring(x,y-h*.2,'#fff4cb',w*.34,1);});
+    cue(marks[3],(x,y,w,h)=>{FX.burst(x,y-h*.30,{n:54,v:360,s:9,l:1.2,c:palette,g:180});FX.rays(x,y-h*.28,'#ffe6ae',w*.84,.9);});
+    cue(marks[4],(x,y,w,h)=>{FX.rays(x,y-h*.12,'#ffdc88',Math.min(650,w*1.5),1.7);FX.confetti(150,{rain:1.2});for(const d of [-1,1]){FX.burst(x+d*w*.31,y-h*.18,{n:36,v:360,s:9,l:1.3,c:palette,g:160});FX.pillar(x+d*w*.32,'#ffce79',w*.065,1.2);}FX.quake();});
+    cue(marks[6],(x,y,w,h)=>{for(const d of [-1,1])FX.burst(x+d*w*.32,y-h*.26,{n:60,v:400,s:10,l:1.5,c:palette,g:150});FX.ring(x,y-h*.25,'#fff4b8',w*.42,1.25);});
+    cue(marks[7],(x,y,w,h)=>{FX.rays(x,y-h*.24,'#fff0a8',Math.min(620,w*1.35),1.6);FX.confetti(200,{rain:1.25});FX.burst(x,y-h*.28,{n:76,v:440,s:10,l:1.45,c:palette,g:150});FX.ring(x,y-h*.25,'#ffe27a',w*.62,1.4);FX.quake();});
+    boom(true);
+  } else {
+    cue(marks[0],(x,y,w,h)=>FX.burst(x,y-h*.23,{n:22,v:120,s:7,l:.7,c:palette,g:100}));
+  }
 }
+
 
 // ---------- 図鑑 ----------
 // 1件 = {k:鍵, im:絵, n:名前, t:説明(HTML), ok:開いたか}

@@ -690,30 +690,49 @@
   SONG.battle_overworld={name:'オーバーワールドの戦闘',ow:true,n:14,step:60/OW_BPM[0]/4,prog:OW_PROG,gain:1.45,play:owPlay};
   SONG.boss_overworld={...SONG.battle_overworld,name:'オーバーワールドのボス',boss:true,gain:1.50};
   // ジングル（1回だけ）
-  /* コースクリア: 一撃のファンファーレ → 掛け合い → 合奏・大団円。小さなSEではなく、
-     結果の表示とともに約9秒かけて盛り上がる、オリジナルの1回限りの曲。低域は節目だけ。 */
-  SONG.clear = {name: 'クリア', n: 8, step: .145, once: 8, gain: .94, play: (K, c) => {
-    const {i, bar, t, dt} = c, C2 = prog(['Dmaj9','Gmaj7s11','Bm9','E7s9','Gmaj9','Bbmaj7s11','A13','Dmaj9'])[bar % 8];
-    const end = bar === 7, rise = bar >= 4;
-    const top = [[81,78,83,86],[83,81,79,86],[78,81,83,85],[88,85,83,81],[86,90,88,91],[86,89,91,88],[85,88,91,93],[90,86,81,86]][bar % 8];
-    const v = rise ? 1 : .75;
-    if (i === 0) {
-      K.brass(t, [...C2.v.map(n => n + 12), C2.v[1]], dt * (end ? 10 : 4), end ? 1.05 : .8 * v);
-      K.strings(t, [...C2.v.map(n => n + 12), C2.v[0] + 24], dt * (end ? 13 : 7), rise ? .95 : .65);
-      if (bar === 0 || rise) K.choir(t, C2.v.map(n => n + 12), dt * (end ? 15 : 8), end ? 1.05 : .72);
-      if (bar === 0 || bar === 4 || bar === 6 || end) { K.taiko(t, end ? 1 : .85); K.sub(t,C2.r + 12,dt * (end ? 10 : 4),.8); K.hat(t,.65,true); }
-      K.rhodes(t, C2.v, dt * (end ? 12 : 6), .6);
+  /* コースクリア専用、オリジナルの祝典曲。3拍子の勝利宣言から仲間の掛け合い、
+     4小節目の上昇、5小節目から全合奏、最後の主和音へ。低域は4つの山場だけ。
+     演出側と小節頭の時刻を共有し、戦闘で上がった再生速度の影響も受けない。 */
+  const CLEAR_DT=.144,CLEAR_METER=12,CLEAR_MARKS=Array.from({length:8},(_,i)=>Math.round(80+i*CLEAR_DT*CLEAR_METER*1000));
+  const CLEAR_CH=prog(['Dmaj9','Gmaj7s11','Bm9','A13','Dmaj9','Gmaj9','A13','Dmaj9']);
+  // 八小節の各旋律は和音に沿うオリジナルの短い句。中声部の掛け合いと終盤のオクターブのユニゾンで厚くする。
+  const CLEAR_MELODY=[
+    [[0,78,2.5],[3,81,1.8],[5,86,3.4],[9,88,2.1]],
+    [[0,83,3],[4,81,1.6],[6,78,2],[9,85,2]],
+    [[0,78,2.7],[3,81,2],[6,83,3],[10,85,1.5]],
+    [[0,88,2.2],[3,85,1.8],[6,83,2.3],[9,85,1.6],[11,88,.9]],
+    [[0,90,3.2],[4,86,1.8],[6,88,1.8],[8,93,3.4]],
+    [[0,91,2.8],[3,86,2],[6,83,2],[9,90,2.4]],
+    [[0,88,2],[2,85,2],[4,83,2],[6,88,2],[9,93,2]],
+    [[0,90,3],[4,88,1.5],[6,86,7]]
+  ];
+  SONG.clear={name:'クリア',n:CLEAR_METER,step:CLEAR_DT,once:8,gain:.98,prog:CLEAR_CH,play:(K,c)=>{
+    const {i,bar,t,dt}=c;if(bar>7)return;const h=CLEAR_CH[bar],end=bar===7,rise=bar>=4;
+    const hi=h.v.map(n=>n+12),root=h.r+24,v=rise?.92:.68;
+    if(i===0){
+      K.brass(t,[root,...hi],dt*(end?13:3.6),end?1.02:.76*v+.21);
+      K.strings(t,[...h.v,root+7,...hi],dt*(end?16:11),end?1.02:rise?.86:.57);
+      if(bar===0||rise)K.choir(t,[root,...hi],dt*(end?16:11),end?1.03:rise?.85:.55);
+      K.rhodes(t,h.v,dt*(end?15:8),rise?.68:.42);
+      if([0,4,6,7].includes(bar)){K.taiko(t,end?1:.82);K.sub(t,h.r+12,dt*(end?8:3.6),end?.78:.65);K.hat(t,.54,true);}
+      if(bar===0||bar===4||end)K.glass(t,[hi[0]+12,hi[2]+12],rise?.78:.58);
     }
-    if (!end) {
-      if (i === 2 || i === 4 || i === 6) { const j = (i >> 1) - 1; K.lead(t, top[j],dt*1.8,.76*v, j % 2 ? .3 : -.3); K.bell(t,top[j]+12,dt*.8,.48); }
-      if (i === 3 || i === 7) K.snare(t, rise ? .9 : .55, !rise);
-      if (rise && i === 4) { K.brass(t, C2.v.map(n=>n+12),dt*2,.72); K.tom(t,49,.8); }
-      if (bar === 6 && i >= 5) K.tom(t,50+(i-5)*3,.9);
-      if (i === 7 && (bar===3 || bar===6)) K.swell(t,dt*.8,[C2.v[0]+24,C2.v[2]+24],.7);
-    } else if (i < 5 && i % 2 === 0) {
-      K.lead(t,top[i>>1],dt*(i===4?5:1.8),.8,0); K.bell(t,top[i>>1]+12,dt*1.2,.72); K.glass(t,[C2.v[(i>>1)%4]+24],.65);
-      if (i === 4) { K.taiko(t,.65); K.hat(t,.72,true); }
+    for(const [at,n,len] of CLEAR_MELODY[bar])if(i===at){
+      K.lead(t,n,dt*len,.76*v,.08);
+      if(bar===0||rise)K.brass(t,[n-12,n],dt*Math.min(len,3.2),rise?.66:.58);else K.wind(t,n-12,dt*len,.54,-.32);
+      if(rise)K.wind(t,n,dt*len,.52,.34);
+      if(i===0||i===6||i===9||end)K.bell(t,n+12,dt*1.4,rise?.58:.45);
     }
+    // 2・3小節目はいったん低い音を引き、手拍子・ピチカートで大合奏を際立たせる。
+    if(bar>0&&!end&&i%3===0){
+      K.pizz(t,hi[(i/3)%hi.length],rise?.62:.72,i%2?.35:-.35);
+      if(rise&&i!==0)K.brass(t,[...hi.slice(1,3)],dt*1.55,.56);
+    }
+    if(!end && (i===4||i===8))K.snare(t,rise?.83:.49,!rise);
+    if((bar===3||bar===6)&&i>=8){K.tom(t,45+(i-8)*4,.43+(i-8)*.12);if(i===11)K.hat(t,.43,true);}
+    if(bar===3&&i===9)K.swell(t,dt*3.2,[hi[0]+12,hi[2]+12],.68);
+    if(rise&&!end&&i===10)K.glass(t,[hi[1]+12,hi[3]+12],.5);
+    if(end&&i===6){K.taiko(t,.7);K.hat(t,.6,true);K.choir(t,[root,...hi],dt*12,.9);K.glass(t,[86,90,93],.8);}
   }};
   SONG.over = {name: 'ゲームオーバー', n: 8, step: .2, once: 4, play: (K, c) => { const {i, b8, t, dt} = c, C2 = prog(['Bm9', 'Gmaj7s11', 'Em9', 'F#7b9'])[b8];
     if (i === 0) { K.pad(t, C2.v, dt * (b8 === 3 ? 14 : 8), 1.2); K.sub(t, C2.r + 12, dt * 7, .8); if (b8 === 3) K.rhodes(t, C2.v, 2.8, .9); }
@@ -748,7 +767,7 @@
   const LOOK = .35; /* 何秒先まで音を予約するか。タイトルの動きが重いスマホでも間に合うように（.15 → .35） */
   function start(id){
     const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id] && floorOf(SONG[id]); if (!A || !S) return; ac = A; const key = id + (MUS.form||S.ow ? '@' + (MUS.floor || 1) : '');
-    if (cur === key && timer) return; stop(true);
+    if (cur === key && timer) return; stop(true); if(id==='clear')rate=rateT=1;
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
     cur = key; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false; clk = {t0: next, step: S.step};
     const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + LOOK){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stop(true); };
@@ -775,7 +794,7 @@
   const lv = n => n >= 300 ? 3 : n >= 200 ? 2 : n >= 100 ? 1 : 0;
   /* 3層それぞれの曲名（ti-yo 案・図鑑に出す候補）。同じ主題が層ごとに変わる */
   const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊'],battle_overworld:['境界の発芽','骨は森を夢見る','あらゆるものの臨界']};
-  const MUS = {owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
+  const MUS = {clearMarks:CLEAR_MARKS,owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
     play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
     vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer, step: () => (clk ? clk.step : null), pos: () => (timer && clk && ac && ac.state === 'running' ? Math.max(0, (ac.currentTime - clk.t0) / clk.step) : null)}; /* 曲の時計（16分音符の数）: タイトルの絵を拍に合わせる */
   window.MUS = MUS;
