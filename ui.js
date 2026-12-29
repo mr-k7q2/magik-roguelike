@@ -44,7 +44,7 @@ function loadSlot(q){
  if(DEV&&!slotReadIssue){meta.c||={};for(const c of D.COURSES){const k='w_'+c.id;meta.c[k]=Math.max(1,Number(meta.c[k])||0);}}
  if(run?.char){meta.z||={};meta.z['ch_'+run.char]=1;}C.normalizeMeta(meta);
  // 読込不良なら元データを保存し直さない。正常な旧セーブだけ従来の移行処理を適用。
- if(!slotReadIssue){write(K.meta,meta);if(C.migrateRun(run,meta,set.perm))write(K.run,run);if(C.normalizeHexes(run))write(K.run,run);if(C.upgradeMap(run))write(K.run,run);}
+ if(!slotReadIssue){write(K.meta,meta);if(C.migrateRun(run,meta,set.perm))write(K.run,run);if(C.upgradeOmenRewards(run,C.permanent(meta,set.perm)))write(K.run,run);if(C.normalizeHexes(run))write(K.run,run);if(C.upgradeMap(run))write(K.run,run);}
 }
 loadSlot(slotData(activeSlot));
 const slotHasPlay=(r,m)=>!!(r||m?.storyPending||m?.tut||Object.values(m?.c||{}).some(n=>Number(n)>0));
@@ -165,12 +165,12 @@ function charPick(){
   $('bk').onclick = title; on('.chr:not(:disabled)', e => { if(!C.charUnlocked(meta,e.dataset.ch||''))return; run.char = e.dataset.ch || ''; const cd = D.CHARS.find(c => c.id === run.char); if (cd && cd.bomb && !run.bomb) run.bomb = cd.bomb; seen(['ch_' + (run.char || 'hero')]); set.ch = run.char; write(K.set, set); save(); nextArrival = true; startBall(); });
 }
 // 既に解放済みの契約がある冒険だけ、最初の玉に進む前に3枚まで提示。
-const omenText=q=>'<span class="gb good">'+q.good+'</span><span class="gb bad">'+q.bad+'</span>';
+const omenText=q=>'<span class="gb good">'+q.good+'</span>';
 const omenInfo=id=>D.OMENS[id]?'<div class="omen-active">'+img(D.OMENS[id].img)+'<div><small>今回の旅の契約</small><b>'+D.OMENS[id].name+'</b>'+omenText(D.OMENS[id])+'</div></div>':'';
 function omenPick(){
  const options=C.omenDeal(run);
  if(!options.length||Object.hasOwn(run,'omen'))return startBall();
- page(`<div class="top"><h1>旅の契約</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><p class="say">解放した契約の中から1枚を選択。<br>効果と代償は今回の冒険だけ。</p><div class="omen-cards">${options.map(id=>{const q=D.OMENS[id];return '<button class="omen-card" data-omen="'+id+'">'+img(q.img)+'<span><b>'+q.name+'</b>'+omenText(q)+'</span></button>';}).join('')}</div><button class="btn" id="skipOmen">契約を結ばずに進む</button>`);
+ page(`<div class="top"><h1>旅の契約</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><p class="say">解放した契約の中から1枚を選択。<br>実績で得た恩恵は今回の冒険だけ。</p><div class="omen-cards">${options.map(id=>{const q=D.OMENS[id];return '<button class="omen-card" data-omen="'+id+'">'+img(q.img)+'<span><b>'+q.name+'</b>'+omenText(q)+'</span></button>';}).join('')}</div><button class="btn" id="skipOmen">契約を結ばずに進む</button>`);
  $('bk').onclick=title;const choose=id=>{if(busy)return;const prior=JSON.parse(JSON.stringify(run));if(!C.chooseOmen(run,id,perm()))return;if(!save()){run=prior;return;}if(id)seen(['omen_'+id]);SFX.play('confirm');nextArrival=true;startBall();};
  on('[data-omen]',e=>choose(e.dataset.omen));$('skipOmen').onclick=()=>choose(null);
 }

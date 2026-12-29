@@ -144,11 +144,21 @@ function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '
 function omenDeal(run){if(hasAsc(run,'silence'))return [];const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
 function chooseOmen(run,id,pm={}){
  if(run.phase!=='start'||!Object.hasOwn(run,'char')||Object.hasOwn(run,'omen')||!omenDeal(run).length||(id!==null&&!omenDeal(run).includes(id)))return false;
- const hp0=derive(run,pm).maxHp;run.omen=id;
+ const hp0=derive(run,pm).maxHp;run.omen=id;run.omenVersion=2;
  if(id==='trader')run.gold+=70;
- if(id==='supplies'){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);run.gold=Math.max(0,run.gold-15);}
+ if(id==='supplies'){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);}
  if(id==='herbal'){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}
  const max=derive(run,pm).maxHp;run.hp=Math.min(max,Math.max(1,run.hp+max-hp0));return true;
+}
+// v0.32.3: earned pacts are blessings only. Refund former initial costs once on old saves,
+// while preserving the original choice, items, purchased goods, and current progression.
+function upgradeOmenRewards(run,pm={}){
+ if(!run||!Object.hasOwn(run,'omen')||run.omenVersion>=2)return false;
+ run.omenVersion=2;
+ if(run.omen==='supplies'){const initial=30+(Number((run.perkSnapshot??pm).gold0)||0)-(hasAsc(run,'poor')?20:0);run.gold+=Math.min(15,Math.max(0,initial));}
+ const cost=run.omen==='focus'?8:run.omen==='solitary'?5:0;
+ if(cost){const max=derive(run,pm).maxHp,oldMax=Math.max(20,max-cost);run.hp=Math.min(max,run.hp+Math.max(0,max-oldMax));}
+ return true;
 }
 const initialBallCount=run=>run.omen==='twin'?2:1;
 function initialBallChoices(run){
@@ -203,7 +213,7 @@ const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run
 const hasHex = (run,k) => hexes(run).includes(k);
 const hexPool = run => run && run.hard ? Object.keys(D.HEXES).filter(k=>!hasHex(run,k)) : [];
 function normalizeHexes(run){if(!run)return false;const a=hexes(run);if(JSON.stringify(run.hexes)===JSON.stringify(a))return false;run.hexes=a;return true;}
-const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1)*(run?.omen==='trader'?1.15:1)*(hasAsc(run,'scarcity')?1.25:1));
+const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1)*(hasAsc(run,'scarcity')?1.25:1));
 const hexRewardGold = (run,big) => big&&hasHex(run,'trial')?1.45:1;
 function fusionHexCost(run,perm={}){if(!hasHex(run,'scar'))return 0;if(run.char==='curse')return -2;return Math.min(4,Math.max(0,derive(run,perm).maxHp-30));}
 function derive(run, perm = {}){
@@ -227,12 +237,10 @@ function derive(run, perm = {}){
   if(hasHex(run,'sacrifice')){P0.bpow*=1.6;P0.hexBomb=inv?-3:6;}
   if(hasHex(run,'stride')){P0.spd*=1.2;P0.hexRoll=inv?.65:2.5;}
   // 契約は1回の冒険だけ。実績の永続強化ON/OFFとは独立する。
-  if(run.omen==='twin')P0.atk*=.90;
-  if(run.omen==='blast'){P0.bombs++;P0.bpow*=1.25;P0.atk*=.88;}
-  if(run.omen==='focus')P0.maxHp=Math.max(20,P0.maxHp-8);
-  if(run.omen==='spectrum'){P0.atk*=1+.03*Math.min(8,new Set(run.balls.flatMap(els)).size);P0.spd*=.95;}
-  if(run.omen==='solitary'){if(run.balls.length<=2)P0.atk*=1.25;P0.maxHp=Math.max(20,P0.maxHp-5);}
-  if(run.omen==='herbal'){P0.atk*=1+.08*Math.min(3,(run.items||[]).filter(isPot).length);P0.spd*=.95;}
+  if(run.omen==='blast'){P0.bombs++;P0.bpow*=1.25;}
+  if(run.omen==='spectrum'){P0.atk*=1+.03*Math.min(8,new Set(run.balls.flatMap(els)).size);}
+  if(run.omen==='solitary'&&run.balls.length<=2)P0.atk*=1.25;
+  if(run.omen==='herbal'){P0.atk*=1+.08*Math.min(3,(run.items||[]).filter(isPot).length);}
   return P0;
 }
 // ---- 玉
@@ -526,6 +534,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {upgradeOmenRewards,achievementVisible,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

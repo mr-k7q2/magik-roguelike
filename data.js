@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.2';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.32.3';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -37,7 +37,7 @@ const BALLS = {
   bolt:   {name:'雷撃',   notama:true, form:'bolt', fo:true, col:'#ffe95a', cdesc:'命中時、近くの敵1体に電撃が連鎖する', desc:'発射と同時に落雷し、周囲の敵に連鎖する'},
   tornado:{name:'竜巻',   notama:true, form:'tornado', fo:true, col:'#b8f0e0', cdesc:'命中時に小さな竜巻を発生させ、周囲の敵を引き寄せる', desc:'ゆっくり進む竜巻で敵を引き寄せ、継続ダメージを与える'},
   sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'緩やかに敵を追尾する', desc:'周囲を旋回し、接触した敵に継続ダメージ'},
-  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'地面を伝う波。壁で止まり、命中した敵を減速させる'},
+  quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'発射地点から前方に弧状に広がる地割れの波。壁でその方向だけ止まり、命中した敵を減速させる'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
   echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},
@@ -799,14 +799,14 @@ for(const n of ASC_TARGETS)medal('asc_points_'+n,'試練の証 '+n,'アセンシ
 medal('asc_overworld_30hard','混沌の絶対者','オーバーワールドを高難易度・アセンション30ptでクリア',[1],'challenge','card_overworld','atk',.05);
 // 実績で憶えた旅の契約。次の冒険の出発時に最大3枚を引き、1枚だけ選ぶ。
 const OMENS = {
- twin:{name:'双星の誓い',img:'omen_twin',key:'w_forest',tier:1,good:'初期玉を異なる候補から2個選ぶ',bad:'玉の威力 -10%'},
- focus:{name:'一筆の魔法',img:'omen_focus',key:'fuse',tier:1,good:'最初の玉がLv3で始まる',bad:'最大HP -8'},
- blast:{name:'火花の祭儀',img:'omen_blast',key:'bombuse',tier:1,good:'各戦闘の爆弾 +1・爆弾威力 +25%',bad:'玉の威力 -12%'},
- trader:{name:'旅商人の証書',img:'omen_trader',key:'visit_shop',tier:2,good:'初期所持金 +70',bad:'ショップの価格 +15%'},
- spectrum:{name:'七色の星図',img:'omen_spectrum',key:'fourcolor',tier:1,good:'所持する異なる玉の属性1種ごとに威力 +3%（最大24%）',bad:'移動速度 -5%'},
- solitary:{name:'孤高の旅路',img:'omen_solitary',key:'bossno',tier:1,good:'玉が2個以下の間、玉の威力 +25%',bad:'最大HP -5'},
- supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発',bad:'初期所持金 -15'},
- herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）',bad:'移動速度 -5%'}
+ twin:{name:'双星の誓い',img:'omen_twin',key:'w_forest',tier:1,good:'初期玉を異なる候補から2個選ぶ'},
+ focus:{name:'一筆の魔法',img:'omen_focus',key:'fuse',tier:1,good:'最初の玉がLv3で始まる'},
+ blast:{name:'火花の祭儀',img:'omen_blast',key:'bombuse',tier:1,good:'各戦闘の爆弾 +1・爆弾威力 +25%'},
+ trader:{name:'旅商人の証書',img:'omen_trader',key:'visit_shop',tier:2,good:'初期所持金 +70'},
+ spectrum:{name:'七色の星図',img:'omen_spectrum',key:'fourcolor',tier:1,good:'所持する異なる玉の属性1種ごとに威力 +3%（最大24%）'},
+ solitary:{name:'孤高の旅路',img:'omen_solitary',key:'bossno',tier:1,good:'玉が2個以下の間、玉の威力 +25%'},
+ supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
+ herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
 const API = {ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
