@@ -185,6 +185,12 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     if (el === 'poison') o.poison += (1.5 + .7 * L) * P.atk; if (el === 'star') o.crit += .2 + .05 * L; if (el === 'rainbow') o.grow += .13 + .03 * L; if (el === 'moon') o.home += 1.6 + .35 * L;
     if (el === 'vamp') o.vamp += .14 + .03 * L; if (el === 'accel') o.accel += .08 + .02 * L; if (el === 'laser') { o.laser = true; o.pierce = true; o.spd *= 1.9; o.dmg *= .85; }
     if (el === 'bug') o.bug += .3 + .05 * L; if (el === 'rang') o.rang = true; if (el === 'blade') { o.pierce = true; o.blade = true; o.dmg *= 1.1; } if (el === 'grav') o.grav = 1.6 + .15 * L;
+    if (el === 'echo') o.echoStrike = true;
+    if (el === 'clock') o.orbClock = true;
+    if (el === 'deflect') o.orbDeflect = true;
+    if (el === 'comet') o.orbComet = true;
+    if (el === 'seal') o.orbSeal = true;
+    if (el === 'resonance') o.orbResonance = true;
     if (el === 'wind') o.wind = .75 + .08 * L; if (el === 'mirror') o.mirror = true; if (el === 'barrier') o.barrier = true; if (el === 'seed') o.seed += .18 + .03 * L;
   };
   l.forEach((el, i) => add(el, i)); o.dmg *= MULT[l.length - 1]; o.r = [.2, .23, .25, .27][l.length - 1];
@@ -312,7 +318,7 @@ function apply(run, c, perm){
   if(c.k==='hex'&&(!run.hard||!Object.hasOwn(D.HEXES,c.h)||hasHex(run,c.h)))return run;
 
   const own = b => run.balls.find(q => q.b === b && q.c === null && q.e === null), before = derive(run, perm).maxHp;
-  if (c.k === 'ball'){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) { run.balls.push(mk(c.b, c.n)); if (run.arts.includes('journal')) run.jn = (run.jn || 0) + 1; } }
+  if (c.k === 'ball' && (!D.BALL_UNLOCKS[c.b] || (run.unlockedBalls || []).includes(c.b))){ const o = own(c.b); if (o) o.lv = Math.min(MAXLV, o.lv + c.n); else if (run.balls.length < slots(run)) { run.balls.push(mk(c.b, c.n)); if (run.arts.includes('journal')) run.jn = (run.jn || 0) + 1; } }
   if (c.k === 'bomb') run.bomb = c.t;
   if (c.k === 'item' && (run.items = run.items || []).length < itemMax(run)) run.items.push(c.it);
   if (c.k === 'up') run.balls[c.i].lv = Math.min(MAXLV, run.balls[c.i].lv + c.n);

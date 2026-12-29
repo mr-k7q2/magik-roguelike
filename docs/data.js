@@ -6,7 +6,11 @@ const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春�
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
-const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS];
+const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
+const UNLOCKABLE_BALLS = {
+  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成の大当たりを発見'
+};
+const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS, ...Object.keys(BALL_UNLOCKS)];
 const BALLS = {
   moon:   {name:'月',   col:'#f5d9a8', desc:'敵を追尾する'},
   fire:   {name:'炎',   col:'#ff7a3a', desc:'命中した敵を燃焼させる'},
@@ -36,6 +40,12 @@ const BALLS = {
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'地面を伝う波。壁で止まり、命中した敵を減速させる'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
+  echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},
+  clock:{name:'時', col:'#84c6e9', desc:'命中地点の周囲2.2マスの敵弾を1.2秒、速度45%にする（0.6秒に1回）'},
+  deflect:{name:'磁針', col:'#d25173', desc:'命中地点の周囲2.6マスから敵弾1発を吸収し、玉の威力65%で敵に反撃（0.55秒に1回）'},
+  comet:{name:'彗星', col:'#60d6cc', desc:'壁や敵で反射するたび速度・威力上昇（5回まで）。図形の色なら命中ごとに威力上昇（5段階まで）'},
+  seal:{name:'封印', col:'#936ac7', desc:'命中した敵の新たな攻撃・ギミックを0.9秒封印（再発動まで2.6秒）。ボス・エリートは0.4秒、再発動4.5秒'},
+  resonance:{name:'共鳴', col:'#e8a36d', desc:'命中時、発射待ちの別の玉1つの再発射を0.7秒早める（0.6秒に1回）'},
   barrier:{name:'バリア', col:'#78d8d0', desc:'発射するたびにバリアを張り、次に当たる敵の弾を1発だけ防ぐ（重複しない）'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
@@ -694,6 +704,6 @@ const ASCENSION = [
 ];
 for(const q of ASCENSION) medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
 for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'アセンション'+n+'以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
-const API = {LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
