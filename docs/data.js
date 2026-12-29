@@ -848,6 +848,51 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+// Display-only true names. The Japanese name remains the stable encounter/chant/achievement key.
+// Codepoints 03..1B are basic signs; 1C..21 are unvoiced existence marks:
+// 1C 異相 (form), 1D 融合 (fusion), 1E 時間 (time), 1F 逆転 (inversion), 20 概念 (concept), 21 終端 (termination).
+const OUTER_ALPHABET=Object.fromEntries([...Array.from('abcdefghijklmnopqrstuvwxyz').filter(k=>k!=='i').map((k,i)=>[k,String.fromCharCode(0xE203+i)]),['i','\uE200'],['on','\uE202']].sort(([a],[b])=>a.length-b.length||a.localeCompare(b)));
+const OUTER_MARKS=Object.fromEntries([['存在',0xE201],['異相',0xE21C],['融合',0xE21D],['時間',0xE21E],['逆転',0xE21F],['概念',0xE220],['終端',0xE221]].map(([name,cp])=>[name,String.fromCharCode(cp)]));
+const OUTER_NAME_SIGNS={
+ '晶膜の漂流者':[3,28,5], '歩く境界線':[4,31,6],
+ '反芻する花骨':[5,29,7], '反響の獣':[6,31,8], '殻の中の海':[7,29,9], '擬態する光藻':[8,28,10],
+ '根の再編者':[9,29,11,3], '羽眼の聖王':[10,28,12,4], '結晶膜の伯爵':[11,28,13,5], '透骨の盲竜':[12,28,14,6],
+ '標本の黄金王':[13,29,15,7], '包根の番人':[14,29,16,8], '逆温の長老':[15,31,17,9], '晶鱗の氷竜':[16,28,18,10],
+ '冷炎の角王':[17,31,19,11], '小鬼の群体長':[18,29,20,12], '湾曲する使者':[19,31,21,13], '胞艦の船長':[20,29,22,14],
+ '崩壊の法則':[21,32,23], '時間の抜け殻':[22,30,24], '因果の結び目':[23,32,25], '忘却の穴':[24,33,26],
+ '異化したウロボロス':[25,30,27,16], '重力のアトラス':[26,32,3,17], '影となったナルキッソス':[27,31,4,18], '神話の断片群体':[3,29,19,5],
+ '膜の捕食者':[4,28,20,6], '屈折する旅人':[5,31,21,7], '上書きされた記憶':[6,30,22,8], '群体の王':[7,29,23,9],
+ '相反する存在':[8,31,24,10], '運命の織り手':[9,30,25,11],
+ '混生の母胎':[10,29,26,29,12], '境界の脱皮者':[11,28,27,31,13],
+ '異相の王冠':[12,28,3,29,14], '生存圧の化身':[13,32,4,29,15],
+ '名付けられぬ原初':[14,30,5,32,16,17], '事象の終端':[15,32,6,33,17,18],
+};
+const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>[name,{glyph:String.fromCharCode(...signs.map(n=>0xE200+n)),system:'outer',meaning:name}]));
+// Only distinctive spellcasters and mystic bosses bear these old-world true names.
+const NEVRA_TRUE_NAMES={
+ '百指の時織師':['neri rakh','古き縛り'],
+ '黒羽の戴冠者':['neth vael','大いなる影'],
+ '仮面の魔導書':['ish rakh','鏡の縛り'],
+ '四つ眼の術師':['ora ren','巡る核'],
+ '禁呪の放浪者':['neth neri','古き影'],
+ '古い森の悪魔':['neth orva','目覚める影'],
+ '知恵のあるフクロウの王':['esh neri','古き星'],
+ '水晶の大魔導士':['thal mel','返す石'],
+ 'コウモリ伯爵':['neth thur','静かな影'],
+ '黄金のファラオ':['umer vael','大いなる砂'],
+ '氷の女王':['khai vael','大いなる氷'],
+ '吹雪の老魔導士':['khai neri','古き氷'],
+ '溶岩の角魔王':['zar vael','大いなる炎'],
+ '土星の魔女':['esh rakh','縛る星'],
+ 'ブラックホールの使者':['ora vor','虚ろな核'],
+ '双子の魔女':['ish en','鏡たち'],
+ '仮面の奇術師':['ish khel','裂ける鏡'],
+};
+// Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
+const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch'.split(' ');
+const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-z]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
+function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
+
+const API = {OUTER_ALPHABET,OUTER_MARKS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
