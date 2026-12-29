@@ -38,8 +38,10 @@ def boxwarp(im,old,new):
 def mix(a,b,ignore_x=False):
  if np.array_equal(a,b):
   return [Image.fromarray(np.asarray(a*255,dtype=np.uint8))]*2
+ h,w=a.shape[:2];pad=36
+ a=np.pad(a,((pad,pad),(pad,pad),(0,0)));b=np.pad(b,((pad,pad),(pad,pad),(0,0)))
  ba,bb=bounds(a),bounds(b);
- if ignore_x: ba[[0,2]]=bb[[0,2]]=[0,a.shape[1]-1]
+ if ignore_x: ba[[0,2]]=bb[[0,2]]=[pad,pad+w-1]
  center=(ba+bb)/2
  # Align silhouette envelopes first: removes large translations which optical
  # flow cannot reliably estimate (crouching, lifting all three bodies).
@@ -57,6 +59,11 @@ def mix(a,b,ignore_x=False):
   f=np.clip(f,-26,26)
   v=remap(src,xx-k*f[:,:,0],yy-k*f[:,:,1])
   v=boxwarp(v,center,ba*(1-t)+bb*t)
+  # The input source canvases intentionally have only a few px at the feet.
+  # Keep the warped outline fully in frame by moving at most the overshoot.
+  x0,y0,x1,y1=bounds(v);dx=int(max(0,pad+4-x0)-max(0,x1-(pad+w-5)));dy=int(max(0,pad+4-y0)-max(0,y1-(pad+h-5)))
+  if dx or dy:v=cv2.warpAffine(v,np.array([[1,0,dx],[0,1,dy]],np.float32),(v.shape[1],v.shape[0]))
+  v=v[pad:pad+h,pad:pad+w].copy()
   v[:,:,:3]/=np.maximum(v[:,:,3:4],1e-6)
   imgs.append(Image.fromarray(np.clip(np.rint(v*255),0,255).astype(np.uint8),'RGBA'))
  return imgs
