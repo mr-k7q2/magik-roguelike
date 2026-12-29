@@ -146,11 +146,12 @@ function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '
 const activeOmens=run=>[...new Set((Array.isArray(run?.omens)?run.omens:run?.omen?[run.omen]:[]).filter(k=>Object.hasOwn(D.OMENS,k)))];
 const omenHas=(run,id)=>activeOmens(run).includes(id);
 const omenChosen=run=>Object.hasOwn(run,'omens')||Object.hasOwn(run,'omen');
-function omenDeal(run){if(hasAsc(run,'silence'))return [];const xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))];if(xs.includes(run.devOmen))xs.unshift(xs.splice(xs.indexOf(run.devOmen),1)[0]);return xs;}
+function omenDeal(run){if(hasAsc(run,'silence'))return [];const xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))];if(ionPower(run))return xs;const R=rng(hash(run.seed,'omen')),out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
 function chooseOmen(run,id,pm={}){
  const options=omenDeal(run);
- if(run.phase!=='start'||!Object.hasOwn(run,'char')||omenChosen(run)||!options.length||id!=='all')return false;
- const hp0=derive(run,pm).maxHp;run.omens=options;run.omenVersion=3;
+ const all=ionPower(run);
+ if(run.phase!=='start'||!Object.hasOwn(run,'char')||omenChosen(run)||!options.length||(all?id!=='all':id!==null&&!options.includes(id)))return false;
+ const hp0=derive(run,pm).maxHp;run.omens=all?options:id?[id]:[];run.omenVersion=3;
  if(omenHas(run,'trader'))run.gold+=70;
  if(omenHas(run,'supplies')){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);}
  if(omenHas(run,'herbal')){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}

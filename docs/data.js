@@ -833,7 +833,7 @@ ASCENSION.push(
 for(const q of ASCENSION.filter(q=>q.unlock))medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
 for(const n of ASC_TARGETS)medal('asc_points_'+n,'試練の証 '+n,'アセンション '+n+'pt以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
 medal('asc_overworld_30hard','混沌の絶対者','オーバーワールドを高難易度・アセンション30ptでクリア',[1],'challenge','card_overworld','atk',.05);
-// 実績で憶えた旅の契約。次の冒険の出発時に解放済みの契約をすべて適用する。
+// 実績で憶えた旅の契約。次の冒険で最大3枚を引き1枚選ぶ。覚醒イオンのみ解放済み全契約を適用。
 // 新規属性の既存実績番号を保つため末尾追加。
 medal('wd_egg','卵の使い手','基本の卵で累計ダメージを与える',[500,5000,25000],'weapons','b_egg','bspd');
 // 新しい玉の実績は末尾だけに増やし、既存の実績・セーブの順序を維持。
