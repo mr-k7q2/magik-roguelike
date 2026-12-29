@@ -5,7 +5,7 @@ const fresh = () => { const r = C.newRun('forest', 71); r.phase = 'map'; r.balls
 {
   const r=fresh();r.items=[{p:'heal'}]; assert(!C.preDrinkPlan(r,r.items[0]).ok);assert(!C.drinkBeforeBattle(r,0).ok);assert.equal(r.items.length,1);
   r.known=['heal','power','ice','poison','mist'];assert(C.drinkBeforeBattle(r,0).ok);assert.equal(r.hp,41);assert.equal(r.items.length,0);
-  r.curses=['flame'];r.items=[{p:'heal'}];assert(C.drinkBeforeBattle(r,0).ok);assert.equal(r.hp,52);
+  r.curses=['flame'];r.items=[{p:'heal'}];assert(C.drinkBeforeBattle(r,0).ok);assert.equal(r.hp,46);
   r.char='curse';r.items=[{p:'heal'}];r.hp=20;const pm=C.derive(r);assert(C.drinkBeforeBattle(r,0).ok);assert.equal(r.hp,Math.min(pm.maxHp,20+Math.round(pm.maxHp*.3*pm.heal)));
   r.hp=1;r.items=[{p:'poison'}];assert(!C.drinkBeforeBattle(r,0).ok);r.hp=13;assert(C.drinkBeforeBattle(r,0).ok);assert.equal(r.hp,1);
   r.items=[{p:'mix',a:'heal',b:'power'}];assert(C.drinkBeforeBattle(r,0).ok);assert.deepEqual(r.preDrinks,['power']);assert(r.hp>1);

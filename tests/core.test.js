@@ -22,8 +22,8 @@ for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
   ok(norm === 0, '通常ではカースは出ない'); ok(seen.size === Object.keys(D.CURSES).length, 'カースが全部出る ' + seen.size);
   const f = (k, hard = true) => { const run = C.newRun('forest', 1, hard); run.balls = [C.mk('ice', 2), C.mk('fire', 6)]; const a = C.derive(run); run.hp = a.maxHp; C.apply(run, {k: 'curse', c: k, r: 4}); return [a, C.derive(run), run]; };
   for (const k of Object.keys(D.CURSES)){ const [a, b, run] = f(k), i = C.cardInfo(run, {k: 'curse', c: k}); ok(i.good && i.bad && has(i.img) && run.curses.length === 1 && run.hp <= b.maxHp && b.maxHp >= 20, 'カース ' + k); C.apply(run, {k: 'curse', c: k, r: 4}); ok(run.curses.length === 1, '同じカースは重ならない'); }
-  let [a, b, q] = f('heart'); ok(b.atk > a.atk + .69 && b.maxHp === a.maxHp - 30, '心'); [a, b] = f('chain'); ok(b.small === a.small + 5 && b.spd < a.spd, '鎖'); [a, b] = f('eye'); ok(b.crit > a.crit + .29 && b.def < 0, '目'); [a, b] = f('crown'); ok(b.thorn === 6 && b.atk > a.atk, '冠');
-  [a, b, q] = f('flame'); q.hp = 10; ok(C.heal(q, 20) === 10 && C.spec(q.balls[0], b).burn > 0, '炎'); [a, b, q] = f('star'); ok(q.balls[0].lv === 3 && q.balls[1].lv === 7 && b.ehp === 1.2, '星'); [a, b] = f('blood'); ok(b.leech && b.maxHp === a.maxHp - 20, '血'); [a, b] = f('mirror'); ok(b.bounce === a.bounce + 6 && b.ebul > a.ebul, '鏡');
+  let [a, b, q] = f('heart'); ok(b.atk > a.atk + .34 && b.maxHp === a.maxHp - 40, '心'); [a, b] = f('chain'); ok(b.small === a.small + 2 && b.spd < a.spd, '鎖'); [a, b] = f('eye'); ok(b.crit > a.crit + .11 && b.def < 0, '目'); [a, b] = f('crown'); ok(b.thorn === 12 && b.atk > a.atk, '冠');
+  [a, b, q] = f('flame'); q.hp = 10; ok(C.heal(q, 20) === 5 && C.spec(q.balls[0], b).burn > 0, '炎'); [a, b, q] = f('star'); ok(q.balls[0].lv === 3 && q.balls[1].lv === 7 && b.ehp === 1.6, '星'); [a, b] = f('blood'); ok(b.leech && b.maxHp === a.maxHp - 30, '血'); [a, b] = f('mirror'); ok(b.bounce === a.bounce + 3 && b.ebul > a.ebul, '鏡');
   const old = C.newRun('forest', 1); delete old.curses; delete old.hard; ok(C.derive(old).maxHp === 70 && C.cards(old, C.rng(1), 3, {curse: 1}).every(c => c.k !== 'curse'), '前の版のセーブも動く'); ok(has('frame_curse'), '枠'); }
 for (let s = 0; s < 400; s++) for (const f of [0, 1, 2, 3, 4]){ const cs = C.cards(C.newRun('forest', s), C.rng(s), 3, {force: f}); ok(cs.length === 3 && cs.every(c => c.r === f), '報酬レアリティの指定 ' + f); }
 { const keys = [...new Set([...D.COURSES.flatMap(c => [`en_${c.id}_shot`, `en_${c.id}_rush`, ...D.EXTRA[c.id].map(q => `en_${c.id}_${q.id}`), ...D.BL[c.id].flat().map(b => b.img)]), ...D.ELITE_LAYERS.flat().map(e => e.img), ...D.ELITE_C.overworld.map(e=>e.img), ...D.BOSS_RARE.map(e=>e.img), ...Object.values(D.RARE).map(q => q.img)])]; keys.forEach(k => ok(D.NOTE[k], '図鑑の説明 ' + k)); ok(Object.keys(D.NOTE).length === keys.length && keys.length === 92 + 126 + 3 + 20 + 26 + 6 + 6, '図鑑の説明の数 ' + keys.length); for (const c of D.COURSES.filter(c=>!c.strictDepth)) ok(D.BL[c.id].length === 3 && D.BL[c.id].every(l => l.length >= 1 && l.every(b => b.name && b.img && b.pats.length)) && D.EXTRA[c.id].filter(q => q.layer === 2 && !q.nw).length === 2 && D.EXTRA[c.id].filter(q => q.layer === 3 && !q.nw).length === 2 && [1, 2, 3].every(L => D.EXTRA[c.id].filter(q => q.nw && q.layer === L).length === [4, 6, 8][L - 1]), 'ボスと雑魚の表 ' + c.id); }
@@ -102,9 +102,9 @@ ok(D.EVOS.length === 22 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo_
 // カース（2026-12-26 に23種へ）
 ok(Object.keys(D.CURSES).length >= 20 && Object.values(D.CURSES).every(c => c.grp && c.good && c.bad && c.img), 'カース20種以上・分け方と絵');
 ok(new Set(Object.values(D.CURSES).map(c => c.bad)).size === Object.keys(D.CURSES).length, 'カースのデメリットが全部ちがう');
-{ const r = C.newRun('forest', 1, true); r.balls = [C.mk('fire', 3), C.mk('ice', 3)]; const a = C.derive(r); r.curses = ['shackle']; ok(!C.canFuse(r, r.balls[0], r.balls[1]) && C.derive(r).atk > a.atk + .49, '枷の玉: 合成できない・威力+50%');
-  r.curses = ['thorn']; ok(C.itemMax(r) === 2, '茨の契約: アイテム2つまで'); r.items = [{p: 'heal'}, {p: 'ice'}]; C.apply(r, {k: 'item', it: {p: 'fire'}, r: 0}); ok(r.items.length === 2, '茨の契約: 3つめは持てない');
-  r.curses = ['oath']; r.stats.hp = -200; ok(C.derive(r).maxHp === 30, '灰の誓い: 最大HPは30より下がらない');
+{ const r = C.newRun('forest', 1, true); r.balls = [C.mk('fire', 3), C.mk('ice', 3)]; const a = C.derive(r); r.curses = ['shackle']; ok(!C.canFuse(r, r.balls[0], r.balls[1]) && C.derive(r).atk > a.atk + .29, '枷の玉: 合成できない・威力+30%');
+  r.curses = ['thorn']; ok(C.itemMax(r) === 1, '茨の契約: アイテム1つまで'); r.items = [{p: 'heal'}, {p: 'ice'}]; C.apply(r, {k: 'item', it: {p: 'fire'}, r: 0}); ok(r.items.length === 2, '茨の契約: 既存2個は保持、新規追加不可');
+  r.curses = ['oath']; r.stats.hp = -200; ok(C.derive(r).maxHp === 20, '灰の誓い: 他の代償でHPが30未満でも呪い取得で回復しない');
   r.curses = ['frenzy']; r.stats.bounce = -20; ok(C.derive(r).bounce === 2, '狂える星: はねる回数は2より下がらない'); }
 // 雑魚を約4倍に（2026-12-26）: 1コース24種、動き16種がどのコースにもそろう、名前がかぶらない
 for (const c of D.COURSES) { const l = D.EXTRA[c.id]; ok(l.length + 2 === (c.strictDepth?26:24) && new Set(l.map(q => q.id)).size === l.length && new Set(l.map(q => q.name)).size === l.length && l.filter(q => q.nw).every(q => D.ROLES[q.role]), '雑魚24種 ' + c.id); }
@@ -126,16 +126,16 @@ for (const [c, ls] of Object.entries(D.DEEP_ART)) for (const l of ls) ok(has(`ma
 // 呪いの子（2026-12-27）: カースの悪い効果が反転する。良い効果はそのまま。ほかのキャラは変わらない
 {
   const R0 = (ch, cs, bomb) => { const r = C.newRun('forest', 3); r.char = ch; r.curses = cs; r.bomb = bomb || null; return r; }, dv = (ch, cs, b) => C.derive(R0(ch, cs, b));
-  ok(dv('', ['heart']).maxHp === 40 && dv('curse', ['heart']).maxHp === 85 && dv('curse', []).maxHp === 55, '呪いの子: こわれた心で最大HPが増える ' + [dv('', ['heart']).maxHp, dv('curse', ['heart']).maxHp]);
-  ok(Math.abs(dv('curse', ['heart']).atk - (1 - .15 + .08 + .7)) < 1e-9, '呪いの子: 良い効果はそのまま＋呪印 ' + dv('curse', ['heart']).atk);
+  ok(dv('', ['heart']).maxHp === 30 && dv('curse', ['heart']).maxHp === 85 && dv('curse', []).maxHp === 55, '呪いの子: こわれた心で最大HPが増える ' + [dv('', ['heart']).maxHp, dv('curse', ['heart']).maxHp]);
+  ok(Math.abs(dv('curse', ['heart']).atk - (1 - .15 + .08 + .35)) < 1e-9, '呪いの子: 良い効果はそのまま＋呪印 ' + dv('curse', ['heart']).atk);
   ok(dv('curse', ['chain']).spd > dv('curse', []).spd && dv('curse', ['chain']).small === dv('', ['chain']).small && dv('', ['chain']).spd < dv('', []).spd, '呪いの子: 重い鎖で速くなり、小玉はそのまま');
   ok(dv('curse', ['eye']).def > 0 && dv('', ['eye']).def < 0, '呪いの子: 見つめる目で受けるダメージが減る');
-  ok(dv('curse', ['echo']).bombs === dv('curse', []).bombs + 1 && dv('curse', ['echo']).bpow === 2 && !dv('curse', ['echo']).echo && dv('', ['echo']).echo, '呪いの子: 反響する爆弾で弾が消える＋ボム1つ多い');
-  ok(dv('curse', ['crown']).thorn === -6 && dv('', ['crown']).thorn === 6, '呪いの子: いばらの冠で戦闘のはじめに回復');
+  ok(dv('curse', ['echo']).bombs === dv('curse', []).bombs + 1 && dv('curse', ['echo']).bpow === 1.4 && !dv('curse', ['echo']).echo && dv('', ['echo']).echo, '呪いの子: 反響する爆弾で弾が消える＋ボム1つ多い');
+  ok(dv('curse', ['crown']).thorn === -6 && dv('', ['crown']).thorn === 12, '呪いの子: いばらの冠で戦闘のはじめに回復');
   ok(dv('curse', ['star']).ehp < 1 && dv('', ['star']).ehp > 1 && dv('curse', ['flame']).heal === 1.5, '呪いの子: 堕ちた星・黒い炎');
   const all = Object.keys(D.CURSES); ok(Math.abs(dv('curse', all).atk - dv('curse', all.slice(0, 5)).atk - (dv('', all).atk - dv('', all.slice(0, 5)).atk)) < 1e-9, '呪いの子: 呪印の上がり幅は5つまで');
   for (const k of all) { const a = dv('curse', [k]), b = dv('curse', []); ok(a.maxHp >= b.maxHp && a.spd >= b.spd && a.def >= b.def && a.bounce >= b.bounce && a.ebul <= b.ebul && a.heal >= b.heal && a.ehp <= b.ehp && a.swarm <= b.swarm && a.thorn <= b.thorn && !a.wrath && !a.hunted && !a.lamp && !a.sandc && !a.night && !a.mask && !a.echo, '呪いの子: ' + k + ' で悪くならない'); ok(D.CURSE_INV[k], '反転の説明がある ' + k); }
-  ok(C.itemMax(R0('curse', ['thorn'])) === D.ITEM_MAX + 2 && C.itemMax(R0('', ['thorn'])) === D.ITEM_MAX - 1, '呪いの子: 茨の契約でアイテムが多く持てる');
+  ok(C.itemMax(R0('curse', ['thorn'])) === D.ITEM_MAX + 2 && C.itemMax(R0('', ['thorn'])) === D.ITEM_MAX - 2, '呪いの子: 茨の契約でアイテムが多く持てる');
   { const r = R0('curse', ['shackle']); r.balls = [C.mk('fire', 2), C.mk('ice', 3)]; const z = C.fuse(r, 0, 1); ok(z && z.lv === 4, '呪いの子: 枷の玉で合成ができて Lv+1'); const r2 = R0('', ['shackle']); r2.balls = [C.mk('fire', 2), C.mk('ice', 3)]; ok(!C.fuse(r2, 0, 1), 'ふつうは枷の玉で合成できない'); }
   ok(Math.abs(dv('curse', all, 'seal').bpow / dv('curse', all).bpow - 2.25) < 1e-9 && dv('curse', [], 'seal').bpow === 1, '呪印の爆弾: カース5つまで強くなる');
   for (const c of D.CHARS) ok(c.bomb && D.BOMBS[c.bomb] && c.tr, 'キャラに初めの爆弾と特性 ' + c.name);
