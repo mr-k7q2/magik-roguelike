@@ -1361,7 +1361,7 @@ function newGoal(e){ // 撃ちやすい場所へ動く
 }
 /* ---------- 新しい雑魚の動き（2026-12-26）。どれも予告（線・印・光・輪）を出してから攻撃する ---------- */
 function stepRole(e, dt, d){
-  const dA = B.T && B.T.rng ? d / B.T.rng : d; // 攻撃を始める間合いだけ広げる（離れる距離は変えない）
+  const dA = B.T && B.T.rng ? d / B.T.rng : d, owPressure=B.co.id==='overworld'&&B.depth===3; // 攻撃を始める間合いだけ広げる（離れる距離は変えない）
   if (e.rs !== e.rsW) { e.rsW = e.rs; const k = e.rs && e.rs.k; if (k === 'tel' || k === 'wind') se('tel'); else if (k === 'dash') se('lunge'); else if (k === 'open') se('opening'); } /* 構え・発動・すきの音 */
   const p = B.p, r = e.nr, to = [(p.x - e.x) / (d || 1), (p.y - e.y) / (d || 1)], path = () => step(B.flow, e.x, e.y) || to, away = [-to[0], -to[1]], side = [-to[1] * (Math.sin(e.t * .7) > 0 ? 1 : -1), to[0] * (Math.sin(e.t * .7) > 0 ? 1 : -1)];
   const keep = (lo, hi) => d < lo ? away : d > hi ? path() : side; // 間合いをとる
@@ -1369,7 +1369,7 @@ function stepRole(e, dt, d){
   const S = e.rs; // 予告と攻撃の途中
   if (S) { S.t -= dt;
     if (S.k === 'wind') { if (S.t <= 0) { e.rs = null; S.go(); } return [0, 0]; }
-    if (S.k === 'tel') { if (S.track && S.t > S.lock) S.a = toP(e); e.tel = {a: S.a, col: S.col, until: B.t + .05, len: S.len || 6}; if (S.t <= 0) { e.tel = null; e.rs = null; S.go(S.a); } return [0, 0]; }
+    if (S.k === 'tel') { if (S.track && S.t > S.lock) S.a = toP(e); e.tel = {a: S.a, col: S.col, until: B.t + .05, len: S.len || 6,...(S.multi?{multi:S.multi}:{}),...(S.projectile?{projectile:true}: {})}; if (S.t <= 0) { e.tel = null; e.rs = null; S.go(S.a); } return [0, 0]; }
     if (S.k === 'dash') { move(e, Math.cos(S.a) * 8 * dt, Math.sin(S.a) * 8 * dt, e.br); if (S.t <= 0) { e.rs = null; e.cd = rnd(2.2, 3); } return [0, 0]; }
     if (S.k === 'open') { e.open2 = B.t + .05; if (S.t <= 0) { e.rs = {k: 'tel', t: .5, a: toP(e), col: 'rgba(255,60,50,.85)', go: a => { e.rs = {k: 'dash', t: .45, a}; }}; } return [0, 0]; }
     if (S.k === 'under') { e.under = true; if (S.t <= 0) { const [tx, ty] = nearestFloor(clamp(p.x + rnd(-.6, .6), 1.4, CO - 1.4), clamp(p.y + rnd(-.6, .6), 1.6, RO - 1.6), e.br); zone(tx, ty, .85, BURROW_W, .12, 8, 'dark'); e.rs = {k: 'rise', t: BURROW_W, x: tx, y: ty}; /* 潜行の予告 1.0秒（前は0.7秒） */ } return [to[0] * 1.2, to[1] * 1.2, e.spd * 1.6]; }
@@ -1377,11 +1377,13 @@ function stepRole(e, dt, d){
     if (S.k === 'fuse') { e.hit = Math.sin(B.t * 30) > 0 ? .07 : 0; e.sq = .3; if (S.t <= 0) { e.rs = null; spark(e.x, e.y - .4, 14, '#ffb050', 9); se('bomb'); hurt(e, 1e9, {sub: true, noStats: true}); } return [0, 0]; }
   }
   switch (r) {
-    case 'homing': if (ready() && dA < 7) { e.cd = 3.6; shoot(e.x, e.y, toP(e), 2.2, {home: 1.2, dmg: 6, l: 5}); } return keep(3.5, 6);
+    case 'homing': if (ready() && dA < (owPressure?9.5:7)) { e.cd = 3.6;
+      if(owPressure){const fan=[-.44,0,.44];e.rs={k:'tel',t:.82,a:toP(e),col:'#ffad82',len:7,multi:fan,projectile:true,go:a=>{for(const m of fan)shoot(e.x,e.y,a+m,m===0?2.5:3.1,{home:m===0?1.2:0,dmg:6,l:5,r:.15});}};}
+      else shoot(e.x, e.y, toP(e), 2.2, {home: 1.2, dmg: 6, l: 5}); } return keep(3.5, 6);
     case 'fan': if (ready() && dA < (B.co.id==='glacier'&&B.li<2&&!B.hard?8:7) && sees()) { e.cd = 3.6; e.sq = 1; e.rs = {k: 'wind', t: .55, go: () => { const a = toP(e),n=B.co.id==='glacier'&&B.li<2&&!B.hard?3:2; for (let i = -n; i <= n; i++) shoot(e.x, e.y, a + i * .26, 3, {dmg: 5}); }}; } return keep(3, 5.5);
     case 'wave': if (ready() && dA < 8) { e.cd = 3.4; const a = toP(e); for (const q of [-.45, .45]) shoot(e.x, e.y, a + q, 2.4, {wv: 1.1, dmg: 6}); } return keep(3.5, 6);
-    case 'ring': if (ready() && dA < 6) { e.cd = 4.4; B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .9, col: '#ffe27a', r: 1.6}); e.rs = {k: 'wind', t: .9, go: () => { for (let i = 0; i < 8; i++) shoot(e.x, e.y, i * TAU / 8 + e.t, 2.6, {dmg: 5}); }}; } return keep(2.5, 4.5);
-    case 'mortar': if (ready() && dA < 9) { e.cd = 4; const frost=B.co.id==='glacier'&&B.li<2&&!B.hard; zone(p.x,p.y,frost?1.20:.9,frost?1.40:1.2,.3,8,frost?'ice':'fire'); } return keep(4, 7);
+    case 'ring': if (ready() && dA < 6) { e.cd = 4.4; B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .9, col: '#ffe27a', r: 1.6}); e.rs = {k: 'wind', t: .9, go: () => { const n=owPressure?12:8;for (let i = 0; i < n; i++) shoot(e.x, e.y, i * TAU / n + e.t, 2.6, {dmg: 5}); }}; } return keep(2.5, 4.5);
+    case 'mortar': if (ready() && dA < (owPressure?11:9)) { e.cd = 4; const frost=B.co.id==='glacier'&&B.li<2&&!B.hard; zone(p.x,p.y,owPressure?1.4:frost?1.20:.9,frost?1.40:1.2,.3,8,frost?'ice':'fire'); } return keep(4, 7);
     case 'kite': if (ready() && dA < 7 && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3.4, {dmg: 6}); } return keep(3, 5.5);
     case 'sniper': if (ready() && dA < 11 && sees()) { e.cd = 4.8; e.rs = {k: 'tel', t: 1.1, lock: .4, track: true, a: toP(e), col: 'rgba(255,90,80,.75)', len: 12, go: a => shoot(e.x, e.y, a, 8, {dmg: 9})}; } return keep(5, 8);
     case 'orbit': { if (!sees()) return path(); /* 見えないときは壁を回って近づく（前は壁に引っかかって何分も動けないことがあった） */ e.oa += dt * .8; const tx = p.x + Math.cos(e.oa) * 3, ty = p.y + Math.sin(e.oa) * 3, l = hyp(tx - e.x, ty - e.y) || 1; if (ready() && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3, {dmg: 6}); } return [(tx - e.x) / l, (ty - e.y) / l]; }
@@ -1557,6 +1559,15 @@ const PAT = {
   warpfan:{w:.45, dur:.7, go(e){ fx('fx_dark', e.x, e.y, 1.5, .4); const s = freeSpot(3.2, 0, e.br); landEnemy(e, s[0], s[1]); fx('fx_dark', e.x, e.y, 1.5, .4); }, end(e){ const n = e.boss ? 3 : 2; for (let i = -n; i <= n; i++) shoot(e.x, e.y, toP(e) + i * .22, 3.6); }},
   beam:{w:.95, dur:.55, wind(e, a){ a.a = toP(e); }, line: 2, tick(e, a){ const q = B.p, dx = q.x - e.x, dy = q.y - e.y, f = dx * Math.cos(a.a) + dy * Math.sin(a.a), s = Math.abs(-dx * Math.sin(a.a) + dy * Math.cos(a.a)); if (f > 0 && s < .5) damage(16, e); }},
   prism:{w:1.05, dur:.5, multi: [-.62, 0, .62], wind(e, a){ a.a = toP(e); }, line: 2, tick(e, a){ for (const m of this.multi) { const q = B.p, c = Math.cos(a.a + m), s = Math.sin(a.a + m), dx = q.x - e.x, dy = q.y - e.y; if (dx * c + dy * s > 0 && Math.abs(dy * c - dx * s) < .5) damage(15, e); } }},
+  // 事象圏限定。狭い予告時間のまま無闇に密度を増やさず、線・床・散弾の範囲を拡大する。
+  // 5本の光線は正面の扇に限定。幅は従来同じ、遠距離の隙間と左右の退避領域を残す。
+  ow_prism_wide:{w:1.25,dur:.5,multi:[-1.12,-.56,0,.56,1.12],wind(e,a){a.a=toP(e);},line:2,tick(e,a){for(const m of this.multi){const c=Math.cos(a.a+m),s=Math.sin(a.a+m),dx=B.p.x-e.x,dy=B.p.y-e.y;if(dx*c+dy*s>0&&Math.abs(dy*c-dx*s)<.5)damage(15,e);}}},
+  // 運命の糸：10発ずつ2列。中央は開け、二列目だけ角度をずらす。照準は予告開始時に固定。
+  ow_thread_cross:{w:1.0,dur:.80,projectileTell:true,multi:[-.96,-.77,-.58,-.39,-.2,.2,.39,.58,.77,.96],wind(e,a){a.a=toP(e);},tick(e,a){if(every(a,.5))for(const m of this.multi)shoot(e.x,e.y,a.a+m+(a.n-1)*.15,3.3,{dmg:8,l:4,r:.15});}},
+  // 着地点を先に示してから、より広い扇状弾。飛んだ後の0.95秒に発射角が分かる。
+  ow_warpfan:{w:.60,dur:.95,projectileTell:true,multi:[-.92,-.69,-.46,-.23,0,.23,.46,.69,.92],go(e,a){fx('fx_dark',e.x,e.y,1.5,.4);const s=freeSpot(3.2,0,e.br);landEnemy(e,s[0],s[1]);fx('fx_dark',e.x,e.y,1.5,.4);a.a=toP(e);a.fanTell=true;se('warn');},end(e,a){for(const m of this.multi)shoot(e.x,e.y,a.a+m,3.6,{r:.15});}},
+  // 床半径を拡大した運命の雨。各床に1.15秒の予告を置き、重なっても先行の床から逃れる時間を確保。
+  ow_rain:{w:.5,dur:1.7,tick(e,a){if(every(a,.30)){const x=clamp(B.p.x+rnd(-2.2,2.2),1.5,CO-1.5),y=clamp(B.p.y+rnd(-2.2,2.2),1.5,RO-1.5);zone(x,y,1.32,1.15,.3,11,hzK());}}},
   clones:{w:.6, go(e){ // 鏡像: 左右を入れかえた場所に、こわれやすい分身が出る
     const n = Math.min(2, 4 - B.en.length); fx('fx_dark', e.x, e.y, 1.6, .4); for (let i = 0; i < n; i++){ let x = CO - e.x, y = i ? RO - e.y : e.y; if (solid(x, y) || hyp(x - B.p.x, y - B.p.y) < 2.4 || hyp(x - e.x, y - e.y) < 1.2) [x, y] = freeSpot(3); const q = addEnemy('shot', x, y, true); q.img = e.img; q.h = 2.3; q.r = .55; q.ghost = true; q.hp = q.max = 30 * B.sc; q.cd = 1 + i * .4; fx('fx_dark', q.x, q.y, 1.6, .4); } hud(); }},
   // Fixed signature attacks for layer-exclusive common elites.
@@ -2250,7 +2261,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
     const on=h.t>h.warn, k=h.warn?clamp(h.t/h.warn,0,1):1, col=h.mine?(h.col||'#ffa040'):'#ff594c';
     if(B.whiteArena&&!h.mine&&h.art?.kind==='erosion'){g.save();g.fillStyle=on?'rgba(242,237,225,.30)':'rgba(242,237,225,.10)';g.beginPath();g.arc(X(h.x),Y(h.y),h.r*T,0,TAU);g.fill();g.restore();}
     if(h.mine) artCircle('fx_pool_sheet',Math.floor((h.t+(h.ph||0))*10)%6,col,h.x,h.y,h.r,.78,.86);
-    else { artCircle('fx_warn_sheet',on?6+Math.min(3,Math.floor((h.t-h.warn)/Math.max(.12,h.dur||.3)*4)):Math.min(5,Math.floor(k*6)),col,h.x,h.y,h.r,on?.9:.78,.78);
+    else { artCircle('fx_warn_sheet',on?6+Math.min(3,Math.floor((h.t-h.warn)/Math.max(.12,h.dur||.3)*4)):Math.min(5,Math.floor(k*6)),col,h.x,h.y,h.r,(B.co.id==='overworld'&&B.depth===3)?(on?1:.96):(on?.9:.78),.78);
       const im=IMG[({fire:'fx_fire',ice:'fx_ice',dark:'fx_dark',poison:'fx_poison',bomb:'ic_bomb',smoke:'fx_smoke'})[h.k]];
       if(h.art?.kind==='letters') shDraw('fx_letters_sheet',on?3+Math.floor(h.t*12)%4:Math.min(2,Math.floor(k*3)),null,X(h.x),Y(h.y),2*h.r*T,.5,.5,h.art.rot,on?.95:.65,2.5);
       else if(im){const w=h.r*T*(on?1.4:.95),hh=w*im.height/im.width;g.save();g.globalAlpha=on?.65:.2+.3*k;g.drawImage(im,X(h.x)-w/2,Y(h.y)-hh/2,w,hh);g.restore();}
@@ -2263,8 +2274,12 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   amb('under');
   for(const w of B.warn) spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
   for(const e of B.en)whiteAttackTell(e);
-  for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?(e.whiteCore?'#f7efdc':'#ffce85'):'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?.88:.48,on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
+  for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?(e.whiteCore?'#f7efdc':'#ffce85'):'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?(B.co.id==='overworld'&&B.depth===3?.96:.88):(B.co.id==='overworld'&&B.depth===3?.82:.48),on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
     else if(e.act&&e.act.k==='dash'&&e.act.t<e.act.w){const a=e.act.a;shLine('fx_ebeam_sheet',2,'#ff594c',e.x,e.y,e.x+Math.cos(a)*3.7,e.y+Math.sin(a)*3.7,.5,.52,.48);} else if(e.act&&e.act.k==='warp') spawnRift(e.act.x,e.act.y,.65,.8);
+  // 事象圏の弾の射線。細い粘土の残光で照準を示し、光線の当たり幅とは区別する。
+  for(const e of B.en){const a=e.act,P=a&&PAT[a.k];if(!P?.projectileTell||!Number.isFinite(a.a)||e.dead)continue;const thread=a.k==='ow_thread_cross',tell=thread?(a.t<a.w||a.n===1&&a.t<a.w+.5):a.fanTell;if(!tell)continue;
+    for(const m of P.multi){const ang=a.a+m+(thread&&a.n===1?.15:0),len=Math.min(6.0,quakeWall(e.x,e.y,ang,6.0));if(len>.15)shLine('fx_ebeam_sheet',2,'#ffad82',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,.21,.7,.48);}
+  }
   // ねらいの線
   if (B.state === 'play' || B.state === 'intro'){ let x = p.x, y = p.y, vx = Math.cos(B.aim) * .42, vy = Math.sin(B.aim) * .42, bn = 1; for (let i = 0; i < 26; i++){ let nx = x + vx, ny = y + vy; if (solid(nx, ny)) { if (bn-- <= 0) break; const a = solid(nx, y), c = solid(x, ny); if (a || !c) vx = -vx; if (c || !a) vy = -vy; continue; } x = nx; y = ny; if (i > 1) { shDraw('fx_clay_spark',0,null,X(x),Y(y-LIFT),T*.16,.5,.5,i*.27,.75*(1-i/27)); } } g.globalAlpha = 1; }
   if (mir) { const s = IMG.mirror_shard; for (let i = 0; i < 6; i++){ const a = B.t * (.16 + i * .03) + i * 1.9, z = T * (.5 + i % 3 * .28); g.save(); g.globalAlpha = .2; g.translate(X(CO / 2 + Math.cos(a) * (2.4 + i * .3)), Y(RO / 2 + Math.sin(a * .8) * (4 + i * .5))); g.rotate(a * 2); g.drawImage(s, -z / 2, -z / 2, z, z * s.height / s.width); g.restore(); } for (const e of B.en) if (IMG[e.img] && !e.under) reflect(IMG[rarePose(e)], e.x, e.y, e.h, e.face, e.ghost ? .12 : .3); /* 読みこみ中の絵は、うつさない */ reflect(B.p.hurt > 0 ? IMG[B.hk + '_hurt']||IMG[B.hk] : IMG[B.hk], p.x, p.y, 1.62, p.face, .36); }
@@ -2391,7 +2406,7 @@ function actor(a){ if(a.va){virusAllyDraw(a.va);return;} if(a.e&&a.e.eyeOf)retur
   const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: (wind ? .07 * Math.sin(e.t * 30) : 0) + (e.sq > 0 ? Math.sin((1 - e.sq) * Math.PI * 2.2) * e.sq * (set.soft ? .07 : .16) : 0), up: air + (e.fly ? .45 + Math.sin(e.t * 3) * .12 : 0), a: e.gone > B.t ? .16 : e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1});
   if (e.big && !e.dead) { gimDraw(e); brkDraw(e); }
   if (e.sks && !e.dead && !(e.bkW > B.t)) e.sks.forEach((k, i) => { const cx = X(e.x) + (i - (e.sks.length - 1) / 2) * T * .3, cy = Y(e.y - e.h - .12); shDraw('fx_clay_spark',0,SKILLS[k].col,cx,cy,T*.29,.5,.5,0,1); }); /* スキルの印（色の点） */
-  if(e.tel&&e.tel.until>B.t&&!e.dead){const t=e.tel;shLine('fx_ebeam_sheet',2,t.col,e.x,e.y,e.x+Math.cos(t.a)*t.len,e.y+Math.sin(t.a)*t.len,.25,.65,.48);}
+  if(e.tel&&e.tel.until>B.t&&!e.dead){const t=e.tel;for(const m of t.multi||[0]){const a=t.a+m,len=t.projectile?Math.min(t.len,quakeWall(e.x,e.y,a,t.len)):t.len;shLine('fx_ebeam_sheet',2,t.col,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,.25,t.projectile?.85:.65,.48);}}
   if(e.beam&&e.beam.until>B.t&&!e.beam.q.dead)shLine('fx_beam_sheet',Math.floor(B.t*12)%6,'#78ff96',e.x,e.y-e.h*.5,e.beam.q.x,e.beam.q.y-e.beam.q.h*.5,.18,.7,.92);
   if(e.nr==='aura'&&!e.dead)artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#9fd8ff',e.x,e.y,2.6,.55,.89,1.76);
   if (e.burnT > 0 && !e.dead) { const f = IMG.fx_fire, s = .5 + .08 * Math.sin(e.t * 18); g.globalAlpha = .85; g.drawImage(f, X(e.x - s / 2), Y(e.y - .2 - s / 2), s * T, s * T); g.globalAlpha = 1; }

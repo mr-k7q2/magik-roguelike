@@ -652,8 +652,8 @@ BL.overworld=[
    {name:'境界の脱皮者',img:'boss_overworld_1_1',pats:['warpfan','clones','prism'],hp:1.02,gim:'phase',sp:{t:'cage',name:'皮膜の反転'},note:'脱ぎ捨てた皮が自らの世界に変わる。'}],
   [{name:'異相の王冠',img:'boss_overworld_2_0',pats:['ring','beam','bouncers'],hp:1.09,gim:'guard',sp:{t:'cross',name:'全相の戴冠'},note:'覇者たちの記憶が一つの概念なき王冠に凝集した。'},
    {name:'生存圧の化身',img:'boss_overworld_2_1',pats:['charge','slam','pull'],hp:1.12,gim:'enrage',sp:{t:'stampede',name:'淘汰の連鎖'},note:'生存競争が生きた圧力となり、あらゆる形を押し流す。'}],
-  [{name:'名付けられぬ原初',img:'boss_overworld_3_0',pats:['prism','pull','rain','ring'],hp:1.12,gim:'reflect',sp:{t:'vortex',name:'世界以前の呼吸'},note:'分かたれる以前の命・物質・時間・意識が同居する。'},
-   {name:'事象の終端',img:'boss_overworld_3_1',pats:['beam','spiral','slam','warpfan'],hp:1.15,gim:'armor',sp:{t:'nova',name:'最後の因果'},note:'有と無の境界、因果そのものの終着点。'}]
+  [{name:'名付けられぬ原初',img:'boss_overworld_3_0',pats:['ow_prism_wide','pull','ow_rain','ring'],hp:1.12,gim:'reflect',sp:{t:'vortex',name:'世界以前の呼吸'},note:'分かたれる以前の命・物質・時間・意識が同居する。'},
+   {name:'事象の終端',img:'boss_overworld_3_1',pats:['beam','spiral','slam','ow_warpfan'],hp:1.15,gim:'armor',sp:{t:'nova',name:'最後の因果'},note:'有と無の境界、因果そのものの終着点。'}]
 ];
 for(const b of BL.overworld.flat())NOTE[b.img]=b.note;
 BOSSES.overworld=BL.overworld[2];
@@ -721,8 +721,8 @@ ELITE_C.overworld=[
  {id:'overworld_refraction',from:'echo',name:'屈折する旅人',layer:1,hp:1.05,gim:'reflect',pats:['prism','warpfan','home3'],note:'屈折角を歩く旅人。その姿は見る方向によって変わる。'},
  {id:'overworld_palimpsest',from:'pharaoh',name:'上書きされた記憶',layer:2,hp:1.10,gim:'regen',gims:['regen','thorns'],pats:['clones','bouncers','summon'],note:'記憶が次々に新しい個体へ上書きされる。'},
  {id:'overworld_organism',from:'impchief',name:'群体の王',layer:2,hp:1.15,gim:'guard',gims:['guard','enrage'],pats:['summon','slam','pull'],note:'ある一つの生態系が歩き、抗うものを取り込む。'},
- {id:'overworld_paradox',from:'causality',name:'相反する存在',layer:3,hp:1.14,gim:'phase',gims:['phase','thorns'],pats:['warpfan','prism','beam'],note:'相反する法則を同時に満たす、不可能な個体。'},
- {id:'overworld_fate',from:'chronoskin',name:'運命の織り手',layer:3,hp:1.16,gim:'armor',gims:['armor','trail'],pats:['thread_cross','rain','prism'],note:'未だ起きていない出来事を織り込み、回避経路を狭める。'},
+ {id:'overworld_paradox',from:'causality',name:'相反する存在',layer:3,hp:1.14,gim:'phase',gims:['phase','thorns'],pats:['ow_warpfan','ow_prism_wide','beam'],note:'相反する法則を同時に満たす、不可能な個体。'},
+ {id:'overworld_fate',from:'chronoskin',name:'運命の織り手',layer:3,hp:1.16,gim:'armor',gims:['armor','trail'],pats:['ow_thread_cross','ow_rain','ow_prism_wide'],note:'未だ起きていない出来事を織り込み、回避経路を狭める。'},
 ];
 for(const e of ELITE_C.overworld){e.course='overworld';e.img='el_'+e.id;e.base=EXTRA.overworld.find(q=>q.id===e.from).name;NOTE[e.img]=e.note;}
 // The same pool is used by actual battle selection AND the debug picker.
