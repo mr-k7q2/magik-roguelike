@@ -635,6 +635,65 @@ const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'r
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
 for (const e of ELITE_LAYERS.slice(1).flat()) NOTE[e.img]=e.note;
-const API = {JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
+
+// 個別装着。旧13項目のキーと報酬はそのまま維持する。
+const LEGACY_ACH = ACH.map(a=>a.k);
+const ACH_GROUPS = {course:'探索・コース', character:'キャラクター', weapons:'玉・合成', combat:'戦闘', rooms:'施設・秘境', challenge:'アセンション'};
+const PERK_TEXT = {hp:v=>`最大HP +${v}`,atk:v=>`玉の威力 +${pct(v)}`,bspd:v=>`玉の速度 +${pct(v)}`,spd:v=>`移動速度 +${pct(v)}`,bpow:v=>`爆弾の威力 +${pct(v)}`,crit:v=>`会心率 +${pct(v)}`,luck:v=>`レア出現率 +${pct(v)}`,gold0:v=>`初期所持金 +${v}`};
+const reward = {hp:2,atk:.01,bspd:.01,spd:.01,bpow:.025,crit:.01,luck:.01,gold0:3};
+function medal(k,name,cond,need,group,img,bon='hp',per=reward[bon]) { ACH.push({k,name,cond,need,group,img,bon,per,t:PERK_TEXT[bon]}); }
+ACH.forEach((a,i)=>{a.img='md_'+i;a.group=a.k.startsWith('w_')?'course':a.k==='fuse'?'weapons':a.k==='chest'?'rooms':'combat';});
+medal('w_mirror','鏡の向こう側','鏡の大迷宮をクリア',[1,3,8],'course','card_mirror','hp');
+for(const c of COURSES){
+ medal('h_'+c.id,c.name+'の征服者',c.name+'を高難易度でクリア',[1,3,8],'course','card_'+c.id,'atk');
+ medal('asc_'+c.id,c.name+'の試練',c.name+'をアセンション1以上でクリア',[1,3,8],'challenge','card_'+c.id,'gold0');
+ for(let l=1;l<=3;l++) medal('boss_'+c.id+'_'+l,c.name+' 第'+l+'層の覇者',c.name+'の第'+l+'層ボスを撃破',[1,5,15],'course','card_'+c.id,'hp',1);
+}
+for(const c of CHARS){
+ const id=c.id||'hero';
+ medal('char_'+id,c.name+'の旅路',c.name+'でコースをクリア',[1,3,8],'character',heroImg(c.id,'_cheer'),'hp');
+ medal('charhard_'+id,c.name+'の伝説',c.name+'で高難易度をクリア',[1,3,8],'character',heroImg(c.id),'atk');
+}
+for(const k of ELS) if(k!=='barrier') medal('wd_'+k,BALLS[k].name+'の使い手',`基本の${BALLS[k].name}で累計ダメージを与える`,[500,5000,25000],'weapons','b_'+k,'bspd');
+medal('barrier_guard','結界の守護者','バリア玉で敵弾を防ぐ',[10,100,500],'weapons','b_barrier','hp');
+for(const [k,n,c,need,img,bon] of [
+ ['evo','進化の魔法','進化玉を新たに合成',[1,10,30],'evo_0','atk'],
+ ['ultimate','極みへの道','極み玉を新たに合成',[1,5,20],'evo_1','atk'],
+ ['jackpot','秘伝の錬金術','未発見の秘伝合成を発見',[1,3,5],'evo_2','luck'],
+ ['fourcolor','四色の輝き','4属性の玉を合成',[1,10,30],'b_rainbow','bspd'],
+ ['combo100','覚醒','100 HIT以上に到達した戦闘',[1,10,60],'b_star','crit'],
+ ['combo200','OVERDRIVE','200 HIT以上に到達した戦闘',[1,5,30],'b_star','crit'],
+ ['combo300','限界の向こう','300 HIT以上に到達した戦闘',[1,3,20],'b_star','crit'],
+ ['dodge','風を読む者','ジャスト回避に成功',[10,100,500],'b_wind','spd'],
+ ['limit','逆境の輝き','限界突破を発動',[1,10,50],'fx_star','hp'],
+ ['killchain','連鎖の魔術師','連鎖撃破を発動',[20,200,1000],'b_chain','atk'],
+ ['bombuse','爆発の芸術家','爆弾を使用',[10,100,500],'ic_bomb','bpow'],
+ ['bossno','完璧な勝利','無傷でボス戦に勝利',[1,5,20],'ic_trophy','hp'],
+ ['closecall','紙一重の生還','HP10以下で戦闘に勝利',[1,5,20],'ic_heart','hp'],
+ ['no_bomb','玉だけの勝利','爆弾を使わずボス戦に勝利',[1,5,20],'b_moon','atk'],
+ ['dot','じわじわ蝕む','継続ダメージを与える',[1000,10000,50000],'b_poison','atk'],
+ ['mikiri','見切りの達人','ボスの必殺技を見切る',[1,10,50],'b_mirror','spd'],
+ ['elitewin','精鋭狩り','エリートの戦闘に勝利',[1,10,50],'ic_trophy','atk'],
+ ['wins','勝利の足跡','戦闘に勝利',[10,100,500],'ui_clear','hp'],
+ ['allclear','旅の終着','全コース通算クリア',[1,10,50],'ic_trophy','gold0']
+]) medal(k,n,c,need,['evo','ultimate','jackpot','fourcolor'].includes(k)?'weapons':'combat',img,bon);
+for(const k of ['rest','event','shop','workshop','rift','altar']) medal('visit_'+k,NODES[k]+'の旅人',NODES[k]+'の部屋を探索し終える',[1,10,30],'rooms','node_'+k,'gold0');
+medal('work_done','色を編む者','魔法工房で属性を加工',[1,10,30],'rooms','node_workshop','bspd');
+medal('rift_win','異界の踏破者','異界の裂け目の試練に勝利',[1,5,20],'rooms','ar_rift_prism','atk');
+medal('altar_paid','代償の覚悟','代償の祭壇で供物を捧げる',[1,5,20],'rooms','node_altar','hp');
+for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1,3,8],'rooms',q.img,'luck');
+medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1,3,8],'rooms','node_rift','spd');
+medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
+const ASCENSION = [
+ {id:'hp',name:'強靭',desc:'敵の最大HP +25%',img:'ic_heart',factor:1.25},
+ {id:'count',name:'群勢',desc:'通常戦の敵数 +30%（最低1体増加）',img:'node_battle',factor:1.30},
+ {id:'bullet',name:'疾弾',desc:'敵の弾の速度 +20%',img:'b_accel',factor:1.2},
+ {id:'rate',name:'猛攻',desc:'敵の攻撃間隔カウント +20%速く進む（予告時間は維持）',img:'b_thunder',factor:1.2},
+ {id:'move',name:'疾走',desc:'敵の通常移動速度 +15%',img:'b_wind',factor:1.15},
+ {id:'damage',name:'破壊',desc:'敵の攻撃ダメージ +20%',img:'ic_bomb',factor:1.2}
+];
+for(const q of ASCENSION) medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
+for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'アセンション'+n+'以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
+const API = {LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

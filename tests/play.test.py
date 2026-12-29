@@ -33,7 +33,7 @@ with sync_playwright() as p:
     for t in ('rest', 'chest', 'shop', 'event'):
         g.evaluate(MAKE, ['cave', t, 1]); s0 = g.locator('#screen').inner_text(); ov = g.evaluate('document.documentElement.scrollWidth>innerWidth||document.querySelector("#screen").scrollWidth>innerWidth'); g.reload(); g.tap('#go'); g.wait_for_selector('.title', state='detached'); ok(not ov and g.locator('#screen').inner_text() == s0, f'{t}: 横はみ出しなし・再開しても同じ中身')
     # 永続強化の入り切り
-    ok(g.evaluate("()=>{const {UI,C}=__g;UI.meta.c.kill=500;const a=Object.keys(UI.perm()).length&&UI.perm().spd;UI.set.perm=false;const b=UI.perm().spd;UI.set.perm=true;return [a,b===undefined]}") == [.06, True], '永続強化は設定で切れる')
+    ok(g.evaluate("()=>{const {UI,C}=__g;UI.meta.c.kill=500;C.togglePerk(UI.meta,'kill');const a=Object.keys(UI.perm()).length&&UI.perm().spd;UI.set.perm=false;const b=UI.perm().spd;UI.set.perm=true;return [a,b===undefined]}") == [.06, True], '永続強化は設定で切れる')
     c.close()
     # タイトル: どの大きさでも絵とボタンが画面の中・絵とボタンとロゴが重ならない
     for w, h in ((320, 568), (360, 560), (360, 640), (375, 553), (375, 667), (390, 664), (390, 844), (360, 800), (412, 915), (430, 740), (768, 1024), (844, 390), (667, 375), (1280, 800)):
