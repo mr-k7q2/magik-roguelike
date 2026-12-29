@@ -13,8 +13,10 @@ class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert
 const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
 class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
-const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);
+const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;ctx.orbitDrawCalls=[];vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8').replace(/\}\)\(\);\s*$/,"const prevShDraw=shDraw;shDraw=function(...args){if(args[0]==='fx_orbit_trail')orbitDrawCalls.push(args);return prevShDraw(...args);};window.testScale=()=>T;})();"),ctx);
 const Bt=ctx.Battle;
+// Capture the actual sprite renderer parameters instead of the removed geometric stroke.
+
 
 const dt=1/60,advance=(n=1)=>{for(let i=0;i<n;i++)Bt.tick(dt)};
 async function init(kind,color=null,lv=6,a=0,rank=1,extraColor=null){
@@ -74,11 +76,19 @@ assert.equal(spec('sat',null).form,'sat');assert(!spec('sat',null).orbSat);
   const children=B.satNodes.filter(n=>n.owner===f&&n.sub),parents=B.satNodes.filter(n=>n.owner===f&&!n.sub),separate=children.find(n=>parents.every(q=>Math.hypot(q.x-n.x,q.y-n.y)>.64));
   assert(separate,'independent small satellite');const kidTarget=target(separate.x,separate.y);advance();assert(kidTarget.hp<kidTarget.max,'small satellite deals real contact damage');assert(f.childHC.has(kidTarget));
   B.aim=a+1;B.p.x+=.1;advance();check();assert.equal(f.a,a);
-  ellipseCalls.length=0;Bt.draw();capture('sat-rank-'+rank+'-'+a.toFixed(2));if(!native){const traces=ellipseCalls.filter(q=>Math.abs(q[2]/q[3]-2.4/.9)<1e-9);for(const theta of offsets.map(x=>a+x))assert(traces.some(q=>Math.abs(q[4]-theta)<1e-9),'drawn ellipse has the same angle as collision');}
+  ellipseCalls.length=0;ctx.orbitDrawCalls.length=0;Bt.draw();const traces=ctx.orbitDrawCalls;const scale=ctx.testScale(),im=Bt.IMG.fx_orbit_trail;for(const theta of offsets.map(x=>a+x)){assert(traces.some(q=>Math.abs(q[8]-theta)<1e-9&&Math.abs(q[5]-(2*2.4*rr*scale/.88))<1e-8&&Math.abs(q[5]*im.height/im.width*q[10]-(2*.9*rr*scale/.88))<1e-8),'orbit sprite matches the ellipse angle and both axes');}capture('sat-rank-'+rank+'-'+a.toFixed(2));
   for(let j=0;j<=budget;j++){
    const n=j===0?B.satNodes.find(n=>n.owner===f&&n.sub):check()[j%(rank*2)],b=shot(n.x,n.y);B.eb=[b];advance();assert.equal(!!b.dead,j<budget);B.eb=[];if(j<budget)advance(28);
   }
   assert.equal(f.blocks,0);assert.equal(B.satBlocks,budget);Bt.stop();
+ }
+ // Moon tint rotates the true damage geometry towards a nearby enemy, without a snap.
+ for(const rank of [1,2,3]){
+  const B=await init('sat','moon',6,0,rank),angle=.68,e=target(B.p.x+Math.cos(angle)*3.6,B.p.y+Math.sin(angle)*3.6);fire(B);
+  const f=B.fm[0];assert(f.a>0&&f.a<=2.4*dt+1e-9);advance(24);assert(f.a>.5&&f.a<=angle+.01);
+  const rr=C.rangeScale(6),nodes=B.satNodes.filter(n=>n.owner===f&&!n.sub&&n.orbit===0);
+  for(const n of nodes){const x=n.x-B.p.x,y=n.y-B.p.y,c=Math.cos(f.a),s=Math.sin(f.a);assert(Math.abs(((x*c+y*s)/(2.4*rr))**2+((-x*s+y*c)/(.9*rr))**2-1)<1e-9);}
+  const prev=f.a;e.dead=true;B.aim=-1;advance(3);assert.equal(f.a,prev);Bt.stop();
  }
  // Six independently tracked comet lanes follow the same contacts; acceleration changes actual orbital phase.
  {const B=await init('sat','comet',6,.3,3,'accel'),e=target(B.p.x,B.p.y);fire(B);const f=B.fm[0],before=f.o;advance(36);
