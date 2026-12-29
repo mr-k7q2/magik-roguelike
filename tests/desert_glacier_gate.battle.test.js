@@ -76,6 +76,38 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
       Bt.draw();Bt.stop();
     }
   }
+  // In a regular desert fight, a single shooter casts the shorter sand ring.
+  // It is locked to a visible source, does not deal warning damage, cannot shoot while casting,
+  // and cancels if the source is defeated before the ring becomes live.
+  for(const layer of [1,2,3]){
+    const B=await start('desert',layer,false);B.en=[];
+    const e=Bt.addEnemy('shot',5.5,6.5),other=Bt.addEnemy('shot',7.5,6.5);
+    for(const m of [e,other]){m.hp=m.max=10000;m.born=3;m.cd=1000;m.wvC=0;m.wind=0;m.goal=[m.x,m.y];m.spd=0;m.sks=[];m.touch=0;}
+    Bt.tick(1/60);
+    if(layer===3){assert(!B.rw?.some(w=>w.sandMob));Bt.stop();continue;}
+    const w=B.rw.find(w=>w.sandMob);assert(w&&w.owner===e);assert.equal(B.rw.filter(q=>q.sandMob).length,1);
+    assert.equal(w.maxR,7.8);assert.equal(w.v,5);assert.equal(w.dmg,17);const oldHp=B.hp;
+    e.cd=0;for(let i=0;i<45;i++)Bt.tick(1/60);
+    assert(!w.live);assert.equal(B.hp,oldHp);assert.equal(B.eb.length,0,'casting shooter does not also fire');Bt.draw();
+    e.dead=true;e.hp=0;Bt.tick(1/60);
+    assert(!B.rw.includes(w),'defeating caster cancels harmless preview');assert.equal(B.hp,oldHp);Bt.stop();
+  }
+  // Range-role casters, not only the base shooter, can be the one selected in a sand fight.
+  {
+    const B=await start('desert',1,false);B.en=[];
+    const e=Bt.addEnemy('x:jarmage',5.5,6.5);assert.equal(e.nr,'mortar');
+    e.hp=e.max=10000;e.born=3;e.cd=1000;e.wvC=0;e.rs=null;e.wind=0;e.spd=0;e.sks=[];e.touch=0;
+    Bt.tick(1/60);const w=B.rw.find(q=>q.sandMob);assert(w&&w.owner===e);
+    e.cd=0;for(let i=0;i<50;i++)Bt.tick(1/60);
+    assert(!w.live);assert.equal(B.hz.length,0,'mortar cannot overlay a floor hazard during its wave preview');
+    Bt.stop();
+  }
+  // Basic glacier snow casters gain a wider spaced 8-shot spread only in the first two normal layers.
+  for(const depth of [1,2,3]){
+    const B=await start('glacier',depth,false);B.en=[];const e=Bt.addEnemy('shot',5.5,5.5);
+    e.hp=e.max=10000;e.born=3;e.wind=.001;e.cd=0;e.goal=[e.x,e.y];e.spd=0;e.sks=[];B.t=1;
+    Bt.tick(1/60);assert.equal(B.eb.length,depth<3?8:2);Bt.stop();
+  }
   // Wider enemy volleys execute actual projectile creation through public PAT.
   for(const depth of [1,2,3]){
     const B=await start('glacier',depth,false),e=Bt.addEnemy('rush',5.5,5.5);e.boss=true;
