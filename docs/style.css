@@ -647,3 +647,11 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 .dx .mirror-glyph{line-height:1.4}.lang-example .mirror-glyph{font-size:21px;line-height:1.4}
 .enemy-script-select,.enemy-script-select option{font-family:OutsideScript,Nevra,MirrorNevra,system-ui,sans-serif}
 .mirror-language-sample{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+/* Optional second health gauge for the normal Outer finale. */
+.bar.boss.two-phase:before{content:attr(data-phase);position:absolute;left:15%;top:27%;color:#fff2cf;font-weight:900;text-shadow:0 1px 3px #1c1226;z-index:1}
+#bossSecond{position:absolute;left:27%;right:10%;top:79%;height:18px;border:2px solid #574360;border-radius:8px;background:#1c1226;overflow:hidden}
+#bossSecond[hidden]{display:none}
+#bossSecondFill{position:absolute;left:0;top:0;height:100%;width:100%;background:#77648a;transition:width .18s}
+#bossSecond.active #bossSecondFill{background:#bf6d96}
+#bossPhaseLabel{position:absolute;inset:0;text-align:center;line-height:14px;font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 2px #1c1226}
