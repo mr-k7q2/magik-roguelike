@@ -54,6 +54,13 @@ clicks['[data-asc]:not(:disabled)']({dataset:{asc:'eliteworld'}});assert(!m2.asc
 m2.ascBest=30;vm.runInContext('ascension()',ctx);clicks['[data-asc]:not(:disabled)']({dataset:{asc:'eliteworld'}});clicks['[data-asc]:not(:disabled)']({dataset:{asc:'count'}});assert.match(html,/0pt/);assert.match(html,/精鋭の世界と同時選択中/);
 console.log('OK real ended and ascension screen paths: reward parity, narrowed cards, defeat/partial clear, full clear unlock and UI gating');
 
+// Ultimate warning and badge appear only on an unlocked OW, high difficulty, 30pts.
+const coSrc=ui.slice(ui.indexOf('function courses(){'),ui.indexOf('/* キャラ選択'));
+const cm=fresh();cm.c=Object.fromEntries(D.COURSES.map(q=>['w_'+q.id,1]));cm.ascBest=30;cm.ascension=all;
+let ch='',nodesC=new Map();const cc=vm.createContext({C,D,meta:cm,set:{hard:true},DEV:false,page:x=>ch=x,img:k=>'<img src="assets/'+k+'.webp">',scr:{classList:{toggle:noop}},on:noop,title:noop,$:k=>{if(!nodesC.has(k))nodesC.set(k,{});return nodesC.get(k)}});
+vm.runInContext(coSrc+';courses();',cc);assert.match(ch,/ultimate-badge">終極試練/);assert.match(ch,/ultimate-warning/);assert.match(ch,/難易度 20/);cc.set.hard=false;vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));cc.set.hard=true;cm.ascension=all.filter(k=>k!=='eliteworld');vm.runInContext('courses()',cc);assert(!ch.includes('ultimate-badge'));
+console.log('OK actual course selection shows ultimate label at high difficulty 30pts only');
+
 // Actual resting page applies the displayed half-recovery; actual reward reroll keeps the two-card limit.
 const restSrc=ui.slice(ui.indexOf('function rest(){'),ui.indexOf('function chest(){'));
 const restRun=trialRun(['restless']);restRun.hp=20;const restEls=new Map();let restHtml='',doneMsg='';
