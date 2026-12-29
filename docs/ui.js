@@ -679,6 +679,21 @@ function cleared(s, r, nw, nh, newChar=null){
 
 // ---------- 図鑑 ----------
 // 1件 = {k:鍵, im:絵, n:名前, t:説明(HTML), ok:開いたか}
+// リタが仲間と過ごすうちに書き留めた印象。世界の真相や、本人しか知らない過去は書かない。
+const RITA_NOTE = {
+ hero:'町を歩いて、知っている顔にあいさつするのが好きだった。今は知らない場所ばかりだけど、またあの道をみんなと歩きたい。',
+ yuki:'スニェルヴュルは涼しい顔で無茶をするから、けがをしてないかいつも気になる。ポッポに肩を貸していた日は、ふたりとも妙に静かだった。',
+ kinoko:'ンバルカは真剣な話の途中でも、いつもと同じ顔をしている。何を考えているのか聞いたら、私の顔をじっと見返してきた。',
+ goggle:'ポッポのかばんからカチカチ音がすると、つい一歩下がってしまう。それでも一緒にいると、怖い道が少しだけ楽しくなる。',
+ neko:'ネロの名前を最後まで覚えようとしたけど、途中で息が切れた。黙ってそばに来てくれるときは、その長い名前を呼ばなくても大丈夫。',
+ mocha:'モカはンバルカが転んだとき、ネロと一緒に駆け寄ってくれた。私が先を急いでしまっても、モカが振り返ると少し立ち止まれる。',
+ hoshi:'あんなに静かな宇宙でエシュレンに出会うなんて思わなかった。星に向かって何かを唱える姿は、見ているだけで息をひそめたくなる。',
+ luna:'鏡の牢獄から出てきたイシュメルは、こちらの顔を順番によく見ていた。あのとき、急かさず待っていてよかったと思う。',
+ curse:'ネスヴォルの近くに立つと、初めは言葉を選んでしまった。でも、黙ったまま一緒に休む時間は、案外気まずくない。',
+ ion:'イオンは私の言葉がちゃんとわかるのに、見ているものが少し違う気がする。ふとこちらを見るときの顔で、やっと少し安心する。',
+ ion_young:'幼い姿のイオンは、何かを見つけるたびにこちらを見上げる。そのたびに、私も初めて見るような気持ちになる。',
+};
+const ritaDiary = k => '<section class="dex-observation rita-diary"><b>リタの手記</b><p>'+RITA_NOTE[k]+'</p></section>';
 function dexTabs(){
   const diary = k => D.EN_FLAVOR[k] ? '<section class="dex-observation"><b>'+(C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記')+'</b><p>'+D.EN_FLAVOR[k]+'</p></section>' : '';
   const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], el = k => D.BALLS[k].name + (D.BALLS[k].notama ? '' : '玉'), it = (k, im, n, t, o) => ({k, im, n:D.nameScript(n).system?enemyName(n):n, t:(D.nameScript(n).system?enemyNameDetails(n):'')+diary(k)+(t||''), ok: o === undefined ? has(k) : all || o});
@@ -694,7 +709,7 @@ function dexTabs(){
     ['アーティファクト', [['', Object.entries(D.ARTS).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}${k === 'rift_prism' ? '／異界の裂け目限定' : ''}</small>`))], ['アイテム', Object.entries(D.ITEMS).map(([k, q]) => it('it_' + k, C.itemImg({p: k}), q.kind === 'potion' && k !== 'mix' ? q.name : q.name, (q.kind === 'potion' && k !== 'mix' ? `飲む: ${q.drink}<br>投げる: ${q.thr}<small>薬の色と効果は冒険ごとに変化。使用または鑑定で判明</small>` : q.desc + `<small>${{battle: '戦闘の中で使う', map: 'マップのもちもので使う', passive: '持っているだけで効く', potion: '戦闘の中で、飲むか投げる'}[q.kind]}${q.dark ? '・不穏な品' : ''}</small>`)))], ['爆弾', Object.entries(D.BOMBS).map(([k, b]) => it('bo_' + k, D.bombImg(k), b.name, `${b.desc}<small>${b.ch ? 'キャラの最初の爆弾（報酬やお店には出ない）' : b.r === 3 ? 'レジェンド限定の報酬で出る' : 'エピック以上の報酬で出る'}／装備上限：1種類</small>`))]]],
     ['カース', [['',Object.entries(D.CURSES).map(([k,c])=>it('cu_'+k,c.img,c.name,`<span class="gb good">${c.good}</span><span class="gb bad">${c.bad}</span>`))]]],
     ['ヘックス', [['高難易度限定',Object.entries(D.HEXES).map(([k,q])=>it('hx_'+k,q.img,q.name,`<small>高難易度の戦闘報酬のみ・取得は任意・この冒険中は解除不可</small><span class="gb good">${q.good}</span><span class="gb bad">${q.bad}</span><span class="gb good inv">${q.inv}</span>`))]]],
-    ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${D.CHAR_SPELLS[c.id]?'<small>呪文：'+D.CHAR_SPELLS[c.id].meaning+'</small>':''}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true)]:[])]]]],
+    ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${D.CHAR_SPELLS[c.id]?'<small>呪文：'+D.CHAR_SPELLS[c.id].meaning+'</small>':''}${ritaDiary(c.id||'hero')}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),ritaDiary('ion_young')+ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true)]:[])]]]],
     ['実績', [['', D.ACH.map((a,i)=>({a,i})).filter(({a})=>all||C.achievementVisible(meta,a)).map(({a,i}) => { const t = C.tier(meta, a); return it('md_' + i, a.img, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>現在：${'★'.repeat(t) || '★なし'}</small>${C.rewardUnlocks(a.k).map(q=>'<small>★'+q.tier+'で'+q.kind+'解放：'+q.name+(t>=q.tier?'（解放済）':'')+'</small>').join('')}`, t > 0); })]]],
     ['旅の契約', [['', Object.entries(D.OMENS).map(([id,q])=>({...it('omen_'+id,q.img,q.name,omenText(q)+'<small>解放：'+C.omenRequirement(q)+'／次の冒険から適用</small>',C.unlockedOmens(meta).includes(id)),requirement:C.omenRequirement(q)}))]]],
   ];

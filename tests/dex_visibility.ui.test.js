@@ -46,3 +46,17 @@ const d=boot(true,true,b.mem);d.ui.dex(0);assert(d.screen().includes('value="mir
 d.ui.dex(lang+1);assert(d.screen().includes('MIRROR')&&d.screen().includes('OVERWORLD')&&d.screen().includes('O3'));
 const off=boot(true,false);off.ui.dex(0);assert(!off.screen().includes('value="mirror"'));off.ui.dex(lang+1);assert(!off.screen().includes('data-s="battle_mirror"'));
 console.log('OK clean/empty tabs, actual tab clicks with missing indices, NEW, modal, all collections, unlock, recorded and legacy audio layers, DEV full/off and slot namespace');
+
+// リタの手記: 能力とは別に全11姿の詳細へ。ロック済みの情報は一覧にもモーダルにも出さない。
+const chars=ix('キャラ'),charKeys=D.CHARS.map(c=>'ch_'+(c.id||'hero')).concat('ch_ion_young');
+const rt=boot(),ri=rt.ui;ri.meta.z=Object.fromEntries(charKeys.slice(0,6).map(k=>[k,1]));
+ri.dex(chars);
+for(const k of ['ch_hoshi','ch_luna','ch_curse','ch_ion','ch_ion_young'])assert(!rt.screen().includes('data-k="'+k+'"'));
+assert(!rt.screen().includes('リタの手記'));
+const notes=new Set();
+for(const k of charKeys.slice(0,6)){rt.card(k);assert(rt.modal().includes('リタの手記'));const note=rt.modal().match(/class="dex-observation rita-diary"><b>リタの手記<\/b><p>([^<]+)<\/p>/)[1];notes.add(note);assert(rt.modal().includes('初期爆弾'));rt.get('mClose').onclick();}
+ri.meta.c={w_space:1,boss_mirror_1:1,w_mirror:1,w_overworld:1};ri.meta.z=Object.fromEntries(charKeys.map(k=>[k,1]));ri.dex(chars);
+for(const k of charKeys.slice(6)){assert(rt.screen().includes('data-k="'+k+'"'));rt.card(k);const note=rt.modal().match(/class="dex-observation rita-diary"><b>リタの手記<\/b><p>([^<]+)<\/p>/)[1];notes.add(note);assert(rt.modal().includes('初期爆弾'));assert(!/師を殺|世界が崩壊|寿命|ネヴラ界出身/.test(note));rt.get('mClose').onclick();}
+assert.equal(notes.size,charKeys.length);
+d.ui.dex(chars);for(const k of charKeys){d.card(k);assert(d.modal().includes('リタの手記'));d.get('mClose').onclick();}
+console.log('OK 11 unique Rita diary entries in detail only, first-person self note, ability and bomb information intact, secret character gates, DEV full');
