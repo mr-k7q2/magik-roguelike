@@ -11,7 +11,7 @@ const RIT = (() => {
      mr = 鏡の奥行きでの大きさ。基準の大きさ k0 = min(kw×幅, kh×高さ) ÷ 3人の絵の幅（725）。組は [x, 足の y]。
      主人公はいちばん手前、3人組は少し奥の床、2人組は上の段（横の画面では鏡に重ならないよう左寄り） */
   const ART = {
-    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.535, .74], [.775, 1], [.825, 1.14]], mr: .42, groups: {blue: [.24, .825], trio: [.645, .775], pair: [.71, .535]}},
+    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.539, .74], [.770, 1], [.801, 1.14]], mr: .42, groups: {blue: [.26, .801], trio: [.67, .770], pair: [.54, .539]}},
     wide: {gate: [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.51, .72], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.64, .51]}},
   };
   /* 各組は同じ原画キャンバスと足のアンカー。既存の奥行きと飛び込み時刻を維持する。
@@ -67,19 +67,22 @@ const RIT = (() => {
   const depthAt = (b, y) => { const P = b.depth; if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) return P[i - 1][1] + (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]) * (P[i][1] - P[i - 1][1]); const [a, b2] = P.slice(-2); return b2[1] + (y - b2[0]) / (b2[0] - a[0]) * (b2[1] - a[1]); };
   /* 鏡と組の位置と大きさ（画面の px）。groups[id] = [x割合, 足のy割合, k（原画1画素あたりの px）] */
   function geometry(w, h){
-    const b = ART[w > h ? 'wide' : 'tall'];
+    const portrait = w <= h, b = ART[portrait ? 'tall' : 'wide'];
+    // Fit the entire painted city into the available space, rather than
+    // lifting individual characters away from their painted ground.
+    const groundFit = portrait ? Math.min(1, floorMax/b.groups.blue[1]) : 1;
     let gw = w * b.gw; if (gw * MR > h * b.gmaxH) gw = h * b.gmaxH / MR;
-    const gh = gw * MR, cx = w * b.gate[0], cy = h * b.gate[1], k0 = Math.min(b.kw * w, b.kh * h) / 725;
+    const gh = gw * MR, cx = w * b.gate[0], cy = h * b.gate[1] * groundFit, k0 = Math.min(b.kw * w, b.kh * h * groundFit) / 725 * Math.sqrt(groundFit);
     // Use the visible width of each sprite, not a universal 14% padding. On
     // a short landscape screen that padding incorrectly lifted the pair into
     // the sky above the ruined-city terrace even though neither touched the menu.
     const rightPx={blue:200,pair:280,trio:360};
     const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y0]]) => {
       const right=x+rightPx[id]*k0*depthAt(b,y0)/w;
-      const y = right > floorX ? Math.min(y0, floorMax) : y0;
-      return [id, [x, y, k0 * depthAt(b, y)]];
+      const y = portrait ? y0 * groundFit : right > floorX ? Math.min(y0, floorMax) : y0;
+      return [id, [x, y, k0 * depthAt(b, y/groundFit)]];
     }));
-    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, mr: b.mr, depth: y => depthAt(b, y), groups};
+    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, groundFit, mr: b.mr, depth: y => depthAt(b, y/groundFit), groups};
   }
   function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
   // 拍: 曲が鳴っていれば曲の時計、鳴っていなければ同じ速さの自前の時計

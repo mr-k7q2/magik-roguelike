@@ -235,6 +235,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 現行原画の構図は変えず、背景の写真風の強いコントラストと硬い反射だけを控える。
    粘土そのものの造形は原画の再制作で合わせる。空と足場は別レイヤーのまま。 */
 .title.rit.scene-ground .rbg img{object-fit:fill;filter:saturate(.84) contrast(.89) brightness(1.025)}
+/* Portrait: move the painted terraces and their three cast anchors together.
+   The bottom dissolves into the existing menu backdrop, never a hard edge. */
+@media(orientation:portrait){.title.rit.scene-ground .rbg img{height:calc(100% * var(--ground-fit,1));mask-image:linear-gradient(#000 85%,transparent 100%)}}
 .title.rit.scene-ground .ccloud,.title.rit.scene-ground .cband img,.title.rit.scene-ground .cswirl img{filter:saturate(.85) contrast(.91)}
 .title.rit.scene-ground .cb-mid{filter:brightness(.80)}
 .title.rit.scene-ground .crock{filter:saturate(.85) contrast(.91) drop-shadow(0 6px 7px #261f2680)}
@@ -243,8 +246,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 @keyframes mGateIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .title.rit.scene-ground .cast span{transform:translate(-50%,-100%);filter:none;transform-origin:50% 100%}
 .title.rit.scene-ground .cast span.on img{animation:none;filter:drop-shadow(1px 1px 1px #34231e88)} /* 体ごと揺らさない（風は8枚の描き下ろし） */
-.title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:-.6%;left:var(--sl,12%);width:var(--sw,76%);height:max(5px,6%);background:radial-gradient(closest-side,#1a0f0bcc,#1a0f0b55 60%,transparent);border-radius:50%;z-index:-1} /* 足もとの影（接地） */
-.title.rit.scene-ground .cast span[data-g=blue]{--sl:20%;--sw:62%}.title.rit.scene-ground .cast span[data-g=pair]{--sl:8%;--sw:84%}.title.rit.scene-ground .cast span[data-g=trio]{--sl:2%;--sw:96%}
+.title.rit.scene-ground .cast span:not(.launched)::after{content:'';position:absolute;bottom:.5%;left:var(--sl,12%);width:var(--sw,76%);height:max(5px,6%);background:radial-gradient(closest-side,#1a0f0bcc,#1a0f0b55 60%,transparent);border-radius:50%;z-index:-1} /* 足もとの影（接地） */
+.title.rit.scene-ground .cast span[data-g=blue]{--sl:20%;--sw:62%}.title.rit.scene-ground .cast span[data-g=pair]{--sl:19%;--sw:65%}.title.rit.scene-ground .cast span[data-g=pair]:not(.launched)::after{bottom:.5%;height:max(5px,5%);background:radial-gradient(closest-side,#261713d9,#2a18136b 55%,transparent)}.title.rit.scene-ground .cast span[data-g=trio]{--sl:2%;--sw:96%}
 .title.rit .cast span.windy img:not(.broom){visibility:hidden}.title.rit .cast span canvas.wind{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;filter:drop-shadow(1px 1px 1px #34231e88)}.title.rit .cast span.windy canvas.wind{display:block}
 .title.rit #rfg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2} /* 手前の砂塵と小石（キャラより前） */
 .scene-c .cband{position:absolute;left:0;display:flex;width:max-content;pointer-events:none;animation:cBand linear infinite}.scene-c .cband img{height:100%;width:auto;flex:none;margin-right:-6%}
