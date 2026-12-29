@@ -31,8 +31,8 @@ async function ready(b){for(let i=0;i<1000&&!b.Battle.B?.ready;i++)await new Pro
 function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
 
-function makeRun(course='forest',hard=false,l=3){
- const r=C.newRun(course,116,hard);r.layer=l;r.map=C.makeMap(r.seed,l);r.balls=[C.mk('ice',3),C.mk('fire',2)];r.hp=43;r.gold=137;r.char='';r.phase='map';r.arts=['heart'];r.items=[{p:'heal'},{p:'thunder'}];r.preDrinks=['power'];r.stats.atk=.2;r.perkSnapshot={};r.guard1=true;r.ascending=false;r.kills=11;r.time=400;r.bomb='ice';return r;
+function makeRun(course='forest',hard=false,l=C.finalLayer(course)){
+ const r=C.newRun(course,116,hard);r.layer=l;r.map=C.makeMap(r.seed,l,course);if(l===4){r.pos='prep-workshop';r.path=['prep-rest','prep-shop','prep-workshop'];}r.balls=[C.mk('ice',3),C.mk('fire',2)];r.hp=43;r.gold=137;r.char='';r.phase='map';r.arts=['heart'];r.items=[{p:'heal'},{p:'thunder'}];r.preDrinks=['power'];r.stats.atk=.2;r.perkSnapshot={};r.guard1=true;r.ascending=false;r.kills=11;r.time=400;r.bomb='ice';return r;
 }
 const bossId=r=>r.map.flat().find(n=>n.type==='boss').id;
 const saveRun=b=>JSON.parse(b.mem.get('mahoudama.run')||'null');
@@ -40,8 +40,8 @@ const die=b=>{b.Battle.force(false);ticks(b,120);};
 const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewindUsed;delete s.rewindRetry;delete s.rewindPending;return s;};
 (async()=>{
  // All eight courses and both difficulties: only a final boss node is eligible, not elites, normal fights or earlier layers.
- for(const course of D.COURSES)for(const hard of [false,true])for(const layer of [1,2,3]){
-  const r=makeRun(course.id,hard,layer);r.node=bossId(r);assert.equal(C.rewindEligible(r),layer===3);
+ for(const course of D.COURSES)for(const hard of [false,true])for(let layer=1;layer<=C.finalLayer(course.id);layer++){
+  const r=makeRun(course.id,hard,layer);r.node=bossId(r);assert.equal(C.rewindEligible(r),layer===C.finalLayer(course.id));
   for(const n of r.map.flat().filter(n=>n.type!=='boss')){r.node=n.id;assert(!C.rewindEligible(r));}
  }
  let b=boot(false),r=makeRun('forest',false);b.UI.run=r;b.UI.enter(bossId(r));let B=await ready(b);
@@ -67,6 +67,6 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  r=makeRun('forest',false);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);B.cbMax=300;const victories=b.UI.meta.c.w_forest||0,combos=b.UI.meta.c.combo300||0;die(b);b.click('rewindYes');b.click('rewindFight');B=await ready(b);ticks(b,240);B.god=true;B.boss.gOff=B.t+20;b.Battle.hurt(B.boss,1e12,{dot:true,src:C.ballStat(B.run.balls[0])});ticks(b,240);assert(!b.Battle.active);assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.w_forest,victories+1);assert.equal(b.UI.meta.c.combo300||0,combos);
  // Earlier floor loses normally; no rewind checkpoint even in DEV; lab save state remains independent.
  r=makeRun('forest',false,2);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);assert(!r.rewindCheckpoint);die(b);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));
- let dev=boot(true,b.mem);dev.UI.title();const prior=dev.snapshot();dev.click('labEntry');dev.change('labCo','overworld');dev.change('labLayer',3);dev.change('labTarget','boss');dev.click('labStart');B=await ready(dev);ticks(dev,240);assert(!B.run.rewindCheckpoint);die(dev);assert.match(dev.screen(),/実験結果/);dev.click('labLeave');assert.deepEqual(dev.snapshot(),prior);
+ let dev=boot(true,b.mem);dev.UI.title();const prior=dev.snapshot();dev.click('labEntry');dev.change('labCo','overworld');dev.change('labLayer',C.finalLayer('overworld'));dev.change('labTarget','boss');dev.click('labStart');B=await ready(dev);ticks(dev,240);assert(!B.run.rewindCheckpoint);die(dev);assert.match(dev.screen(),/実験結果/);dev.click('labLeave');assert.deepEqual(dev.snapshot(),prior);
  console.log('PASS defeat/choice/reload/restore/RNG/items/prep/same boss/retry limit/abandon/earlier floor/lab for final boss rewind');
 })().catch(e=>{failWrites=false;console.error(e);process.exitCode=1;});

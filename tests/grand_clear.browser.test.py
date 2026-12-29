@@ -26,7 +26,7 @@ with sync_playwright() as pw:
    localStorage.setItem('mahoudama.meta',JSON.stringify({tut:true,c:cs}));
    localStorage.setItem('mahoudama.set',JSON.stringify({soft,sound:false,music:false,auto:false,shake:true}));}""",{'course':course,'soft':soft})
   page.reload(wait_until='domcontentloaded')
-  page.evaluate("""course=>{const {C,D,UI}=__g,r=C.newRun(course,444,true);r.char='goggle';r.layer=3;r.map=C.makeMap(r.seed,3);r.balls=[C.mk('fire',4,r),C.mk('sat',3,r)];r.hp=65;r.kills=150;r.time=632;r.combo=246;r.got=[['kill',1],['fuse',1]];
+  page.evaluate("""course=>{const {C,D,UI}=__g,r=C.newRun(course,444,true);r.char='goggle';r.layer=C.finalLayer(course);r.map=C.makeMap(r.seed,r.layer,course);if(r.layer===4){r.pos='prep-workshop';r.path=['prep-rest','prep-shop','prep-workshop'];}r.balls=[C.mk('fire',4,r),C.mk('sat',3,r)];r.hp=65;r.kills=150;r.time=632;r.combo=246;r.got=[['kill',1],['fuse',1]];
    const log={};C.recordDamage(log,C.ballStat(r.balls[0]),87211);C.recordDamage(log,C.ballStat(r.balls[1]),24117);r.weaponStats=log;r.fightStats={taken:20,bombs:3,dodges:10};UI.run=r;UI.enter('boss');}""",course)
   page.wait_for_function('__g.Battle.active&&__g.Battle.B.boss',timeout=18000)
   page.evaluate('__g.Battle.force(true)')

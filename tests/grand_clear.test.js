@@ -6,8 +6,8 @@ global.window={};require('../docs/music.js');const MUS=window.MUS;
 const source=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8'),start=source.indexOf('const slam ='),end=source.indexOf('// ---------- 図鑑 ----------',start),body=source.slice(start,end);
 const ended=source.slice(source.indexOf('function ended('),source.indexOf('/* 低確率の強敵を倒したとき'));
 const R={win:true,boss:true,big:true,nodmg:true,coins:4,kills:1,bombK:0,time:15,combo:96,hp:60,name:'テストのボス',weaponStats:{}};
-function harness(course,layer=3,soft=false){
- const run=C.newRun(course,77,true);run.layer=layer;run.map=C.makeMap(run.seed,layer);run.char='goggle';run.balls=[C.mk('fire',3),C.mk('sat',4)];run.time=632;run.kills=150;run.combo=246;run.got=[['kill',1],['fuse',1]];
+function harness(course,layer=C.finalLayer(course),soft=false){
+ const run=C.newRun(course,77,true);run.layer=layer;run.map=C.makeMap(run.seed,layer,course);if(layer===4){run.pos='prep-workshop';run.path=['prep-rest','prep-shop','prep-workshop'];}run.char='goggle';run.balls=[C.mk('fire',3),C.mk('sat',4)];run.time=632;run.kills=150;run.combo=246;run.got=[['kill',1],['fuse',1]];
  run.weaponStats={};C.recordDamage(run.weaponStats,C.ballStat(run.balls[0]),87211);C.recordDamage(run.weaponStats,C.ballStat(run.balls[1]),24117);C.enter(run,'boss');
  const meta=C.normalizeMeta({c:Object.fromEntries(D.COURSES.slice(0,D.COURSES.findIndex(q=>q.id===course)).map(c=>['w_'+c.id,1])),tut:true});if(C.course(course).lv>5)meta.c.boss_mirror_1=1;
  let html='',cls='',now=0,saved=null,metaSave=null,timers=[],events=[],nodes={},stageVisible=true,nav='',cleared=false;

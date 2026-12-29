@@ -5,7 +5,7 @@ const base=path.resolve(__dirname,'../docs'),native=process.env.NATIVE_CANVAS===
 const clone=x=>JSON.parse(JSON.stringify(x));
 let failWrites=false;
 const M=D.NORMAL_FINAL_BOSSES.overworld,H=D.HARD_FINAL_BOSSES.overworld,art=[M.img,M.phase2.img,M.past.img,H.img,...M.past.images.map(q=>q.img)];
-assert.equal(art.length,8);assert.equal(art.at(-1),'boss_overworld_4_mentor_home');assert.equal(M.past.images.length,4);
+assert.equal(art.length,9);assert.equal(art.at(-1),'boss_overworld_4_mentor_home_life');assert.equal(M.past.images.length,5);
 const baseline=D.COURSES.flatMap(c=>[1,2,3].map(l=>JSON.stringify(C.makeMap(169,l,c.id))));
 function boot(dev,stored){
  const mem=stored||new Map();if(!stored)for(const prefix of ['mahoudama.','mahoudama.dev.']){
@@ -39,11 +39,13 @@ function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
 const actual=art.every(k=>Object.hasOwn(D.ASSET_REVISIONS,k));
 if(!actual){
- // Test eight exact asset contracts; these mock representations cannot activate the shipped game.
+ // Test nine exact asset contracts; these mock representations cannot activate the shipped game.
  assert.equal(C.finalLayer('overworld'),3);assert.equal(D.specialFinalBosses('overworld').length,0);
  for(const k of art.slice(0,-1))D.ASSET_REVISIONS[k]='test';assert.equal(C.finalLayer('overworld'),3);
  D.ASSET_REVISIONS[art.at(-1)]='test';for(const o of [M,H]){D.EN_FLAVOR[o.img]=o.diary;D.NOTE[o.img]=o.note;}
 }
+// Verify that every individual required asset is essential, even after release.
+for(const k of art){const rev=D.ASSET_REVISIONS[k];delete D.ASSET_REVISIONS[k];assert.equal(C.finalLayer('overworld'),3,k+' missing');assert.equal(D.specialFinalBosses('overworld').length,0);D.ASSET_REVISIONS[k]=rev;}
 assert.equal(C.finalLayer('overworld'),4);assert.equal(D.pickBoss('overworld',4,0,0,-1,false),M);assert.equal(D.pickBoss('overworld',4,0,0,-1,true),H);
 assert.equal(D.nameScript(M.past.name).reading,D.nameScript(M.name).reading);assert.notEqual(D.nameScript(M.past.name).glyph,D.nameScript(M.name).glyph);
 function run(hard=false,solo=false){const r=C.newRun('overworld',812,hard);r.layer=4;r.map=C.makeMap(r.seed,4,r.course);r.pos='prep-workshop';r.path=['prep-rest','prep-shop','prep-workshop'];r.phase='map';r.hp=65;r.balls=solo?[C.mk('fire',3)]:[C.mk('fire',3),C.mk('ice',2)];r.perkSnapshot={};return r;}
@@ -56,5 +58,5 @@ function cycle(b,B,keys){const e=B.boss;for(const k of keys){const P=b.Battle.PA
  b=boot(false);B=await openFight(b,run(true,solo));assert.strictEqual(B.boss.big,H);assert(!B.phase2Def);cycle(b,B,[...H.pats,'sp_'+H.sp.t]);const P=b.Battle.PAT.threat_erasure,e=B.boss;
  B.p.x=e.x+1;B.p.y=e.y;B.god=false;B.hp=10000;B.p.inv=0;B.p.shield=false;B.p.ward=0;const a={k:'threat_erasure',w:P.w,t:0};P.wind(e,a);assert(!B.erased);B.p.inv=1;a.t=P.w+.05;P.tick(e,a);assert(!B.erased,'invulnerability blocks loss');B.p.inv=0;const h=B.hp,actual={...a,erased:false};P.tick(e,actual);assert(B.hp<h&&B.erased?.until-B.t===4);assert.equal(B.slots.length,solo?1:2);assert.equal(B.run.balls.length,solo?1:2);const erased=B.erased.slot,stat=B.weaponStats[erased.s.stat.key],shots=stat.shots;B.god=true;B.q=[erased];B.qT=0;erased.ready=true;erased.cd=0;ticks(b,1);assert.equal(stat.shots,shots+(solo?1:0),'solo slot may still launch; multi slot sealed only temporarily');B.erased.until=B.t;erased.ready=true;erased.cd=0;B.q=[erased];B.qT=0;ticks(b,1);assert(stat.shots>shots);b.Battle.stop();
  }
- console.log('PASS actual finale definitions, eight asset gate, own skills/specials, second form victory, old-name/gallery gate, hard line warning/avoidance/temporary slot loss, solo usable, expiry; raster'+(actual?' assets present':' mocked'));
+ console.log('PASS actual finale definitions, nine asset gate, own skills/specials, second form victory, old-name/gallery gate, hard line warning/avoidance/temporary slot loss, solo usable, expiry; raster'+(actual?' assets present':' mocked'));
 })().catch(e=>{console.error(e);process.exitCode=1});
