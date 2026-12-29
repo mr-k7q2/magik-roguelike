@@ -4,8 +4,8 @@ const R=window.RIT, ok=(c,m)=>{if(!c)throw Error(m)};
 ok(R.GROUPS.length===3 && R.GROUPS.reduce((s,q)=>s+q.members.length,0)===6, '3組で6人');
 ok(JSON.stringify(R.GROUPS.map(q=>q.members.length))==='[1,2,3]', '主人公ひとり・2人・3人');
 ok(R.GROUPS.find(q=>q.id==='trio').members.includes('kinoko'), 'キノコは3人の組の中（置いていかれない）');
-ok(R.GROUPS.map(q=>q.lag).every((v,i,a)=>!i||v>a[i-1]) && R.GROUPS[0].id==='blue' && R.GROUPS[2].id==='trio', '飛ぶ順: 主人公→2人→3人');
-ok(R.GROUPS.every(q=>q.lag>=480&&q.lag<=750), '飛び立ちは0.48〜0.75秒');
+ok(R.GROUPS.slice().sort((a,b)=>a.lag-b.lag).map(q=>q.id).join(',')==='pair,trio,blue','飛ぶ順: 2人→3人→主人公');
+ok(R.GROUPS[0].lag>=R.GROUPS[0].poses.find(([,n])=>n==='hero_title_mount_broom')[0] && R.GROUPS[0].lag+R.GROUPS[0].dur<1950,'主人公は箒を掴んで乗ってから飛ぶ');
 for(const [w,h] of [[390,844],[360,640],[1280,720],[844,390]]){
   const g=R.geometry(w,h); ok(!('gems' in g) && !('slots' in g), 'もう宝石も6人ずつの位置もない');
   ok(g.gate[0]+g.gw/2<=w+1 && g.gate[1]-g.gh/2>=-1 && g.gate[0]-g.gw/2>0, `鏡が画面の内側 ${w}x${h}`);

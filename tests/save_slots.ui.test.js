@@ -86,6 +86,6 @@ const idsFrom=html=>[...html.matchAll(/data-ch="([^"]*)"/g)].map(m=>m[1]);
 const order=['','yuki','kinoko','goggle','neko','mocha','hoshi','luna','curse','ion'];
 assert.deepEqual(D.CHARS.map(c=>c.id),order);
 for(const [progress,expected] of [[{},order.slice(0,6)],[{w_space:1},order.slice(0,7)],[{w_space:1,boss_mirror_1:1},order.slice(0,8)],[{w_space:1,boss_mirror_1:1,w_mirror:1},order.slice(0,9)],[{w_space:1,boss_mirror_1:1,w_mirror:1,w_overworld:1},order]]){
- mem.set(rkey(2),JSON.stringify(C.newRun('forest',900)));mem.set(mkey(2),JSON.stringify({c:progress}));mem.set('mahoudama.selectedSlot','2');b=boot();b.click('go');const html=b.screen();assert.deepEqual(idsFrom(html),expected);if(progress.w_overworld){assert(html.indexOf('data-ch="curse"')<html.indexOf('id="ionNormal"'));assert(html.indexOf('id="ionNormal"')<html.indexOf('data-ch="ion"'));}else assert(!html.includes('id="ionNormal"'));
+ mem.set(rkey(2),JSON.stringify(C.newRun('forest',900)));mem.set(mkey(2),JSON.stringify({c:progress}));mem.set('mahoudama.selectedSlot','2');b=boot();b.click('go');const html=b.screen();assert.deepEqual(idsFrom(html),expected);if(progress.w_overworld){assert(html.indexOf('data-ch="curse"')<html.indexOf('class="ion-card-wrap'));assert(html.indexOf('data-ch="ion"')<html.indexOf('id="ionNormal"'));assert(!html.includes('grid-column:1/-1'));}else assert(!html.includes('id="ionNormal"'));
 }
 console.log('OK six initial characters, three story unlocks, then Ion with adjacent mode switch');

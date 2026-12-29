@@ -81,24 +81,25 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert([R.asset(q.wind),R.asset("inbetween/"+q.id+"_wind_1"),R.asset("inbetween/"+q.id+"_wind_2")].includes(im.src));assert.equal(sx%sw,0);assert.equal(sy,0);assert.equal(sw,im.naturalWidth/8);assert.equal(sh,im.naturalHeight);
    const c=box.children[i].children.find(x=>x.className==='wind'),fit=q.windFit||[1,0,0];
    assert.equal(dx,fit[1]*c.width/q.size[0]);assert.equal(dy,fit[2]*c.height/q.size[1]);assert.equal(dw,c.width*fit[0]);assert.equal(dh,c.height*fit[0]);}
- assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>820);
+ assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>=820);
  assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_reach_broom')[0]);
  console.log('OK 主人公の穏やかな3コマを固定アンカーで描画、他の2組は8コマの風を維持（画素変形なし）');
  const midSeen=box.children.map(()=>new Set());
- let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false;
+ let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false,approach=false,waited=false;
  advance(base+16,base+1952,16,()=>{
    box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);if(e.dataset.frame?.includes("inbetween/"))midSeen[i].add(e.dataset.frame);});
    const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
    if(hero.classList.contains('launched')){heroXs.push(parseFloat(hero.style.left));heroTilts.push(+hero.style.transform.match(/rotate\(([^)]+)deg\)/)[1]);}
-   if(broom)separate=true;
+   if(broom){separate=true;const br=hero.children.find(x=>x.className==='broom');if(parseFloat(br.style.left)<-hero.offsetLeft)approach=true;}
+   if(box.children[1].classList.contains('launched')&&box.children[2].classList.contains('launched')&&!hero.classList.contains('launched'))waited=true;
    if(/reach_broom|catch_broom|mount_broom|title_dive/.test(hero.dataset.pose)){assert.equal(broom,false,'duplicate broom');merged=true;}
    cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
  });
  for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
  for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
- assert.ok(separate&&merged);assert.equal(done,1);
+ assert.ok(separate&&merged&&approach&&waited);assert.equal(done,1);
  assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
- assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[0,3,6]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
+ assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[3,6,0]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
  assert.ok(sounds.find(x=>x[0]==='gateFinal')[2]>sounds.filter(x=>x[0]==='gateStep').at(-1)[2]);
  assert.ok(cams.every((v,i)=>v<=2.25&&(!i||v>=cams[i-1])));assert.equal(cams.at(-1),2.25);
  assert.ok(flashes.every((v,i)=>!i||v>=flashes[i-1]));assert.equal(flashes.at(-1),1);
