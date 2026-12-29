@@ -8,7 +8,7 @@ const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirr
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
 const UNLOCKABLE_BALLS = {
-  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成の大当たりを発見'
+  echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成大成功を発見'
 };
 const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS, ...Object.keys(BALL_UNLOCKS)];
 const BALLS = {
@@ -43,7 +43,7 @@ const BALLS = {
   echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵に0.35秒後、玉の威力40%の残響攻撃（0.45秒に1回）'},
   clock:{name:'時', col:'#84c6e9', desc:'命中地点の周囲2.2マスの敵弾を1.2秒、速度45%にする（0.6秒に1回）'},
   deflect:{name:'磁針', col:'#d25173', desc:'命中地点の周囲2.6マスから敵弾1発を吸収し、玉の威力65%で敵に反撃（0.55秒に1回）'},
-  comet:{name:'彗星', col:'#60d6cc', desc:'壁や敵で反射するたび速度・威力上昇（5回まで）。図形の色なら命中ごとに威力上昇（5段階まで）'},
+  comet:{name:'彗星', col:'#60d6cc', desc:'反射するほど加速・強化（最大5回）'},
   seal:{name:'封印', col:'#936ac7', desc:'命中した敵の新たな攻撃・ギミックを0.9秒封印（再発動まで2.6秒）。ボス・エリートは0.4秒、再発動4.5秒'},
   resonance:{name:'共鳴', col:'#e8a36d', desc:'命中時、発射待ちの別の玉1つの再発射を0.7秒早める（0.6秒に1回）'},
   barrier:{name:'バリア', col:'#78d8d0', desc:'発射するたびにバリアを張り、次に当たる敵の弾を1発だけ防ぐ（重複しない）'},
@@ -77,7 +77,7 @@ EVOS.push(
   {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', name:'永遠のブーメラン', col:'#ffd860', desc:'10秒間、戻らず敵から敵へ飛び続ける'},
 );
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
-// 合成大当たり：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
+// 合成大成功：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
 const JACKPOTS = {
   blizzard: {base:'tornado', colors:['ice','thunder'], name:'白雷の吹雪', desc:'親竜巻の3回目の命中で、全属性を引き継ぐ小竜巻を1つ放つ（1発射につき1回）'},
   prism: {base:'laser', colors:['mirror','split'], name:'万華鏡光線', desc:'親レーザーの初命中から、全属性を引き継ぐ小レーザー2本が左右に発生（1発射につき1回）'},

@@ -9,6 +9,7 @@ for(const [k,flag] of Object.entries(flags)){
  r.unlockedBalls=[k];C.apply(r,card);assert.equal(r.balls[0].b,k);
  const b=r.balls[0];b.lv=3;const s=C.spec(b,C.derive(r));assert(s[flag]);assert.equal(s.form,'ball');assert(C.ballDesc(b).includes(D.BALLS[k].desc));
  r.balls=[C.mk('wave',3),b];const z=C.fuse(r,0,1);assert(z&&C.spec(z,C.derive(r))[flag]&&C.spec(z,C.derive(r)).form==='wave');
+ if(k==='comet'){assert(C.ballDesc(z).includes('命中するほど威力上昇'));assert(!C.ballDesc(z).includes('反射するほど加速'));assert.equal(C.ballDesc(b),'反射するほど加速・強化（最大5回）');}
  assert.deepEqual(C.els(z),['wave',k]);assert(D.UNLOCKABLE_BALLS[k]);
  const im=path.join(__dirname,'../docs/assets/b_'+k+'.webp');assert(fs.existsSync(im)||process.env.ALLOW_PENDING_ORB_ART==='1','missing final sprite '+k);
 }

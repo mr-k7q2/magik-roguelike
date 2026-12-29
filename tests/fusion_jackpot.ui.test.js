@@ -14,16 +14,16 @@ const boot=()=>{
  vm.createContext(ctx);vm.runInContext(src,ctx);return {ui:ctx.__g.UI,els,sounds};
 };
 function run(){const r=C.newRun('forest',1);r.balls=['laser','mirror','split'].map(k=>C.mk(k,3));C.fuse(r,0,1);r.phase='map';return r;}
-const k='jackpot_prism', group=u=>u.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='合成の大当たり')[1].find(x=>x.k===k);
+const k='jackpot_prism', group=u=>u.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='合成大成功')[1].find(x=>x.k===k);
 {
  let {ui,els,sounds}=boot();ui.run=run();assert(!group(ui).ok);
- ui.balls(noop,[0,1]);assert(!els.get('modal').innerHTML.includes('万華鏡光線'));assert(!els.get('modal').innerHTML.includes('大当たり'));
- els.get('fu').onclick();assert(els.get('modal').innerHTML.includes('合成の大当たり！'));assert(els.get('modal').innerHTML.includes('万華鏡光線'));assert(sounds.includes('jackpot'));
+ ui.balls(noop,[0,1]);assert(!els.get('modal').innerHTML.includes('万華鏡光線'));assert(!els.get('modal').innerHTML.includes('大成功'));
+ els.get('fu').onclick();assert(els.get('modal').innerHTML.includes('合成大成功！'));assert(els.get('modal').innerHTML.includes('万華鏡光線'));assert(sounds.includes('jackpot'));
  assert(group(ui).ok);assert.equal(JSON.parse(mem.get('mahoudama.run')).balls[0].j,'prism');assert(JSON.parse(mem.get('mahoudama.meta')).z[k]);
 }
 {
  const {ui,els,sounds}=boot();assert(group(ui).ok);assert.equal(ui.run.balls[0].j,'prism');
  ui.run=run();ui.balls(noop,[0,1]);assert(els.get('modal').innerHTML.includes('万華鏡光線'));
- els.get('fu').onclick();assert(!els.get('modal').innerHTML.includes('合成の大当たり！'));assert(!sounds.includes('jackpot'));
+ els.get('fu').onclick();assert(!els.get('modal').innerHTML.includes('合成大成功！'));assert(!sounds.includes('jackpot'));
 }
 console.log('OK real fusion UI hidden recipe, discovery animation once, persistent encyclopedia and known preview after reload');

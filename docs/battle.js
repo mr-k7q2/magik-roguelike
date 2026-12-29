@@ -238,7 +238,7 @@ function formFire(sl, a, mult=1){ return formMake(sl.s, a, null, mult); }
 const DV_MAX = 3, MINI = .45;
 function miniForm(S, x, y, a, dv){ if ((B.fm || []).filter(f => f.mini).length >= 24 || !evOk()) return; formMake({...S, dmg: S.dmg * .38}, a, {x, y, sc: MINI, dv}); }
 let evN = 0, evT = -1; const evOk = () => { if (evT !== B.t) { evT = B.t; evN = 0; } return evN++ < 48; }; /* 1コマに生まれる派生は48こまで（重さとフリーズの安全のため。強さの上限ではない） */
-// 特別合成：親の発射だけ、各発射につき1回。派生は形と全色を引き継ぐが大当たりを再起動しない。
+// 特別合成：親の発射だけ、各発射につき1回。派生は形と全色を引き継ぐが大成功を再起動しない。
 function jackpotForm(f, e){
   const s = f.s, key = s.jackpot,range=orbRange(s);
   if (!key || f.mini || f.jp || key === 'sanctuary' || (['blizzard','venom'].includes(key) && f.n < 3)) return;

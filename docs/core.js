@@ -266,10 +266,10 @@ const jackpotMatch = x => { const l = els(x); if (x.e != null || l.length < 3 ||
 const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const ballName = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
-const colDesc = k => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
-const addDesc = x => (x.add || []).map(k => '／' + colDesc(k)).join('');
-const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k) : D.BALLS[k].desc).join('／');
-const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大当たり】' + jackpotOf(x).desc : '');
+const colDesc = (k, x) => k === 'comet' && x && (D.BALLS[els(x)[0]].fo || ['laser','blade'].includes(els(x)[0])) ? '命中するほど威力上昇（最大5段階）' : D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
+const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
+const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : D.BALLS[k].desc).join('／');
+const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,

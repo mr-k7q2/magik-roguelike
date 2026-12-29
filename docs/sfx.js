@@ -3,7 +3,7 @@
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
   let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
-  const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
+  const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'descend2', 'descend3', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
   let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .38, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
@@ -103,6 +103,9 @@
     heal: (a, o, t) => arp(a, o, t, [72, 76, 79, 84], .07, .3, {type: 'sine', v: .22}),
     warn: (a, o, t) => { tone(a, o, t, 700, .1, {type: 'square', v: .05, q: 1800}); tone(a, o, t + .14, 700, .1, {type: 'square', v: .05, q: 1800}); },
     boss: (a, o, t) => { tone(a, o, t, 55, 1.1, {type: 'sawtooth', v: .14, q: 420, at: .08}); tone(a, o, t, 82.4, 1.1, {type: 'sawtooth', v: .1, q: 420, at: .08}); noise(a, o, t + .05, .9, {v: .14, f: 300, to: 90}); tone(a, o, t + .35, 110, .7, {type: 'triangle', v: .16}); },
+    // 層の移動。勝利やボス登場とは別、深く降りる風と地鳴り。
+    descend2: (a, o, t) => { noise(a,o,t,.8,{v:.21,f:1700,to:240,type:'bandpass',Q:.8}); tone(a,o,t,240,.66,{type:'triangle',v:.13,to:100,at:.12}); tone(a,o,t+.34,105,.55,{type:'sine',v:.23,to:46,at:.03}); },
+    descend3: (a, o, t) => { noise(a,o,t,.95,{v:.25,f:2200,to:170,type:'bandpass',Q:1.1}); tone(a,o,t,290,.9,{type:'triangle',v:.12,to:76,at:.12}); tone(a,o,t+.14,192,.8,{type:'triangle',v:.08,to:58,at:.1}); tone(a,o,t+.43,135,.56,{type:'sine',v:.28,to:40,at:.025}); noise(a,o,t+.43,.48,{v:.13,f:750,to:100}); },
     elite: (a, o, t) => { tone(a, o, t, 98, .6, {type: 'sawtooth', v: .1, q: 600, at: .04}); tone(a, o, t + .12, 146.8, .5, {type: 'triangle', v: .14}); },
     win: (a, o, t) => { arp(a, o, t, [72, 76, 79], .09, .2, {type: 'square', v: .06, q: 3000}); tone(a, o, t + .27, note(84), .6, {type: 'square', v: .07, q: 3000}); tone(a, o, t + .27, note(76), .6, {type: 'triangle', v: .12}); },
     lose: (a, o, t) => arp(a, o, t, [67, 63, 60, 55], .16, .32, {type: 'triangle', v: .26}),
@@ -150,7 +153,7 @@
     ach: (a, o, t) => { arp(a, o, t, [84, 88], .08, .3, {type: 'sine', v: .13}); tone(a, o, t + .16, note(91), .5, {type: 'triangle', v: .1}); },
   };
   const play = (k, p = {}) => {
-    if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
+    if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'descend2', 'descend3', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
     if (DUCK.has(k) && sm) { const g = sm.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.min(g.value, 1), now); g.linearRampToValueAtTime(.4, now + .03); g.linearRampToValueAtTime(1, now + .45); } /* 大事な音の0.45秒だけ、こまかい音を下げる */
     try { S[k](a, SMALL.has(k) ? sm : out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
   };
