@@ -140,7 +140,7 @@ function switchSlot(n){
  toastSlotEpoch++;toastQ.length=0;const to=$('toasts');if(to)to.innerHTML='';
  activeSlot=n;endCh='';endIonMode='power';nextArrival=false;achGroup='all';achStatus='all';loadSlot(q);slotSeen();close();title();return true;
 }
-function title(){ if(!labSession&&!slotReadIssue&&resumeStoryClear())return; MUS.play('title');
+function title(){ if(!labSession&&!slotReadIssue&&(resumeRewind()||resumeStoryClear()))return; MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
   page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt="">${['far','mid'].map(k=>`<div class="cband cb-${k}">${Array(8).fill(`<img src="${url(k==='far'?'title_c_cloudlight':'title_c_clouddark')}" alt="">`).join('')}</div>`).join('')}<img class="cgate" src="${url(RIT.MIRROR)}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-pose="${q.wait}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${RIT.asset(q.lift)}"` : ''} data-leap="${RIT.asset(q.leap)}"><img src="${RIT.asset(q.wait)}" alt=""></span>`).join('')}</div><div class="cmist" aria-hidden="true"><div class="cswirl">${[0,1].map(()=>`<i>${Array(3).fill(`<img src="${url('title_c_clouddark')}" alt="">`).join('')}</i>`).join('')}</div></div><div class="clight" aria-hidden="true"><div class="choly"></div></div><canvas id="rfg" aria-hidden="true"></canvas><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo logoF"><img src="${url('little-hexes-logo-F')}" alt="リトルヘックス LITTLE HEXES" width="1220" height="820"></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go" ${slotReadIssue?'disabled':''}>続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw" ${slotReadIssue?'disabled':''}>新しく始める</button>` : `<button class="btn main" id="nw" ${slotReadIssue?'disabled':''}>はじめる</button>`}</div>
@@ -154,7 +154,7 @@ function title(){ if(!labSession&&!slotReadIssue&&resumeStoryClear())return; MUS
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('確認')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
-function resume(){ if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
+function resume(){ if(resumeRewind())return; if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
 function courses(){
   const n = C.opened(meta), ho = C.hardOpen(meta), hard = ho && set.hard, ultimate=hard&&n===D.COURSES.length&&C.ascPts(C.ascSelection(meta,DEV))>=30;
   page(`<div class="top"><h1>コース選択</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${ho ? `<div class="diff"><div class="seg"><button data-h="0" aria-pressed="${!hard}">通常</button><button data-h="1" aria-pressed="${hard}">高難易度</button></div><p>${hard ? '敵の強さ・数が増加<br>玉のレベル上限 Lv10（Lv7以降は範囲も成長）<br>獲得金貨1.5倍・レア出現率上昇・<b>高難易度限定「ヘックス」出現</b><br>カースも引き続き出現' : '標準難易度'}</p></div>` : ''}${hard?`<section class="asc-course-hard" aria-label="追加の試練"><button class="btn asc-launch" id="ascOpen">アセンション ${C.ascPts(C.ascSelection(meta,DEV))}pt<small>目標 ${C.ascGoal(meta)||'全達成'}${C.ascGoal(meta)?'pt':''}</small></button>${ultimate?'<p class="ultimate-warning"><b>終極試練</b><br>オーバーワールド・高難易度・30ptは最上位の挑戦。後半の精鋭とボスに相転移防壁が加わり、第3層の攻撃と空間変化が激化します。連続被弾で裂傷が重なります（5秒無傷・ジャスト回避で解除）。戦闘中に飲む回復の薬の効果は半分。</p>':''}</section>`:''}<div class="courses">${D.COURSES.slice(0, Math.max(6, n)).map((c, i) => i < n ? `<button class="course ${c.id}" data-c="${c.id}">${img('card_' + c.id, 'c')}${ultimate&&c.id==='overworld'?'<span class="ultimate-badge">終極試練</span>':''}<span class="lab"><b>${c.name}</b><span>難易度 ${c.id==='mirror'?(hard?15:8):c.id==='overworld'?(hard?20:10):(hard?c.lv+6:c.lv)}</span></span>${meta.c[(hard ? 'h_' : 'w_') + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="未解放のコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}クリアで解放</span>` : ''}</span></button>`).join('')}</div>`);
@@ -308,7 +308,7 @@ ${board}</div>`, 'mapwrap');
   scr.firstChild.style.setProperty('--mb', co.bg); const sc = scr.querySelector('.mapscroll'), t = y(id[can[0]]); sc.scrollTop = t - sc.clientHeight * .6;
   $('hm').onclick = title; $('se').onclick = settings; $('bb').onclick = () => balls(map); on('.nd.can', e => enter(e.dataset.n)); bindMapDetails(scr,false);
 }
-function enter(id){ C.enter(run, id); save(); room(); }
+function enter(id){ if(resumeRewind())return; C.enter(run, id); save(); room(); }
 function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: fight, boss: fight, rest, chest, shop, event, workshop, rift, altar})[t](); }
 
 // ---------- 鏡の世界の物語（原画スプライトを使用） ----------
@@ -337,18 +337,64 @@ function resumeStoryClear(){
  if(meta.storySeen?.hoshi)done();else storyScene('hoshi',done);
  return true;
 }
+// ---------- 最終ボス戦・一度だけの時の巻き戻し ----------
+function resumeRewind(){
+  if(labSession||!run)return false;
+  if(run.rewindPending){rewindChoice();return true;}
+  if(run.phase==='rewindRetry'&&run.rewindRetry){rewindChant();return true;}
+  return false;
+}
+function rewindChoice(){
+  const lost=run;if(!lost?.rewindPending)return;
+  MUS.play('event_amb');
+  const saved=write(K.run,lost);
+  page(`<section class="rewind-scene"><h1>もう一度だけ</h1>${img('hero_luna','rewind-portrait')}<p class="say">イシュメルが、時を戻そうとしている。</p><small>ボス戦の直前に戻る。この冒険で一度だけ。</small>${saved?'<button class="btn main" id="rewindYes">時を戻す</button><button class="btn" id="rewindNo">諦める</button>':'<p class="say">保存できませんでした。</p><button class="btn main" id="rewindSaveRetry">保存を再試行</button>'}</section>`,'page rewind-page');
+  if(!saved){$('rewindSaveRetry').onclick=rewindChoice;return;}
+  $('rewindYes').onclick=()=>{
+    if(run!==lost||busy)return;const restored=C.restoreRewind(lost);if(!restored)return;
+    busy=true;if(!write(K.run,restored)){busy=false;return rewindChoice();}
+    run=restored;SFX.play('confirm');rewindChant();
+  };
+  $('rewindNo').onclick=()=>{
+    if(run!==lost||busy)return;busy=true;
+    // Remove the finished adventure before awarding defeat statistics. A refresh cannot claim them twice.
+    if(!write(K.run,null)){busy=false;return rewindChoice();}
+    const result=lost.rewindPending;delete lost.rewindPending;delete lost.rewindCheckpoint;lost.rewindUsed=true;ended(result,true);
+  };
+}
+function rewindChant(){
+  const restored=run,spell={text:'rɯŋ mel ka',meaning:'忘れられた時よ、返れ'}; // ネヴラ語：rɯŋ（忘れられた時間）＋mel（返す）＋ka（祈願）
+  const glyph=window.CHANT?CHANT.NEVRA.enc(spell.text):spell.text;
+  page(`<section class="rewind-scene rewind-cast"><h1>時の返礼</h1><div class="rewind-ring">${img('hero_luna','rewind-portrait')}</div><div class="rewind-words"><span class="nev">${glyph}</span><small>「${spell.meaning}」</small></div><button class="btn main" id="rewindFight">再挑戦</button></section>`,'page rewind-page');
+  $('rewindFight').onclick=()=>{
+    if(run!==restored||busy)return;busy=true;restored.phase='node';
+    if(!write(K.run,restored)){restored.phase='rewindRetry';busy=false;return rewindChant();}
+    SFX.play('gate');fight();
+  };
+}
 // ---------- 戦闘 ----------
 function fight(){
+  if(resumeRewind())return;
   const pending=C.storyKind(meta,run,'beforeBoss');
   if(pending){const r=run,id=run.node;return storyScene(pending,()=>{if(run!==r||run.node!==id)return;C.finishStory(meta,pending);saveMeta();fight();});}
   const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join(''); $('tray').style.setProperty('--n', run.balls.length>8?6:Math.max(6,run.balls.length)); $('tray').classList.toggle('many-orbs',run.balls.length>8); page('<p class="say" style="margin:auto">準備中…</p>');
   if (n.type === 'boss' && run.arts.includes('neck')) run.hp = P().maxHp; /* ボスの首飾り */
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
   if (DEV && dev.ra) run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
-  music(); Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: (run.layer || 1) > 1 ? C.hash(run.seed, run.node, 'arena', run.layer) : C.hash(run.seed, run.node, 'arena'), set, onPreparedDrinks: () => { const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
+  const savedRetry=run.rewindRetry,retry=savedRetry&&savedRetry.course===run.course&&savedRetry.layer===run.layer&&savedRetry.node===run.node?savedRetry:null;if(savedRetry&&!retry)delete run.rewindRetry;
+  const seed=retry?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
+  if(!labSession&&C.rewindEligible(run)){
+    const prior=run.rewindCheckpoint;run.rewindCheckpoint=C.rewindCheckpoint(run,seed,big);
+    if(!write(K.run,run)){run.rewindCheckpoint=prior;page('<p class="say">ボス戦の記録を保存できませんでした。</p><button class="btn main" id="re">再試行</button>');$('re').onclick=fight;return;}
+  }
+  const checkpoint=run.rewindCheckpoint,combatSeed=checkpoint||retry?C.hash(seed,'rewind-combat'):undefined;
+  music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = run.layer || 1; /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
-function ended(r){
+function ended(r,abandoned=false){
+  if(!abandoned&&!labSession&&C.rewindLoss(run,r)){run.rewindPending=JSON.parse(JSON.stringify(r));Battle.stop();ADAPT.stop();return rewindChoice();}
+  if(run){delete run.rewindCheckpoint;delete run.rewindRetry;}
+  if(!labSession&&C.recordBossPast(meta,run,r)){meta.z||={};meta.z[r.bossKey]=1;meta.zn=[...new Set([...(meta.zn||[]),r.bossKey])];saveMeta();}
   const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); C.mergeFightStats(run, r); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
@@ -631,7 +677,7 @@ function dexTabs(){
   return [
     ['敵', [...D.COURSES.map(c => [c.name, [1, 2, 3].flatMap(L => [...(L === 1 ? ['shot', 'rush'].map(k => it(`en_${c.id}_${k}`, `en_${c.id}_${k}`, c[k].name, D.NOTE[`en_${c.id}_${k}`] + `<small>${c.name}の1層</small>`)) : []), ...(D.EXTRA[c.id] || []).filter(q => q.layer === L).map(q => it(`en_${c.id}_${q.id}`, D.exImg(c.id, q), q.name, (D.NOTE[`en_${c.id}_${q.id}`] || D.ROLES[q.role]) + (q.origin?`<small>由来：${Object.values(D.BL).flat(2).find(b=>b.img===q.origin)?.name||'かつての覇者'}</small>`:'') + `<small>${c.name}の${L}層</small>`))]), c.id]), ['特殊敵（共通）', [it('ex_thief', 'sp_thief', '盗っ人', '接触すると金貨を奪い、5秒で逃走する。撃破すれば盗まれた金貨の2倍を取り戻せる。<small>全コース・第2層以降</small>'), it('ex_glut', 'sp_glutton', '食いしんぼう', '玉を飲み込み巨大化し、弾と共に吐き出す。玉を飲み込んでいる間は他の玉のダメージ1.5倍。<small>全コース・第2層以降</small>')], 'special']]],
     ['エリート', [...D.COURSES.map(c => [c.name, [...(D.ELITE_C[c.id] || [])].sort((a,b)=>a.layer-b.layer).map(e => it('el_' + e.id, e.img, e.name, `${e.note || (e.base+'の上位個体。')}${gm(e)}<small>${c.name}の${e.layer}層${c.strictDepth?'限定':'以降'}</small>`)), c.id]), ['共通エリート（森～鏡）',D.ELITE_LAYERS.flat().map(e=>it(e.img,e.img,e.name,D.NOTE[e.img]+gm(e)+`<small>森～鏡・第${e.layer}層限定</small>`)), 'common'], ['異端者（森～鏡）', Object.values(D.RARE).map(q => it(q.img, q.img, q.name, D.NOTE[q.img] + `<small>${q.layer}層目にまれに出現${q.at === 'battle' ? '（通常戦闘に乱入）' : '（エリートと入れ替わり）'}</small>`)), 'rare']]],
-    ['ボス', [...D.COURSES.map(c => [c.name, D.BL[c.id].flatMap((bs,L)=>bs.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b,c.id)+`<small>${c.name}の${L+1}層・ボス</small>`))), c.id]), ['稀少ボス（森～鏡）',D.BOSS_RARE.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b)+'<small>森～鏡の大迷宮の第3層ボスとまれに入れ替わる</small>')), 'rare']]],
+    ['ボス', [...D.COURSES.map(c => [c.name, [...D.BL[c.id].flatMap((bs,L)=>bs.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b,c.id)+`<small>${c.name}の${L+1}層・ボス</small>`))),...D.specialFinalBosses(c.id).map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b,c.id)+`<small>${c.name}の第3層・${b===D.HARD_FINAL_BOSSES[c.id]?'高難易度':'通常難易度'}限定</small>`))], c.id]), ['稀少ボス（森～鏡）',D.BOSS_RARE.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b)+'<small>森～鏡の大迷宮の第3層ボスとまれに入れ替わる</small>')), 'rare']]],
     ['玉', [['基本', D.ELS.filter(b => !D.BALL_UNLOCKS[b]).map(b => it('b_' + b, 'b_' + b, el(b), D.BALLS[b].desc))], ['実績で解放する玉', Object.keys(D.BALL_UNLOCKS).map(b => ({...it('b_'+b,'b_'+b,el(b),D.BALLS[b].desc+'<small>解放：'+D.UNLOCKABLE_BALLS[b]+'</small>', (C.unlockedBallIds ? C.unlockedBallIds(meta) : []).includes(b)), requirement:D.UNLOCKABLE_BALLS[b]}))], ['進化', D.EVOS.map((e, i) => it('evo_' + i, e.tmp ? 'b_' + e.els[0] : 'evo_' + i, e.name, `${e.desc}<small>${e.els.map(el).join(' ＋ ')}${e.ordered ? '（この順番）' : ''}</small>`))], ['形の進化',D.RANK_FORMS.flatMap(k=>[2,3].map(fr=>{const b={...C.mk(k,2),fr};return it(C.formDexKey(b),C.ballImg(b),C.ballName(b),C.formRankDesc(b)+'<small>同じ形・同じ段階の玉を合成</small>');}))], ['合成', fu], ['合成大成功', Object.entries(D.JACKPOTS).map(([k,q]) => it('jackpot_'+k,'b_'+q.base,q.name,q.desc+'<small>形：'+el(q.base)+'／色：'+q.colors.map(el).join(' ＋ ')+'</small>'))], ['極み', D.EVOS.flatMap((x, a) => D.EVOS.map((y, b) => [a, b]).filter(([a, b]) => a < b && D.EVOS[a].els.length === 2 && D.EVOS[b].els.length === 2 && !D.EVOS[a].els.some(k => D.EVOS[b].els.includes(k)))).map(([a, b]) => { const u = {b: null, e: a, e2: b, lv: 1}; return it(C.ultKey(u), C.ballImg(u), C.ultName(u), `${C.ballDesc(u)}<small>${D.EVOS[a].name} ＋ ${D.EVOS[b].name}</small>`); })], ['組み合わせ', [['melt', 'b_fire', 'とける', '凍った敵に炎の玉。1.6倍で、とけた敵は濡れる'], ['shatter', 'b_ice', '砕ける', '凍った敵に、氷と炎いがいの玉。2.5倍'], ['steam', 'b_ice', '蒸気', '燃えている敵に氷の玉。まわりの敵にも当たり、みんな濡れる'], ['shock', 'b_thunder', '感電', '濡れた敵に雷の玉。1.8倍で、電気が遠くまで3回とび、少し止まる'], ['ignite', 'b_poison', '引火', '毒が2つ以上の敵に炎の玉。毒が多いほど大きく爆発']].map(([k, im, n, t]) => it('rx_' + k, im, n, t))]]],
     ['アーティファクト', [['', Object.entries(D.ARTS).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}${k === 'rift_prism' ? '／異界の裂け目限定' : ''}</small>`))], ['アイテム', Object.entries(D.ITEMS).map(([k, q]) => it('it_' + k, C.itemImg({p: k}), q.kind === 'potion' && k !== 'mix' ? q.name : q.name, (q.kind === 'potion' && k !== 'mix' ? `飲む: ${q.drink}<br>投げる: ${q.thr}<small>薬の色と効果は冒険ごとに変化。使用または鑑定で判明</small>` : q.desc + `<small>${{battle: '戦闘の中で使う', map: 'マップのもちもので使う', passive: '持っているだけで効く', potion: '戦闘の中で、飲むか投げる'}[q.kind]}${q.dark ? '・不穏な品' : ''}</small>`)))], ['爆弾', Object.entries(D.BOMBS).map(([k, b]) => it('bo_' + k, D.bombImg(k), b.name, `${b.desc}<small>${b.ch ? 'キャラの最初の爆弾（報酬やお店には出ない）' : b.r === 3 ? 'レジェンド限定の報酬で出る' : 'エピック以上の報酬で出る'}／装備上限：1種類</small>`))]]],
     ['カース', [['',Object.entries(D.CURSES).map(([k,c])=>it('cu_'+k,c.img,c.name,`<span class="gb good">${c.good}</span><span class="gb bad">${c.bad}</span>`))]]],
@@ -695,7 +741,17 @@ function dex(i, course = dexCourse){
     <div class="tabs" role="tablist">${T.map((t, k) => `<button role="tab" aria-selected="${k === i}">${t[0]}<small>${num(flat(t))}/${flat(t).length}</small>${fresh(t) && k !== i ? '<i></i>' : ''}</button>`).join('')}<button role="tab" aria-selected="false">言語</button><button role="tab" aria-selected="false">BGM</button><button role="tab" aria-selected="false">効果音</button></div>
     ${coursePicker}${shown.map(([n, l]) => `${n ? `<h2 class="dh">${n}<small>${num(l)}/${l.length}</small></h2>` : ''}<div class="dex">${l.map(x => x.ok ? `<button class="dx" data-k="${x.k}"><img src="${url(x.im)}" alt="" loading="lazy" ${x.im === 'ic_potion' ? 'style="filter:grayscale(1) brightness(1.55)"' : ''}><b>${x.n}</b>${zn.has(x.k) ? '<em>NEW</em>' : ''}</button>` : x.requirement ? `<button class="dx no" disabled aria-label="未解放：${x.requirement}"><span>？</span><b>未解放</b><small>${x.requirement}</small></button>` : (/^(f_|evo_)/.test(x.im) ? `<button class="dx no sil" disabled aria-label="未発見"><img src="${url(x.im)}" alt="" loading="lazy"><b>？？？</b></button>` : '<button class="dx no" disabled aria-label="未発見"><span>？</span><b>？？？</b></button>')).join('')}</div>`).join('')}`);
   $('bk').onclick = title; on('.tabs button', (e, k) => { dex(k); }); if (courseTab) $('dexCourse').onchange = e => dex(i,e.target.value); const l = shown.flatMap(g=>g[1]); if (l.some(x => zn.has(x.k))) { const s = new Set(l.map(x => x.k)); meta.zn = meta.zn.filter(k => !s.has(k)); saveMeta(); }
-  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); open(`${head(x.n)}<div class="dxbig ${x.k.startsWith('cu_') ? 'cu' : ''}">${img(x.im)}</div><div class="dxt">${x.t}</div>`); $('mClose').onclick = close; });
+  on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); if(x?.ok)dexDetail(x); });
+}
+function dexDetail(x,pastPage=false){
+  if(!x?.ok)return;
+  const memory=C.bossPast(x.k), unlocked=C.bossPastUnlocked(meta,x.k);pastPage=!!(pastPage&&unlocked);
+  const tabs=unlocked?`<div class="dex-past-tabs" role="tablist" aria-label="姿の切り替え"><button class="btn" id="dexCurrent" role="tab" aria-selected="${!pastPage}">現在の姿</button><button class="btn" id="dexPast" role="tab" aria-selected="${pastPage}">かつての姿</button></div>`:'';
+  const author=C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記';
+  const t=pastPage?`<section class="dex-observation"><b>${author}</b><p>${memory.diary}</p></section>`:x.t;
+  open(`${head(pastPage&&memory.name?enemyName(memory.name):x.n)}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?memory.img:x.im)}</div><div class="dxt">${t}</div>`);
+  $('mClose').onclick=close;
+  if(unlocked){$('dexCurrent').onclick=()=>dexDetail(x,false);$('dexPast').onclick=()=>dexDetail(x,true);}
 }
 
 // ---------- 開発者モード ----------
@@ -718,7 +774,7 @@ function labOrb(d){
 }
 function labEnemyOpts(c){
   if(c.target==='elite')return D.elitePool(c.course,+c.layer).map((q,i)=>[i,enemyDevName(q.name)]);
-  if(c.target==='boss')return D.bossPool(c.course,+c.layer).map((q,i)=>[i,enemyDevName(q.name)]);
+  if(c.target==='boss')return D.bossPool(c.course,+c.layer,!!c.hard).map((q,i)=>[i,enemyDevName(q.name)]);
   return [['rush',enemyDevName(C.course(c.course).rush.name)],['shot',enemyDevName(C.course(c.course).shot.name)],...(D.EXTRA[c.course]||[]).filter(q=>q.layer<=+c.layer).map(q=>['x:'+q.id,enemyDevName(q.name)]),['thief','盗っ人'],['glutton','食いしんぼう']];
 }
 function labEnter(){
@@ -769,7 +825,8 @@ function labMenu(keepScroll=false){
   for(const [id,k] of [['labEnemy','enemy'],['labChar','char'],['labIonMode','ionMode']])bind(id,v=>c[k]=v,false);
   bind('labBomb',v=>c.bomb=v);bind('labBombCount',v=>c.bombCount=v);
   for(const [id,k] of [['labHp','hp'],['labCount','count']])bind(id,v=>c[k]=+v,false);
-  for(const [id,k] of [['labWalls','open'],['labHard','hard'],['labAuto','auto'],['labGod','god'],['labSmall','small']])bind(id,v=>c[k]=v==='1',false);
+  bind('labHard',v=>{c.hard=v==='1';c.enemy=labEnemyOpts(c)[0]?.[0];});
+  for(const [id,k] of [['labWalls','open'],['labAuto','auto'],['labGod','god'],['labSmall','small']])bind(id,v=>c[k]=v==='1',false);
   scr.scrollTop=y;
 }
 function labStart(){
@@ -798,12 +855,12 @@ function devMenu(){
   open(`${head('開発者メニュー')}<div class="dv">${!inB?'<button class="btn main" id="devLab">実験室<small>セーブとは独立・玉や敵を自由に試す</small></button>':''}<h2>戦闘</h2><label>無敵${sw('god', '無敵')}</label><label>威力10倍（次の戦闘から）${sw('pow', '威力10倍')}</label>${inB ? `<div class="row grow">${bt('win', 'すぐ勝つ')}${bt('lose', 'すぐ負ける')}</div>` : ''}
     <h2>報酬</h2><label>レアリティ${sel('dRar', dev.rar, [[-1, 'おまかせ'], ...D.RAR.map((q, i) => [i, q.name]), ...((run?run.hard:dev.hard)?[[5,'ヘックス']]:[])])}</label>
     ${inB ? '' : `<div class="row grow">${bt('reward', '報酬画面を出す')}</div><h2>冒険</h2><label>コース${sel('dCo', dev.co, D.COURSES.map(c => [c.id, c.name]))}</label><label>高難易度${sw('hard', '高難易度')}</label><label>層${sel('dLy', dev.ly || 1, D.LAYERS.map((l, i) => [i + 1, l.name]))}</label><div class="row grow">${bt('new', 'このコースで新しく始める')}</div><div class="row grow">${bt('omenStart','旅の契約を試す')}</div>
-    <h2>マスへ飛ぶ${run ? `（いま: ${C.course(run.course).name}${run.hard ? '・高難易度' : ''}）` : ''}</h2><div class="row jump">${Object.entries(D.NODES).map(([k, t]) => bt('go:' + k, t)).join('')}</div><label>異端者${sel('dRa', dev.ra || '', [['', 'ふつう（確率どおり）'], ...Object.values(D.RARE).map(q => [q.id, `${q.layer}層 ${enemyDevName(q.name)}`])])}</label><label>エリート${sel('dEl', dev.el, [[-1, 'おまかせ'], ...D.elitePool(bco,((run&&run.layer)||dev.ly||1)).map((e,i)=>[i,e.name])])}</label><label>ボス${sel('dBo', dev.bo, [[-1, 'おまかせ'], ...D.bossPool(bco,(run&&run.layer)||dev.ly||1).map((b,i)=>[i,b.rareBoss?'稀少：'+b.name:b.name])])}</label>
+    <h2>マスへ飛ぶ${run ? `（いま: ${C.course(run.course).name}${run.hard ? '・高難易度' : ''}）` : ''}</h2><div class="row jump">${Object.entries(D.NODES).map(([k, t]) => bt('go:' + k, t)).join('')}</div><label>異端者${sel('dRa', dev.ra || '', [['', 'ふつう（確率どおり）'], ...Object.values(D.RARE).map(q => [q.id, `${q.layer}層 ${enemyDevName(q.name)}`])])}</label><label>エリート${sel('dEl', dev.el, [[-1, 'おまかせ'], ...D.elitePool(bco,((run&&run.layer)||dev.ly||1)).map((e,i)=>[i,e.name])])}</label><label>ボス${sel('dBo', dev.bo, [[-1, 'おまかせ'], ...D.bossPool(bco,(run&&run.layer)||dev.ly||1,!!(run?run.hard:dev.hard)).map((b,i)=>[i,b.rareBoss?'稀少：'+b.name:b.name])])}</label>
     <h2>もちもの</h2><div class="row grow">${bt('gold', 'お金+500')}${bt('heal', '全回復')}${bt('lv', '玉ぜんぶLv+1')}</div><label>玉${sel('dBall', '', [...D.ELS.map(b => ['b:' + b, D.BALLS[b].name + (D.BALLS[b].notama ? '' : '玉')]), ...D.EVOS.map((e, i) => ['e:' + i, e.name])])}${bt('ball', '追加')}</label><label>アーティファクト${sel('dArt', '', Object.entries(D.ARTS).map(([k, a]) => [k, a.name]))}${bt('art', '追加')}</label><label>カース${sel('dCu', '', Object.entries(D.CURSES).map(([k, a]) => [k, a.name]))}${bt('curse', '追加')}</label>${(run?run.hard:dev.hard)?`<label>ヘックス（高難易度限定）${sel('dHex','',Object.entries(D.HEXES).map(([k,q])=>[k,q.name]))}${bt('hex','追加')}</label>`:''}
     <h2>画面</h2><div class="row grow">${bt('clear', 'クリア')}${bt('over', 'ゲームオーバー')}${bt('toast', '実績の知らせ')}</div><label>図鑑を全開放${sw('dex', '図鑑を全開放')}</label><label>新しい森の音（試作・森の戦闘だけ）${sw('adapt', '新しい森の音（試作）')}</label><label>3層の長い形式の曲（オフで前の曲）${sw('form', '3層の長い形式の曲')}</label><h2>セーブ</h2><div class="row grow">${bt('reset', '選択中の開発者データを消す')}</div>`}</div>`);
   const end = () => { close(); if (inB) Battle.paused = false; }, again = t => { save(); if (t) say(t); const sc = modal.firstChild.scrollTop; if (scr.querySelector('.mapwrap')) map(); devMenu(); modal.firstChild.scrollTop = sc; }; $('mClose').onclick = end;
   if(!inB&&$('devLab'))$('devLab').onclick=labEnter;
-  on('.sw2[data-d]', e => { const k = e.dataset.d; dev[k] = !dev[k]; e.setAttribute('aria-checked', dev[k]); saveDev(); if (k === 'god' && Battle.B) Battle.B.god = dev.god; if (k === 'adapt') { ADAPT.on = !!dev.adapt; if (!ADAPT.on) ADAPT.stop(); } if (k === 'form') MUS.form = dev.form !== false; devLabel(); });
+  on('.sw2[data-d]', e => { const k = e.dataset.d; dev[k] = !dev[k]; e.setAttribute('aria-checked', dev[k]); saveDev(); if (k === 'god' && Battle.B) Battle.B.god = dev.god; if (k === 'adapt') { ADAPT.on = !!dev.adapt; if (!ADAPT.on) ADAPT.stop(); } if (k === 'form') MUS.form = dev.form !== false; if(k==='hard'&&!run){dev.bo=-1;saveDev();devMenu();} devLabel(); });
   for (const [id, k, f] of [['dRar', 'rar', Number], ['dCo', 'co', String], ['dEl', 'el', Number], ['dBo', 'bo', Number], ['dLy', 'ly', Number], ['dRa', 'ra', String],['dOmen','omen',String]]) if ($(id)) $(id).onchange = e => { dev[k] = f(e.target.value); if(k==='co'||k==='ly'){dev.el=-1;dev.bo=-1;} saveDev(); if((k==='co'||k==='ly')&&!run)devMenu(); };
   on('#modal [data-a]', e => { const [a, v] = e.dataset.a.split(':'), pm = perm();
     if (a === 'win' || a === 'lose') { end(); return Battle.force(a === 'win'); }

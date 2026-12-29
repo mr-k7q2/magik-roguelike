@@ -626,3 +626,9 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 .mix button.out{appearance:none;color:inherit;border:none;background:transparent;padding:0;font:inherit;cursor:pointer}
 
 .secret-orb{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border:2px dashed #ad9272;border-radius:50%;background:#e7d6b9;color:#957957;font-size:30px}
+
+/* Boss diary: both portraits are shown only after the recorded defeat. */
+.dex-past-tabs{display:flex;gap:8px;margin:8px 0 12px}.dex-past-tabs>.btn{flex:1;min-width:0;margin:0;padding:9px;font-size:14px}.dex-past-tabs>[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+
+/* Time reversal at the final boss. */
+.rewind-page{display:flex;align-items:center;justify-content:center;min-height:100%;background:radial-gradient(ellipse at 50% 38%,#fff5de 0,#e8d9c7 65%,#c4b7c6 100%)}.rewind-scene{width:min(100%,420px);text-align:center;padding:18px}.rewind-scene h1{font-size:28px;margin:0 0 12px}.rewind-scene>.say{margin:12px 0 3px}.rewind-scene>small{display:block;color:var(--soft);margin-bottom:18px}.rewind-portrait{height:min(29vh,230px);width:100%;object-fit:contain;margin:4px auto}.rewind-scene>.btn{width:100%;margin:8px 0 0}.rewind-ring{position:relative;margin:auto;width:min(100%,230px);isolation:isolate}.rewind-ring:before{content:"";position:absolute;inset:5%;border:3px dashed #967998;border-radius:50%;z-index:-1;animation:rewind-rotate 6s linear infinite;box-shadow:0 0 24px #eabf88 inset}.rewind-words{padding:10px 0 14px}.rewind-words .nev{font-size:32px;display:block}.rewind-words small{display:block;color:var(--soft)}@keyframes rewind-rotate{to{transform:rotate(-360deg)}}@media(prefers-reduced-motion:reduce){.rewind-ring:before{animation:none}}
