@@ -664,6 +664,12 @@ function statusSource(e, k, d, src) { if (src && d >= (e[k] || 0)) e[k + "Src"] 
 function unlockHit(b, e){
   const s = b.s, range=orbRange(s), cd = (key, t) => { B.unlockCD = B.unlockCD || {}; if (B.unlockCD[key] > B.t) return false; B.unlockCD[key] = B.t + t; return true; };
   const note = (key, x=e.x, y=e.y, r=1) => { B.unlockN = B.unlockN || {}; B.unlockN[key] = (B.unlockN[key] || 0)+1; if(B.fx.length<240)B.fx.push({k:'ring',x,y,t:0,l:.35,col:D.BALLS[key].col,r}); };
+  if (s.boltColor && cd('boltColor',.7)) {
+    const r=1.35*range, x=e.x, y=e.y;
+    const targets=[...(!e.dead&&!e.under?[e]:[]),...nearEn(x,y,r,e)].slice(0,3);
+    for(const q of targets){hurt(q,s.dmg*.45,{sub:true,src:s.stat});if(B.fx.length<240)B.fx.push({k:'bolt',x:q.x-.22,y:q.y-2.1,x2:q.x,y2:q.y,t:0,l:.28,sd:rnd(99),col:'#ffe95a'});}
+    if(targets.length){note('bolt',x,y,r);se('chain');}
+  }
   if (s.echoStrike && !e.dead && !e.under && cd('echo',.45)) {
     note('echo'); later(.35,()=>{if(!B||e.dead||e.under)return; B.fx.push({k:'pop',x:e.x,y:e.y-.3,t:0,l:.18,r:.45,col:D.BALLS.echo.col}); hurt(e,s.dmg*.4,{sub:true,src:s.stat});});
   }

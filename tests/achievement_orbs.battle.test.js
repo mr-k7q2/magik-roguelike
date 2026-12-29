@@ -53,5 +53,18 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   }
   Bt.draw();Bt.stop();report[k]='passed';
  }
+ // Lightning remains a chain. Thunderbolt as a fusion color creates a local,
+ // independently cooldown-limited lightning strike instead of another chain.
+ for(const key of ['thunder','bolt']){
+  const r=C.newRun('forest',23);r.balls=[C.mk('wave',3),C.mk(key,3)];C.fuse(r,0,1);await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:23,set:{auto:false,soft:true},onEnd:noop,onHud:noop});
+  const B=Bt.B;while(B.state==='intro')Bt.tick(1/60);B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.en=[];B.warn=[];B.wave=B.waves.length;B.wT=1e9;B.god=true;
+  const mk=(x,y)=>{const e=Bt.addEnemy('rush',x,y);e.hp=e.max=1e6;e.frz=999;e.born=3;return e;};
+  const hit=mk(5.5,5.5),near=mk(6.3,5.5),far=mk(8.7,5.5);
+  const s=B.slots[0].s,b={s,slot:B.slots[0],gen:0,x:hit.x,y:hit.y,vx:7,vy:0,k:1,n:0,t:0,tr:[],small:false};Bt.strike(b,hit);
+  assert(near.hp<near.max,key+' attacks nearby');
+  if(key==='bolt'){assert(s.boltColor&&!s.chain);assert.equal(far.hp,far.max);assert.equal(B.unlockN.bolt,1);const hp=near.hp;Bt.strike(b,hit);assert.equal(near.hp,hp,'global cooldown prevents duplicate bolt');}
+  else {assert(s.chain&&!s.boltColor);assert(far.hp<far.max,'chain can reach further via neighbors');}
+  Bt.draw();Bt.stop();
+ }
  console.log('OK all real achievement orb battle effects:',report);
 })().catch(e=>{console.error(e);process.exitCode=1;});
