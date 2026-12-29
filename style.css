@@ -504,8 +504,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 高難易度切替の直下にだけ追加試練を表示。 */
 .asc-course-hard{margin:8px 0 14px}.asc-course-hard .asc-launch{margin:0 0 4px}
 
-/* 9-11枠では小さく潰さず、2行に並べる。 */
-@media(orientation:portrait){#tray.many-orbs{flex-wrap:wrap;width:calc(var(--s)*6 + 35px);max-width:calc(100vw - 104px)}}
+/* 枠が増えても HUD は二段まで。横スクロールで後ろの玉を確認できる。 */
+@media(orientation:portrait){#tray.many-orbs{display:none;grid-auto-flow:column;grid-template-rows:repeat(2,var(--s));grid-auto-columns:var(--s);width:calc(var(--s)*6 + 43px);max-width:calc(100vw - 104px);padding:2px 6px 9px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:thin}.inbattle #tray.many-orbs{display:grid}}
+.land #tray.wide-tray{display:none;--s:clamp(27px,calc(((100vw - 64dvh)/2 - 34px)/3),50px);grid-auto-flow:column;grid-template-rows:repeat(2,var(--s));grid-auto-columns:var(--s);width:calc(var(--s)*3 + 29px);max-width:calc((100vw - 64dvh)/2 - 12px);padding:2px 6px 9px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:thin}.inbattle.land #tray.wide-tray{display:grid}
+
 
 .ball small .orb-range{display:inline;font-size:inherit;color:#4a772f;font-weight:800}
 
@@ -851,3 +853,52 @@ body .set input[type=range]::-moz-range-track{height:9px;border:1px solid #ad876
 body .set input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:48% 52% 49% 51%;border:2px solid #a6794e;background-color:#ebbf80;background-image:var(--clay-surface);box-shadow:var(--clay-edge),0 2px 2px #63472c4d}
 body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offset:2px;border-radius:14px}
 #screen,#modal .box,.mapscroll{scrollbar-color:#b48c67 #e9cfab;scrollbar-width:thin}
+
+/* 完全踏破専用の立体役物。金色の粘土板→文字の打ち込み→トロフィー→仲間と祝祭。
+   最初の3小節で大きく決まり、その後のファンファーレに自然につなげる。 */
+.grand-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px 13px}
+.grand-skip-btn{font:inherit;font-size:13px;font-weight:800;color:#603c20;border:1px solid #b38a63;border-radius:18px;padding:8px 11px;background:var(--clay-surface),#f3deb6;box-shadow:var(--clay-raise);min-height:36px}
+.grand-skip-btn[hidden]{display:none}
+.grand-clear .victory-party{background:var(--clay-grain),radial-gradient(ellipse at 50% 54%,#ffe9b4cc 0%,#ae632e99 42%,#29172bea 92%),var(--stage-art) center/cover}
+.grand-reveal{display:none}
+.grand-sequence .grand-reveal{display:block;position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.grand-sequence .grand-gate{position:absolute;top:-5%;bottom:-5%;width:54%;background:var(--clay-grain),radial-gradient(ellipse at 30% 20%,#ffebaf,#d49b4c 48%,#905029);border:5px solid #ebbf6a;box-shadow:inset 0 0 0 6px #925128,inset 0 0 0 9px #edc06c,inset 0 6px 16px #fff0bb85,0 6px 12px #3e1c20b3;display:grid;place-content:center;gap:15px;animation:grandGateLeft 1.65s .08s cubic-bezier(.58,.1,.28,1) both}
+.grand-sequence .grand-gate-left{left:-3%;border-radius:0 28px 28px 0}
+.grand-sequence .grand-gate-right{right:-3%;border-radius:28px 0 0 28px;animation-name:grandGateRight}
+.grand-sequence .grand-gate i{display:block;width:clamp(30px,10vw,60px);height:clamp(30px,10vw,60px);transform:rotate(45deg);border:3px solid #e5b66a;border-radius:17px 5px 16px 6px;background:var(--clay-grain),linear-gradient(140deg,#ba8139,#f5d387 45%,#b87a37);box-shadow:inset 2px 3px 3px #ffedbb,3px 3px 0 #9b5e32}
+.grand-sequence .grand-bigword{position:absolute;inset:22% 0 auto;z-index:7;display:flex;justify-content:center;align-items:center;gap:0;white-space:nowrap;letter-spacing:-.1em;font-weight:1000;font-size:clamp(44px,14vw,96px);line-height:1.06;color:#ffe9a2;-webkit-text-stroke:1px #9d411d;paint-order:stroke fill;text-shadow:0 2px 0 #bc7529,0 4px 0 #a45625,0 6px 0 #743b27,0 8px 8px #3c1c21ba;animation:grandBigWord 2.35s .08s both}
+.grand-sequence .grand-bigword span:first-child{animation:grandWordLeft .55s .10s cubic-bezier(.18,.83,.24,1.23) both}
+.grand-sequence .grand-bigword span:last-child{animation:grandWordRight .55s .32s cubic-bezier(.18,.83,.24,1.23) both}
+.grand-sequence .grand-crest{position:absolute;top:13%;left:20%;width:60%;height:52%;display:grid;place-items:center;border-radius:50%;background:var(--clay-grain),radial-gradient(ellipse,#fff6cf 4%,#f4c66e 28%,#c18336 47%,#834324 53%,#ffe5a6 55%,#ae6e36 61%,transparent 63%);z-index:6;filter:drop-shadow(0 7px 6px #2e171977);animation:grandCrest 2.13s 1.46s both}
+.grand-sequence .grand-crest img{height:68%;width:68%;object-fit:contain;filter:drop-shadow(0 6px 2px #632d2677)}
+.grand-sequence .grand-crest i{position:absolute;inset:-12%;border-radius:50%;background:conic-gradient(from 14deg,transparent 0deg,#fff5be66 24deg,transparent 32deg 80deg,#fff5be66 95deg,transparent 112deg 180deg,#fff5be66 195deg,transparent 215deg 260deg,#fff5be66 285deg,transparent 300deg);mask-image:radial-gradient(circle,transparent 30%,#000 48%,transparent 70%);z-index:-1;animation:grandCrestSpin 2s linear 1 both}
+.grand-sequence .grand-trophy{animation:grandTrophy .63s 3.1s cubic-bezier(.2,.82,.19,1.2) backwards}
+.grand-sequence .party-member{animation:grandCast .72s calc(var(--delay) + 2.55s) cubic-bezier(.17,.82,.24,1.12) backwards}
+.grand-sequence .victory-party .victory-hero{animation:grandHeroIn .66s 3s backwards,grandHop 1.73s 4.1s 5 ease-in-out}
+.grand-settled *, .grand-settled .victory-party .victory-hero,.grand-skip-complete *{animation:none!important}
+.grand-settled .grand-reveal{display:none}
+.grand-settled .grand-lights i{opacity:.45}
+@keyframes grandGateLeft{0%,32%{transform:none}54%{transform:translateX(6%)}100%{transform:translateX(-112%)}}
+@keyframes grandGateRight{0%,32%{transform:none}54%{transform:translateX(-6%)}100%{transform:translateX(112%)}}
+@keyframes grandWordLeft{0%{opacity:0;transform:translateX(-50%) scale(1.5) rotate(-12deg)}100%{opacity:1;transform:none}}
+@keyframes grandWordRight{0%{opacity:0;transform:translateX(50%) scale(1.5) rotate(12deg)}100%{opacity:1;transform:none}}
+@keyframes grandBigWord{0%,64%{opacity:1;transform:none}80%{opacity:1;transform:translateY(-39%) scale(.84)}100%{opacity:0;transform:translateY(-90%) scale(.75);visibility:hidden}}
+@keyframes grandCrest{0%{opacity:0;transform:translateY(32%) scale(.52)}24%{opacity:1;transform:translateY(-4%) scale(1.1)}36%,65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-33%) scale(.55);visibility:hidden}}
+@keyframes grandCrestSpin{from{transform:rotate(-28deg)}to{transform:rotate(45deg)}}
+@media(min-width:680px) and (max-height:540px){.grand-actions{grid-column:1}.grand-sequence .grand-bigword{font-size:clamp(42px,8vw,90px)}}
+.soft .grand-reveal{display:none!important}
+@media(prefers-reduced-motion:reduce){.grand-reveal{display:none!important}}
+/* Short card faces with optional, independent disclosure. Opening details does not choose the reward. */
+.card-wrap{display:flex;flex-direction:column;min-width:0;gap:4px;flex:1 1 0}
+.card-wrap>.card{flex:1 1 auto}
+.compact-detail{font-size:13px;line-height:1.5;color:#614b38;background:#f5e5c9;background-image:var(--clay-surface);box-shadow:var(--clay-panel);border:1px solid #c8aa8a;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.compact-detail>summary{display:list-item;padding:9px 12px;cursor:pointer;font-weight:800;min-height:34px;touch-action:manipulation}
+.compact-detail>summary:focus-visible{outline:2px solid #7a5434;outline-offset:2px;border-radius:10px}
+.compact-detail>div{padding:0 12px 10px}
+.card-wrap>.compact-detail{margin:0 7px}
+.card-wrap>.compact-detail:not([open]){align-self:flex-end;background:none;border:0;box-shadow:none}
+.card-wrap>.compact-detail:not([open])>summary{padding:4px 8px;min-height:28px}
+.busy .card-wrap>.compact-detail{pointer-events:none;opacity:.45}
+.course.overworld .lab b{font-size:clamp(18px,5.65vw,28px);max-width:100%;line-height:1.1}
+.course.overworld .lab b .course-word{display:inline-block;white-space:nowrap;font:inherit;color:inherit}
+@media(min-width:640px){.cards:has(>.card-wrap:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.card-wrap>.card{width:100%;flex:1 1 auto}}
