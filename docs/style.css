@@ -1,5 +1,5 @@
-@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=2') format('woff'),url('font/nevra-script.ttf?v=2') format('truetype');font-display:block;unicode-range:U+E100-E11F}
-.nev{font-family:'Nevra',sans-serif;letter-spacing:.08em}
+@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=3') format('woff'),url('font/nevra-script.ttf?v=3') format('truetype');font-display:block;unicode-range:U+E100-E11F}
+.nev{font-family:'Nevra',sans-serif;letter-spacing:0;font-weight:normal}
 :root{--ink:#3a2418;--soft:#7a5a44;--cream:#f9ecd9;--paper:#fff6e8;--line:#c9a27c;--red:#c8462f;--gold:#eab13a;--sh:0 4px 0 #b98d66;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;height:100%;overflow:hidden;background:#f6e5cf;overscroll-behavior:none}
@@ -588,6 +588,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .outer-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.outer-examples .outer-word{margin:4px 0}.outer-examples .outer-glyph{font-size:clamp(27px,8vw,46px)}.lang-example .outer-glyph{font-size:36px}
 
 .lang-alphabet .outer-glyph,.lang-words .outer-glyph{font-size:26px;line-height:1.4}.name-outer{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal}.name-nevra{font-family:Nevra,system-ui,sans-serif;font-weight:normal}.dx .outer-glyph,.dx .nev{line-height:1.4}.outer-choice{font-family:OutsideScript,Nevra,system-ui,sans-serif}
-#bossName.outer-glyph{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal;letter-spacing:.02em}#bossName.nev{font-family:Nevra,system-ui,sans-serif;font-weight:normal;letter-spacing:.04em}.enemy-script-select{font-family:OutsideScript,Nevra,system-ui,sans-serif}.enemy-script-select option{font-family:OutsideScript,Nevra,system-ui,sans-serif}
+#bossName.outer-glyph{font-family:OutsideScript,system-ui,sans-serif;font-weight:normal;letter-spacing:.02em}#bossName.nev{font-family:Nevra,system-ui,sans-serif;font-weight:normal;letter-spacing:0}.enemy-script-select{font-family:OutsideScript,Nevra,system-ui,sans-serif}.enemy-script-select option{font-family:OutsideScript,Nevra,system-ui,sans-serif}
 
 .lang-alphabet>div b{font-size:12px;line-height:1.3}.lang-alphabet>div small{font-size:11px;overflow-wrap:anywhere}
