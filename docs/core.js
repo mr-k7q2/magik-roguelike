@@ -123,10 +123,16 @@ const ultName = x => '極・' + D.EVOS[x.e].name.replace(/玉$/, '') + D.EVOS[x.
 const ultKey = x => 'u_' + Math.min(x.e, x.e2) + '_' + Math.max(x.e, x.e2);
 const dexKey = x => x.e2 != null ? ultKey(x) : x.e !== null ? 'evo_' + x.e : ballImg(x); // 図鑑で開く名前
 const addName = x => (x.add || []).length ? x.add.map(k => D.BALLS[k].name).join('と') + 'の' : '';
-const ballName = x => { if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
+const normalBallName = x => { if (x.e2 != null) return addName(x) + ultName(x); if (x.e !== null) return addName(x) + D.EVOS[x.e].name; const l = els(x); const t = D.BALLS[x.b].notama ? '' : '玉'; /* レーザーは「玉」を付けない（春さんの決め） */ return l.length > 1 ? `${l.slice(1).map(k => D.BALLS[k].name).join('と')}の${D.BALLS[x.b].name}${t}` : D.BALLS[x.b].name + t; };
+// 保存された印も実属性・形と照合し、工房などで必要属性を失った場合は無効化。
+const jackpotMatch = x => { const l = els(x); if (x.e != null || l.length < 3 || l.length > MAXEL || new Set(l).size !== l.length) return null; return Object.keys(D.JACKPOTS).find(k => {const q = D.JACKPOTS[k]; return q.base === l[0] && q.colors.every(c => l.slice(1).includes(c));}) || null; };
+const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
+const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
+const ballName = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const colDesc = k => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k)).join('');
-const ballDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k) : D.BALLS[k].desc).join('／');
+const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k) : D.BALLS[k].desc).join('／');
+const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大当たり】' + jackpotOf(x).desc : '');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
@@ -150,6 +156,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   };
   if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
   if (P.burn) o.burn += 5 * P.atk;
+  if (jackpotOf(x)) o.jackpot = x.j;
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
@@ -168,7 +175,7 @@ function whyNot(run, x, y){ const need = run.arts.includes('scroll') ? 1 : 2, a 
   return 'この組み合わせは合成不可'; }
 function fused(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.lv, y.lv); { const s4 = l.length > 2 ? evoSet(l) : -1; if (s4 >= 0) return {b: l[0], c: l[1] || null, x: l.slice(2), e: s4, lv}; } /* 名前のある3つ・4つの進化が先 */ if (x.e !== null && y.e !== null && x.e2 == null && y.e2 == null) { const ad = [...(x.add || []), ...(y.add || [])]; return {b: l[0], c: l[1] || null, x: l.slice(2), e: x.e, e2: y.e, ...(ad.length ? {add: ad} : {}), lv}; } /* 進化どうし → 極み玉（足した色も持ちこす） */
   if (x.e !== null && y.e === null) return {b: x.b, c: x.c || null, x: x.x || [], e: x.e, ...(x.e2 != null ? {e2: x.e2} : {}), add: [...(x.add || []), ...els(y)], lv}; /* 進化した玉＋基本の玉 → 色を足す（極み玉はどれも属性が4つなので、ここには来ない） */ const e = l.length === 2 ? evoOf(l[0], l[1]) : evoSet(l); return {b: l[0], c: l[1] || null, x: l.slice(2), e: e >= 0 ? e : null, lv}; }
-function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y); if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
+function fuse(run, i, j){ const x = run.balls[i], y = run.balls[j]; if (!canFuse(run, x, y)) return null; const z = fused(x, y), jp = jackpotMatch(z); if (jp) z.j = jp; if (run.char === 'curse' && (run.curses || []).includes('shackle')) z.lv = Math.min(MAXLV, z.lv + 1); /* 呪いの子: 枷の玉の反転 */ run.balls[i] = z; run.balls.splice(j, 1); run.fuses = (run.fuses || 0) + 1; if (run.arts.includes('pot')) { run.stats.hp += 3; run.hp += 3; } /* 錬金術の釜 */ if (run.fuseUp) { z.lv = Math.min(MAXLV, z.lv + 1); run.fuseUp--; } /* 合成の触媒 */ return z; }
 
 // ---- ラン
 /* アイテム（もとは「消耗品」） */
@@ -263,6 +270,7 @@ function workshopPreview(ball, at, color) {
   const z = {...ball};
   if (ball.e != null) { const base = D.EVOS[ball.e].els.length + (ball.e2 == null ? 0 : D.EVOS[ball.e2].els.length); z.add = l.slice(base); }
   else { z.c = l[1]; z.x = l.slice(2); }
+  if (!jackpotOf(z)) delete z.j;
   return z;
 }
 function workshopApply(run, i, at, color) {
@@ -324,6 +332,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

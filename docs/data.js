@@ -67,6 +67,15 @@ EVOS.push(
   {els:['rang','accel','moon','pierce'],   a:'rang', b:'accel',  k:'eternal', name:'永遠のブーメラン', col:'#ffd860', desc:'10秒間、戻らず敵から敵へ飛び続ける'},
 );
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
+// 合成大当たり：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
+const JACKPOTS = {
+  blizzard: {base:'tornado', colors:['ice','thunder'], name:'白雷の吹雪', desc:'親竜巻の3回目の命中で、全属性を引き継ぐ小竜巻を1つ放つ（1発射につき1回）'},
+  prism: {base:'laser', colors:['mirror','split'], name:'万華鏡光線', desc:'親レーザーの初命中から、全属性を引き継ぐ小レーザー2本が左右に発生（1発射につき1回）'},
+  sanctuary: {base:'aura', colors:['barrier','vamp'], name:'祝福の聖域', desc:'発射時に張ったバリアが敵弾を防ぐとHP +2（1.5秒に1回まで）'},
+  rootquake: {base:'quake', colors:['grav','seed'], name:'根脈の地鳴り', desc:'初命中で近くの敵4体を引き寄せ、5秒間攻撃する種を植える（1発射につき1回）'},
+  wildfire: {base:'wave', colors:['wind','fire'], name:'紅蓮の大波', desc:'初命中地点の周囲2.8マスの敵弾を最大8発消す（1発射につき1回）'},
+  venom: {base:'sat', colors:['poison','star'], name:'毒星の環', desc:'3回目の命中で、周囲の敵4体に毒を3つ付与する（1発射につき1回）'}
+};
 const RAR = [{k:'common',name:'ノーマル',col:'#a06a3a'},{k:'rare',name:'レア',col:'#4a78c8'},{k:'epic',name:'エピック',col:'#8a44c8'},{k:'legend',name:'レジェンド',col:'#d89a1a'},{k:'curse',name:'カース',col:'#5d7d1c'}];
 const pct = v => Math.round(v * 100) + '%';
 const STATS = {
@@ -615,6 +624,6 @@ const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'r
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
 for (const e of ELITE_LAYERS.slice(1).flat()) NOTE[e.img]=e.note;
-const API = {LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

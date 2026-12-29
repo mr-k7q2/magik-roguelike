@@ -180,7 +180,7 @@ let uid = 0;
 // ---------- 発射 ----------
 function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !B.q.includes(s)) B.q.push(s); }
 /* ---------- 玉以外のカタチ（2026-12-26 春さんの決め。数字は仮。絵が届くまでは図形で描く） ---------- */
-const fHit = (f, e, k) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: (f.vx || (e.x - B.p.x)) / v, vy: (f.vy || (e.y - B.p.y)) / v, k, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; strike(b, e); };
+const fHit = (f, e, k) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: (f.vx || (e.x - B.p.x)) / v, vy: (f.vy || (e.y - B.p.y)) / v, k, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; strike(b, e); jackpotForm(f, e); };
 const nearF = (x, y, r, skip) => { let t = null, d = r; for (const e of B.en) if (!e.dead && !e.under && !(skip && skip.has(e))) { const q = hyp(e.x - x, e.y - y); if (q < d) { d = q; t = e; } } return t; };
 const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return hyp(px - ax - dx * t, py - ay - dy * t); };
 function formFire(sl, a){ return formMake(sl.s, a, null); }
@@ -188,6 +188,27 @@ function formFire(sl, a){ return formMake(sl.s, a, null); }
 const DV_MAX = 3, MINI = .45;
 function miniForm(S, x, y, a, dv){ if ((B.fm || []).filter(f => f.mini).length >= 24 || !evOk()) return; formMake({...S, dmg: S.dmg * .38}, a, {x, y, sc: MINI, dv}); }
 let evN = 0, evT = -1; const evOk = () => { if (evT !== B.t) { evT = B.t; evN = 0; } return evN++ < 48; }; /* 1コマに生まれる派生は48こまで（重さとフリーズの安全のため。強さの上限ではない） */
+// 特別合成：親の発射だけ、各発射につき1回。派生は形と全色を引き継ぐが大当たりを再起動しない。
+function jackpotForm(f, e){
+  const s = f.s, key = s.jackpot;
+  if (!key || f.mini || f.jp || key === 'sanctuary' || (['blizzard','venom'].includes(key) && f.n < 3)) return;
+  f.jp = true; B.jpN = B.jpN || {}; B.jpN[key] = (B.jpN[key] || 0) + 1;
+  const a = Math.atan2(f.vy, f.vx), x = e.x, y = e.y;
+  if (key === 'blizzard') miniForm(s, x, y, a + Math.PI * .5, 1);
+  else if (key === 'prism') for (const q of [-1, 1]) miniForm(s, x, y, a + q * Math.PI * .5, 1);
+  else if (key === 'rootquake') {
+    for (const q of nearEn(x, y, 2.8, e).filter(q => !q.big).slice(0, 4)) move(q, (x-q.x)*.65, (y-q.y)*.65, q.br);
+    if ((B.tur = B.tur || []).length < 8) B.tur.push({x, y, t:0, l:5, cd:.2, dmg:s.dmg*.35, src:s.stat});
+  } else if (key === 'wildfire') {
+    const shots = B.eb.filter(q => !q.dead && hyp(q.x-x,q.y-y) < 2.8).sort((a,b) => hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y)).slice(0,8);
+    for (const q of shots) { q.dead = true; B.fx.push({k:'pop',x:q.x,y:q.y,t:0,l:.16,r:.3,col:s.col}); }
+  } else if (key === 'venom') {
+    for (const q of nearEn(x,y,2.8,e).slice(0,4)) {q.poi = Math.min(5,(q.poi||0)+3); statusSource(q,'poiD',s.poison*.9,s.stat); q.poiD = Math.max(q.poiD||0,s.poison*.9); q.poiT = 5; spark(q.x,q.y-.4,6,s.col,5);}
+  }
+  B.fx.push({k:'ring',x,y,t:0,l:.4,col:s.col,r:key==='wildfire'||key==='rootquake'||key==='venom'?2.8:1.2});
+  if (B.txt.length < 40) B.txt.push({x,y:y-.9,t:0,v:D.JACKPOTS[key].name,w:1,col:'#ffe27a'});
+  se('confirm');
+}
 function formMake(S, a, o){
   const p = o ? {x: o.x, y: o.y} : B.p, sc = o ? o.sc : 1, f = {k: S.form, s: S, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, dv: o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg}; B.fm = B.fm || [];
   if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; f.l = .6 * (o ? .6 : 1); if (!o) se('shoot'); }
@@ -272,7 +293,7 @@ const limitOn = () => B.limitUntil > B.t;
 const FIRE_T = 3.5; // 玉が戻らなくても、撃ってから この秒数で次を撃てる（2026-12-26 春さんの決め。数字は仮）
 function launch(s){
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); C.recordDamage(B.weaponStats, s.s.stat, 0, {shot: true}); s.ready = false; if (!s.small) { s.gen = (s.gen || 0) + 1; s.reT = FIRE_T; } /* 戻ってくるか、3.5秒たったら次を撃てる（仮） */
-  if (!s.small && s.s.barrier) p.orbBarrier = true; /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
+  if (!s.small && s.s.barrier) { p.orbBarrier = true; p.jpWard = s.s.jackpot === 'sanctuary'; } /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
   if (!s.small && s.s.form && s.s.form !== 'ball') return formFire(s, a); /* 玉以外のカタチ */
   let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; } /* 時計仕掛けの歯車: 10回撃つと、次の玉が2倍 */
   B.balls.push({s: pwS(s.s), slot: s, gen: s.gen, x: p.x, y: p.y, vx: Math.cos(a) * s.s.spd * sp, vy: Math.sin(a) * s.s.spd * sp, bn: s.s.bounce, t: 0, ret: false, k: k0, n: 0, tr: [], rot: rnd(TAU), small: s.small});
@@ -895,6 +916,12 @@ function orbBarrierGuard(b){
   if (!p.orbBarrier || p.inv > 0 || B.god || B.state !== 'play') return false;
   p.orbBarrier = false; b.dead = true; B.orbBlocks = (B.orbBlocks || 0) + 1;
   B.hurtN = (B.hurtN || 0) + 1; /* 盾と同じく「見切った」の判定では被弾として数える。HPや無敵時間は変えない。 */
+  if (p.jpWard && !(B.jpHealT > B.t)) {
+    B.jpHealT = B.t + 1.5; B.jpN = B.jpN || {}; B.jpN.sanctuary = (B.jpN.sanctuary || 0) + 1;
+    const n = Math.min(2, Math.max(0, B.P.maxHp - B.hp)); B.hp += n;
+    if (n) {fx('fx_heal',p.x,p.y-.6,.8,.4); hud(); se('heal');}
+  }
+  p.jpWard = false;
   B.fx.push({k: 'barrierBreak', x: p.x, y: p.y - .55, t: 0, l: .3});
   se('shield'); return true;
 }

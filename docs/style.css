@@ -338,3 +338,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 .legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px}.legend span{min-width:0;line-height:1.15;overflow-wrap:anywhere}.room-colors .btn{font-size:12px}
 #foePill.rift{border-color:#8e54b5;background:#e9d5fa;color:#4f2967}#foePill.rift::after{content:'異界の試練';font-size:11px;font-weight:bold;margin-left:.3em}
+
+/* 秘伝合成：既存の粘土素材を金色の祝福で引き立てる */
+.jackpot-forge{background:radial-gradient(ellipse,#fff6cd88 4%,#f2ab4880 36%,transparent 72%);border-radius:24px}.jackpot-forge .mz{filter:drop-shadow(0 0 18px #ffbb38)}.jackpot-note{display:block;color:#a8680c;margin:.65em 0}
