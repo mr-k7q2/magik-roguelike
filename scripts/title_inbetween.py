@@ -81,7 +81,7 @@ def source(n):return Image.open(A/(n+'.webp')).convert('RGBA')
 def generate():
  for group,(poses,wind,order,w,h) in GROUPS.items():
   for i,(a,b) in enumerate(zip(poses,poses[1:])):
-   for j,im in enumerate(mix(premul(source(a)),premul(source(b)),group=='blue' and i==3),1):save(im,OUT/f'{group}_pose{i}_{j}.webp')
+   for j,im in enumerate(mix(premul(source(a)),premul(source(b)),group=='blue' and i==4),1):save(im,OUT/f'{group}_pose{i}_{j}.webp')
   sheet=source(wind);strips=[Image.new('RGBA',(w*8,h)) for _ in range(2)]
   cache={}
   for i,a in enumerate(order):

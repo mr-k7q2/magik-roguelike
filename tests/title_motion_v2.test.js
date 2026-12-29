@@ -82,22 +82,23 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
    const c=box.children[i].children.find(x=>x.className==='wind'),fit=q.windFit||[1,0,0];
    assert.equal(dx,fit[1]*c.width/q.size[0]);assert.equal(dy,fit[2]*c.height/q.size[1]);assert.equal(dw,c.width*fit[0]);assert.equal(dh,c.height*fit[0]);}
  assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>=820);
- assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_reach_broom')[0]);
+ assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_catch_broom')[0]);
+ assert.equal(R.broomArrival(R.GROUPS[0]),650+(820-650)*2/3);
  console.log('OK 主人公の穏やかな3コマを固定アンカーで描画、他の2組は8コマの風を維持（画素変形なし）');
  const midSeen=box.children.map(()=>new Set());
- let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false,approach=false,waited=false;
+ let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false,approach=false,waited=false,reached=false;
  advance(base+16,base+1952,16,()=>{
    box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);if(e.dataset.frame?.includes("inbetween/"))midSeen[i].add(e.dataset.frame);});
    const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
    if(hero.classList.contains('launched')){heroXs.push(parseFloat(hero.style.left));heroTilts.push(+hero.style.transform.match(/rotate\(([^)]+)deg\)/)[1]);}
    if(broom){separate=true;const br=hero.children.find(x=>x.className==='broom');if(parseFloat(br.style.left)<-hero.offsetLeft)approach=true;}
    if(box.children[1].classList.contains('launched')&&box.children[2].classList.contains('launched')&&!hero.classList.contains('launched'))waited=true;
-   if(/reach_broom|catch_broom|mount_broom|title_dive/.test(hero.dataset.pose)){assert.equal(broom,false,'duplicate broom');merged=true;}
+   if(R.hasCaughtBroom({pose:hero.dataset.pose,frame:hero.dataset.frame})){assert.equal(broom,false,'duplicate broom');merged=true;}else if(hero.dataset.pose==='hero_title_reach_broom'){assert(broom,'separate broom must approach open hand during reach');reached=true;}
    cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
  });
  for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
  for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
- assert.ok(separate&&merged&&approach&&waited);assert.equal(done,1);
+ assert.ok(separate&&merged&&approach&&waited&&reached);assert.equal(done,1);
  assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
  assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[3,6,0]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
  assert.ok(sounds.find(x=>x[0]==='gateFinal')[2]>sounds.filter(x=>x[0]==='gateStep').at(-1)[2]);
@@ -115,6 +116,20 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  assert.equal(slow.box.children[1].dataset.pose,'c_pair_rise');
  tick(b+510);assert.equal(slow.box.children[1].dataset.pose,'c_pair_push');resolve();await Promise.resolve();tick(b+610);assert.equal(slow.box.children[1].dataset.pose,'c_pair_leap');
  readyLater.clear();console.log('OK デコード遅延で無表示にならず、遅れて届いた古い姿を出さない');
+ // Slow catch art: the approaching broom remains in the reaching hand until
+ // a baked-in broom sprite is actually decoded, even after arrival time.
+ let resolveCatch;const waitCatch=new Promise(ok=>resolveCatch=ok);readyLater.set('hero_title_catch_broom',{p:waitCatch});
+ const slowCatch=setup();await Promise.resolve();advance(16,1200);R.enter(()=>{});const c0=now,g=R.GROUPS[0];
+ advance(c0+16,c0+900,16);
+ const h=slowCatch.box.children[0], loose=h.children.find(x=>x.className==='broom');
+ assert(loose,'catch loading must not hide separate broom');
+ assert(h.dataset.pose==='hero_title_reach_broom');assert.equal(R.hasCaughtBroom({pose:h.dataset.pose,frame:h.dataset.frame}),false);
+ const target=R.broomPoint(g,R.broomArrival(g),1,100);
+ assert.equal(target.u,1);assert(Math.abs(target.x-g.broomTarget.x)<1e-8);assert.equal(target.w,g.broomTarget.w);assert.equal(target.y,g.broomTarget.y);assert.equal(target.tilt,g.broomTarget.tilt);
+ resolveCatch();await Promise.resolve();tick(c0+920);
+ assert(R.hasCaughtBroom({pose:h.dataset.pose,frame:h.dataset.frame}));assert(!h.children.some(x=>x.className==='broom'));
+ readyLater.clear();
+ console.log('OK 箒キャッチの読み込み遅延時も飛来箒を保持、握った画に切り替わったフレームだけで消す');
  // Real page replacement: the old canvas disconnects while the cover is fully opaque.
  const landing=setup();await Promise.resolve();advance(16,416);let landed=0;
  R.enter(()=>{assert.equal(flash?.style.opacity,'1');landing.cv.isConnected=false;landed++;});
