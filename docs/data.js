@@ -652,8 +652,8 @@ BL.overworld=[
    {name:'境界の脱皮者',img:'boss_overworld_1_1',pats:['warpfan','clones','prism'],hp:1.02,gim:'phase',sp:{t:'cage',name:'皮膜の反転'},note:'脱ぎ捨てた皮が自らの世界に変わる。'}],
   [{name:'異相の王冠',img:'boss_overworld_2_0',pats:['ring','beam','bouncers'],hp:1.09,gim:'guard',sp:{t:'cross',name:'全相の戴冠'},note:'覇者たちの記憶が一つの概念なき王冠に凝集した。'},
    {name:'生存圧の化身',img:'boss_overworld_2_1',pats:['charge','slam','pull'],hp:1.12,gim:'enrage',sp:{t:'stampede',name:'淘汰の連鎖'},note:'生存競争が生きた圧力となり、あらゆる形を押し流す。'}],
-  [{name:'名付けられぬ原初',img:'boss_overworld_3_0',pats:['ow_prism_wide','pull','ow_rain','ring'],hp:1.12,gim:'reflect',sp:{t:'vortex',name:'世界以前の呼吸'},note:'分かたれる以前の命・物質・時間・意識が同居する。'},
-   {name:'事象の終端',img:'boss_overworld_3_1',pats:['beam','spiral','slam','ow_warpfan'],hp:1.15,gim:'armor',sp:{t:'nova',name:'最後の因果'},note:'有と無の境界、因果そのものの終着点。'}]
+  [{name:'名付けられぬ原初',img:'boss_overworld_3_0',pats:['ow_prism_wide','pull','ow_rain','ring'],hp:1.12,gim:'reflect',sp:{t:'ow_vortex',name:'世界以前の呼吸'},note:'分かたれる以前の命・物質・時間・意識が同居する。'},
+   {name:'事象の終端',img:'boss_overworld_3_1',pats:['beam','spiral','slam','ow_warpfan'],hp:1.15,gim:'armor',sp:{t:'ow_nova',name:'最後の因果'},note:'有と無の境界、因果そのものの終着点。'}]
 ];
 for(const b of BL.overworld.flat())NOTE[b.img]=b.note;
 BOSSES.overworld=BL.overworld[2];
