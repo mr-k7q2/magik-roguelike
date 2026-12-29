@@ -63,7 +63,7 @@ const silence=C.configureRun(C.newRun('forest',19,true),clone(allMeta),false);si
 reset({w_forest:1});b=boot();start(b);b.click('skipOmen');assert(C.omenChosen(b.ui.run));assert.equal(C.activeOmens(b.ui.run).length,0);b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
 reset({});b=boot();start(b);assert.match(b.screen(),/最初の玉を選択/);assert(!b.screen().includes('旅の契約'));b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
 reset({w_forest:1});mem.set('mahoudama.run',JSON.stringify(legacy));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
-b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/8/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/未解放/);
+b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/8/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('未解放'));assert(!b.screen().includes('class="dx no"'));
 console.log('OK real title/routing/reload: twin choice, first and second ball, repeated reload, saved map, trader one-time gold, skip, new players and legacy start, achievements and codex');
 
 // Developer mode has all contracts in its candidate pool; normal progress stays unchanged.
