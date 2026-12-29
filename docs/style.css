@@ -840,3 +840,4 @@ body .slot.meaning-lost{box-shadow:var(--clay-press)}
 body .lab-active #devBtn{background-color:#345e99}
 body #screen.hard .diff .seg button[aria-pressed=true]{background-color:#9b3a42;border-color:#7d2d37}
 body .dx.no,body .ball.none,body .secret-orb{color:#62462f}
+body .board svg line{filter:drop-shadow(0 1.5px 1px #422b1d68)}
