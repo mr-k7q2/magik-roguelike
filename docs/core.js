@@ -344,7 +344,7 @@ function fusedNormal(x, y){ const l = fusedEls(x, y) || els(x), lv = Math.max(x.
 function fused(x,y){
   if(formMerge(x,y)&&fusedEls(x,y)){
     const l=fusedEls(x,y),lv=Math.max(x.lv,y.lv),evo=[x,y].find(q=>q.e!=null),idx=evo?evo.e:(l.length===2?evoOf(l[0],l[1]):evoSet(l));
-    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0?idx:null,lv,fr:formRank(x)+1};
+    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&D.EVOS[idx].els[0]===l[0]?idx:null,lv,fr:formRank(x)+1};
     if(z.e!=null)z.add=l.filter(k=>!D.EVOS[z.e].els.includes(k));
     return z;
   }

@@ -13,7 +13,7 @@ for(const k of D.RANK_FORMS){
 const r=run();r.balls=[f('laser',2,3),C.mk('blade',3)];let z=C.fuse(r,0,1);assert.equal(z.e,C.evoOf('laser','blade'));assert.equal(C.formRank(z),2);r.balls.push(f('laser',2,3,['fire']));z=C.fuse(r,0,1);assert.equal(z.e,C.evoOf('laser','blade'));assert.deepEqual(C.els(z),['laser','blade','fire']);assert.equal(C.formRank(z),3);
 r.balls=[f('quake',2,2,['seed','grav']),f('quake',2,4,['seed','ice'])];z=C.fuse(r,0,1);assert(C.jackpotKey(z));assert.equal(C.formRank(z),3);assert.equal(C.els(z).length,4);
 assert.equal(C.formRank(C.workshopPreview(f('wave',3,2,['fire']),1,'ice',r)),3);
-assert(!C.canFuse(r,C.mk('fire',2),C.mk('fire',2)));
+assert(!C.canFuse(r,C.mk('fire',2),C.mk('fire',2)));r.balls=[f('blade',1,2,['laser']),f('blade',1,2)];z=C.fuse(r,0,1);assert.equal(C.formBase(z),'blade');assert.equal(C.formRank(z),2);
 r.balls=[C.mk('wave',2)];let mat=null;for(let i=0;i<5000&&!mat;i++)mat=C.cards(r,C.rng(i),5,{only:'ball',force:0}).find(c=>c.duplicate&&c.b==='wave');
 assert(mat,'form material can appear as actual reward');assert.match(C.cardInfo(r,mat).tag,/形進化の素材/);C.apply(r,mat,{});assert.equal(r.balls.length,2);assert.equal(r.balls[0].lv,2);assert.equal(r.balls[1].lv,2);assert(C.canFuse(r,...r.balls));r.balls=Array.from({length:C.slots(r)},()=>C.mk('wave',2));C.apply(r,mat,{});assert.equal(r.balls.length,C.slots(r));assert(r.balls.every(x=>x.lv===2));
 console.log('OK 9 form ranks: acquisition, old saves, color union, limits, level, normal/recipe/jackpot/workshop compatibility');

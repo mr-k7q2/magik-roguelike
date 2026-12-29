@@ -46,5 +46,20 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   else {assert.equal(extra.size,fr-1,k+' exact nonrecursive extra shapes');if(k==='aura')assert.equal(maxAura,fr);}
   report[k+fr]={hits:stat.hits,damage:Math.round(stat.damage),forms:forms.size,extra:extra.size,maxSat,maxAura,boltFx};Bt.stop();
  }
+ // Rank III alongside both new independent color effects: actual parent and extra shape retain them.
+ for(const k of ['wave','aura','bolt','sat','laser']){
+  const r=C.newRun('forest',19),set={auto:false,soft:true,shake:false};r.balls=[{...C.mk(k,3),fr:3,c:'rainbow',x:['accel']}];r.items=[];
+  await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:19,set,onEnd:noop});const B=Bt.B;while(B.state==='intro')Bt.tick(1/60);
+  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.warn=[];B.wave=B.waves.length;B.en=[];B.eb=[];B.wT=1e9;B.grw=[];B.small=[];B.god=true;
+  B.p.x=5.5;B.p.y=9.5;B.aim=-Math.PI/2;
+  for(const [x,y] of [[5.5,8.5],[5.4,7.9],[5.8,7.3],[6.7,8.8],[4.3,8.8]]){const e=Bt.addEnemy('rush',x,y);e.hp=e.max=1e6;e.frz=999;e.born=3;}
+  B.q=[B.slots[0]];B.qT=0;Bt.tick(1/60);const s=B.slots[0].s;assert(s.grow>0&&s.accel>0&&s.formRank===3);
+  if(k==='bolt')assert(B.slots[0].reT<3.5,'acceleration shortens bolt reload');
+  const active=new Set();for(let i=0;i<140;i++){Bt.tick(1/60);for(const f of B.fm||[])if(!f.mini){active.add(f);assert(f.s.grow>0&&f.s.accel>0);} }
+  if(['wave','aura','laser'].includes(k))assert.equal([...active].filter(f=>f.rankExtra).length,2);
+  if(k==='sat')assert([...active].some(f=>f.n2===6));
+  assert(Object.values(B.weaponStats).some(q=>q.img===C.ballImg(r.balls[0])&&q.damage>0));Bt.stop();
+ }
+ console.log('OK rank III + rainbow/acceleration in 5 real shape battles');
  console.log('OK actual form rank firing/damage/draw (27 fights):',JSON.stringify(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});

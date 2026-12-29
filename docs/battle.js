@@ -259,7 +259,7 @@ const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l =
 const orbRange=s=>s?.rangeScale||1;
 // 形進化は親の発射だけ。追加形は控えめな威力で全属性を継ぐが、再増殖と秘伝の再起動をしない。
 function formFire(sl, a, mult=1, allowRank=true){
-  const s=sl.s,rank=allowRank?(s.formRank||1):1,k=s.form;
+  const s=allowRank?sl.s:{...sl.s,formRank:1},rank=s.formRank||1,k=s.form;
   if(rank<2||k==='sat'||k==='chain')return formMake(s,a,null,mult);
   const fan=['beam','tornado','spin'].includes(k),angles=fan?(rank===2?[-.13,.13]:[0,-.22,.22]):Array(rank).fill(0);
   const main=angles[0];formMake(s,a+main,null,mult);
