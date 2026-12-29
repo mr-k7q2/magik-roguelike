@@ -15,8 +15,8 @@ const staticEls={screen:el(),modal:el(),toasts:el(),items:el(),itemPop:el(),cv:e
 const document={body:el(),getElementById(k){const e=staticEls.screen.querySelector('#'+k)||staticEls.modal.querySelector('#'+k)||staticEls.itemPop.querySelector('#'+k);return e||staticEls[k]||(staticEls[k]=el());},createElement:()=>el(),querySelectorAll(sel){return [...staticEls.screen.querySelectorAll(sel),...staticEls.modal.querySelectorAll(sel)];},querySelector(){return null;},addEventListener:noop};
 class Image {constructor(){this.width=512;this.height=512;}set src(_){this.onload?.();}}
 class DOMMatrix {translate(){return this;}scale(){return this;}}
-const store=new Map(), calls=[];
-const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+const store=new Map(), calls=[];let failSave=false;
+const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>{if(failSave&&k==='mahoudama.run')throw Error('quota');store.set(k,v);},removeItem:k=>store.delete(k)};
 const fake=new Proxy({}, {get(t,k){if(k in t)return t[k];return noop;}});
 const context={C,D,document,Image,DOMMatrix,location:{search:'?debug'},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance,console,requestAnimationFrame:()=>0,cancelAnimationFrame:noop,addEventListener:noop,setTimeout:()=>0,clearTimeout:noop,localStorage,matchMedia:()=>({matches:false}),SFX:{play:k=>cues.push(k),vol:noop},MUS:{play:noop,vol:noop,heat:noop,pace:noop},ADAPT:{setVol:noop},FX:{at:noop,stop:noop,mid:()=>[0,0],hearts(){calls.push('hearts');assert.match(staticEls.screen.innerHTML,/HP 41\/70/);}}};
 context.window=context;vm.createContext(context);
@@ -39,5 +39,19 @@ a.phase='map';a.char='kinoko';a.balls=[C.mk('wave',3),C.mk('seed',4)];const n=a.
 delegated(staticEls.screen.querySelector('[data-orb-peek]'));assert.match(staticEls.modal.innerHTML,/波 Lv3/);assert.match(staticEls.modal.innerHTML,/種玉 Lv4/);click(document.getElementById('mClose'));
 click(document.getElementById('evmap'));click(staticEls.modal.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='altar'));assert.match(staticEls.modal.innerHTML,/<h1>代償の祭壇<\/h1>/);click(document.getElementById('mClose'));assert.match(staticEls.modal.innerHTML,/<h1>地図<\/h1>/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(a),snap);
 for(const L of [1,2]){const q=C.newRun('mirror',13);q.layer=L;q.map=C.makeMap(13,L);q.node=q.map.flat().find(n=>n.type==='boss').id;q.phase='reward';q.hp=20;q.balls=[C.mk('fire',3)];q.reward={boss:true,cards:[],gold:0,h:0};UI.run=q;UI.reward();cues.length=0;click(document.getElementById('sk'));assert.match(staticEls.screen.innerHTML,new RegExp('第'+(L+1)+'層'));assert(cues.includes('descend'+(L+1)));assert(!cues.some(k=>['clear','jackpot','boss'].includes(k)));}
+// Reload between saved boss award and the descent animation: recover from the actual persisted map state.
+for(const L of [1,2]){
+ const q=C.newRun('forest',71+L);q.layer=L;q.map=C.makeMap(q.seed,L,q.course);q.hp=22;q.balls=[C.mk('fire',3)];q.gold=151;q.phase='node';q.node='boss';const expected=C.derive(q).maxHp;C.leave(q);
+ UI.run=q;const stored=JSON.parse(store.get('mahoudama.run'));assert.equal(stored.pos,'boss');assert.deepEqual(C.choices(stored),[]);
+ UI.run=stored;UI.resume();assert.equal(UI.run.layer,L+1);assert.equal(UI.run.hp,22+Math.round((expected-22)*.75));assert.equal(UI.run.gold,151);assert.deepEqual(UI.run.path,[]);assert.equal(JSON.parse(store.get('mahoudama.run')).layer,L+1);assert(C.choices(UI.run).length>0);
+ const hp=UI.run.hp;UI.resume();assert.equal(UI.run.layer,L+1);assert.equal(UI.run.hp,hp);
+}
+// A quota failure in descent may be retried without adding a second layer or a second heal.
+{
+ const q=C.newRun('forest',101);q.hp=20;q.balls=[C.mk('fire',3)];q.phase='node';q.node='boss';C.leave(q);UI.run=q;
+ failSave=true;UI.resume();assert.match(staticEls.screen.innerHTML,/保存を再試行/);assert.equal(UI.run.layer,2);const hp=UI.run.hp;assert.equal(JSON.parse(store.get('mahoudama.run')).layer,1);
+ click(document.getElementById('descentSaveRetry'));assert.equal(UI.run.layer,2);assert.equal(UI.run.hp,hp);
+ failSave=false;click(document.getElementById('descentSaveRetry'));assert.equal(UI.run.layer,2);assert.equal(UI.run.hp,hp);assert.equal(JSON.parse(store.get('mahoudama.run')).layer,2);
+}
 const audio=fs.readFileSync(require.resolve('../docs/sfx.js'),'utf8');const sfxctx={window:null,addEventListener:noop,document:{addEventListener:noop},console};sfxctx.window=sfxctx;vm.createContext(sfxctx);vm.runInContext(audio,sfxctx);assert(sfxctx.SFX.names.includes('descend2')&&sfxctx.SFX.names.includes('descend3'));
 console.log('OK real UI handlers: room details, character, inventory, altar/peek, no run mutations and distinct descent cues');

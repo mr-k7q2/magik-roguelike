@@ -50,6 +50,11 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  // Actual intro, consume a potion in battle and alter transient state, then fail.
  ticks(b,240);assert(B.boss);const startPos=[B.boss.x,B.boss.y],initialHp=B.boss.hp;
  assert(!b.UI.run.preDrinks);assert(!b.UI.run.guard1);
+ assert.deepEqual(saveRun(b).preDrinks,['power'],'final attempt restart preserves paid potion');
+ // Also simulate an old version's save that erased the prepared potion after activation.
+ const oldSave=saveRun(b);delete oldSave.preDrinks;b.mem.set('mahoudama.run',JSON.stringify(oldSave));b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);
+ assert.deepEqual(clone(b.UI.run.rewindCheckpoint),cp);assert.deepEqual(clone(b.UI.run.preDrinks),['power']);assert.equal(B.bossKey,key);ticks(b,240);assert(!b.UI.run.preDrinks);assert.deepEqual(saveRun(b).preDrinks,['power']);
+
  b.Battle.useItem(0,'drink');assert.equal(b.UI.run.items.length,1);B.coins=99;B.kills=8;B.statTaken=70;B.statBombs=4;B.justN=2;B.cbMax=300;
  const beforeMeta=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/時を戻す/);assert.deepEqual(clone(b.UI.meta.c),beforeMeta);assert(saveRun(b).rewindPending);
  // Reload while choosing, and storage failure before restoration cannot permit retry or consume the right.
@@ -59,6 +64,9 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  // Reload at casting scene, then actual retry same seed, boss, map and initial spawn/HP.
  b=boot(false,b.mem);assert.match(b.screen(),/時の返礼/);b.click('rewindFight');B=await ready(b);assert.equal(B.bossKey,key);assert.deepEqual(clone(B.m),arena);assert.equal(B.run.rewindUsed,true);assert.deepEqual(withoutRewind(B.run),initialRunStart);
  ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);assert.equal(B.run.items.length,2);
+ assert.deepEqual(saveRun(b).preDrinks,['power'],'paid potion preserved across retry reload');
+ b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);assert.equal(B.bossKey,key);assert(B.run.rewindUsed);assert.deepEqual(clone(B.run.preDrinks),['power']);ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);
+
  const before2=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.combo300,before2.combo300);
  // New adventure may rewind again; choose abandon after a high-difficulty Overworld loss, once only.
  b.UI.title();r=makeRun('overworld',true);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);B.justN=3;const d=b.UI.meta.c.dodge||0;die(b);assert.match(b.screen(),/時を戻す/);

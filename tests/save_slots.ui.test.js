@@ -57,6 +57,11 @@ b.slot(1);assert.equal(b.ui.slot,1);
 // Corrupt target/current record must never be rewritten or interpreted as a fresh playable slot.
 const broken='{"v":1,"broken":';mem.set(rkey(3),broken);b.click('saveSelect');assert.match(b.modal(),/読込エラー/);assert(!b.slotButton(3));assert.equal(mem.get(rkey(3)),broken);
 mem.set('mahoudama.selectedSlot','3');b=boot();assert.equal(b.ui.slot,3);assert.match(b.screen(),/読み込めません/);assert.match(b.screen(),/id="nw" disabled/);b.click('nw');assert.match(b.screen(),/セーブデータ 3/);assert.equal(mem.get(rkey(3)),broken);b.slot(1);assert.equal(b.ui.slot,1);assert.equal(mem.get(rkey(3)),broken);
+// Parseable but incomplete/corrupt maps are still unreadable: preserve their exact data and other slots.
+for(const corrupt of [({...legacyRun,map:null}),({...legacyRun,map:legacyRun.map.map((r,i)=>i===0?r.map(n=>({...n,next:['missing-destination']})):r)}),({...legacyRun,phase:'node',node:'missing-node'}),({...legacyRun,phase:'reward',node:'boss',reward:null})]){
+ const raw=JSON.stringify(corrupt);mem.set(rkey(3),raw);mem.set('mahoudama.selectedSlot','3');b=boot();assert.equal(b.ui.slot,3);assert.match(b.screen(),/読み込めません/);assert.match(b.screen(),/id="nw" disabled/);assert.equal(mem.get(rkey(3)),raw);b.slot(1);assert.equal(b.ui.slot,1);assert.equal(mem.get(rkey(3)),raw);
+}
+mem.set(rkey(3),broken);
 // Separate developer namespace, including selected slot.
 const normalBefore=clone([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')));
 b=boot(true);assert.equal(b.ui.slot,1);assert.equal(C.opened(b.ui.meta),D.COURSES.length);b.slot(2);assert.equal(b.ui.slot,2);b.ui.run={...C.newRun('forest',555),char:'',phase:'map'};b=boot(true);assert.equal(b.ui.slot,2);assert.equal(b.ui.run.seed,555);assert.equal(get('mahoudama.dev.selectedSlot'),2);assert.deepEqual([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')),normalBefore);

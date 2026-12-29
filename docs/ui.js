@@ -23,11 +23,22 @@ let activeSlot=slotNumber(rawRead(KP+'selectedSlot').value), slotReadIssue=false
 const slotWriteFailures=new Set();
 const K={get run(){return slotKey(activeSlot,'run');},get meta(){return slotKey(activeSlot,'meta');},get last(){return slotKey(activeSlot,'lastPlayed');},set:KP+'set',selected:KP+'selectedSlot',dev:'mahoudama.dev.opt'};
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function savedRouteOK(r){
+ // 旧版も同じ v1 の地図形式。欠けた地図や遷移先のない保存を、空データ扱いしない。
+ if(!Array.isArray(r.map)||!r.map.length||r.map.some(row=>!Array.isArray(row)||!row.length||row.some(n=>!record(n)||typeof n.id!=='string'||!Array.isArray(n.next)||!Object.hasOwn(D.NODES,n.type))))return false;
+ const ns=r.map.flat(),ids=new Set(ns.map(n=>n.id));
+ if(ids.size!==ns.length||ns.some(n=>n.next.some(k=>!ids.has(k))))return false;
+ if(!['start','node','map','reward','rewindRetry'].includes(r.phase))return false;
+ if(r.pos!=null&&!ids.has(r.pos)||r.node!=null&&!ids.has(r.node))return false;
+ if(['node','reward','rewindRetry'].includes(r.phase)&&!ids.has(r.node))return false;
+ if(r.phase==='reward'&&(!record(r.reward)||!Array.isArray(r.reward.cards)))return false;
+ return true;
+}
 function slotData(n){
  const rr=rawRead(slotKey(n,'run')),mm=rawRead(slotKey(n,'meta')),tt=rawRead(slotKey(n,'lastPlayed'));
  const r=rr.value,m=mm.value;
  // 壊れたJSON・異なる版・予期しない構造は空セーブと見なして上書きしない。
- const runOK=rr.ok&&(r===null||(record(r)&&r.v===1&&!!C.course(r.course)&&Array.isArray(r.balls)&&Array.isArray(r.arts)&&Array.isArray(r.path)&&record(r.stats)));
+ const runOK=rr.ok&&(r===null||(record(r)&&r.v===1&&!!C.course(r.course)&&Array.isArray(r.balls)&&Array.isArray(r.arts)&&Array.isArray(r.path)&&record(r.stats)&&savedRouteOK(r)));
  const metaOK=mm.ok&&(m===null||(record(m)&&(m.c===undefined||record(m.c))&&(!m.z||record(m.z))&&(!m.zn||Array.isArray(m.zn))));
  return {run:runOK?r:null,meta:metaOK&&m?m:null,last:tt.ok&&Number.isFinite(tt.value)&&tt.value>0?tt.value:null,bad:!runOK||!metaOK};
 }
@@ -154,7 +165,9 @@ function title(){ if(!labSession&&!slotReadIssue&&(resumeRewind()||resumeStoryCl
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('確認')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
-function resume(){ if(resumeRewind())return; if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
+// カードの演出中に再読込すると、受け取った報酬は保存済みだが層の移動だけが残る。
+const pendingDescent=r=>r?.phase==='map'&&r.pos==='boss'&&r.path?.at(-1)==='boss'&&r.layer<C.finalLayer(r);
+function resume(){ if(resumeRewind())return;if(pendingDescent(run))return deeper(); if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
 function courses(){
   const n = C.opened(meta), ho = C.hardOpen(meta), hard = ho && set.hard, ultimate=hard&&n===D.COURSES.length&&C.ascPts(C.ascSelection(meta,DEV))>=30;
   page(`<div class="top"><h1>コース選択</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${ho ? `<div class="diff"><div class="seg"><button data-h="0" aria-pressed="${!hard}">通常</button><button data-h="1" aria-pressed="${hard}">高難易度</button></div><p>${hard ? '敵の強さ・数が増加<br>玉のレベル上限 Lv10（Lv7以降は範囲も成長）<br>獲得金貨1.5倍・レア出現率上昇・<b>高難易度限定「ヘックス」出現</b><br>カースも引き続き出現' : '標準難易度'}</p></div>` : ''}${hard?`<section class="asc-course-hard" aria-label="追加の試練"><button class="btn asc-launch" id="ascOpen">アセンション ${C.ascPts(C.ascSelection(meta,DEV))}pt<small>目標 ${C.ascGoal(meta)||'全達成'}${C.ascGoal(meta)?'pt':''}</small></button>${ultimate?'<p class="ultimate-warning"><b>終極試練</b><br>オーバーワールド・高難易度・30ptは最上位の挑戦。後半の精鋭とボスに相転移防壁が加わり、第3層の攻撃と空間変化が激化します。連続被弾で裂傷が重なります（5秒無傷・ジャスト回避で解除）。戦闘中に飲む回復の薬の効果は半分。</p>':''}</section>`:''}<div class="courses">${D.COURSES.slice(0, Math.max(6, n)).map((c, i) => i < n ? `<button class="course ${c.id}" data-c="${c.id}">${img('card_' + c.id, 'c')}${ultimate&&c.id==='overworld'?'<span class="ultimate-badge">終極試練</span>':''}<span class="lab"><b>${c.name}</b><span>難易度 ${c.id==='mirror'?(hard?15:8):c.id==='overworld'?(hard?20:10):(hard?c.lv+6:c.lv)}</span></span>${meta.c[(hard ? 'h_' : 'w_') + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="未解放のコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}クリアで解放</span>` : ''}</span></button>`).join('')}</div>`);
@@ -295,7 +308,7 @@ function bindMapDetails(root,peek){
   mapDetail(k,()=>{map(true);modal.querySelector('.mapscroll').scrollTop=pos;});
  },root);
 }
-function map(peek){ peek = peek === true; /* ボタンから呼ぶとクリックの印が来るので、true のときだけ */ if(!peek&&run.phase==='map'){if(C.initBagGift(run))save();if(run.bagGift>0)return bagGiftPick();} if (!peek) MUS.play('map'); /* peek: イベントの途中に見るだけの地図（春さん 2026-12-27） */
+function map(peek){ peek = peek === true; /* ボタンから呼ぶとクリックの印が来るので、true のときだけ */ if(!peek&&pendingDescent(run))return deeper();if(!peek&&run.phase==='map'){if(C.initBagGift(run))save();if(run.bagGift>0)return bagGiftPick();} if (!peek) MUS.play('map'); /* peek: イベントの途中に見るだけの地図（春さん 2026-12-27） */
   const co = C.course(run.course), can = C.choices(run), H = (run.layer===4?125:96), top = 110, N = run.map.length - 1, total = top + N * H + 70, x = n => n.type === 'boss' ? 50 : 11 + n.c * 19.5 + (C.hash(run.seed, n.id) % 5 - 2) * .6, y = n => n.type === 'boss' ? top - 20 : top + (N - n.r) * H - 10 + (C.hash(run.seed, n.id, 'y') % 21 - 10), all = run.map.flat(), id = Object.fromEntries(all.map(n => [n.id, n])), cur = run.pos ? id[run.pos] : null, went = [...run.path];
   let reach = new Set(), q = [...can]; while (q.length) { const i = q.pop(); if (!reach.has(i)) { reach.add(i); q.push(...id[i].next); } }
   const lines = all.flatMap(n => n.next.map(i => { const m = id[i], done = went.includes(n.id) && went[went.indexOf(n.id) + 1] === i, go = cur === n && can.includes(i); return `<line x1="${x(n)}%" y1="${y(n)}" x2="${x(m)}%" y2="${y(m)}" stroke="${co.mirror ? done ? '#f0a020' : go ? '#2a4a9a' : '#4a6aa8' : done ? '#ffd34a' : go ? '#fff8d8' : '#fff3dc'}" stroke-opacity="${done || go ? 1 : reach.has(n.id) ? .8 : .3}" stroke-width="${done || go ? 6 : 4}" stroke-dasharray="${done ? '' : '2 10'}" stroke-linecap="round"/>`; })).join('');
@@ -382,13 +395,17 @@ function fight(){
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
   if (DEV && dev.ra) run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
   const savedRetry=run.rewindRetry,retry=savedRetry&&savedRetry.course===run.course&&savedRetry.layer===run.layer&&savedRetry.node===run.node?savedRetry:null;if(savedRetry&&!retry)delete run.rewindRetry;
-  const seed=retry?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
+  const priorCP=run.rewindCheckpoint,before=priorCP?.before;
+  const savedCP=C.rewindEligible(run)&&before?.seed===run.seed&&before.course===run.course&&before.layer===run.layer&&before.node===run.node&&!!before.hard===!!run.hard?priorCP:null;
+  // 古い保存で準備薬だけ消されていた場合も、決戦の元の記録から取り戻す。
+  if(savedCP&&!Object.hasOwn(run,'preDrinks')&&Array.isArray(savedCP.before.preDrinks))run.preDrinks=[...savedCP.before.preDrinks];
+  const seed=retry?.seed??savedCP?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??savedCP?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
   if(!labSession&&C.rewindEligible(run)){
-    const prior=run.rewindCheckpoint;run.rewindCheckpoint=C.rewindCheckpoint(run,seed,big);
+    const prior=run.rewindCheckpoint;run.rewindCheckpoint=savedCP||C.rewindCheckpoint(run,seed,big);
     if(!write(K.run,run)){run.rewindCheckpoint=prior;page('<p class="say">ボス戦の記録を保存できませんでした。</p><button class="btn main" id="re">再試行</button>');$('re').onclick=fight;return;}
   }
   const checkpoint=run.rewindCheckpoint,combatSeed=checkpoint||retry?C.hash(seed,'rewind-combat'):undefined;
-  music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
+  music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey??checkpoint?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { if(checkpoint||retry)return;const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = Math.min(3,run.layer||1); /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
 function ended(r,abandoned=false){
@@ -446,9 +463,11 @@ function finalDescent(gold,curseLoss){
 }
 // 層のボスを倒したあと: 減ったHPの75%を回復して、ひとつ深い層へ
 function deeper(){
-  const p = P(), hp0 = run.hp, hk = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]heal=(\d+)/) || [])[1], h = C.heal(run, Math.round((p.maxHp - run.hp) * (hk ? +hk / 100 : .75)), perm()); /* 開発用: ?debug&heal=50 で回復の割合だけ変える */ window.__deep = {L: run.layer, before: hp0, max: p.maxHp}; C.nextLayer(run); save(); if (window.__deep) { window.__deep.after = run.hp; window.__deep.h = h; (window.__deeps = window.__deeps || []).push(window.__deep); window.__deep = null; } const L = D.LAYERS[run.layer - 1], co = C.course(run.course);
+  if(!pendingDescent(run))return map();
+  const p = P(), hp0 = run.hp, hk = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]heal=(\d+)/) || [])[1], h = C.heal(run, Math.round((p.maxHp - run.hp) * (hk ? +hk / 100 : .75)), perm()); /* 開発用: ?debug&heal=50 で回復の割合だけ変える */ window.__deep = {L: run.layer, before: hp0, max: p.maxHp}; C.nextLayer(run); if (window.__deep) { window.__deep.after = run.hp; window.__deep.h = h; (window.__deeps = window.__deeps || []).push(window.__deep); window.__deep = null; } const L = D.LAYERS[run.layer - 1], co = C.course(run.course),next=run;
+  const show=()=>{if(run!==next)return;if(!save()){page('<p class="say">次の層へ進む記録を保存できませんでした。</p><button class="btn main" id="descentSaveRetry">保存を再試行</button>');$('descentSaveRetry').onclick=show;return;}
   page(`<div class="deep L${run.layer} ${co.id}"><p class="dn">${co.name}</p><h1>${co.depthNames?L.name+'<br>'+co.depthNames[run.layer-1]:L.name}</h1><p class="say">${co.id==='overworld'?(run.layer===2?'かつての覇者は、もはや同じ形ではない。':'物質も生物も法則も、区別を失い始める。'):'さらに深くへ'}<br><small>HP +${h}　敵の強さ・種類が増加</small></p><button class="btn main" id="nx">進む</button></div>`); SFX.play(run.layer === 3 ? 'descend3' : 'descend2');
-  FX.at(80, () => FX.flash(co.mirror ? '#fff6d8' : co.id === 'space' ? '#3a0a5a' : run.layer > 2 ? '#3a0008' : '#24002a', .7, .6)); $('nx').onclick = map;
+  FX.at(80, () => FX.flash(co.mirror ? '#fff6d8' : co.id === 'space' ? '#3a0a5a' : run.layer > 2 ? '#3a0008' : '#24002a', .7, .6)); $('nx').onclick = map;};show();
 }
 // 合成で玉の並びが変わったあと、使えなくなった強化カードを入れかえる
 function fixCards(cs){ cs.forEach((c, i) => { if ((c.k === 'up' && (!run.balls[c.i] || (run.balls[c.i].c === null && run.balls[c.i].e === null) || c.img !== C.ballImg(run.balls[c.i])))) cs[i] = {k: 'stat', s: 'atk', r: c.r}; }); save(); }
