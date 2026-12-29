@@ -67,7 +67,7 @@ function castOn(ft){const box=$('cast');if(!box||!window.RIT)return;const all=[.
 function tapGate(ft, go){ const a = window.SFX && SFX.ctx ? SFX.ctx() : null; if (!ft || !SFX.on || !a || a.state === 'running') { go(); return; }
   const el = document.createElement('button'); el.id = 'tap'; el.className = 'tapstart'; el.innerHTML = '<b>タップして開始</b>'; $('screen').appendChild(el);
   el.onclick = () => { el.remove(); MUS.play('title'); go(); }; }
-function title(){ MUS.play('title');
+function title(){ if(resumeStoryClear())return; MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
   page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt="">${['far','mid'].map(k=>`<div class="cband cb-${k}">${Array(8).fill(`<img src="${url(k==='far'?'title_c_cloudlight':'title_c_clouddark')}" alt="">`).join('')}</div>`).join('')}<img class="cgate" src="${url(RIT.MIRROR)}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-pose="${q.wait}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${RIT.asset(q.lift)}"` : ''} data-leap="${RIT.asset(q.leap)}"><img src="${RIT.asset(q.wait)}" alt=""></span>`).join('')}</div><div class="cmist" aria-hidden="true"><div class="cswirl">${[0,1].map(()=>`<i>${Array(3).fill(`<img src="${url('title_c_clouddark')}" alt="">`).join('')}</i>`).join('')}</div></div><div class="clight" aria-hidden="true"><div class="choly"></div></div><canvas id="rfg" aria-hidden="true"></canvas><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo logoF"><img src="${url('little-hexes-logo-F')}" alt="リトルヘックス LITTLE HEXES" width="1220" height="820"></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go">続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">新しく始める</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
@@ -173,8 +173,36 @@ ${board}</div>`, 'mapwrap');
 function enter(id){ C.enter(run, id); save(); room(); }
 function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: fight, boss: fight, rest, chest, shop, event, workshop, rift, altar})[t](); }
 
+// ---------- 鏡の世界の物語（原画スプライトを使用） ----------
+const STORY = {
+ hoshi:{bg:'sc_hoshi_gate',hero:'hero_hoshi',heading:'星の向こうから',line:'……あれ？　静かな宇宙に、ホシが現れた。',ritual:'ホシは星々を集め、静かに呪文を唱える。',next:'鏡の世界への道が開いた！　ホシが仲間になった。',duration:5900,cue:1000},
+ lunaPrison:{bg:'sc_luna_prison',hero:'hero_luna',heading:'鏡の牢獄',line:'鏡の奥に、囚われたルナの姿が……。',next:'結界を破るには、この層のボスを倒さなければ。',duration:4200,cue:600},
+ lunaRescue:{bg:'sc_luna_prison',hero:'hero_luna',heading:'月の救出',line:'ボスの魔力が消え、結界がほどけていく。',next:'ルナが自由になった！　次の冒険から選択できます。',duration:4400,cue:1300}
+};
+function storyScene(k,next){
+ const q=STORY[k];if(!q)return next();
+ const soft=!!set.soft;let finished=false,timer=null,cue=null,ritualCue=null;close();MUS.play('event_amb');
+ page(`<section id="storyScene" class="story-scene ${k}${soft?' story-soft':''}" aria-label="${q.heading}"><header><span>忘れられた世界</span><h1>${q.heading}</h1></header><div class="story-stage">${rimg(q.bg,'story-bg')}<i class="story-glimmer" aria-hidden="true"></i>${rimg(q.hero,'story-character')}${k.startsWith('luna')?rimg('fx_luna_prison','story-cage'):''}${k==='hoshi'?`<div class="story-ritual" aria-hidden="true">${[0,1,2].map(i=>rimg('fx_star','story-star s'+i)).join('')}${rimg('fx_hoshi_mirror','story-mirror')}</div>`:''}</div><div class="story-copy"><p>${q.line}</p>${q.ritual?`<p class="story-ritual-copy">${q.ritual}</p>`:''}<strong>${q.next}</strong></div><button class="btn story-skip" id="storySkip">スキップ　›</button></section>`,'page story-page');
+ const el=$('storyScene');
+ const finish=()=>{if(finished||$('storyScene')!==el)return;finished=true;clearTimeout(timer);clearTimeout(cue);clearTimeout(ritualCue);next();};
+ $('storySkip').onclick=finish;
+ cue=setTimeout(()=>{if(!finished&&$('storyScene')===el)SFX.play(k==='lunaPrison'?'opening':k==='lunaRescue'?'heal':'reveal',{n:0});},q.cue);
+ if(k==='hoshi')ritualCue=setTimeout(()=>{if(!finished&&$('storyScene')===el)SFX.play('gateFinal');},3500);
+ timer=setTimeout(finish,q.duration);
+}
+// 結果を保存してから物語へ入る。途中リロードでは同じ演出・結果を再開するだけで、勝利は二重計上しない。
+function resumeStoryClear(){
+ const q=meta.storyPending;
+ if(!q || q.k!=='hoshi' || !q.s || !q.r)return false;
+ if(run&&run.seed===q.s.seed&&run.course===q.s.course){run=null;save();}
+ const done=()=>{C.finishStory(meta,q.k);delete meta.storyPending;saveMeta();cleared(q.s,q.r,q.nw?C.course(q.nw):null,q.nh,'hoshi');};
+ if(meta.storySeen?.hoshi)done();else storyScene('hoshi',done);
+ return true;
+}
 // ---------- 戦闘 ----------
 function fight(){
+  const pending=C.storyKind(meta,run,'beforeBoss');
+  if(pending){const r=run,id=run.node;return storyScene(pending,()=>{if(run!==r||run.node!==id)return;C.finishStory(meta,pending);saveMeta();fight();});}
   const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join(''); $('tray').style.setProperty('--n', Math.max(6, run.balls.length)); page('<p class="say" style="margin:auto">準備中…</p>');
   if (n.type === 'boss' && run.arts.includes('neck')) run.hp = P().maxHp; /* ボスの首飾り */
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
@@ -183,6 +211,7 @@ function fight(){
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = run.layer || 1; /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
 function ended(r){
+  const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); C.mergeFightStats(run, r); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return over(s, r); }
   run.hp = r.hp; if (r.nodmg) ach('nodmg', 1, end); if (r.big) ach('big', 1, end); if (r.rareWin) ach('rare', 1, end); delete run.forceRare;
@@ -194,8 +223,10 @@ function ended(r){
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.MAXLV); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
     save(); SFX.play('jackpot'); return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　威力 +${15 * rank}%・反射回数 +${rank}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer']);
   }
-  if (r.boss && (run.layer || 1) < D.LAYERS.length) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * ((run.curses || []).includes('wrath') ? 2 : 1)); oathCut(); run.gold += gold; run.phase = 'reward'; run.reward = {gold, h: 0, boss: true, nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return reward(true); } // 層のボス: いい報酬をもらって次の層へ
-  if (r.boss) { const o = C.opened(meta), ho = C.hardOpen(meta); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); for(const [k,n] of C.achievementClear(run))ach(k,n,true); const s = run; run = null; save(); return cleared(s, r, C.opened(meta) > o ? D.COURSES[o] : null, C.hardOpen(meta) && !ho); }
+  if (r.boss && (run.layer || 1) < D.LAYERS.length) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * ((run.curses || []).includes('wrath') ? 2 : 1)); oathCut(); run.gold += gold; run.phase = 'reward'; run.reward = {gold, h: 0, boss: true, nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } if(story==='lunaRescue')run.reward.story=story; /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return reward(true); } // 層のボス: いい報酬をもらって次の層へ
+  if (r.boss) { const o = C.opened(meta), ho = C.hardOpen(meta); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); for(const [k,n] of C.achievementClear(run))ach(k,n,true); const s = run, nw=C.opened(meta)>o?D.COURSES[o]:null, nh=C.hardOpen(meta)&&!ho;
+    if(story==='hoshi'){meta.storyPending={k:'hoshi',s,r,nw:nw?.id||null,nh};saveMeta();run=null;save();return resumeStoryClear();}
+    run=null;save();return cleared(s,r,nw,nh,story==='curse'?'curse':null); }
   oathCut(); const rr = R('reward'), gold = Math.round((10 + n.r * 1.5 + rr() * 8 + r.coins + (n.type === 'elite' ? 35 : 0)) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,n.type==='elite') * (n.type === 'elite' && (run.curses || []).includes('wrath') ? 2 : 1)) + (run.arts.includes('tree') ? 8 : 0) /* 金のなる木 */, h = p.regen ? C.heal(run, p.regen, perm()) : 0; run.gold += gold; let egg = null; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.MAXLV); if (c.length) { egg = C.pick(R('egg'), c); egg.lv++; } } /* ふしぎな卵 */
   run.phase = 'reward'; run.reward = {gold, h, elite: n.type === 'elite', nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + (run.hard ? D.HARD.luck : 0), min: n.type === 'elite' ? 2 : 0, max: n.type === 'elite' ? 2 : 3, boost: 0, /* エリート: カードはエピック（春さんの決め）。アーティファクトはレア以上 */ curse: n.type === 'elite' ? D.HARD.curseElite : D.HARD.curse, force: DEV ? dev.rar : -1}), egg: egg ? `${C.ballName(egg)} Lv${egg.lv}` : null}; if (n.type === 'elite') { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; /* エリート: エピックのカードを1枚と、レア以上のアーティファクトを3つから1つ */ if (run.arts.includes('hmark') && !run.reward.cards.some(c => c.k === 'art')) { const b = C.artCard(run, rr, u); if (b) run.reward.cards[run.reward.cards[2].k==='hex'?1:2] = b; } /* 狩人の印 */ } if (r.rareWin) rareReward(r, rr); save(); reward(true);
 }
@@ -204,9 +235,14 @@ function rareReward(r, rr){ const q = D.RARE[r.rareWin], w = run.reward; if (!q)
 /* 灰の誓い: 戦闘のたびに最大HP -2。30より下がらない */
 function oathCut(){ if (!(run.curses || []).includes('oath')) return; if (run.char === 'curse') { run.oathUp = Math.min(20, (run.oathUp || 0) + 1); return; } /* 呪いの子: 灰の誓いの反転 */ const m = P().maxHp; if (m > 30) { run.stats.hp -= Math.min(2, m - 30); run.hp = Math.min(run.hp, P().maxHp); } }
 function reward(show){
+  if(run.reward?.story==='lunaRescue'){
+    const r=run,w=run.reward,done=()=>{if(run!==r||run.reward!==w)return;C.finishStory(meta,'lunaRescue');delete w.story;w.rescuedLuna=true;saveMeta();save();reward(show);};
+    if(!meta.storySeen?.lunaRescue)return storyScene('lunaRescue',done);
+    delete w.story;w.rescuedLuna=true;save();
+  }
   const w = run.reward, lose = w.art && !run.arts.includes(w.art); if (lose) { C.apply(run, {k: 'art', a: w.art, r: 1}, perm()); save(); } /* 前のセーブ: 自動でもらうアーティファクト */
   if (w.cardDone && w.arts && !w.artDone) return artPick();
-  page(`<div class="plate">${img('ui_clear')}<b>${w.boss ? 'ボス撃破！' : w.nodmg ? '無傷で勝利！' : '勝利！'}</b></div><div class="row"><span class="chip">${img('ic_coin')}+${w.gold}</span>${w.h ? `<span class="chip">${img('fx_heal')}HP +${w.h}</span>` : ''}${w.art ? `<span class="chip">${img(D.ARTS[w.art].img)}${D.ARTS[w.art].name}　${D.ARTS[w.art].desc}</span>` : ''}${w.egg ? `<span class="chip">${img('node_chest')}卵から… ${w.egg}</span>` : ''}</div><p class="say">報酬を1つ選択</p><div class="cards">${w.cards.map(c => card(c)).join('')}</div><div class="row">${ballBtn()}${run.reroll ? `<button class="btn" id="rr">引き直す<small>残り${run.reroll}回</small></button>` : ''}<button class="btn" id="sk">見送る<small>+15金</small></button></div>${chips()}`);
+  page(`<div class="plate">${img('ui_clear')}<b>${w.boss ? 'ボス撃破！' : w.nodmg ? '無傷で勝利！' : '勝利！'}</b></div>${w.rescuedLuna?`<div class="story-unlock">${rimg('hero_luna','story-unlock-hero')}<div><small>新しい仲間が解放されました</small><b>ルナ</b><span>次の冒険から選択できます</span></div></div>`:''}<div class="row"><span class="chip">${img('ic_coin')}+${w.gold}</span>${w.h ? `<span class="chip">${img('fx_heal')}HP +${w.h}</span>` : ''}${w.art ? `<span class="chip">${img(D.ARTS[w.art].img)}${D.ARTS[w.art].name}　${D.ARTS[w.art].desc}</span>` : ''}${w.egg ? `<span class="chip">${img('node_chest')}卵から… ${w.egg}</span>` : ''}</div><p class="say">報酬を1つ選択</p><div class="cards">${w.cards.map(c => card(c)).join('')}</div><div class="row">${ballBtn()}${run.reroll ? `<button class="btn" id="rr">引き直す<small>残り${run.reroll}回</small></button>` : ''}<button class="btn" id="sk">見送る<small>+15金</small></button></div>${chips()}`);
   if ($('rr')) $('rr').onclick = () => { if (busy) return; run.reroll--; w.cards = C.cards(run, R('reroll' + run.reroll + (run.itemN || 0)), 3, {luck: P().luck,curse:w.elite||w.boss?D.HARD.curseElite:D.HARD.curse}); save(); reward(); }; /* 引き直しの札 */
   if (show) { scr.firstChild.classList.add('show'); deal(w.cards.map(c => c.r), 260); FX.at(130, () => { const [x, y] = FX.mid(scr.querySelector('.plate')); FX.burst(x, y, {n: 26, v: 420}); FX.ring(x, y, '#ffe27a', 190); }); FX.at(330, () => { const c = scr.querySelector('.chip'); if (c) FX.coins(...FX.mid(c).slice(0, 2), 10); }); }
   on('.card', (e, i) => { if (busy) return; const c = w.cards[i], more = w.arts && !w.artDone, nx = more ? artPick : w.boss ? deeper : map; C.apply(run, c, perm()); w.cardDone = true; if (!more) leaveTracked(); save(); if (c.k === 'curse'||c.k==='hex') SFX.play('curse'); else if (c.k === 'item') SFX.play('pickup'); pick(e, c.r, nx); }); $('sk').onclick = () => { if (busy) return; const more = w.arts && !w.artDone, nx = more ? artPick : w.boss ? deeper : map; run.gold += 15; w.cardDone = true; if (!more) leaveTracked(); save(); nx(); }; $('bb').onclick = () => balls(() => { fixCards(w.cards); reward(); });
@@ -370,8 +406,8 @@ function weaponResults(s) {
   return `<section class="weapon-results" aria-label="戦闘統計"><div class="weapon-title"><h2>戦闘統計</h2><span>WEAPON BREAKDOWN</span></div><div class="weapon-total"><div><small>総ダメージ</small><strong>${fmtStat(total)}</strong></div><div><small>平均DPS${s.statsPartial ? '（参考）' : ''}</small><b>${fmtStat(total / Math.max(1,s.time || 0))}</b></div></div><div class="weapon-overview"><span>被ダメージ <b>${fmtStat(fs.taken)}</b></span><span>爆弾使用 <b>${fmtStat(fs.bombs)}</b></span><span>ジャスト回避 <b>${fmtStat(fs.dodges)}</b></span></div><div class="weapon-list">${cells}</div><p class="weapon-note">敵の実際のHP減少を集計（過剰ダメージを除く）。継続ダメージは現在の最大威力の武器に計上し、命中数とは別。武器が進化・合成で変わったときは別行に残ります。${s.statsPartial ? '<br>この冒険の途中から集計を開始したため、以前の戦闘は含まれていません。' : ''}</p></section>`;
 }
 /* イラストに描き直さず、キャラ選択・実戦と同じ個別の絵を集合させる。前列にプレイ中のキャラ。 */
-const victoryParty = ch => {
-  const others = D.CHARS.filter(c => c.id !== ch), cast = others.map((c,i) => {
+const victoryParty = (ch,m=null) => {
+  const others = D.CHARS.filter(c => c.id !== ch && (!m||C.charUnlocked(m,c.id))), cast = others.map((c,i) => {
     const pos = [[8,4],[33,0],[59,0],[84,4],[8,45],[28,39],[72,39],[92,45]][i] || [50,8];
     return `<span class="party-member" style="--px:${pos[0]}%;--py:${pos[1]}%;--delay:${i * .08}s"><img src="assets/${D.heroImg(c.id, '_cheer')}.webp" alt="${statEsc(c.name)}"></span>`;
   }).join('');
@@ -385,8 +421,8 @@ function over(s, r){ endCh = s.char || ''; SFX.play('lose'); MUS.play('over');
   page(`<div class="plate">${img('ui_clear')}<b>ゲームオーバー</b></div>${img('sc_over_cut', 'end lose')}${r.name ? `<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}に敗北……</p>` : ''}${results(s, 300)}${medals(s, 800)}${weaponResults(s)}${ballRow(s)}<p class="say" style="font-size:14px">実績による永続強化は、次の冒険にも引き継がれます</p><div class="row ends"><button class="btn main" id="a">もう一度</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show fin');
   $('a').onclick = courses; $('b').onclick = title; boom(false);
 }
-function cleared(s, r, nw, nh){ endCh = s.char || ''; SFX.play('clear'); MUS.play('clear');
-  page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div>${victoryParty(endCh)}<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を撃破！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">新コース解放<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh"><b>高難易度</b>解放（全コース）</p>' : ''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${weaponResults(s)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">次のコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
+function cleared(s, r, nw, nh, newChar=null){ endCh = s.char || ''; SFX.play('clear'); MUS.play('clear');
+  page(`<div class="plate">${img('ui_clear')}<b class="${C.course(s.course).name.length > 3 ? 'ln' : ''}">${C.course(s.course).name} クリア！</b></div>${victoryParty(endCh,meta)}<p class="say">${s.hard ? '<b class="hdt">高難易度</b>　' : ''}${r.name}を撃破！</p>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">新コース解放<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b></p></div>` : ''}${nh ? '<p class="say new nh"><b>高難易度</b>解放（全コース）</p>' : ''}${newChar?`<div class="story-unlock">${rimg(D.heroImg(newChar),'story-unlock-hero')}<div><small>新しい仲間が解放されました</small><b>${D.CHARS.find(c=>c.id===newChar).name}</b><span>次の冒険から選択できます</span></div></div>`:''}${medals(s, nw ? 1350 : 600)}${results(s, 450)}${weaponResults(s)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">次のコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin');
   $('a').onclick = courses; $('b').onclick = title; FX.at(90, () => { const [x, y] = FX.mid(scr.querySelector('.party')); FX.flash('#fff6d0', .6, .4); FX.rays(x,y,'#ffe6ae',Math.max(innerWidth,innerHeight)*.78,1.8); FX.confetti(260, {rain: 2.6}); FX.quake(); for (let i = 0; i < 5; i++) FX.pillar(innerWidth * (.1 + i * .2), i % 2 ? '#ffb52e' : '#fff0a0', innerWidth * .16, 1.6, i * .11); });
   FX.at(440, () => { const [x, y] = FX.mid(scr.querySelector('.hop')); FX.burst(x, y, {n: 80, v: 640, s: 13, c: ['#fff','#ffc64b','#ff8ad0','#9fdcff']}); FX.ring(x, y, '#ffe27a', 280, .9); });
   for (const t of [2200, 4000, 6100]) FX.at(t, () => { const e = scr.querySelector('.party'); if (!e || e.getBoundingClientRect().bottom <= 0) return; const [x,y] = FX.mid(e); FX.confetti(130, {rain: 1.25}); FX.ring(x,y,'#fff6c8',190,.75); });

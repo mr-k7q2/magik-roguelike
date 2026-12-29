@@ -358,3 +358,60 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 個別実績装着と敵強化の選択 */
 .meta-summary{padding:14px;background:var(--paper);border-radius:18px;margin-bottom:14px;text-align:center}.meta-summary>b{font-size:18px}.meta-summary p{font-size:13px;line-height:1.5;margin:6px 0 12px}.meta-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.meta-filters label{min-width:0;font-size:12px;font-weight:700}.meta-filters select{width:100%;padding:9px 4px;border-radius:9px;font:inherit;background:#fff7e6;color:#342818}.md.equipped{outline:2px solid #80a150;outline-offset:-2px}.md .perk-toggle{width:96%;min-height:42px;border-radius:11px;border:1px solid #b39b72;background:#fff7e6;font-weight:800;color:#342818;margin-top:auto}.md .perk-toggle[aria-pressed=true]{background:#dbe9c1;border-color:#66863e;color:#294c1c}.md .perk-toggle:disabled{opacity:.55}.asc-launch{width:100%;margin:6px 0 12px}.asc-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px;background:var(--paper);border:2px solid #ddc7a9;border-radius:17px;text-align:left;color:#342818;margin-bottom:10px}.asc-option img{width:48px;height:48px;object-fit:contain}.asc-option span{flex:1;min-width:0}.asc-option b,.asc-option small{display:block}.asc-option small{font-size:12px;line-height:1.35}.asc-option em{font-style:normal;font-weight:800;min-width:40px;text-align:center}.asc-option[aria-checked=true]{background:#f2dfd6;border-color:#bd6a59}.asc-option[aria-checked=true] em{color:#8e352c}.asc-result{font-weight:700}.chr.locked-char{filter:saturate(.55);opacity:.8;cursor:not-allowed}.chr.locked-char .ctr{color:#713c2e;font-weight:800}
+
+/* 鏡の世界の物語。原画をそのまま動かし、閃光やカメラ揺れを使わない。 */
+.story-page{max-width:620px;min-height:100%;justify-content:center;background:#f6e5cf}
+.story-scene{display:flex;flex-direction:column;gap:14px;background:#17152d;color:#f7e9d9;border:3px solid #59476e;border-radius:24px;overflow:hidden;padding:clamp(12px,3vw,20px);box-shadow:0 15px 35px #26152c29}
+.story-scene header{text-align:center}.story-scene header span{font-size:11px;letter-spacing:.2em;color:#d7c8e6}.story-scene header h1{font-size:clamp(20px,5vw,30px);margin:4px 0 0;line-height:1.25;color:#fff6eb}
+.story-stage{isolation:isolate;position:relative;overflow:hidden;height:clamp(240px,47dvh,440px);border-radius:16px;background:radial-gradient(ellipse at 65% 30%,#40365c,#18162d 65%);border:1px solid #b6a5cd55}
+.story-stage .story-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0}
+.story-stage .story-character{position:absolute;z-index:2;left:50%;bottom:9%;width:42%;height:64%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 8px 10px #14102588)}
+.story-stage .story-cage{position:absolute;z-index:3;left:50%;bottom:4%;width:76%;height:82%;object-fit:contain;transform:translateX(-50%)}
+.story-glimmer{position:absolute;z-index:1;left:52%;top:40%;width:7px;height:7px;background:#fff2d8;border-radius:50%;box-shadow:0 0 15px 7px #ffe4b44d;opacity:0}
+.story-scene.hoshi .story-character{animation:storyHoshi 5.9s ease-out both;bottom:8%;width:46%;height:66%}
+.story-scene.hoshi .story-glimmer{animation:storyGlimmer 2.1s ease-out both}
+@keyframes storyHoshi{0%,15%{opacity:0;transform:translate(-62%,7%) scale(.88)}24%{opacity:1;transform:translate(-60%,4%) scale(.91)}35%{opacity:1;transform:translate(-50%,0) scale(1)}63%,100%{opacity:1;transform:translate(-85%,0) scale(.94)}}
+@keyframes storyGlimmer{0%,25%,100%{opacity:0;transform:scale(.5)}48%{opacity:.8;transform:scale(1)}75%{opacity:.2;transform:scale(1.5)}}
+.story-scene.lunaPrison .story-character{filter:brightness(.85) drop-shadow(0 8px 9px #13102c80)}
+.story-scene.lunaPrison .story-cage{animation:storyCageHeld 4.2s ease-in-out both}
+@keyframes storyCageHeld{0%{opacity:.96}50%{opacity:.8}100%{opacity:.96}}
+.story-scene.lunaRescue .story-cage{animation:storyCageRelease 4.4s ease-out both}
+.story-scene.lunaRescue .story-character{animation:storyLunaRelease 4.4s ease-out both}
+@keyframes storyCageRelease{0%,18%{opacity:1}54%,100%{opacity:0}}
+@keyframes storyLunaRelease{0%,25%{filter:brightness(.85) drop-shadow(0 8px 9px #13102c80);transform:translate(-50%,0)}65%,100%{filter:brightness(1) drop-shadow(0 8px 9px #13102c80);transform:translate(-50%,2%) scale(1.05)}}
+.story-copy{min-height:70px;text-align:center;line-height:1.5;font-size:clamp(12px,3.5vw,15px)}
+.story-copy p{margin:0 0 6px;color:#e5d9eb}.story-copy strong{display:block;color:#ffdfaa;font-size:1.05em;animation:storyCopy 4.2s ease-out both}
+@keyframes storyCopy{0%,30%{opacity:0}50%,100%{opacity:1}}
+.story-skip{display:block;min-height:46px;width:100%;background:#f1e2c6;color:#30223f;border-color:#aa91be}
+.story-unlock{display:flex;align-items:center;gap:14px;border:2px solid #c6a8db;border-radius:17px;padding:12px;background:linear-gradient(120deg,#f8e8dc,#eee1f4);color:#422d59}
+.story-unlock-hero{width:clamp(70px,25vw,130px);height:clamp(85px,30vw,150px);object-fit:contain}.story-unlock>div{display:flex;flex-direction:column;gap:5px}.story-unlock b{font-size:20px}.story-unlock span,.story-unlock small{font-size:12px}
+.story-scene.story-soft .story-character,.story-scene.story-soft .story-cage,.story-scene.story-soft .story-glimmer,.story-scene.story-soft .story-copy strong{animation:none}
+.story-scene.story-soft.lunaRescue .story-cage{opacity:0}
+@media(prefers-reduced-motion:reduce){.story-scene .story-character,.story-scene .story-cage,.story-scene .story-glimmer,.story-scene .story-copy strong{animation:none!important}.story-scene.lunaRescue .story-cage{opacity:0}}
+
+.story-ritual{position:absolute;z-index:1;inset:0;pointer-events:none}.story-stage .story-star{position:absolute;z-index:2;object-fit:contain;width:12%;height:12%;opacity:0;animation:storyStar 5.9s ease-out both}.story-star.s0{left:37%;top:30%}.story-star.s1{left:52%;top:23%;animation-delay:.12s}.story-star.s2{left:64%;top:41%;animation-delay:.23s}.story-stage .story-mirror{position:absolute;left:56%;bottom:7%;width:40%;height:74%;object-fit:contain;opacity:0;animation:storyMirror 5.9s ease-out both;filter:drop-shadow(0 0 14px #dec2ff65)}
+@keyframes storyStar{0%,37%{opacity:0;transform:translate(-45%,32%) scale(.5)}48%{opacity:.9;transform:translate(0,0) scale(1)}64%,100%{opacity:0;transform:translate(55%,-30%) scale(.6)}}
+@keyframes storyMirror{0%,59%{opacity:0;transform:scale(.75)}78%,100%{opacity:1;transform:scale(1)}}
+.story-ritual-copy{animation:storyRitualCopy 5.9s ease-out both}.story-scene.hoshi .story-copy strong{animation:storyFinalCopy 5.9s ease-out both}
+@keyframes storyRitualCopy{0%,30%{opacity:0}46%,100%{opacity:1}}
+@keyframes storyFinalCopy{0%,66%{opacity:0}84%,100%{opacity:1}}
+.story-scene.story-soft .story-ritual-copy,.story-scene.story-soft .story-copy strong,.story-scene.story-soft .story-star,.story-scene.story-soft .story-mirror{animation:none}.story-scene.story-soft .story-mirror{opacity:1}.story-scene.story-soft.hoshi .story-character{transform:translateX(-85%)}
+@media(prefers-reduced-motion:reduce){.story-scene .story-ritual-copy,.story-scene .story-copy strong,.story-scene .story-star,.story-scene .story-mirror{animation:none!important}.story-scene .story-mirror{opacity:1}.story-scene.hoshi .story-character{transform:translateX(-85%)}}
+
+.story-scene.hoshi .story-copy p:first-child{animation:storyFirstCopy 5.9s ease-out both}
+@keyframes storyFirstCopy{0%,15%{opacity:0}25%,100%{opacity:1}}
+@keyframes softHoshi{0%,15%{opacity:0}25%,100%{opacity:1}}
+@keyframes softMirror{0%,59%{opacity:0}78%,100%{opacity:1}}
+@keyframes softCage{0%,18%{opacity:1}54%,100%{opacity:0}}
+.story-scene.story-soft.hoshi .story-character{animation:softHoshi 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-mirror{animation:softMirror 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-copy strong{animation:storyFinalCopy 5.9s linear both!important}
+.story-scene.story-soft.hoshi .story-ritual-copy{animation:storyRitualCopy 5.9s linear both!important}
+.story-scene.story-soft.lunaRescue .story-cage{animation:softCage 4.4s linear both!important}
+@media(prefers-reduced-motion:reduce){
+.story-scene.hoshi .story-character{animation:softHoshi 5.9s linear both!important}
+.story-scene.hoshi .story-mirror{animation:softMirror 5.9s linear both!important}
+.story-scene.hoshi .story-copy strong{animation:storyFinalCopy 5.9s linear both!important}
+.story-scene.hoshi .story-ritual-copy{animation:storyRitualCopy 5.9s linear both!important}
+.story-scene.lunaRescue .story-cage{animation:softCage 4.4s linear both!important}
+}

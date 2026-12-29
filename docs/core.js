@@ -93,7 +93,11 @@ function normalizeMeta(meta){
   meta.c ||= {};
   if (!Array.isArray(meta.perks)) {meta.perks=D.LEGACY_ACH.filter(k=>tier(meta,D.ACH.find(a=>a.k===k))>0);}
   meta.perks=[...new Set(meta.perks)].filter(k=>D.ACH.some(a=>a.k===k&&tier(meta,a)>0));
-  meta.ascension=ascIds(meta.ascension); return meta;
+  meta.ascension=ascIds(meta.ascension);
+  // 一度だけ旧解放条件で解放済みのキャラを保持。以後、旧条件を達成しても新規解放しない。
+  if(!meta.mirrorStoryVersion){meta.storyLegacy={...(meta.storyLegacy||{})};if(meta.c.clear3curse)meta.storyLegacy.curse=true;if(meta.c.w_mirror)meta.storyLegacy.luna=true;meta.mirrorStoryVersion=1;}
+  if(!meta.storySeen || typeof meta.storySeen!=='object' || Array.isArray(meta.storySeen))meta.storySeen={};
+  return meta;
 }
 const ascIds = list => Array.isArray(list) ? D.ASCENSION.filter(a=>list.includes(a.id)).map(a=>a.id) : [];
 function ascFactors(run){const keys=ascIds(run?.ascension);return Object.fromEntries(D.ASCENSION.map(a=>[a.id,keys.includes(a.id)?a.factor:1]));}
@@ -102,8 +106,23 @@ function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);i
 function toggleAsc(meta,k){normalizeMeta(meta);if(!D.ASCENSION.some(a=>a.id===k))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
 function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
 function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
-const CHAR_LOCKS={curse:{key:'clear3curse',desc:'カースを3つ以上持ってコースクリア'},luna:{key:'w_mirror',desc:'鏡の大迷宮をクリア'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'}};
-function charUnlocked(meta,id){const q=CHAR_LOCKS[id];return !q||!!(meta.c?.[q.key]||meta.c?.['char_'+id]||meta.z?.['ch_'+id]);}
+const CHAR_LOCKS={curse:{key:'w_mirror',desc:'鏡の大迷宮の最終層をクリア'},luna:{key:'boss_mirror_1',desc:'鏡の大迷宮の第1層ボスを倒して救出'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'}};
+function charUnlocked(meta,id){const q=CHAR_LOCKS[id];return !q||!!(meta.c?.[q.key]||meta.c?.['char_'+id]||meta.z?.['ch_'+id]||meta.storyLegacy?.[id]);}
+/* 呼び出し時点は勝利の実績を加算する前。演出は解放の条件を付与せず、実戦結果が条件を満たす。 */
+function storyKind(meta,run,event){
+ if(!run || !['beforeBoss','victory'].includes(event)) return null;
+ const n=node(run,run.node); if(n?.type!=='boss') return null;
+ const l=run.layer||1;
+ if(run.course==='mirror' && l===1 && !charUnlocked(meta,'luna')){
+   const k=event==='beforeBoss'?'lunaPrison':'lunaRescue';return meta.storySeen?.[k]?null:k;
+ }
+ if(event==='victory' && l>=D.LAYERS.length){
+   if(run.course==='space'&&!charUnlocked(meta,'hoshi')&&!meta.storySeen?.hoshi)return 'hoshi';
+   if(run.course==='mirror'&&!charUnlocked(meta,'curse'))return 'curse';
+ }
+ return null;
+}
+function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
 function configureRun(run,meta,on=true){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascIds(meta.ascension);run.unlockedBalls=unlockedBallIds(meta);return run;}
 function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;return true;}
 function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now}:null;}
@@ -412,6 +431,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
