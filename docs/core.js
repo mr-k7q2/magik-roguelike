@@ -72,8 +72,8 @@ function finalShop(rows){
 }
 // 旧版の途中セーブは選んだ道や報酬を変えずにショップだけ追加。既に最終ボスへ入っていたらその戦いを維持。
 function upgradeMap(run){
-  if (!run || run.layer !== 3 || !run.map || run.node === 'boss' || run.pos === 'boss') return false;
-  return finalShop(run.map);
+  const changed=ascMap(run);if(!run||run.layer!==3||!run.map||run.node==='boss'||run.pos==='boss')return changed;
+  return finalShop(run.map)||changed;
 }
 const totalRooms = run => (ROWS + 1) * D.LAYERS.length + ((run.layer || 1) < 3 || run.map.length > ROWS + 1 ? 1 : 0);
 const node = (run, id) => run.map.flat().find(n => n.id === id);
@@ -94,16 +94,43 @@ function normalizeMeta(meta){
   if (!Array.isArray(meta.perks)) {meta.perks=D.LEGACY_ACH.filter(k=>tier(meta,D.ACH.find(a=>a.k===k))>0);}
   meta.perks=[...new Set(meta.perks)].filter(k=>D.ACH.some(a=>a.k===k&&tier(meta,a)>0));
   meta.ascension=ascIds(meta.ascension);
+  // 旧版の個数実績からは、可能な組合せの最低点だけを確実な記録として移す。
+  if(!meta.ascPointVersion){
+    const weights=D.ASCENSION.filter(a=>D.ASC_LEGACY.includes(a.id)).map(a=>a.pts).sort((a,b)=>a-b);
+    const n=[1,3,6].filter(n=>meta.c['asc_level_'+n]>0).pop()||0, certain=weights.slice(0,n).reduce((a,b)=>a+b,0);
+    meta.ascBest=Math.max(Number(meta.ascBest)||0,certain);meta.ascPointVersion=1;
+    for(const t of D.ASC_TARGETS)if(certain>=t)meta.c['asc_points_'+t]=Math.max(meta.c['asc_points_'+t]||0,1);
+  }
+  if(!meta.ascRecords||typeof meta.ascRecords!=='object'||Array.isArray(meta.ascRecords))meta.ascRecords={};
+  meta.ascBest=Math.max(0,Number(meta.ascBest)||0,...Object.values(meta.ascRecords).map(Number).filter(Number.isFinite));
   // 一度だけ旧解放条件で解放済みのキャラを保持。以後、旧条件を達成しても新規解放しない。
   if(!meta.mirrorStoryVersion){meta.storyLegacy={...(meta.storyLegacy||{})};if(meta.c.clear3curse)meta.storyLegacy.curse=true;if(meta.c.w_mirror)meta.storyLegacy.luna=true;meta.mirrorStoryVersion=1;}
   if(!meta.storySeen || typeof meta.storySeen!=='object' || Array.isArray(meta.storySeen))meta.storySeen={};
   return meta;
 }
 const ascIds = list => Array.isArray(list) ? D.ASCENSION.filter(a=>list.includes(a.id)).map(a=>a.id) : [];
-function ascFactors(run){const keys=ascIds(run?.ascension);return Object.fromEntries(D.ASCENSION.map(a=>[a.id,keys.includes(a.id)?a.factor:1]));}
+function ascFactors(run){const keys=ascIds(run?.ascension);return Object.fromEntries(D.ASCENSION.filter(a=>a.factor).map(a=>[a.id,keys.includes(a.id)?a.factor:1]));}
+const hasAsc=(run,k)=>ascIds(run?.ascension).includes(k);
+const ascEffectiveIds=ids=>{const keys=ascIds(ids);return keys.filter(k=>!(k==='count'&&keys.includes('eliteworld')));};
+const ascPts=ids=>{const keys=ascEffectiveIds(ids);return D.ASCENSION.filter(q=>keys.includes(q.id)).reduce((n,q)=>n+q.pts,0);};
+const ascOpen=(meta,k,dev=false)=>{const q=D.ASCENSION.find(q=>q.id===k);return !!q&&(dev||!q.unlock||(meta.ascBest||0)>=q.unlock);};
+const ascGoal=meta=>D.ASC_TARGETS.find(n=>n>(meta.ascBest||0))||null;
+const ascSelection=(meta,dev=false)=>ascIds(meta.ascension).filter(k=>ascOpen(meta,k,dev));
+function recordAscClear(meta,run){
+ normalizeMeta(meta);const pts=ascPts(run.ascension),prior=meta.ascBest||0,course=run.course;
+ if(pts>0&&D.COURSES.some(q=>q.id===course))meta.ascRecords[course]=Math.max(meta.ascRecords[course]||0,pts);
+ meta.ascBest=Math.max(prior,pts);
+ run.ascResult={pts,prior,best:meta.ascBest,unlocked:D.ASCENSION.filter(q=>q.unlock>prior&&q.unlock<=meta.ascBest).map(q=>q.id),targets:D.ASC_TARGETS.filter(n=>n>prior&&n<=meta.ascBest)};
+ return run.ascResult;
+}
+function ascMap(run){if(!run||!hasAsc(run,'eliteworld')||!Array.isArray(run.map))return false;let changed=false;for(const n of run.map.flat())if(n.type==='battle'&&!run.path?.includes(n.id)&&run.node!==n.id){n.type='elite';n.trialElite=true;changed=true;}return changed;}
+function prepareAscRun(run){if(run.ascStartPrepared||run.phase!=='start')return false;run.ascStartPrepared=true;if(hasAsc(run,'poor'))run.gold=Math.max(0,run.gold-20);ascMap(run);return true;}
+const ascRestAmount=(run,p)=>Math.round(p.maxHp*.4*(run.char==='curse'&&(run.curses||[]).includes('greed')?1.5:1)*(hasAsc(run,'restless')?.5:1));
+const ascRewardCount=run=>hasAsc(run,'narrow')?2:3;
+const rewardElite=n=>n?.type==='elite'&&!n.trialElite;
 function permanent(meta,on=true){ normalizeMeta(meta); const b={}; if(on) for(const a of D.ACH) if(meta.perks.includes(a.k)) b[a.bon]=(b[a.bon]||0)+a.per*tier(meta,a);return b;}
 function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);if(!a||!tier(meta,a))return false;meta.perks=meta.perks.includes(k)?meta.perks.filter(x=>x!==k):[...meta.perks,k];return true;}
-function toggleAsc(meta,k){normalizeMeta(meta);if(!D.ASCENSION.some(a=>a.id===k))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
+function toggleAsc(meta,k,dev=false){normalizeMeta(meta);if(!meta.ascension.includes(k)&&!ascOpen(meta,k,dev))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
 function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
 function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
 // 解放した選択肢は冒険開始時に固定する。旧セーブは新規契約を勝手に適用しない。
@@ -114,11 +141,12 @@ function rewardUnlocks(k,from=0,to=Infinity){
  return out;
 }
 function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '+a.need[q.tier-1]+'回（★'+q.tier+'）';}
-function omenDeal(run){const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
+function omenDeal(run){if(hasAsc(run,'silence'))return [];const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
 function chooseOmen(run,id,pm={}){
  if(run.phase!=='start'||!Object.hasOwn(run,'char')||Object.hasOwn(run,'omen')||!omenDeal(run).length||(id!==null&&!omenDeal(run).includes(id)))return false;
  const hp0=derive(run,pm).maxHp;run.omen=id;
  if(id==='trader')run.gold+=70;
+ if(id==='supplies'){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);run.gold=Math.max(0,run.gold-15);}
  if(id==='herbal'){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}
  const max=derive(run,pm).maxHp;run.hp=Math.min(max,Math.max(1,run.hp+max-hp0));return true;
 }
@@ -154,7 +182,7 @@ function storyKind(meta,run,event){
  return null;
 }
 function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
-function configureRun(run,meta,on=true){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascIds(meta.ascension);run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);return run;}
+function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascSelection(meta,dev);run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);return run;}
 function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;return true;}
 function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now,before}:null;}
 function achievementBattle(run,r){
@@ -166,14 +194,14 @@ function achievementBattle(run,r){
   if(r.win){add('wins');if(r.boss&&r.rareBoss&&D.BOSS_RARE.some(q=>q.id===r.rareBoss))add('rare_boss_'+r.rareBoss);if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}
   return list;
 }
-function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=ascIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.length>=n)list.push(['asc_level_'+n,1]);}return list;}
+function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=ascEffectiveIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.filter(k=>D.ASC_LEGACY.includes(k)).length>=n)list.push(['asc_level_'+n,1]);for(const n of D.ASC_TARGETS)if(ascPts(ids)>=n)list.push(['asc_points_'+n,1]);if(run.course==='overworld'&&run.hard&&ascPts(ids)>=30)list.push(['asc_overworld_30hard',1]);}return list;}
 // ---- 能力
 const BADK = ['heart', 'chain', 'eye', 'crown', 'flame', 'star', 'blood', 'mirror', 'hunger', 'shackle', 'frenzy', 'ghost', 'thorn', 'swarm', 'wrath', 'hunted', 'lamp', 'sand', 'night', 'mask', 'greed', 'oath', 'echo'];
 const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run.hexes:[]).filter(k=>Object.hasOwn(D.HEXES,k)))] : [];
 const hasHex = (run,k) => hexes(run).includes(k);
 const hexPool = run => run && run.hard ? Object.keys(D.HEXES).filter(k=>!hasHex(run,k)) : [];
 function normalizeHexes(run){if(!run)return false;const a=hexes(run);if(JSON.stringify(run.hexes)===JSON.stringify(a))return false;run.hexes=a;return true;}
-const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1)*(run?.omen==='trader'?1.15:1));
+const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1)*(run?.omen==='trader'?1.15:1)*(hasAsc(run,'scarcity')?1.25:1));
 const hexRewardGold = (run,big) => big&&hasHex(run,'trial')?1.45:1;
 function fusionHexCost(run,perm={}){if(!hasHex(run,'scar'))return 0;if(run.char==='curse')return -2;return Math.min(4,Math.max(0,derive(run,perm).maxHp-30));}
 function derive(run, perm = {}){
@@ -390,7 +418,7 @@ function apply(run, c, perm){
 const price = (c, run) => shopPrice([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1),run); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
-function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
+function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; ascMap(run); }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 // 特別な部屋。確定処理は1つの同期トランザクションで行い、UIから即座に保存する。
 const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
@@ -470,6 +498,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -474,3 +474,22 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .ach-unlock b{font-size:.8rem}
 .ach-unlock.earned{background:#e5eddf;border-color:#91af80;color:#486340}
 .unlock-got{color:#6e4584;font-weight:bold}
+
+/* 試練ポイント: 目標・解放条件・記録を一つの画面で確認 */
+.asc-point-summary{display:flex;flex-direction:column;gap:7px;align-items:center}
+.asc-point-summary>b{font-size:1.2rem;color:#733b55}
+.asc-point-summary>small{font-size:.75rem;color:#745b57}
+.asc-point-summary .meter{width:100%;height:10px}
+.asc-milestones{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.asc-milestones span{border-radius:8px;padding:4px 7px;background:#ded0bf;color:#786854;font-size:.75rem}
+.asc-milestones .done{background:#dce7ce;color:#386745;font-weight:bold}
+.asc-records{width:100%;border-top:1px solid #c7ad95;padding:7px 0;font-size:.8rem;text-align:left}
+.asc-records div{display:flex;justify-content:space-between;padding:2px 8px}
+.asc-option .asc-pt{font-size:.8rem;color:#8b4157;font-style:normal;white-space:nowrap}
+.asc-option.asc-locked{opacity:.7;cursor:not-allowed}
+.asc-option .asc-lock-reason{font-size:.76rem;color:#884e53;font-weight:bold}
+.asc-final{display:grid;gap:4px;padding:10px;border-radius:12px;background:#f1e4df;color:#65404c;text-align:center}
+.asc-final small{font-size:.75rem}.asc-final p{font-size:.86rem;margin:0}
+.asc-chip{color:#7b3f5d;background:#f0dce8}
+.ultimate-badge{position:absolute;top:5%;left:5%;z-index:1;padding:5px 9px;border:1px solid #dfb87b;background:#542330f2;color:#ffe1a0;border-radius:8px;font-weight:bold;font-size:clamp(10px,3vw,13px);box-shadow:0 2px 6px #27121b77}
+.ultimate-warning{background:#542330;color:#ffe1a0;border:1px solid #a66d59;padding:10px 13px;border-radius:9px;margin:5px 0;text-align:center;font-size:.85rem;line-height:1.5}.ultimate-warning b{font-size:1rem}

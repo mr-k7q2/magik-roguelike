@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const D=require('../docs/data.js'),C=require('../docs/core.js'),src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8');
 const clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{},close=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} !== ${b}`);
 const allMeta={c:Object.fromEntries(Object.values(D.OMENS).map(q=>[q.key,D.ACH.find(a=>a.k===q.key).need[q.tier-1]])),perks:[],tut:true};
-assert.equal(C.unlockedOmens(allMeta).length,7);
+assert.equal(C.unlockedOmens(allMeta).length,8);
 for(const [id,q] of Object.entries(D.OMENS)){
  assert(fs.existsSync('docs/assets/'+q.img+'.webp')); const a=D.ACH.find(a=>a.k===q.key),n=a.need[q.tier-1];
  assert(!C.unlockedOmens({c:{[q.key]:n-1}}).includes(id));assert(C.unlockedOmens({c:{[q.key]:n}}).includes(id));
@@ -18,6 +18,7 @@ for(const [id,q] of Object.entries(D.OMENS)){
  case 'trader':assert.equal(r.gold,base.gold+70);assert.equal(C.shopPrice(100,r),115);break;
  case 'spectrum':r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk*1.09);close(P.spd,b.spd*.95);break;
  case 'solitary':close(P.atk,b.atk*1.25);assert.equal(P.maxHp,b.maxHp-5);r.balls=[C.mk('fire'),C.mk('ice'),C.mk('poison')];close(C.derive(r).atk,b.atk);break;
+ case 'supplies':assert.equal(r.arts.length,1);assert.equal(D.ARTS[r.arts[0]].r,1);assert.equal(r.gold,base.gold-15);break;
  case 'herbal':assert.deepEqual(r.items,[{p:'heal'}]);assert.deepEqual(r.known,['heal']);close(P.atk,b.atk*1.08);r.items=[];close(C.derive(r).atk,b.atk);break;
  }
 }
@@ -28,7 +29,7 @@ for(let seed=0;seed<500;seed++){
 }
 const legacy=C.newRun('forest',4);legacy.char='';C.migrateRun(legacy,clone(allMeta));assert.equal(C.omenDeal(legacy).length,0);
 const oldSnap=C.configureRun(C.newRun('forest',4),{c:{}},false);oldSnap.char='';delete oldSnap.unlockedOmens;assert(!C.migrateRun(oldSnap,clone(allMeta)));assert.equal(C.omenDeal(oldSnap).length,0);
-console.log('OK seven achievement gates, all seven mechanical effects, 500 seeded deals, twin non-overlap and old-run migration');
+console.log('OK eight achievement gates, all eight mechanical effects, 500 seeded deals, twin non-overlap and old-run migration');
 // Real title -> course -> character -> contract -> ball handlers, persisted localStorage with reload and failures.
 const mem=new Map();let fail=false;
 function boot(dev=false){
@@ -57,9 +58,9 @@ b.on('.card','0');assert.equal(b.ui.run.balls.length,1);assert.equal(b.ui.run.go
 reset({w_forest:1});b=boot();start(b);b.click('skipOmen');assert.equal(b.ui.run.omen,null);b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
 reset({});b=boot();start(b);assert.match(b.screen(),/最初の玉を選択/);assert(!b.screen().includes('旅の契約'));b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
 reset({w_forest:1});mem.set('mahoudama.run',JSON.stringify(legacy));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
-b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/7/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/未解放/);
+b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/8/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/未解放/);
 console.log('OK real title/routing/reload: twin choice, first and second ball, repeated reload, saved map, trader one-time gold, skip, new players and legacy start, achievements and codex');
 
 // Developer mode has all contracts in its candidate pool; normal progress stays unchanged.
-reset({});mem.set('mahoudama.dev.opt',JSON.stringify({omen:'trader'}));b=boot(true);start(b);assert.equal(b.ui.run.unlockedOmens.length,7);assert.equal(C.omenDeal(b.ui.run)[0],'trader');assert.match(b.screen(),/旅商人の証書/);assert(!mem.has('mahoudama.run'));assert.equal(C.unlockedOmens(JSON.parse(mem.get('mahoudama.meta'))).length,0);
+reset({});mem.set('mahoudama.dev.opt',JSON.stringify({omen:'trader'}));b=boot(true);start(b);assert.equal(b.ui.run.unlockedOmens.length,8);assert.equal(C.omenDeal(b.ui.run)[0],'trader');assert.match(b.screen(),/旅商人の証書/);assert(!mem.has('mahoudama.run'));assert.equal(C.unlockedOmens(JSON.parse(mem.get('mahoudama.meta'))).length,0);
 console.log('OK DEV full pool and forced candidate isolated from normal save');
