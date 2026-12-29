@@ -10,13 +10,13 @@ Baseline c74de0c added 12 evolutions and other skill enhancements, altering the 
 ## Matched benchmark
 The shared full game route simulator uses real battle code with the existing beginner controller. Same ten seeds 1000,1037,1074,1111,1148,1185,1222,1259,1296,1333. Additional independent holdout seeds 1901,2137,2519,2789,3301 chosen before seeing their results. The human-response skilled controller is a separate simulated profile (reaction and positioning constraints), not a human play test.
 
-| course | baseline matched beginner | final matched beginner | final independent holdout beginner |
-|---|---:|---:|---:|
-| Desert normal | 1/10 | 0/10 | 0/5 |
-| Glacier normal | 1/10 | 0/10 | 0/5 |
+| course | baseline matched beginner | final matched beginner | baseline holdout beginner | final holdout beginner | final human-response skilled sample |
+|---|---:|---:|---:|---:|---:|
+| Desert normal | 1/10 | 0/10 | 0/5 | 0/5 | 4/4 |
+| Glacier normal | 1/10 | 0/10 | 1/5 | 0/5 | 4/4 |
 
-No timeout or runtime error in these final 30 novice trials. Full improved-human-response expert sample of four seeds/course and Glacier baseline holdout still running at this commit; follow-up will record results. This is a sample result, not a promise that a real first-time player cannot ever clear.
+No timeout or runtime error in the 38 final novice and skilled trials. The four skilled sample seeds per course are 1000,1074,1222,1333. Desert final HP: 115,90,131,70; Glacier final HP: 115,89,131,70. On the new holdout novice seed 2519 the earlier Glacier build had cleared at HP109, but the final candidate did not clear. The matched and previously unseen samples therefore both show the desired direction while skilled play maintains successful clears. This is a sample result, not a promise that a real first-time player cannot ever clear.
 
 Raw logs in `notes/dg-integrated-results/`. The benchmark runner copies are under the shared balance audit working directory, `integrated-c74de0c3527a/full-route-runner.js` and `full-route-tell-expert-human.js`.
 
-`node tests/desert_glacier_gate.battle.test.js` checks real battle entry, fixed preview, no warning damage, live roll/walk escape, cramped-floor suppression, short wave cancellation, one caster, shooter and mortar role suppression, altered snow projectile count, and preservation of L3/hard behavior. Existing boss shockwave geometry regression also passed on this candidate's first iteration (existing boss ring unchanged in second).
+`node tests/desert_glacier_gate.battle.test.js` checks real battle entry, fixed preview, no warning damage, live roll/walk escape, cramped-floor suppression, short wave cancellation, one caster, shooter and mortar role suppression, altered snow projectile count, and preservation of L3/hard behavior. Existing boss shockwave geometry regression passes 32 live fights, including eight courses in L2/L3 and both difficulties.
