@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
 assert.equal(Object.keys(NEVRA.MAP).length,32);
 assert.equal(NEVRA.VOWELS.length,9);assert.equal(NEVRA.enc('æøəɯŋɬ'),'\uE11A\uE11B\uE11C\uE11D\uE11E\uE11F');
 for(const k of ['æ','ø','ə','ɯ','ŋ','ɬ']){assert(NEVRA.SOUNDS[k]);assert(NEVRA.read(k).includes(k));}
-const names=Object.entries(D.NEVRA_TRUE_NAMES),newNames=names.filter(([name,[r]])=>/[æøəɯŋɬ]/.test(r));assert.equal(names.length,59);assert.equal(newNames.length,47);assert.equal(new Set(names.map(([n,[r]])=>r)).size,names.length);
+const names=Object.entries(D.NEVRA_TRUE_NAMES),newNames=names.filter(([name,[r]])=>/[æøəɯŋɬ]/.test(r));assert.equal(names.length,63);assert.equal(newNames.length,51);assert.equal(new Set(names.map(([n,[r]])=>r)).size,names.length);
 for(const [name,[r]] of names){assert(r.split(' ').every(k=>window.CHANT.LEXICON[k]),name+' uses dictionary');assert.equal(D.nameScript(name).glyph,D.isMirrorNative(name)?D.mirrorRead(r).glyph:NEVRA.enc(r));}
 assert.equal(D.CHAR_SPELLS.hoshi.text,'esh ren ka');assert.equal(D.CHAR_SPELLS.luna.text,'ish mel ka');assert.equal(D.CHAR_SPELLS.curse.text,'neth vor ka');
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log('OK ' + ok);
