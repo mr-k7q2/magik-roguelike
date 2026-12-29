@@ -624,3 +624,5 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 .orb-detail small{display:block;white-space:normal;overflow:visible;line-height:1.5}
 .orb-detail .bim{flex-shrink:0}
 .mix button.out{appearance:none;color:inherit;border:none;background:transparent;padding:0;font:inherit;cursor:pointer}
+
+.secret-orb{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border:2px dashed #ad9272;border-radius:50%;background:#e7d6b9;color:#957957;font-size:30px}
