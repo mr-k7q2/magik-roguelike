@@ -19,3 +19,10 @@ Based on Claude's published v0.22.7 (b6637a6). Local continuation branch only; t
 
 ## Verification
 Unit tests, engine tests under a mocked canvas, asset geometry and deterministic title timeline tests are available in tests/. No real-browser or mobile acoustic/performance verification could run: the local Chromium binary is not available and the cloud browser cannot reach localhost. Do not describe these tests as real-device validation. Difficulty simulations are measured under a mocked-canvas real battle engine and are not player win-rate tests.
+
+## v0.24.0 development continuation
+User additionally approved magic workshop, optional dimensional rift and sacrifice altar; all have dedicated map tokens and room backgrounds. The rift offers a unique tiered prism relic. Workshop and altar choices are explicit and persisted.
+Existing 8 common elites are now layer-1 only (+10% HP); 8 separate common elites each in layers 2 and 3, all with unique attacks and original clay artwork. Course-specific and rare elite pools remain independent.
+Enemy HP layer multipliers 2.4→2.59 and 3.8→4.26; damage multipliers stay 1.38/1.7. Added 100/200/300-HIT awakening, source-aware chain defeats, short low-HP just-dodge limit break, six deterministic fusion jackpots. Eight optional high-only Hex contracts with unique icons and explicit Curse inversion. Shop HP refresh, explicit item controls, safe pre-drinking of identified potions also implemented.
+26 JS integration suites passed plus title asset checks (four screen sizes). Actual browser and device verification still pending.
+Difficulty smoke comparison at commit 5bb16f6 vs b6637a6: 189+189 fixed-seed real battle engine simulations with mocked canvas, 132→135 clears, 57→54 cap timeouts, 111→110 damage-budget survivals, max single hit 23→23, zero engine errors. This predates the latest new elites/HP/awakening; remeasure after integration.
