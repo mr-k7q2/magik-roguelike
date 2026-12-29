@@ -659,13 +659,22 @@ for(const b of BL.overworld.flat())NOTE[b.img]=b.note;
 BOSSES.overworld=BL.overworld[2];
 // Difficulty-specific story finales. Planned for Overworld: mentor (normal), opposing presence (hard).
 // Leave unregistered until the encounter data and assets are approved. Existing BL bosses remain DEV/lab-selectable.
-const NORMAL_FINAL_BOSSES={}, HARD_FINAL_BOSSES={};
-for(const b of [...Object.values(NORMAL_FINAL_BOSSES),...Object.values(HARD_FINAL_BOSSES)])NOTE[b.img]=b.note;
+const NORMAL_FINAL_BOSSES={overworld:{
+ id:'ow_final_mentor',name:'庇護の残響',img:'boss_overworld_4_mentor',pendingArt:true,hp:1.05,pats:['mentor_parry','bell_echo','seal_press','prism'],gim:'reflect',gims:['reflect','guard'],
+ sp:{t:'shelter',name:'帰らぬ庇護'},note:'結界と護衛が玉を防ぐ。結界が開いた時の反撃と、時間差の波に注意。',diary:'折れた肢が何かを包み込むように動く。腕の間に隠すものは、もう何も見当たらない。',
+ phase2:{img:'boss_overworld_4_mentor_phase2',hp:.92,pats:['mentor_fragments','thread_cross','prism','mentor_fragments'],gim:'guard',gims:['guard','thorns'],sp:{t:'memory',name:'守護の残片'}},
+ past:{img:'boss_overworld_4_mentor_past',name:'かつての庇護者',diary:'幼い頃、腕の間から外の景色を眺めた。怖くなれば三本の指で私の手を包み、術の形を何度も教えてくれた。今も、あの指の形だけは覚えている。',images:[{img:'boss_overworld_4_mentor_memory',label:'幼い日の記憶'},{img:'boss_overworld_4_mentor_guard',label:'守護'},{img:'boss_overworld_4_mentor_face',label:'面影'}]}
+}},HARD_FINAL_BOSSES={overworld:{
+ id:'ow_final_threat',name:'意味の剥離',img:'boss_overworld_4_threat',pendingArt:true,hp:1.55,pats:['threat_erasure','threat_split','prism','threat_erasure','organ_chord'],gim:'phase',gims:['phase','thorns'],
+ sp:{t:'unmake',name:'存在の剥離'},note:'裂け目の線に当たると玉1つが短時間封じられる。玉が1つだけなら威力が落ちる。回避や盾で防げる。',diary:'あれが通り過ぎた跡には、形のよく似た空洞だけが残る。空洞に何があったか、思い出そうとするほど言葉が遠くなる。'
+}};
 const OW_FINAL_ZONE='終域';
 // Do not send an adventure to an unfinished finale. Both approved boss definitions activate Layer 4 together.
-function courseFinalLayer(course){return course==='overworld'&&NORMAL_FINAL_BOSSES.overworld&&HARD_FINAL_BOSSES.overworld?4:3;}
+const finalArtReady=b=>!!b&&(!b.pendingArt||[b.img,b.phase2?.img,b.past?.img,...(b.past?.images||[]).map(q=>q.img)].filter(Boolean).every(k=>Object.hasOwn(ASSET_REVISIONS,k)));
+function courseFinalLayer(course){return course==='overworld'&&finalArtReady(NORMAL_FINAL_BOSSES.overworld)&&finalArtReady(HARD_FINAL_BOSSES.overworld)?4:3;}
 function fixedFinalBoss(course,layer,hard=false){return course==='overworld'&&layer===4&&courseFinalLayer(course)===4?(hard?HARD_FINAL_BOSSES:NORMAL_FINAL_BOSSES)[course]||null:null;}
-function specialFinalBosses(course){return [NORMAL_FINAL_BOSSES[course],HARD_FINAL_BOSSES[course]].filter(Boolean);}
+function specialFinalBosses(course){return [NORMAL_FINAL_BOSSES[course],HARD_FINAL_BOSSES[course]].filter(b=>b&&(!b.pendingArt||courseFinalLayer(course)===4));}
+for(const b of specialFinalBosses('overworld'))NOTE[b.img]=b.note;
 function bossPool(course,layer,hard=false){const fixed=fixedFinalBoss(course,layer,hard), normal=BL[course]?.[layer-1]||[];if(fixed)return [...normal,fixed];return layer===3&&course!=='overworld'?[...normal,...BOSS_RARE]:normal.slice();}
 function pickBoss(course,layer,baseRoll,rareRoll,forced=-1,hard=false){const fixed=fixedFinalBoss(course,layer,hard), normal=BL[course]?.[layer-1]||[];if(forced>=0){const pool=bossPool(course,layer,hard);return pool[forced%pool.length]||null;}if(fixed)return fixed;if(!normal.length)return null;
   if(layer===3&&course!=='overworld'&&rareRoll>=0&&rareRoll<RARE_BOSS_RATE*BOSS_RARE.length)return BOSS_RARE[Math.min(BOSS_RARE.length-1,Math.floor(rareRoll/RARE_BOSS_RATE))];
@@ -683,7 +692,7 @@ const GIM = {
   trail:  {col:'#e0b050', name:'足あと', desc:'移動した跡に危険床を残す'},
   front:  {col:'#ffe27a', name:'前盾',   desc:'正面からの攻撃を50%軽減'},
 };
-const SPECIAL = {meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚',rebirth:'以前の器が出現し、複数方向から時間差で襲う',demon:'悪魔化で斬撃が強まり、隙間のある旋風刃が何度も広がる',endless:'鞭・聖なる雨・十字の進化武器が段階的に重なる',moontrial:'大きな月を呼び、獣の札と月光の弾幕で囲む'};
+const SPECIAL = {shelter:'隙間を残した守護の輪と反撃',memory:'浮いた破片が順に弾を放ち、床へ落ちる',unmake:'予告された断裂が時間差で広がる',meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚',rebirth:'以前の器が出現し、複数方向から時間差で襲う',demon:'悪魔化で斬撃が強まり、隙間のある旋風刃が何度も広がる',endless:'鞭・聖なる雨・十字の進化武器が段階的に重なる',moontrial:'大きな月を呼び、獣の札と月光の弾幕で囲む'};
 /* 長期戦の調整（2026-12-27 春さん「戦闘が双方短期決戦すぎる」。数字は仮）。層ごと [1層, 2層, 3層]
    hit: 敵の1発のダメージの倍率（大技 big はこれより重いまま） / hp: 敵のHPの倍率 / cd: 攻撃の回数の倍率 / cnt: 敵の数の倍率 */
 const LONG = {hit: [.8, .62, .55], big: [.95, .85, .8], hp: [1.15, 1.4, 1.5], cd: [1.1, 1.12, 1.15], cnt: [1, 1.06, 1.1]}; /* 2026-12-28 測定: 攻撃の回数と数を増やしすぎると連続の被弾が増えたので、少し戻した */
@@ -943,6 +952,7 @@ const OUTER_NAME_SIGNS={
  '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
  '異相の王冠':[21,42,17,28,15], '生存圧の化身':[16,43,2,32,21],
  '名付けられぬ原初':[25,44,8,32,4], '事象の終端':[20,45,25,33,24],
+ '庇護の残響':[7,37,41,27], 'かつての庇護者':[7,37,27], '意味の剥離':[11,45,25],
 };
 const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=outerGlyph(signs);return [name,{glyph,system:'outer',meaning:name,etymology:outerAnalysis(signs).join('・'),...outerRead(glyph)}];}));
 // Distinguished elders, spellcasters, civic leaders and old-world titles bear Nevra true names.
@@ -1346,6 +1356,7 @@ const EN_FLAVOR = {
   el_l3_sphere:"深淵の液滴は器の形を覚えない。形を与えた者の影ばかり、表面の奥へ沈んでいく。",
 };
 if(courseFinalLayer('overworld')===4)medal('boss_overworld_4','外界 第4層の覇者','オーバーワールドの第4層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
+for(const b of specialFinalBosses('overworld'))if(b.diary)EN_FLAVOR[b.img]=b.diary;
 const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

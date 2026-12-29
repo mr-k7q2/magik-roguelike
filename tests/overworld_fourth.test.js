@@ -36,6 +36,7 @@ function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
 const bossId=r=>r.map.flat().find(n=>n.type==='boss').id;
 const run3=(hard=false)=>{const r=C.newRun('overworld',400,hard);r.layer=3;r.map=C.makeMap(r.seed,3,r.course);r.balls=[C.mk('fire',3)];r.hp=40;r.gold=137;r.char='';r.phase='map';r.perkSnapshot={};r.pos='final-shop';r.path=['final-shop'];r.past=20;return r;};
+delete D.NORMAL_FINAL_BOSSES.overworld;delete D.HARD_FINAL_BOSSES.overworld;
 const normal={...D.BL.overworld[2][0],id:'test_mentor',name:'TEST MENTOR',img:'hero_ion_young',gim:'armor',gims:['armor'],past:{img:'hero_ion_young',diary:'テストの旧姿'},phase2:{img:'hero_hoshi',pats:['ring'],gim:'regen',hp:.65,sp:{t:'nova',name:'TEST SECOND'}}};
 const hard={...D.BL.overworld[2][1],id:'test_threat',name:'TEST THREAT',img:'hero_ion',gim:'armor',gims:['armor']};
 const old=run3();old.node='boss';old.phase='node';old.rewindCheckpoint=C.rewindCheckpoint(old,7,-1);old.rewindCheckpoint.bossKey=D.BL.overworld[2][0].img;old.rewindPending={win:false,boss:true,bossKey:old.rewindCheckpoint.bossKey};

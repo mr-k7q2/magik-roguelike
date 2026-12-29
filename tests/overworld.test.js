@@ -26,8 +26,8 @@ const bodyClear=(B,e)=>{
  assert.deepEqual(origins,expected);
  assert.equal(C.opened({c:{w_space:1}}),7);assert.equal(C.opened({c:{w_mirror:1}}),8);
  let m=C.normalizeMeta({c:{w_mirror:1,w_space:1}});assert(!C.charUnlocked(m,'ion'));assert(C.charUnlocked(m,'curse'));
- const make=(l,seed,hard)=>{const r=C.newRun('overworld',seed,hard);r.layer=l;r.map=C.makeMap(seed,l);r.hp=70;r.balls=[C.mk('fire',3)];return r};
- let r=make(3,9,false);C.enter(r,'boss');assert.equal(C.storyKind(m,r,'victory'),'ion');
+ const make=(l,seed,hard)=>{const r=C.newRun('overworld',seed,hard);r.layer=l;r.map=C.makeMap(seed,l,'overworld');r.hp=70;r.balls=[C.mk('fire',3)];return r};
+ let r=make(C.finalLayer('overworld'),9,false);C.enter(r,'boss');assert.equal(C.storyKind(m,r,'victory'),'ion');
  C.count(m,'w_overworld');assert(C.charUnlocked(m,'ion'));assert(!C.storyKind(m,r,'victory'));
  assert(!C.charUnlocked(C.normalizeMeta({c:{boss_overworld_2:1}}),'ion'));
  const ch=D.CHARS.find(c=>c.id==='ion');assert(D.BOMBS[ch.bomb]&&D.BALLS[ch.ball]&&D.MOVE.ion.fly);

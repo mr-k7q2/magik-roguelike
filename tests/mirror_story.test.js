@@ -4,7 +4,7 @@ const C=require('../docs/core.js'),D=require('../docs/data.js');
 const ui=fs.readFileSync(path.join(__dirname,'../docs/ui.js'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'../docs/style.css'),'utf8');
 const fresh=()=>C.normalizeMeta({c:{}});
-function runFor(course,layer){const r=C.newRun(course,444);r.layer=layer;r.map=C.makeMap(r.seed,layer);r.balls=[C.mk('fire',2)];r.hp=27;r.gold=38;C.enter(r,'boss');return r;}
+function runFor(course,layer){const r=C.newRun(course,444);r.layer=layer;r.map=C.makeMap(r.seed,layer,course);r.balls=[C.mk('fire',2)];r.hp=27;r.gold=38;C.enter(r,'boss');return r;}
 const win={win:true,boss:true,big:true,nodmg:false,coins:7,kills:8,bombK:0,time:20,combo:10,weaponStats:{},hp:16,name:'Boss'};
 const boss1=runFor('mirror',1),boss3=runFor('mirror',3),space=runFor('space',3);
 let meta=fresh();assert.equal(D.CHARS.filter(q=>C.charUnlocked(meta,q.id)).length,6);
@@ -51,9 +51,9 @@ let curse=harness(fresh(),runFor('mirror',3));curse.ctx.ended(win);assert(C.char
 // Final mirror victory simultaneously opens Overworld without disturbing Curse unlock.
 assert.equal(curse.clears[0][2].id,'overworld');
 assert(!C.charUnlocked(curse.ctx.meta,'ion'));
-let ion=harness(curse.ctx.meta,runFor('overworld',3));ion.ctx.ended(win);
+let ion=harness(curse.ctx.meta,runFor('overworld',C.finalLayer('overworld')));ion.ctx.ended(win);
 assert(C.charUnlocked(ion.ctx.meta,'ion'));assert.equal(ion.clears[0][4],'ion');
 assert.equal(ion.ctx.meta.c.w_overworld,1);assert.equal(ion.clears[0][2],null);
-let ionLose=harness(fresh(),runFor('overworld',3));ionLose.ctx.ended({...win,win:false});assert(!C.charUnlocked(ionLose.ctx.meta,'ion'));
+let ionLose=harness(fresh(),runFor('overworld',C.finalLayer('overworld')));ionLose.ctx.ended({...win,win:false});assert(!C.charUnlocked(ionLose.ctx.meta,'ion'));
 assert(css.includes('@keyframes storyMirror{0%,59%{opacity:0'));assert(css.includes('prefers-reduced-motion'));assert(ui.includes("rimg(D.heroImg(newChar),'story-unlock-hero')"));
 console.log('OK mirror narrative: staged gates, actual victory hooks, scene markup, skip/auto/reload, saved HP/reward, legacy, reduced motion');

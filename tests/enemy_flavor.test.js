@@ -4,7 +4,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const C=require('../docs/core.js'),D=require('../docs/data.js');
 const namedFoes=[...Object.values(D.BL).flat(2),...Object.values(D.ELITE_C).flat(),...D.ELITE_LAYERS.flat(),...D.COURSES.flatMap(c=>D.specialFinalBosses(c.id))].filter(q=>D.NEVRA_TRUE_NAMES[q.name]);
-const courseElites=Object.values(D.ELITE_C).flat(), commonElites=D.ELITE_LAYERS.flat(), bosses=[...Object.values(D.BL).flat(2),...Object.values(D.NORMAL_FINAL_BOSSES),...Object.values(D.HARD_FINAL_BOSSES)];
+const courseElites=Object.values(D.ELITE_C).flat(), commonElites=D.ELITE_LAYERS.flat(), bosses=[...Object.values(D.BL).flat(2),...D.COURSES.flatMap(c=>D.specialFinalBosses(c.id))];
 const required=D.COURSES.flatMap(c=>['shot','rush',...D.EXTRA[c.id].map(q=>q.id)].map(k=>'en_'+c.id+'_'+k))
  .concat(['ex_thief','ex_glut'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img),courseElites.map(q=>'el_'+q.id),commonElites.map(q=>q.img),bosses.map(q=>q.img));
 assert.equal(new Set(required).size,required.length,'enemy IDs unique');

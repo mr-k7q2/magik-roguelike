@@ -727,7 +727,7 @@ const BGM_NOTE = {rare_exile:'荒い弦と疾走するドラム、蘇生の反�
 const SE_NAME = {descend2:'第2層への下降',descend3:'第3層への下降',gateLift:'門の導き',gateStep:'門をくぐる魔法',gateFinal:'冒険への出発',growl: '怒りの予兆', wobble: '分裂の予兆', armorhit: '鎧防御', deflect: '結界反射', appear: '透明化解除', regen: '再生開始', backstab: '背後攻撃', mikiri: '必殺技見切り', beat: '瀕死時の心音', tel: '敵の構え', lunge: '敵の突進', opening: '隙', punish: '隙への攻撃', dodge: 'ジャスト回避', confirm: '決定', shoot: '発射', hit: '命中', crit: '会心', wall: '壁反射', kill: '撃破', chain: '連鎖', combo: 'コンボ', hurt: 'ダメージ', shield: '盾', bomb: '爆弾', place: '設置', coin: '金貨', heal: '回復', warn: '警告', boss: 'ボス登場', elite: 'エリート登場', win: '勝利', lose: '敗北', clear: 'クリア', hitmax: 'コンボ上限', jackpot: 'コンボボーナス', grow: '壁生成', fever: 'フィーバー', click: 'ボタン操作', pick: '選択', reveal: 'カード出現', fuse: '合成', chest: '宝箱', ach: '実績達成', brk: 'ブレイク', down: 'ダウン中', crumble: '柱破壊', burst: '破片飛散', sp_warn: '必殺技の前兆', sp_go: '必殺技の発動', sp_hit: '必殺技の着弾', trap: '危険床', danger: '瀕死', roll: '回避', blank: '弾消去', rx: '属性反応', item: 'アイテム', drink: '服用', throw: '投擲', curse: 'カース', dark: '不穏な品', evolve: '進化', ultimate: '極み玉', pickup: '取得', steal: '盗難', gulp: '吸引', pop: 'くす玉', roar: '怒り', vanish: '消滅', squish: '分裂', clank: '盾反射', thorn: 'トゲ'};
 /* 図鑑: 詠唱。人型はセリフ、人外はネヴラ文字。読みと意味は、開いたときだけ */
 const chx = (b, co) => { if (!window.CHANT) return ''; const r = ['sp', 'g'].map(k => [k, CHANT.chantOf(b.name, k, co || b.course, b.gim)]).filter(q => q[1]); if (!r.length) return ''; const N = CHANT.NEVRA;
-  return `<details class="chx"><summary>詠唱</summary>${r.map(([k, c]) => `<div><small>${k === 'sp' ? '必殺技' : '固有能力'}</small>${c.j ? `「${c.j}」` : `<span class="${c.system==='mirror'?'mirror-glyph':'nev'}">${c.g}</span><br>${c.system==='mirror'?'/'+c.n+'/':c.n+'（'+N.read(c.n)+'）'}<br>「${c.m}」`}</div>`).join('')}</details>`; };
+  return `<details class="chx"><summary>詠唱</summary>${r.map(([k, c]) => `<div><small>${k === 'sp' ? '必殺技' : '固有能力'}</small>${c.j ? `「${c.j}」` : `<span class="${c.system==='outer'?'outer-glyph':c.system==='mirror'?'mirror-glyph':'nev'}">${c.g}</span><br>${c.system==='mirror'||c.system==='outer'?'/'+c.n+'/':c.n+'（'+N.read(c.n)+'）'}<br>「${c.m}」`}</div>`).join('')}</details>`; };
 const gm = (b, co) => (b.gims || (b.gim?[b.gim]:[])).map(k=>`<span class="gm"><b>固有能力：${D.GIM[k].name}</b>${D.GIM[k].desc}</span>`).join('') + (b.gim2 ? `<span class="gm"><b>後半コースで追加：${D.GIM[b.gim2].name}</b>${D.GIM[b.gim2].desc}</span>` : '') + (b.sp ? `<span class="gm sp"><b>必殺技「${b.sp.name}」</b>${D.SPECIAL[b.sp.t]}</span>` : '') + chx(b, co); // 図鑑: ギミックと必殺技
 const sCur = () => (window.RAREBGM && RAREBGM.current) || MUS.cur, sName = k => window.RAREBGM && RAREBGM.info[k] ? RAREBGM.info[k].name : MUS.names[k];
 const dexAll = () => DEV && dev.dex;
@@ -800,15 +800,19 @@ function dex(i, course = dexCourse, retainedNew = null){
   if(redraw)$('dexNameMode').onclick=()=>{toggleDexTranslation();redraw();$('dexNameMode')?.focus?.({preventScroll:true});};
   on('.dx:not(.no)', e => { const x = l.find(q => q.k === e.dataset.k); if(x?.ok)dexDetail(x,false,redraw); });
 }
-function dexDetail(x,pastPage=false,redraw=null){
+function dexDetail(x,pastPage=false,redraw=null,memoryIndex=0){
   if(!x?.ok)return;
   const memory=C.bossPast(x.k), unlocked=C.bossPastUnlocked(meta,x.k);pastPage=!!(pastPage&&unlocked);
   const tabs=unlocked?`<div class="dex-past-tabs" role="tablist" aria-label="姿の切り替え"><button class="btn" id="dexCurrent" role="tab" aria-selected="${!pastPage}">現在の姿</button><button class="btn" id="dexPast" role="tab" aria-selected="${pastPage}">かつての姿</button></div>`:'';
   const author=C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記';
-  const t=pastPage?`<section class="dex-observation"><b>${author}</b><p>${memory.diary}</p></section>`:x.t;
-  open(`${head(pastPage&&memory.name?dexEnemyName(memory.name):dexName(x))}${redraw?dexNameSwitch('dexDetailNameMode'):''}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?memory.img:x.im)}</div><div class="dxt">${t}</div>`);
+  const gallery=pastPage?[{img:memory.img,label:'かつての姿'},...(memory.images||[])]:[];
+  memoryIndex=Math.max(0,Math.min(gallery.length-1,memoryIndex));
+  const thumbs=gallery.length>1?'<div class="dex-memory-gallery">'+gallery.map((q,i)=>`<button class="btn dex-memory" id="dexMemory${i}" aria-pressed="${i===memoryIndex}">${img(q.img)}<small>${statEsc(q.label)}</small></button>`).join('')+'</div>':'';
+  const t=pastPage?`<section class="dex-observation"><b>${author}</b><p>${memory.diary}</p></section>${memory.name?enemyNameDetails(memory.name):''}`:x.t;
+  open(`${head(pastPage&&memory.name?dexEnemyName(memory.name):dexName(x))}${redraw?dexNameSwitch('dexDetailNameMode'):''}${tabs}<div class="dxbig ${x.k.startsWith('cu_')?'cu':''}">${img(pastPage?gallery[memoryIndex].img:x.im)}</div>${thumbs}<div class="dxt">${t}</div>`);
   $('mClose').onclick=close;
-  if(redraw)$('dexDetailNameMode').onclick=()=>{const y=modal.querySelector?.('.box')?.scrollTop||0;toggleDexTranslation();redraw();dexDetail(x,pastPage,redraw);const box=modal.querySelector?.('.box');if(box)box.scrollTop=y;$('dexDetailNameMode')?.focus?.({preventScroll:true});};
+  if(redraw)$('dexDetailNameMode').onclick=()=>{const y=modal.querySelector?.('.box')?.scrollTop||0;toggleDexTranslation();redraw();dexDetail(x,pastPage,redraw,memoryIndex);const box=modal.querySelector?.('.box');if(box)box.scrollTop=y;$('dexDetailNameMode')?.focus?.({preventScroll:true});};
+  if(pastPage)gallery.forEach((q,i)=>{if(gallery.length>1)$('dexMemory'+i).onclick=()=>dexDetail(x,true,redraw,i);});
   if(unlocked){$('dexCurrent').onclick=()=>dexDetail(x,false,redraw);$('dexPast').onclick=()=>dexDetail(x,true,redraw);}
 }
 

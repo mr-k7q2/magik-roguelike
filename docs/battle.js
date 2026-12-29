@@ -255,7 +255,9 @@ function addEnemy(s, x, y, minion){
 let uid = 0;
 
 // ---------- 発射 ----------
-function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !B.q.includes(s)) B.q.push(s); }
+const erasedSlot=s=>!!(B.erased?.slot===s&&B.erased.until>B.t);
+const slotBlocked=s=>erasedSlot(s)&&B.slots.length>1;
+function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !slotBlocked(s)&& !B.q.includes(s)) B.q.push(s); }
 /* ---------- 玉以外のカタチ（2026-12-26 春さんの決め。数字は仮。絵が届くまでは図形で描く） ---------- */
 // 加速と虹の成長を独立させる。加速は速度（攻撃間隔）、虹は威力だけ。
 const ACCEL_CAP=2, ACCEL_STEPS=8;
@@ -796,17 +798,19 @@ function ionEcho(sl,a){if(!B.P.ionPower||sl.small||pw('dbl')||!evOk()||B.balls.l
 const FIRE_T = 3.5; // 玉が戻らなくても、撃ってから この秒数で次を撃てる（2026-12-26 春さんの決め。数字は仮）
 const pact=k=>!!B.P.pacts?.includes(k);
 function launch(s){
+  if(slotBlocked(s))return;
   if(!s.small&&s.s.form==='egg'&&eggOwnerCount(s)>=eggRank(s)){s.ready=false;s.reT=.5;return;}
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); C.recordDamage(B.weaponStats, s.s.stat, 0, {shot: true}); s.ready = false; if (!s.small) { s.gen = (s.gen || 0) + 1; s.reT = (B.P.hexReload || FIRE_T)*(B.P.curseReload||1); } /* 戻ってくるか、3.5秒たったら次を撃てる（仮） */
   if (!s.small && s.s.barrier) { p.orbBarrier = true; p.jpWard = s.s.jackpot === 'sanctuary';if(B.P.ionPower)hud(); } /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
   let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; }
+  if(erasedSlot(s))k0*=.55;
   if(!s.small){if(pact('still')&&(p.mvA||0)<.08)k0*=1.3;if(pact('ember')&&B.hp<=B.P.maxHp*.35)k0*=1.35;if(pact('restraint')&&!B.statBombs)k0*=1.3;} /* 時計仕掛けの歯車: 10回撃つと、次の玉が2倍 */
   if (!s.small && s.s.form && s.s.form !== 'ball') {if(s.s.form==='bolt'){if(s.s.accel)s.reT/=Math.min(1.5,1+s.s.accel*2);s.reT/=s.s.ionTempo||1;}formFire(s,a,k0);ionEcho(s,a);if(B.P.bells&&battleRandom()<.3){formFire(s,a+rnd(-.25,.25),1,false);B.bellK=(B.bellK||0)+1;}return;} /* 形を問わず、歯車と双子の鈴が有効 */
   B.balls.push({s: pwS(s.s), slot: s, gen: s.gen, x: p.x, y: p.y, vx: Math.cos(a) * s.s.spd * sp, vy: Math.sin(a) * s.s.spd * sp, bn: s.s.bounce, t: 0, ret: false, k: k0, n: 0, tr: [], rot: rnd(TAU), small: s.small});ionEcho(s,a);
   if (!s.small && pw('dbl')) for (const q of [-.22, .22]) { const a2 = a + q; B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: .8, n: 0, tr: [], rot: rnd(TAU), small: true}); } /* 玉が3つに分かれる */ if (!s.small && B.P.bells && battleRandom() < .3) { const a2 = a + rnd(-.25, .25); B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: 1, n: 0, tr: [], rot: rnd(TAU), small: false}); B.bellK = (B.bellK || 0) + 1; } /* 双子の鈴 */ p.cast = .16; p.face = Math.cos(a) > 0 ? 1 : -1; if (!s.small) se('shoot'); if (!s.small && B.fx.length < 240) B.fx.push({k: 'pop', x: p.x + Math.cos(a) * .45, y: p.y + Math.sin(a) * .45, t: 0, l: .09, r: .34, col: s.s.col}); // 杖の先が光る
 }
 /* ジャスト回避: 敵の弾や波を、転がって直前でかわすと、玉がドバっと全方向に出る（1回転がるごとに1回。数と強さは仮） */
-function justBurst(){ if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg).sort((a, b) => b.s.dmg - a.s.dmg)[0]; if (!sl) return; const n = bon('roll') ? 16 : 12, o = rnd(TAU);
+function justBurst(){ if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg && !slotBlocked(q)).sort((a, b) => b.s.dmg - a.s.dmg)[0]; if (!sl) return; const n = bon('roll') ? 16 : 12, o = rnd(TAU);
   B.justN = (B.justN || 0) + 1;
   if(pact('parry')&&B.justN%3===0&&(B.pactBombN||0)<2&&!B.labUnlimitedBombs&&B.bombs_left<B.P.bombs+2){B.pactBombN=(B.pactBombN||0)+1;B.bombs_left++;B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'契約：爆弾 +1',w:1});hud();}
   if (B.hp > 0 && B.hp <= B.P.maxHp * .35 && !(B.limitCd > B.t)) {
@@ -837,7 +841,7 @@ function pwStep(dt){ if (!B.pw) return; const p = B.p;
 const pwS = sp => pw('big') || pw('pierce') ? {...sp, r: pw('big') ? (sp.r || .2) * 1.6 : sp.r, dmg: sp.dmg * (pw('big') ? 1.5 : 1), pierce: sp.pierce || pw('pierce')} : sp; /* 大玉・つらぬき */
 /* ---------- キャラの特性（2026-12-27。発動の条件と上限つき。数字は仮） ---------- */
 const nearEn = (x, y, r, skip) => B.en.filter(q => !q.dead && !q.under && q !== skip && hyp(q.x - x, q.y - y) < r).sort((a, b) => hyp(a.x - x, a.y - y) - hyp(b.x - x, b.y - y));
-const bestSlot = () => B.slots.filter(q => q.s && q.s.dmg).sort((a, b) => b.s.dmg - a.s.dmg)[0];
+const bestSlot = () => B.slots.filter(q => q.s && q.s.dmg && !slotBlocked(q)).sort((a, b) => b.s.dmg - a.s.dmg)[0];
 function trCombo(){ if (B.P.trait !== '' || B.cb % 10 || !(B.t > (B.trCT || 0))) return; B.trCT = B.t + 1.2; const sl = bestSlot(); if (!sl) return; const o = rnd(TAU); for (let i = 0; i < 3; i++) shard(B.p.x, B.p.y, o + i * TAU / 3, 1, sl.s, 90); B.trN = (B.trN || 0) + 1; spark(B.p.x, B.p.y - .5, 8, '#ffe9c8', 6); } /* まほう使い: コンボ10ごとに小玉3つ（1.2秒に1回まで） */
 function ykFreeze(e){ if (B.P.trait !== 'yuki' || !(B.t > (B.ykT || 0))) return; B.ykT = B.t + .6; B.ykTry = (B.ykTry || 0) + 1; let n = 0; for (const q of nearEn(e.x, e.y, 2.4, e)) { if (q.big || n >= 3) continue; q.frz = Math.max(q.frz || 0, .9); fx('fx_ice', q.x, q.y, .7, .4); n++; } if (n) B.trN = (B.trN || 0) + 1; } /* ユキ: 凍った敵のまわりも凍る（0.6秒に1回・3体まで・ボスとエリートは凍らない） */
 function knSpore(e){ if (B.P.trait !== 'kinoko' || !(e.poi > 0) || !(B.t > (B.knT || 0))) return; B.knT = B.t + .25; let n = 0; for (const q of nearEn(e.x, e.y, 2.6, e)) { if (n >= 2) break; q.poi = Math.min(5, (q.poi || 0) + 2); statusSource(q, 'poiD', e.poiD || 3, e.poiDSrc || C.otherStat('trait_kinoko', '特性・胞子', 'hero_kinoko')); q.poiD = Math.max(q.poiD || 0, e.poiD || 3); q.poiT = 5; spark(q.x, q.y - .4, 6, '#9ad84a', 5); n++; } if (n) B.trN = (B.trN || 0) + 1; } /* キノコ: 毒の敵を倒すと、近くの2体に毒（0.25秒に1回） */
@@ -1358,7 +1362,7 @@ function stepRole(e, dt, d){
 const SKILLS = {shield: {name: '盾', col: '#cfe0ff'}, quick: {name: '俊足', col: '#7dff9a'}, blink: {name: 'またたき', col: '#c07aff'}, regen: {name: '再生', col: '#5dffb0'}, rage: {name: '逆上', col: '#ff5a3a'}};
 /* 詠唱（2026-12-27 春さん）: 通常の技は文字なし。必殺技とギミックの前だけ、敵ごとの祝詞／決めゼリフ（人型は日本語・人外はネヴラ文字）。同じ敵は CH_CD 秒あける（仮） */
 const CH_CD = 6, CH_L = 1.5;
-function chant(e, kind){ if (!window.CHANT || !e.big || e.dead) return null; const nm = e.big.name, c = CHANT.chantOf(nm, kind, B.co.id, e.gims ? e.gims[0] : e.big.gim); if (!c) return null; if (kind === 'g' && B.t < (e.chT || 0)) return null; e.chT = B.t + CH_CD; B.chants = (B.chants || []).filter(q => q.e !== e); B.chants.push({e, c, kind, t: 0, l: kind === 'sp' ? 1.6 : CH_L}); B.chN = (B.chN || 0) + 1; (B.chLog = B.chLog || []).push({nm, kind, j: c.j || null, n: c.n || null}); return c; }
+function chant(e, kind){ if (!window.CHANT || !e.big || e.dead) return null; const nm = e.big.name, c = CHANT.chantOf(nm, kind, B.co.id, e.gims ? e.gims[0] : e.big.gim,B.phaseIndex||1); if (!c) return null; if (kind === 'g' && B.t < (e.chT || 0)) return null; e.chT = B.t + CH_CD; B.chants = (B.chants || []).filter(q => q.e !== e); B.chants.push({e, c, kind, t: 0, l: kind === 'sp' ? 1.6 : CH_L}); B.chN = (B.chN || 0) + 1; (B.chLog = B.chLog || []).push({nm, kind, j: c.j || null, n: c.n || null}); return c; }
 function mobSkill(e){
   const lv = B.co.lv || 1, li = B.li; if (lv === 1 && li === 0) return;
   const pw = 1 + .08 * (lv - 1) + .35 * li, ks = Object.keys(SKILLS); e.sks = []; e.skP = pw;
@@ -1449,7 +1453,30 @@ function look(e, mx, dt){ if (Math.abs(mx) > .2) e.face = mx > 0 ? 1 : -1; else 
 function zone(x, y, r, warn, dur, dmg, k, art){ if (B._re && B.T && B.T.dmg) dmg *= B.T.dmg; /* 開発用の調整案（予告の長さは変えない） */ if (warn > .3) se('trap'); if (B.P.lamp) {if(warn)warn = Math.min(warn,Math.max(.35, warn * .5));dmg*=1.25;} if (B.P.lampI && warn) warn *= 1.4; /* 消えかけの灯 */ B.hz.push({x, y, r, warn, t: 0, dur, dmg, k, art}); }
 const hzK = () => ({glacier: 'ice', mirror: 'ice', volcano: 'fire', space: 'dark', cave: 'dark', forest: 'poison', desert: 'fire', overworld:'dark'})[B.co.id];
 // エリート・ボスの技。 w=ためる時間 dur=続く時間
+// Last encounters: all striking lines are locked through the full warning; all delayed
+// fragment eruptions use the ordinary floor warning and damage paths.
+function fragmentSpots(e,a){
+ const pts=[];for(const d of [-1,1]){const x=e.x+Math.cos(a.a+d*Math.PI/2)*2.1,y=e.y+Math.sin(a.a+d*Math.PI/2)*2.1;if(!solid(x,y))pts.push([x,y]);}
+ if(!pts.length)pts.push([e.x,e.y]);return pts;
+}
+function fragmentWarn(e,a){a.a=toP(e);a.spots=fragmentSpots(e,a);for(const [x,y] of a.spots)fx('fx_star',x,y-.25,1.05,1.15);}
+function fragmentFire(e,a){const n=a.n||1;const [x,y]=a.spots[(n-1)%a.spots.length];for(const d of [-.38,0,.38])shoot(x,y,a.a+d,3.0,{dmg:9,r:.16,l:4});if(!solid(x,y))zone(x,y,.74,.95,.26,10,'dark');}
+function erasureHit(e,a){
+ if(a.erased)return;
+ const dx=B.p.x-e.x,dy=B.p.y-e.y,c=Math.cos(a.a),s=Math.sin(a.a);if(dx*c+dy*s<=0||Math.abs(dy*c-dx*s)>=.5)return;
+ a.erased=true;const hp=B.hp;damage(9,e);if(B.hp>=hp||B.state!=='play'||B.erased?.until>B.t)return;
+ const slot=B.slots.slice().sort((a,b)=>(b.s.dmg||0)-(a.s.dmg||0))[0];if(!slot)return;
+ B.erased={slot,until:B.t+4};B.q=B.q.filter(q=>q!==slot);B.txt.push({x:B.p.x,y:B.p.y-1.6,t:0,v:B.slots.length>1?'玉の意味を失った':'玉の意味が薄れた',w:1,col:'#e9b3f8'});se('dark');trayHud();
+}
 const PAT = {
+ mentor_parry:{w:1.05,dur:.65,wind(e,a){a.a=toP(e);fx('fx_barrier_active',e.x,e.y-.8,2,1);},go(e,a){e.bar=B.t+.5;for(let i=-2;i<=2;i++)shoot(e.x,e.y,a.a+i*.3,3.2,{dmg:9,l:4});},end(e){e.bar=B.t;e.gOff=B.t+1.15;se('opening');}},
+ mentor_fragments:{w:1.2,dur:1.2,wind:fragmentWarn,tick(e,a){if(every(a,.6))fragmentFire(e,a);}},
+ threat_erasure:{w:1.45,dur:.55,line:2,wind(e,a){a.a=toP(e);},tick:erasureHit},
+ threat_split:{w:1.15,dur:.95,wind(e,a){a.a=toP(e);},tick(e,a){if(every(a,.48)){const t=a.a+(a.n%2?.32:-.32);for(let i=-2;i<=2;i++)if(i!==0)shoot(e.x,e.y,t+i*.4,3.6,{dmg:10,l:4,r:.16});}}},
+ sp_shelter:{w:1.6,dur:2.2,wind(e,a){a.a=toP(e);fx('fx_barrier_active',e.x,e.y-.7,2.8,1.4);},go(e,a){e.bar=B.t+.6;},tick(e,a){if(every(a,.72)){const n=16,o=a.a+(a.n-1)*.17;for(let i=2;i<n-1;i++)shoot(e.x,e.y,o+i*TAU/n,2.65,{dmg:10,l:4});}},end(e){e.bar=B.t;e.gOff=B.t+1.35;se('opening');}},
+ sp_memory:{w:1.6,dur:2.8,wind:fragmentWarn,tick(e,a){if(every(a,.7))fragmentFire(e,a);}},
+ sp_unmake:{w:1.7,dur:2.2,wind(e,a){a.a=toP(e);a.x=B.p.x;a.y=B.p.y;},tick(e,a){if(every(a,.72)){const off=(a.n-2)*1.35,side=a.a+Math.PI/2;for(let i=-2;i<=2;i++){if(i===0)continue;const x=a.x+Math.cos(a.a)*i*1.35+Math.cos(side)*off,y=a.y+Math.sin(a.a)*i*1.35+Math.sin(side)*off;if(x>1.4&&x<CO-1.4&&y>1.4&&y<RO-1.4&&!solid(x,y))zone(x,y,.73,1.15,.3,11,'dark');}for(const d of [-.6,.6])shoot(e.x,e.y,a.a+d+(a.n-2)*.23,3.2,{dmg:9,l:4});}}},
+
   single3:{w:.4, dur:.7, tick(e, a){ if (every(a, .22)) shoot(e.x, e.y, toP(e), 4.2); }}, fan3:{w:.45, go(e){ for (const d of [-.25, 0, .25]) shoot(e.x, e.y, toP(e) + d, 3.7); }}, fan5:{w:.5, dur:.5, go(e){ this.f(e); }, f(e){ for (let i = -2; i <= 2; i++) shoot(e.x, e.y, toP(e) + i * .24, 3.5); }, end(e){ if (e.hp < e.max / 2) this.f(e); }},
   ring:{w:.6, dur:.6, go(e){ this.f(e, 0); }, f(e, o){ const n = e.boss ? 14 : 11; for (let i = 0; i < n; i++) shoot(e.x, e.y, (i + o) / n * TAU, 2.7, {slow: B.co.id === 'glacier'}); }, end(e){ if (e.boss) this.f(e, .5); }},
   spiral:{w:.5, dur:2.4, tick(e, a){ if (every(a, .11)) { const t = a.t * 2.6; shoot(e.x, e.y, t, 2.9, {dmg: 8}); shoot(e.x, e.y, t + Math.PI, 2.9, {dmg: 8}); } }},
@@ -1842,7 +1869,7 @@ function bossHud(){
   $('bossMask').style.width=(1-(B.phaseIndex===2?0:hp))*62+'%';
   if(B.phase2Def&&extra){$('bossSecondFill').style.width=(B.phaseIndex===2?hp:1)*100+'%';$('bossPhaseLabel').textContent=B.phaseIndex===2?'Ⅱ 第二形態':'Ⅱ 待機';extra.classList.toggle('active',B.phaseIndex===2);bar.dataset.phase='Ⅰ';}
 }
-let traySig = ''; function trayHud(){ const s = B.slots.map(x => +x.ready).join(''); if (s === traySig) return; traySig = s; document.querySelectorAll('#tray .slot').forEach((el, i) => el.classList.toggle('out', B.slots[i] && !B.slots[i].ready)); }
+let traySig = ''; function trayHud(){ const s = B.slots.map(x => +x.ready+':'+ +erasedSlot(x)).join(''); if (s === traySig) return; traySig = s; document.querySelectorAll('#tray .slot').forEach((el, i) => {const q=B.slots[i];el.classList.toggle('out',q&&!q.ready);el.classList.toggle('meaning-lost',!!q&&!!erasedSlot(q));}); }
 function layout(){
   DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); const land = W > H; document.body.classList.toggle('land', land);
   if (!B || !B.ready) return; const top = land ? 6 : B.title ? (B.phase2Def?148:118) : 62, bot = land ? 6 : 88;
@@ -2165,7 +2192,7 @@ function spr(text, px, fill, lw, ink = '#2b1a12', font = '"M PLUS Rounded 1c","H
 function sprAt(text, px, fill, lw, x, y, align = 'center', ink, font){ const c = spr(text, px, fill, lw, ink, font), dx = align === 'left' ? x - lw : align === 'right' ? x - c.w + lw : x - c.w / 2; g.drawImage(c.cv, dx, y - c.h / 2, c.w, c.h); }
 const JP_F = '"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif', NEV_F = '"Nevra",serif', MIRROR_F='"MirrorNevra",serif';
 /* 詠唱の文字: 日本語 → そのまま。ネヴラ語 → 字形（フォントが読めないときだけローマ字） */
-function chTxt(c, alt){ if (!c) return [alt || '', JP_F]; if (c.j) return [c.j, JP_F]; if(c.system==='mirror')return window.CHANT?.mirrorFontOk?[c.g,MIRROR_F]:[c.n,JP_F]; return window.CHANT && CHANT.fontOk ? [c.g, NEV_F] : [c.n, JP_F]; }
+function chTxt(c, alt){ if (!c) return [alt || '', JP_F]; if (c.j) return [c.j, JP_F]; if(c.system==='outer')return [c.g,'OutsideScript,serif']; if(c.system==='mirror')return window.CHANT?.mirrorFontOk?[c.g,MIRROR_F]:[c.n,JP_F]; return window.CHANT && CHANT.fontOk ? [c.g, NEV_F] : [c.n, JP_F]; }
 function chantDraw(){ // 頭の上に1行。画面の上下の帯（HUD）にかからないように寄せる
   for (const q of B.chants){ if (q.kind === 'sp') continue; const e = q.e, k = q.t / q.l, a = Math.min(1, q.t * 8) * Math.min(1, (1 - k) * 5); if (a <= 0) continue; const [tx, ft] = chTxt(q.c), nev = ft === NEV_F || ft === MIRROR_F, px = Math.round(T * (nev ? .5 : .4));
     const x = clamp(X(e.x), W * .18, W * .82), y = clamp(Y(e.y - e.h - .45) - q.t * 6, H * .12, H * .78); const sp = spr(tx, px, '#fff', px * .2, '#000', ft), bw = Math.min(W * .94, sp.w + px * .8), bh = px * 1.7; g.save(); g.globalAlpha = a * .62; g.fillStyle = q.c.j ? '#2a0818' : '#140626'; g.beginPath(); g.roundRect(x - bw / 2, y - bh / 2, bw, bh, bh / 2); g.fill(); g.globalAlpha = a; sprAt(tx, px, q.c.j ? '#fff0f6' : '#e9d4ff', px * .2, x, y, 'center', q.c.j ? '#3a0a24' : '#1c0830', ft); g.restore(); } }
