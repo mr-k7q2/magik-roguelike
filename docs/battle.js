@@ -678,10 +678,11 @@ function eggDraw(){
     g.restore();
   }
 }
+const beamHalfWidth=f=>(f.s.sword?(f.mini?.32:.54):.22)*(f.range||1);
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k, stage=formStage(f)) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd/(f.k==='sat'?1:formTempo(f,stage))); fHit(f, e, k,undefined,stage); };
-    if (f.k === 'beam') { for (const e of B.en) if (!e.dead) for (let i = 1; i < f.pts.length; i++) if (segD(e.x, e.y, f.pts[i - 1][0], f.pts[i - 1][1], f.pts[i][0], f.pts[i][1]) < e.r + .22*range) { tick(e, .12, .32, Math.min(ACCEL_STEPS,i-1+formStage(f))); break; } }
+    if (f.k === 'beam') { for (const e of B.en) if (!e.dead) for (let i = 1; i < f.pts.length; i++) if (segD(e.x, e.y, f.pts[i - 1][0], f.pts[i - 1][1], f.pts[i][0], f.pts[i][1]) < e.r + beamHalfWidth(f)) { tick(e, .12, f.s.sword?.48:.32, Math.min(ACCEL_STEPS,i-1+formStage(f))); break; } }
     else if (f.k === 'quake') quakeStep(f,dt);
     else if (f.k === 'virus') virusSporeStep(f,dt);
     else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { const v = f.v * formTempo(f) * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
@@ -799,7 +800,7 @@ function satColorDraw(){if(B.state!=='play')return;for(const q of B.satColors||[
 function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, range=f.range||1, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (f.k === 'beam') { const a=(f.mini?.36:.72)*(.3+.7*k), i=Math.min(5,Math.floor(f.t/f.l*6)); for(let j=1;j<f.pts.length;j++){const [x,y]=f.pts[j-1],[xx,yy]=f.pts[j]; shLine('fx_beam_sheet',i,c,x,y-LIFT,xx,yy-LIFT,(f.mini?.28:.44)*range,a,.92); shDraw('fx_beam_end_sheet',Math.floor((1-k)*4),c,X(xx),Y(yy-LIFT),T*(f.mini?.34:.55)*range,.5,.5,0,a); } }
+    if (f.k === 'beam') { const a=(f.mini?.36:.72)*(.3+.7*k), i=Math.min(5,Math.floor(f.t/f.l*6)); for(let j=1;j<f.pts.length;j++){const [x,y]=f.pts[j-1],[xx,yy]=f.pts[j]; shLine('fx_beam_sheet',i,c,x,y-LIFT,xx,yy-LIFT,(f.s.sword?beamHalfWidth(f)*2:(f.mini?.28:.44)*range),a,.92); shDraw('fx_beam_end_sheet',Math.floor((1-k)*4),c,X(xx),Y(yy-LIFT),T*(f.mini?.34:.55)*range,.5,.5,0,a); } }
     else if (f.k === 'spin' && IMG.fx_blade) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); fsp(IMG.fx_blade, 1.0 * (f.sc || 1)*range); }
     else if (f.k === 'spin') { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); g.strokeStyle = c; g.lineWidth = T * .12 * range; for (let i = 0; i < 2; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-T * .4*range, 0); g.lineTo(T * .4*range, 0); g.stroke(); } }
     else if (f.k === 'wave' && f.fx !== undefined && IMG.fx_wave_sheet) { shDraw('fx_wave_sheet', Math.floor(f.t/f.l*10), c, X(f.fx), Y(f.fy-LIFT), 2*f.w*T/.7,.5,180/256,Math.atan2(f.vy,f.vx)+Math.PI/2,.88); }
@@ -1009,7 +1010,19 @@ function strike(b, e){
   if (s.zero) { for (const q of B.en) if (!q.dead && hyp(q.x - e.x, q.y - e.y) < 2*range + q.r) q.frz = Math.max(q.frz, q.big ? .6 : 1.6); fx('fx_ice', e.x, e.y, 1.8*range, .5); }
   if (s.sword) { for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 1.5*range + q.r) hurt(q, d * .6, {sub: true, src: s.stat}); B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .25, col: '#c8ecff', r: 1.5*range}); }
   if (s.storm) later(.25, () => { if (B && !e.dead) { fx('fx_thunder', e.x, e.y - .6, 1.2, .3); hurt(e, d * .8, {sub: true, src: s.stat}); } });
-  if (s.trio) { const t = (b.tri = ((b.tri || 0) + 1) % 3); if (t === 0) { statusSource(e, 'burn', s.dmg * .5, s.stat); e.burn = Math.max(e.burn, s.dmg * .5); e.burnT = 3; } else if (t === 1) e.frz = Math.max(e.frz, e.big ? .4 : .9); else { let q = null, qd = 3.4*range; for (const z of B.en) if (z !== e && !z.dead) { const l = hyp(z.x - e.x, z.y - e.y); if (l < qd) { qd = l; q = z; } } if (q) { B.fx.push({k: 'bolt', x: e.x, y: e.y, x2: q.x, y2: q.y, t: 0, l: .22, sd: rnd(99)}); hurt(q, d * .6, {sub: true, src: s.stat}); } } }
+  if (s.trio) {
+    // 次の発射に切り替わっても同じ玉の拍を持続。形・小玉も同じ発生元の拍を受け継ぐ。
+    const beats=B.trioBeats||(B.trioBeats=Object.create(null)),key=s.stat?.key||'trio',t=beats[key]||0;beats[key]=(t+1)%3;
+    if (t === 0) { statusSource(e,'burn',s.dmg*.75,s.stat);e.burn=Math.max(e.burn,s.dmg*.75);e.burnT=3; }
+    else if (t === 1) {e.frz=Math.max(e.frz,e.big?.6:1.2);fx('fx_ice',e.x,e.y,.9*range,.5);}
+    else {
+      // 雷の番は単体にも落雷。既存の周囲への追撃を残し、同じ命中から再帰しない。
+      if(!e.dead){hurt(e,s.dmg*.55,{sub:true,src:s.stat});B.fx.push({k:'bolt',x:e.x,y:e.y-1.8,x2:e.x,y2:e.y,t:0,l:.25,sd:rnd(99)});}
+      let q=null,qd=3.4*range;
+      for(const z of B.en)if(z!==e&&!z.dead){const l=hyp(z.x-e.x,z.y-e.y);if(l<qd){qd=l;q=z;}}
+      if(q){B.fx.push({k:'bolt',x:e.x,y:e.y,x2:q.x,y2:q.y,t:0,l:.25,sd:rnd(99)});hurt(q,d*.6,{sub:true,src:s.stat});}
+    }
+  }
   if (s.eater && !(b.ht > B.t)) { b.ht = B.t + 1; const x = e.x, y = e.y; for (const q of B.en) if (!q.dead && !q.big && hyp(q.x - x, q.y - y) < 2.6*range) move(q, (x - q.x) * .5, (y - q.y) * .5, q.br); B.fx.push({k: 'ring', x, y, t: 0, l: .8, col: '#5a3a8a', r: 2.6*range}); later(.8, () => { if (!B) return; B.fx.push({k: 'boom', x, y, t: 0, l: .4, r: 1.3*range}); for (const q of B.en) if (!q.dead && hyp(q.x - x, q.y - y) < 1.3*range + q.r) hurt(q, s.dmg * 2.5, {sub: true, src: s.stat}); }); }
   if (s.genesis) for (const q of B.en) if (!q.dead && hyp(q.x - e.x, q.y - e.y) < 1.8*range + q.r) { statusSource(q, 'burn', s.dmg * .4, s.stat); q.burn = Math.max(q.burn, s.dmg * .4); q.burnT = 3; q.poi = Math.min(5, q.poi + 1); statusSource(q, 'poiD', s.dmg * .1, s.stat); q.poiD = Math.max(q.poiD, s.dmg * .1); q.poiT = 5; q.slow = 2; q.slowK = .5; if (q !== e) hurt(q, d * .3, {sub: true, src: s.stat}); }
   if (s.end && !(b.et > B.t)) { b.et = B.t + .3; for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.5*range + q.r) { if (!q.big) move(q, (e.x - q.x) * .5, (e.y - q.y) * .5, q.br); hurt(q, d * .5, {sub: true, src: s.stat}); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .3, col: '#801828', r: 2.5*range}); }
