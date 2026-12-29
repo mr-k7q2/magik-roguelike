@@ -162,7 +162,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     B.morph = {r:C.rng(C.hash(o.seed,'overworld-morph',li)),overworld:true,wait:[1.05,.75,.45][li],phase:'rest',cycle:0,removed:0,grown:0,skipped:0,erase:[],birth:{},cap:[20,22,24][li],eraseW:1.05,growW:1.25};
     B.morph.cap=Math.max(B.morph.cap,innerWalls().length);
   }
-  if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','brk','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
+  if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
   if (B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
   if (B.P.bombT === 'meteor_legend') names.push('b_meteor','fx_meteor_fall','fx_meteor_impact');
@@ -1376,7 +1376,7 @@ function ebul(b){
   return shDraw(name,i,null,x,y,b.r*2.8*T,.5,.5,b.art==='page'?a+Math.PI/2:a,1);
 }
 // 形と光を毎マス反転させず、同じ粘土素材の二種類から座標で選ぶ。足元の幅は一マス。
-function terrainName(x,y,v){ const k=v===WALL?'wall':'brk';return `terrain_${B.co.id}_${k}${B.co.id!=='overworld'&&((C.hash(x,y,B.row,'terrain')>>>10)&1)?'2':''}`; }
+function terrainName(x,y,v){ const k=v===WALL?'wall':'brk';return `terrain_${B.co.id}_${k}${((C.hash(x,y,B.row,'terrain')>>>10)&1)?'2':''}`; }
 function terrainImage(x,y,v){const n=terrainName(x,y,v);return B.terrainTint?tint(n,B.terrainTint):IMG[n];}
 function terrainSize(im,v,x,y){
   // 内側の障害物は元の1マスの足幅。永久外壁だけ、連続した粘土の塊になるよう外側に重ねる。

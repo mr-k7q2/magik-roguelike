@@ -18,7 +18,7 @@ const key=n=>'assets/'+n+'.webp',exists=n=>fs.existsSync(path.join(__dirname,'..
  for(const co of D.COURSES)for(const l of [1,2,3])for(const land of [false,true]){
   ctx.innerWidth=land?844:390;ctx.innerHeight=land?390:844;
   const r=C.newRun(co.id,521+l,false);r.layer=l;r.map=C.makeMap(r.seed,l);r.balls=[C.mk('fire',2)];r.hp=C.derive(r).maxHp;
-  const names=[`terrain_${co.id}_L${l}`,...((co.id==='overworld'?['wall','brk','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`))];
+  const names=[`terrain_${co.id}_L${l}`,...((co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`))];
   for(const name of names)assert(exists(name),name);
   drawn.clear();
   await Bt.start({run:r,node:{id:'test',type:'battle',r:4},seed:r.seed,P:C.derive(r),set:{soft:false,auto:false},onEnd:noop});
