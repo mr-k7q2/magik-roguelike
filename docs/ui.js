@@ -140,7 +140,7 @@ function switchSlot(n){
  toastSlotEpoch++;toastQ.length=0;const to=$('toasts');if(to)to.innerHTML='';
  activeSlot=n;endCh='';endIonMode='power';nextArrival=false;achGroup='all';achStatus='all';loadSlot(q);slotSeen();close();title();return true;
 }
-function title(){ if(!labSession&&!slotReadIssue&&resumeStoryClear())return; MUS.play('title');
+function title(){ if(!labSession&&!slotReadIssue&&(resumeRewind()||resumeStoryClear()))return; MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
   page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt="">${['far','mid'].map(k=>`<div class="cband cb-${k}">${Array(8).fill(`<img src="${url(k==='far'?'title_c_cloudlight':'title_c_clouddark')}" alt="">`).join('')}</div>`).join('')}<img class="cgate" src="${url(RIT.MIRROR)}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-pose="${q.wait}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${RIT.asset(q.lift)}"` : ''} data-leap="${RIT.asset(q.leap)}"><img src="${RIT.asset(q.wait)}" alt=""></span>`).join('')}</div><div class="cmist" aria-hidden="true"><div class="cswirl">${[0,1].map(()=>`<i>${Array(3).fill(`<img src="${url('title_c_clouddark')}" alt="">`).join('')}</i>`).join('')}</div></div><div class="clight" aria-hidden="true"><div class="choly"></div></div><canvas id="rfg" aria-hidden="true"></canvas><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo logoF"><img src="${url('little-hexes-logo-F')}" alt="リトルヘックス LITTLE HEXES" width="1220" height="820"></h1></div></div><div class="menu"><div class="go">
     ${run ? `<button class="btn main" id="go" ${slotReadIssue?'disabled':''}>続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw" ${slotReadIssue?'disabled':''}>新しく始める</button>` : `<button class="btn main" id="nw" ${slotReadIssue?'disabled':''}>はじめる</button>`}</div>
@@ -154,7 +154,7 @@ function title(){ if(!labSession&&!slotReadIssue&&resumeStoryClear())return; MUS
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('確認')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
-function resume(){ if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
+function resume(){ if(resumeRewind())return; if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
 function courses(){
   const n = C.opened(meta), ho = C.hardOpen(meta), hard = ho && set.hard, ultimate=hard&&n===D.COURSES.length&&C.ascPts(C.ascSelection(meta,DEV))>=30;
   page(`<div class="top"><h1>コース選択</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div>${ho ? `<div class="diff"><div class="seg"><button data-h="0" aria-pressed="${!hard}">通常</button><button data-h="1" aria-pressed="${hard}">高難易度</button></div><p>${hard ? '敵の強さ・数が増加<br>玉のレベル上限 Lv10（Lv7以降は範囲も成長）<br>獲得金貨1.5倍・レア出現率上昇・<b>高難易度限定「ヘックス」出現</b><br>カースも引き続き出現' : '標準難易度'}</p></div>` : ''}${hard?`<section class="asc-course-hard" aria-label="追加の試練"><button class="btn asc-launch" id="ascOpen">アセンション ${C.ascPts(C.ascSelection(meta,DEV))}pt<small>目標 ${C.ascGoal(meta)||'全達成'}${C.ascGoal(meta)?'pt':''}</small></button>${ultimate?'<p class="ultimate-warning"><b>終極試練</b><br>オーバーワールド・高難易度・30ptは最上位の挑戦。後半の精鋭とボスに相転移防壁が加わり、第3層の攻撃と空間変化が激化します。連続被弾で裂傷が重なります（5秒無傷・ジャスト回避で解除）。戦闘中に飲む回復の薬の効果は半分。</p>':''}</section>`:''}<div class="courses">${D.COURSES.slice(0, Math.max(6, n)).map((c, i) => i < n ? `<button class="course ${c.id}" data-c="${c.id}">${img('card_' + c.id, 'c')}${ultimate&&c.id==='overworld'?'<span class="ultimate-badge">終極試練</span>':''}<span class="lab"><b>${c.name}</b><span>難易度 ${c.id==='mirror'?(hard?15:8):c.id==='overworld'?(hard?20:10):(hard?c.lv+6:c.lv)}</span></span>${meta.c[(hard ? 'h_' : 'w_') + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="未解放のコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}クリアで解放</span>` : ''}</span></button>`).join('')}</div>`);
@@ -308,7 +308,7 @@ ${board}</div>`, 'mapwrap');
   scr.firstChild.style.setProperty('--mb', co.bg); const sc = scr.querySelector('.mapscroll'), t = y(id[can[0]]); sc.scrollTop = t - sc.clientHeight * .6;
   $('hm').onclick = title; $('se').onclick = settings; $('bb').onclick = () => balls(map); on('.nd.can', e => enter(e.dataset.n)); bindMapDetails(scr,false);
 }
-function enter(id){ C.enter(run, id); save(); room(); }
+function enter(id){ if(resumeRewind())return; C.enter(run, id); save(); room(); }
 function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: fight, boss: fight, rest, chest, shop, event, workshop, rift, altar})[t](); }
 
 // ---------- 鏡の世界の物語（原画スプライトを使用） ----------
@@ -337,18 +337,63 @@ function resumeStoryClear(){
  if(meta.storySeen?.hoshi)done();else storyScene('hoshi',done);
  return true;
 }
+// ---------- 最終ボス戦・一度だけの時の巻き戻し ----------
+function resumeRewind(){
+  if(labSession||!run)return false;
+  if(run.rewindPending){rewindChoice();return true;}
+  if(run.phase==='rewindRetry'&&run.rewindRetry){rewindChant();return true;}
+  return false;
+}
+function rewindChoice(){
+  const lost=run;if(!lost?.rewindPending)return;
+  MUS.play('event_amb');
+  const saved=write(K.run,lost);
+  page(`<section class="rewind-scene"><h1>もう一度だけ</h1>${img('hero_luna','rewind-portrait')}<p class="say">イシュメルが、時を戻そうとしている。</p><small>ボス戦の直前に戻る。この冒険で一度だけ。</small>${saved?'<button class="btn main" id="rewindYes">時を戻す</button><button class="btn" id="rewindNo">諦める</button>':'<p class="say">保存できませんでした。</p><button class="btn main" id="rewindSaveRetry">保存を再試行</button>'}</section>`,'page rewind-page');
+  if(!saved){$('rewindSaveRetry').onclick=rewindChoice;return;}
+  $('rewindYes').onclick=()=>{
+    if(run!==lost||busy)return;const restored=C.restoreRewind(lost);if(!restored)return;
+    busy=true;if(!write(K.run,restored)){busy=false;return rewindChoice();}
+    run=restored;SFX.play('confirm');rewindChant();
+  };
+  $('rewindNo').onclick=()=>{
+    if(run!==lost||busy)return;busy=true;
+    // Remove the finished adventure before awarding defeat statistics. A refresh cannot claim them twice.
+    if(!write(K.run,null)){busy=false;return rewindChoice();}
+    const result=lost.rewindPending;delete lost.rewindPending;delete lost.rewindCheckpoint;lost.rewindUsed=true;ended(result,true);
+  };
+}
+function rewindChant(){
+  const restored=run,spell={text:'rɯŋ mel ka',meaning:'忘れられた時よ、返れ'}; // ネヴラ語：rɯŋ（忘れられた時間）＋mel（返す）＋ka（祈願）
+  const glyph=window.CHANT?CHANT.NEVRA.enc(spell.text):spell.text;
+  page(`<section class="rewind-scene rewind-cast"><h1>時の返礼</h1><div class="rewind-ring">${img('hero_luna','rewind-portrait')}</div><div class="rewind-words"><span class="nev">${glyph}</span><small>「${spell.meaning}」</small></div><button class="btn main" id="rewindFight">再挑戦</button></section>`,'page rewind-page');
+  $('rewindFight').onclick=()=>{
+    if(run!==restored||busy)return;busy=true;restored.phase='node';
+    if(!write(K.run,restored)){restored.phase='rewindRetry';busy=false;return rewindChant();}
+    SFX.play('gate');fight();
+  };
+}
 // ---------- 戦闘 ----------
 function fight(){
+  if(resumeRewind())return;
   const pending=C.storyKind(meta,run,'beforeBoss');
   if(pending){const r=run,id=run.node;return storyScene(pending,()=>{if(run!==r||run.node!==id)return;C.finishStory(meta,pending);saveMeta();fight();});}
   const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join(''); $('tray').style.setProperty('--n', run.balls.length>8?6:Math.max(6,run.balls.length)); $('tray').classList.toggle('many-orbs',run.balls.length>8); page('<p class="say" style="margin:auto">準備中…</p>');
   if (n.type === 'boss' && run.arts.includes('neck')) run.hp = P().maxHp; /* ボスの首飾り */
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
   if (DEV && dev.ra) run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
-  music(); Battle.start({run, node: n, P: p, big: !DEV ? -1 : n.type === 'elite' ? dev.el : n.type === 'boss' ? dev.bo : -1, onSeen: k => seen([k]), seed: (run.layer || 1) > 1 ? C.hash(run.seed, run.node, 'arena', run.layer) : C.hash(run.seed, run.node, 'arena'), set, onPreparedDrinks: () => { const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
+  const savedRetry=run.rewindRetry,retry=savedRetry&&savedRetry.course===run.course&&savedRetry.layer===run.layer&&savedRetry.node===run.node?savedRetry:null;if(savedRetry&&!retry)delete run.rewindRetry;
+  const seed=retry?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
+  if(!labSession&&C.rewindEligible(run)){
+    const prior=run.rewindCheckpoint;run.rewindCheckpoint=C.rewindCheckpoint(run,seed,big);
+    if(!write(K.run,run)){run.rewindCheckpoint=prior;page('<p class="say">ボス戦の記録を保存できませんでした。</p><button class="btn main" id="re">再試行</button>');$('re').onclick=fight;return;}
+  }
+  const checkpoint=run.rewindCheckpoint,combatSeed=checkpoint||retry?C.hash(seed,'rewind-combat'):undefined;
+  music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { const snap = read(K.run, null); if (snap) { delete snap.preDrinks; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = run.layer || 1; /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
-function ended(r){
+function ended(r,abandoned=false){
+  if(!abandoned&&!labSession&&C.rewindLoss(run,r)){run.rewindPending=JSON.parse(JSON.stringify(r));Battle.stop();ADAPT.stop();return rewindChoice();}
+  if(run){delete run.rewindCheckpoint;delete run.rewindRetry;}
   if(!labSession&&C.recordBossPast(meta,run,r)){meta.z||={};meta.z[r.bossKey]=1;meta.zn=[...new Set([...(meta.zn||[]),r.bossKey])];saveMeta();}
   const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); C.mergeFightStats(run, r); run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
