@@ -1,6 +1,11 @@
 // Runtime score, true meter changes, PCM timbres and transport. No browser required.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cp=require('node:child_process');
 global.window={};require('../docs/music.js');const M=window.MUS,counts=[];
+assert.deepEqual(M.owBpm,[102,142,166]);
+M.floor=1;
+const sha=require('node:crypto').createHash;
+assert.equal(sha('sha256').update(JSON.stringify(M.trace('battle_overworld',96,3))).digest('hex'),'b16941ef83cb9d9187d9b1763b68000737cf46f8410a01af12c9b5ee44f735f5','accepted L1 score stays identical');
+assert.equal(sha('sha256').update(fs.readFileSync(path.join(__dirname,'../docs/audio/overworld/overworld_L1.m4a'))).digest('hex'),'4440dbf1d5777ee16b9df07f139d3c38fb34c979b48f1965a1b1526e3ca7c8e8','accepted L1 audio stays identical');
 for(let f=1;f<=3;f++){
  M.floor=f;M.form=true;
  const e=M.trace('battle_overworld',96,0),first=e.filter(x=>x.bar<48),part=s=>first.filter(x=>M.owSection(x.bar).s===s);

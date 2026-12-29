@@ -508,7 +508,7 @@
   for (const S of Object.values(SONG)) S.play = groove(S);
   // オーバーワールドは通常の四つ打ちを離れ、拍子も生態も混ざる独自の譜面。
   const OW_METERS=[[14,14,18,14,20,14,18,12],[14,18,14,20,14,22,18,12],[18,14,22,14,20,18,22,12]];
-  const OW_BPM=[102,119,136], OW_GAIN=[3.25,2.85,2.60];
+  const OW_BPM=[102,142,166], OW_GAIN=[3.25,2.43,2.12];
   const OW_SECTIONS=[['intro',4],['A',8],['B',8],['break',6],['chorus',12],['rest',6],['coda',4]];
   const owSection=b=>{const cycle=Math.floor(b/48);let x=b%48;for(const [s,n] of OW_SECTIONS){if(x<n)return {s,bi:x,len:n,last:x===n-1,cycle};x-=n;}};
   const OW_PROG=prog(['EbmM9','Amaj7s11','Fm11','B7alt','Dmaj7s11','AmM9','Gbmaj7s11','E7b9'],54);
@@ -538,6 +538,12 @@
     if(intro||rest){
       h('owReed',Math.floor(n*.38),v[(part+phase)%v.length]+12,4,.32,.29);
       if(phase===3)h('owShell',n-3,v[2]+12,1,.25,-.48);
+      // 深層は次の展開の気配を早める。第1層の音符・速度・音色は完全に保持。
+      if(l>0&&intro&&b>=2){
+        h('owBloom',n-5,v[(phase+2)%v.length]+12,2,.30+l*.07,-.30);
+        if(l===2&&b===3)h('owMembrane',n-2,49,1.8,.42,.35);
+      }
+      if(l===2&&rest&&b%3===2)h('owReed',n-4,v[1]+12,2,.29,.22);
       return;
     }
     // 原案にない新しい器官のリズム。厚い拍の間に有機的な偏りを置き、同一の高域連打は使わない。
@@ -563,6 +569,42 @@
     });
     if(l>=1&&build&&phase%2===1)h('owBloom',n-2,v[(phase+1)%v.length]+12,1.6,.34,-.40);
     if(l>=2&&chor)h('owShell',end,v[0]+12,1,.46,.57);
+    // 第2・3層ではリズムをもっと急き立て、サビの解放を明確にする。
+    // 同じハイハットの連打には頼らず、膜の強拍、殻の合いの手、撥弦の変奏を掛け合わせる。
+    if(l>0){
+      const mid=accents[Math.min(2,accents.length-1)], tail=accents.at(-1);
+      if(build||chor){
+        // 拍の頭の間を縫う短い生体打楽器。3層はアクセントの前後にも切り込む。
+        h('owMembrane',Math.max(1,mid-1),48+(phase%2)*5,1.6,chor?.57+l*.10:.33+l*.08,-.38);
+        if(phase%2===1||l===2)h('owShell',Math.min(n-2,tail+1),v[(phase+2)%v.length]+12,1.3,chor?.43:.27,.55);
+        if(l===2)h('owMembrane',Math.min(n-2,accents[1]+2),55,1.2,chor?.55:.30,.31);
+        if(build&&b>=4){
+          const at=Math.floor(n*.46);
+          h('owBloom',at,v[(phase+b)%v.length]+12,1.8,.40+l*.055,-.44);
+          if(l===2)h('owTendon',Math.min(n-2,at+2),v[(phase+2)%v.length],1.6,.32,.11);
+        }
+      }
+      if(chor){
+        // サビ後半に入口と同じ主題を高い音域・異なる拍で返す。アタックは別の位置に。
+        const at=Math.floor(n*.46),nn=v[(phase+2+b)%v.length]+12+(b>=8?12:0);
+        h('owReed',at,nn,2.5,.48+l*.06,.48);
+        h('owBloom',Math.min(n-2,at+2),nn-12,1.6,.39+l*.08,-.48);
+        if(l===2){
+          // 強い変形弦は細切れの対旋律。第3層のみ、低音を敷かず中域で押す。
+          h('owTendon',Math.max(1,accents[1]-1),v[(phase+1)%v.length]+12,2.2,.55,-.08);
+          h('owTendon',Math.max(2,n-4),v[(phase+3)%v.length],1.6,.48,.09);
+          if(phase===1||phase===3)h('owMembrane',n-3,51,1.4,.55,.30);
+        }
+        // 4小節の区切りは本当に大きく。ただし持続するサブベースは追加しない。
+        if(b%4===3){
+          h('owImpact',Math.max(1,n-4),34,2.1,.65+l*.16,0);
+          h('owMembrane',n-2,54,1.0,.51+l*.09,-.34);
+          if(l===2)h('owBloom',n-2,v[2]+24,1.8,.48,.36);
+        }
+      } else if(!build&&l===2&&phase===2){
+        h('owMembrane',Math.max(1,mid-1),53,1.5,.31,-.30);
+      }
+    }
     if(boss){
       if(chor&&phase%2===1)h('owTendon',accents[1],v[0],3,.46,-.2);
       if(!rest&&build&&phase===0)h('owMembrane',n-3,46,2,.56,.1);
