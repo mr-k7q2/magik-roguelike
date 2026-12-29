@@ -62,14 +62,14 @@ ok(!D.BALLS.split.col || D.BALLS.split.col === '#9be8cc', '玉の色はそのま
 for (const ev of D.EVENTS) { ok(ev.ops.at(-1).go === 'leave' && ev.ops.filter(o => !o.need).length >= 2, '玉がなくても選べる ' + ev.id); for (const o of ev.ops) if (o.need) ok(D.ELS.includes(o.need), '玉の選択肢 ' + o.go); }
 ok(['shrine', 'fountain', 'altar'].every(k => D.EVENTS.some(e => e.id === k)), '祠・泉・祭壇がある');
 // 第2弾の基本の玉10種
-ok(D.ELS.length === 27 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] && has('b_' + k)), '基本の玉20種＋玉以外のカタチ7種と絵');
+ok(D.ELS.length === 28 && [...D.NEW_ELS, ...D.FORM_ELS].every(k => D.BALLS[k] && has('b_' + k)), '基本の玉21種＋玉以外のカタチ7種と絵');
 { const run = C.newRun('forest', 1), P = C.derive(run), sp = k => C.spec(C.mk(k, 3), P);
   ok(sp('vamp').vamp > 0 && sp('accel').accel > 0 && sp('laser').laser && sp('laser').pierce && sp('bug').bug > 0 && sp('rang').rang && sp('blade').blade && sp('grav').grav > 0 && sp('wind').wind > 0 && sp('mirror').mirror && sp('seed').seed > 0, '新しい玉の力');
   const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
   const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
   for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
 // 第2弾のアーティファクトと爆弾
-ok(Object.keys(D.ARTS).filter(k => !D.ARTS[k].sp).length === 45 && Object.keys(D.ARTS).filter(k => D.ARTS[k].sp).join() === 'forbid' && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト45（ほかに放浪者の専用1）・爆弾8（キャラ専用5は別） ' + Object.keys(D.ARTS).length);
+ok(Object.keys(D.ARTS).filter(k => !D.ARTS[k].sp).length === 45 && Object.keys(D.ARTS).filter(k => D.ARTS[k].sp).join() === 'forbid' && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch && D.BOMBS[k].r !== 3).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].r === 3).join() === 'meteor_legend' && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト45（ほかに放浪者の専用1）・爆弾8＋レジェンド1（キャラ専用5は別） ' + Object.keys(D.ARTS).length);
 { const run = C.newRun('forest', 1), a = C.derive(run); run.arts.push('iron', 'orb', 'moon2', 'spring', 'bombbag', 'powder', 'ticket'); const b = C.derive(run);
   ok(b.maxHp === a.maxHp + 20 && b.spd < a.spd && Math.abs(b.crit - a.crit - .1) < 1e-9 && b.small === a.small + 1 && b.bounce === a.bounce + 2 && b.bombs === a.bombs + 1 && b.brad > 1, 'アーティファクトの数値');
   ok(C.price({k: 'art', r: 1}, run) === Math.round(100 * 1.3 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');

@@ -4,7 +4,7 @@
 const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.22.7';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
-const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed'];
+const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
 const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 const ELS = [...OLD_ELS, ...NEW_ELS, ...FORM_ELS];
 const BALLS = {
@@ -36,6 +36,7 @@ const BALLS = {
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中した敵を減速させる', desc:'地面を伝う波。壁で止まり、命中した敵を減速させる'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中した敵を短時間拘束する', desc:'命中した敵と近くの2体を鎖で結び、切り裂く'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花を咲かせ、近くの敵を射撃する'},
+  barrier:{name:'バリア', col:'#78d8d0', desc:'発射するたびにバリアを張り、次に当たる敵の弾を1発だけ防ぐ（重複しない）'},
 };
 // a=基準(形) b=相手(色)。 ordered の2つは順番ちがいで別の進化になる
 const EVOS = [
@@ -202,7 +203,7 @@ const PCOLS = [['赤い薬', '#e05a5a', '赤'], ['青い薬', '#5a8ae0', '青'],
 const ITEM_MAX = 3; // 持てるアイテムの数
 // 合成の壺: 薬を2つ入れると、両方の効き目をもつ「まぜた薬」になる（使いきり）
 const POT = {name:'合成の壺', desc:'薬2つを合成し、両方の効果を持つ「まぜた薬」を生成。一度きりの使用'};
-// 爆弾（注文書の8個）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
+// 爆弾（通常8個＋レジェンド専用メテオ）。エピック以上の報酬で出る。持てるのは1種類で、新しく取ると入れかわる（仮の決まり）
 const BOMBS = {
   ice:      {name:'氷の爆弾',     desc:'爆発範囲の敵を凍結'},
   thunder:  {name:'雷の爆弾',     desc:'爆発後、周囲の敵に電撃が連鎖'},
@@ -212,6 +213,7 @@ const BOMBS = {
   flower:   {name:'癒しの花',     desc:'爆発せず、HPを回復'},
   firework: {name:'花火',         desc:'小規模な爆発を連続発生'},
   barrier:  {name:'鏡の結界',     desc:'一定時間、敵弾を反射する結界を展開'},
+  meteor_legend: {name:'メテオ', desc:'約8秒間、フィールド全域に隕石が降り注ぎ、着弾範囲の敵に連続してダメージを与える', r:3, img:'b_meteor'},
   /* キャラの初めの爆弾（2026-12-27。報酬やお店には出ない。絵は仮） */
   starf:    {name:'星花',         desc:'通常より広範囲に爆発', ch: true, img: 'bo_firework'},
   stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true, img: 'bo_hole'},

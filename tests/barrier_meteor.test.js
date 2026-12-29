@@ -1,0 +1,34 @@
+'use strict';
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const C = require('../docs/core.js'), D = require('../docs/data.js');
+const r = C.newRun('forest', 17), P = C.derive(r);
+assert(D.ELS.includes('barrier') && D.BALLS.barrier);
+assert.equal(C.ballName(C.mk('barrier')), 'バリア玉');
+assert.equal(C.ballImg(C.mk('barrier')), 'b_barrier');
+assert(C.spec(C.mk('barrier', 3), P).barrier);
+const fused = C.fused(C.mk('laser', 2), C.mk('barrier', 3)), fspec = C.spec(fused, P);
+assert(fspec.barrier && fspec.form === 'beam', '形のある玉への色合成でもバリアが発動する');
+assert(C.spec(C.fused(C.mk('barrier', 2), C.mk('fire', 3)), P).burn > 0);
+assert(!C.spec(C.mk('mirror'), P).barrier, '鏡の効果とは別');
+const info = C.cardInfo(r, {k:'bomb',t:'meteor_legend',r:3});
+assert.equal(info.name,'メテオ');
+assert.equal(info.img,'b_meteor');
+assert.equal(D.BOMBS.meteor_legend.r,3);
+for (const k of ['b_barrier','b_meteor','fx_barrier_active','fx_barrier_break','fx_meteor_fall','fx_meteor_impact']) assert(fs.existsSync(path.join(__dirname,'../docs/assets',k+'.webp')));
+let found = 0;
+for(let i=0;i<1200;i++){
+  const cs = C.cards(r,C.rng(i),3,{force:3});
+  found += cs.filter(c=>c.t==='meteor_legend').length;
+  assert(cs.filter(c=>c.t==='meteor_legend').every(c=>c.k==='bomb'&&c.r===3));
+  assert(cs.filter(c=>c.k==='bomb').length<=1);
+  assert(C.cards(r,C.rng(i),3,{force:2}).every(c=>c.t!=='meteor_legend'));
+  assert(C.cards(r,C.rng(i),3,{max:2}).every(c=>c.t!=='meteor_legend'));
+  assert(C.cards(r,C.rng(i),5,{force:3,only:'ball'}).every(c=>c.t!=='meteor_legend'));
+}
+assert(found>0, '実際にレジェンドカードに出る');
+C.apply(r,{k:'bomb',t:'meteor_legend',r:3});
+assert.equal(r.bomb,'meteor_legend');
+assert.equal(C.derive(r).bombT,'meteor_legend');
+for(let i=0;i<300;i++) assert(C.cards(r,C.rng(i),3,{force:3}).every(c=>c.t!=='meteor_legend'));
+assert(D.BOMBS.meteor.ch && D.CHARS.find(c=>c.id==='hoshi').bomb==='meteor','初期爆弾の流星は維持');
+console.log('OK バリア玉、レジェンド限定メテオ、報酬・合成・素材',found);
