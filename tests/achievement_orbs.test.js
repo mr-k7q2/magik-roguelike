@@ -1,7 +1,7 @@
 'use strict';
 const C=require('../docs/core.js'),D=require('../docs/data.js'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const expected={echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};assert.deepEqual(D.BALL_UNLOCKS,expected);
-assert.equal(D.ELS.length,34);assert.equal(D.ELS.filter(k=>!D.BALL_UNLOCKS[k]).length,28);
+assert.equal(D.ELS.length,35);assert.equal(D.ELS.filter(k=>!D.BALL_UNLOCKS[k]).length,29);
 const flags={echo:'echoStrike',clock:'orbClock',deflect:'orbDeflect',comet:'orbComet',seal:'orbSeal',resonance:'orbResonance'};
 for(const [k,flag] of Object.entries(flags)){
  const r=C.newRun('forest',1); const old=JSON.parse(JSON.stringify(r)); delete old.unlockedBalls;

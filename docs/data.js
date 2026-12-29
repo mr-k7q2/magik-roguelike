@@ -5,10 +5,10 @@ const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春�
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
-const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain','virus']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
+const FORM_ELS = ['wave','aura','bolt','tornado','sat','quake','chain','egg','virus']; // 2026-12-26 玉以外のカタチ（春さんの決め。数字は仮・絵は仮） // 第2弾の基本の玉（2026-12-26）
 // 形段階は色・レベル・既存の進化レシピとは独立。絵が未納の段階は旧基本絵で表示。
 const RANK_FORMS = [...FORM_ELS,'laser','blade'];
-const FORM_RANK_ART = RANK_FORMS.flatMap(k=>[2,3].map(r=>'evoform_'+k+'_'+r)); // 18種の専用粘土アイコン
+const FORM_RANK_ART = RANK_FORMS.flatMap(k=>[2,3].map(r=>'evoform_'+k+'_'+r)); // 各形Ⅱ・Ⅲの専用粘土アイコン
 const FORM_RANK_DESC = {
   wave:['二連波を放つ','三連波を放つ'],
   aura:['内側にもう一つの輪が発動','内側と中間に輪を重ねる'],
@@ -17,10 +17,12 @@ const FORM_RANK_DESC = {
   sat:['二重楕円の主衛星4つ、それぞれに小衛星1つ・弾相殺は合計5回まで','三重楕円の主衛星6つ、それぞれに小衛星2つ・弾相殺は合計6回まで'],
   quake:['発射地点を中心に全周へ円状衝撃波','同じ発射地点から全周の衝撃波を時間差で2回'],
   chain:['鎖がもう1体へ分岐','鎖が最大2体へ追加分岐'],
+  egg:['同時に2個の寄生卵を放つ','同時に3個の寄生卵を放つ'],
   virus:['二つの胞子を放つ。感染8秒、範囲・拡散回数が増え、味方は同時4体・最長8秒','三つの胞子を放つ。感染9秒、さらに広がり、味方は同時5体・最長10秒'],
   laser:['左右に2本のレーザー','中央と左右に3本のレーザー'],
   blade:['回転刃を2枚放つ','回転刃を3枚放つ'],
 };
+const EGG_RULES={mainCap:30,miniCap:8,colorCap:16,hostMain:6,hostMini:2,hostColor:3,miniPerSource:2,colorLife:3,miniLife:4,flightTime:3.2,dotInterval:.5,mainDot:.18,colorDot:.10,attachHit:.35,rankPower:[1,.6,.5]};
 const BALL_UNLOCKS = {echo:'combo100',clock:'nodmg',deflect:'rift_win',comet:'w_volcano',seal:'asc_level_3',resonance:'jackpot'};
 const UNLOCKABLE_BALLS = {
   echo:'1戦で100コンボを達成', clock:'無傷で戦闘に3回勝利', deflect:'異界の裂け目の試練に勝利', comet:'火山をクリア', seal:'アセンション3を達成', resonance:'合成大成功を発見'
@@ -54,6 +56,7 @@ const BALLS = {
   sat:    {name:'衛星',   notama:true, form:'sat', fo:true, col:'#ffb0e0', cdesc:'小衛星1つが形の周りを旋回し、接触で追撃・敵弾を1発まで相殺', desc:'発射方向の長い楕円軌道を旋回。接触した敵を連続攻撃し、敵弾を4発まで相殺（0.45秒に1回）'},
   quake:  {name:'衝撃波', notama:true, form:'quake', fo:true, col:'#e0b070', cdesc:'命中時に減速', desc:'前方に弧状の地割れ。壁でその方向だけ止まり、命中時に減速'},
   chain:  {name:'鎖',     notama:true, form:'chain', fo:true, col:'#c8c8d8', cdesc:'命中時に短時間拘束', desc:'命中した敵と近くの2体を鎖で切り裂く'},
+  egg:    {name:'卵',notama:true,form:'egg',fo:true,col:'#bd796c',cdesc:'命中時に3秒寄生・継続ダメージ。同じ武器1個まで、敵撃破で1回移動',desc:'敵に寄生し継続ダメージ。宿主が倒れると次の敵へ（戦闘中持続）'},
   virus:  {name:'ウイルス',notama:true,form:'virus',fo:true,col:'#b86a84',cdesc:'命中で4秒感染。感染した通常敵を倒すと弱い味方に（同時1体、最長5秒、拡散なし）',desc:'胞子を飛ばし敵に7秒感染。近くの敵へゆっくり広がり、感染した通常敵を倒すと弱い味方に（同時3体、最長6秒。味方が倒した敵は復活しない）'},
   seed:   {name:'種',     col:'#a07850', desc:'着弾点に花が咲き、近くの敵を撃つ'},
   echo: {name:'こだま', col:'#ae95e6', desc:'命中した敵へ0.35秒後に残響（威力40%、0.45秒に1回）'},
@@ -824,6 +827,8 @@ for(const q of ASCENSION.filter(q=>q.unlock))medal('asc_mod_'+q.id,q.name+'の�
 for(const n of ASC_TARGETS)medal('asc_points_'+n,'試練の証 '+n,'アセンション '+n+'pt以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
 medal('asc_overworld_30hard','混沌の絶対者','オーバーワールドを高難易度・アセンション30ptでクリア',[1],'challenge','card_overworld','atk',.05);
 // 実績で憶えた旅の契約。次の冒険の出発時に最大3枚を引き、1枚だけ選ぶ。
+// 新規属性の既存実績番号を保つため末尾追加。
+medal('wd_egg','卵の使い手','基本の卵で累計ダメージを与える',[500,5000,25000],'weapons','b_egg','bspd');
 // 新しい玉の実績は末尾だけに増やし、既存の実績・セーブの順序を維持。
 medal('wd_virus',BALLS.virus.name+'の使い手','基本のウイルスで累計ダメージを与える',[500,5000,25000],'weapons','b_virus','bspd');
 const OMENS = {
@@ -836,6 +841,6 @@ const OMENS = {
  supplies:{name:'旅支度の贈り物',img:'omen_supplies',key:'asc_points_8',tier:1,good:'一般アーティファクトをランダムで1つ所持して出発'},
  herbal:{name:'薬師の帳',img:'omen_herbal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）'}
 };
-const API = {RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -16,4 +16,4 @@ assert.equal(C.formRank(C.workshopPreview(f('wave',3,2,['fire']),1,'ice',r)),3);
 assert(!C.canFuse(r,C.mk('fire',2),C.mk('fire',2)));r.balls=[f('blade',1,2,['laser']),f('blade',1,2)];z=C.fuse(r,0,1);assert.equal(C.formBase(z),'blade');assert.equal(C.formRank(z),2);
 r.balls=[C.mk('wave',2)];let mat=null;for(let i=0;i<5000&&!mat;i++)mat=C.cards(r,C.rng(i),5,{only:'ball',force:0}).find(c=>c.duplicate&&c.b==='wave');
 assert(mat,'form material can appear as actual reward');assert.match(C.cardInfo(r,mat).tag,/形進化の素材/);C.apply(r,mat,{});assert.equal(r.balls.length,2);assert.equal(r.balls[0].lv,2);assert.equal(r.balls[1].lv,2);assert(C.canFuse(r,...r.balls));r.balls=Array.from({length:C.slots(r)},()=>C.mk('wave',2));C.apply(r,mat,{});assert.equal(r.balls.length,C.slots(r));assert(r.balls.every(x=>x.lv===2));
-console.log('OK 9 form ranks: acquisition, old saves, color union, limits, level, normal/recipe/jackpot/workshop compatibility');
+console.log('OK 10 form ranks: acquisition, old saves, color union, limits, level, normal/recipe/jackpot/workshop compatibility');

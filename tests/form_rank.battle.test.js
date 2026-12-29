@@ -35,12 +35,12 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   const target=(x,y)=>{const e=Bt.addEnemy('rush',x,y);e.hp=e.max=1e6;e.frz=999;e.born=3;return e;};
   for(const [x,y] of [[5.5,8.7],[5.4,7.9],[5.8,7.3],[6.7,8.8],[4.3,8.8],[7.4,7.7],[3.8,8.1],[4.4,10.3],[6.3,10.4]])target(x,y);
   B.q=[B.slots[0]];B.qT=0;Bt.tick(1/60);assert(!B.slots[0].ready);
-  const forms=new Set(),extra=new Set();let maxSat=0,maxAura=0,boltFx=0;
+  const forms=new Set(),extra=new Set();let maxSat=0,maxAura=0,boltFx=0,maxEgg=0;
   for(let i=0;i<170;i++){Bt.tick(1/60);for(const f of B.fm||[]){forms.add(f);if(f.rankExtra)extra.add(f);if(f.k==='sat')maxSat=Math.max(maxSat,f.n2);}
-   maxAura=Math.max(maxAura,(B.fm||[]).filter(f=>f.k==='aura'&&!f.mini).length);boltFx=Math.max(boltFx,B.fx.filter(f=>f.k==='bolt').length);if(i%20===0)Bt.draw();
+   maxEgg=Math.max(maxEgg,(B.eggs||[]).filter(f=>f.kind==='main').length);maxAura=Math.max(maxAura,(B.fm||[]).filter(f=>f.k==='aura'&&!f.mini).length);boltFx=Math.max(boltFx,B.fx.filter(f=>f.k==='bolt').length);if(i%20===0)Bt.draw();
   }
   const stat=Object.values(B.weaponStats).find(q=>q.img===C.ballImg(r.balls[0]));assert(stat.damage>0,k+' rank'+fr);
-  if(k==='sat')assert.equal(maxSat,[0,3,4,6][fr]);
+  if(k==='egg')assert.equal(maxEgg,fr);else if(k==='sat')assert.equal(maxSat,[0,3,4,6][fr]);
   else if(k==='virus'){assert.equal(B.virusSporeN,fr);assert.equal(B.virusRankSporeN||0,fr-1);assert(B.virusN>0);}
   else if(k==='chain')assert(stat.hits>=3+(fr-1),k+' actual targets '+stat.hits);
   else if(k==='bolt')assert(stat.hits>=fr*4,k+' actual pulses '+stat.hits);
@@ -62,5 +62,5 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   assert(Object.values(B.weaponStats).some(q=>q.img===C.ballImg(r.balls[0])&&q.damage>0));Bt.stop();
  }
  console.log('OK rank III + rainbow/acceleration in 5 real shape battles');
- console.log('OK actual form rank firing/damage/draw (27 fights):',JSON.stringify(report));
+ console.log('OK actual form rank firing/damage/draw (30 fights):',JSON.stringify(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});

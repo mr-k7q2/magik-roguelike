@@ -177,6 +177,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
   if (B.slots.some(s => s.s.form==='virus'||s.s.virusColor)) names.push('b_virus');
+  if(B.slots.some(q=>q.s.form==='egg'||q.s.orbEgg))names.push('b_egg');
   if (B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
   if (B.P.bombT === 'meteor_legend') names.push('b_meteor','fx_meteor_fall','fx_meteor_impact');
   const big = typeof B.waves[0][0] === 'object' && B.waves[0][0].big; if (big) { B.waves[0][0].img = B.waves[0][0].img || 'el_' + big.id; names.push(B.waves[0][0].img); B.title = big.name; }
@@ -261,6 +262,7 @@ const orbRange=s=>s?.rangeScale||1;
 // 形進化は親の発射だけ。追加形は控えめな威力で全属性を継ぐが、再増殖と秘伝の再起動をしない。
 function formFire(sl, a, mult=1, allowRank=true){
   const s=allowRank?sl.s:{...sl.s,formRank:1},rank=s.formRank||1,k=s.form;
+  if(k==='egg')return eggFire(sl,a,mult);
   if(rank<2||k==='sat'||k==='chain')return formMake(s,a,null,mult);
   // 衝撃波Ⅱは全周を1回。Ⅲだけ同じ発射地点から全周の第2波を送る。
   if(k==='quake'){
@@ -305,6 +307,7 @@ function jackpotForm(f, e){
   se('confirm');
 }
 function formMake(S, a, o, mult=1, rankExtra=false,origin=null){
+  if(S.form==='egg')return eggCreate(S,a,o,mult);
   const p = origin || (o ? {x: o.x, y: o.y} : B.p), sc = o ? o.sc : 1, range=orbRange(S), f = {k: S.form, s: S, mult, range, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, rankExtra, dv: rankExtra ? DV_MAX : o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg}; B.fm = B.fm || [];
   if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc * range && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; if(S.orbComet) for(let i=1;i<pts.length;i++)cometSegment(f,...pts[i-1],...pts[i]); f.l = .6 * (o ? .6 : 1); if (!o) se('shoot'); }
   else if (f.k === 'spin') { f.l = 1.8 * sc; f.v = 9; if (!o) se('shoot'); }
@@ -557,6 +560,97 @@ function virusAllyBullet(b,ox,oy){
   return false;
 }
 function virusStep(dt){if(B.state!=='play'||(!B.virusN&&!B.virusAllies?.length))return;virusSpread();virusAllyStep(dt);}
+
+// 卵：持続する本体と短命な色・派生を別枠で管理。宿主に追従し、死亡後も数を増やさず移動する。
+const eggList=()=>B.eggs ||= [];
+const eggKey=s=>s.stat?.key||('egg:'+s.img);
+const eggOwnerCount=sl=>eggList().filter(q=>!q.dead&&q.kind==='main'&&q.owner===sl).length;
+const eggRank=sl=>clamp(sl.s.formRank||1,1,3);
+function eggCreate(S,a,o,mult=1,owner=null,lane=0){
+  const list=eggList(),R=D.EGG_RULES,kind=o?'mini':'main',key=eggKey(S),pos=o||B.p;
+  if(kind==='main'&&list.filter(q=>!q.dead&&q.kind==='main').length>=R.mainCap)return null;
+  if(kind==='mini'&&(list.filter(q=>!q.dead&&q.kind==='mini').length>=R.miniCap||list.filter(q=>!q.dead&&q.kind==='mini'&&q.key===key).length>=R.miniPerSource))return null;
+  const q={k:'egg',kind,key,owner,lane,s:S,mult,rankExtra:lane>0,mini:kind==='mini',dv:kind==='mini'||lane>0?DV_MAX:0,x:pos.x,y:pos.y,ox:pos.x,oy:pos.y,vx:Math.cos(a),vy:Math.sin(a),a,t:0,l:kind==='mini'?R.miniLife:Infinity,r:.18*orbRange(S)*(kind==='mini'?.66:1),state:'flight',host:null,expire:kind==='mini'?B.t+R.miniLife:Infinity,hops:kind==='mini'?1:Infinity,n:0};
+  list.push(q);if(!q.rankExtra)satColorAdd(q,S,'form');return q;
+}
+function eggFire(sl,a,mult=1){
+  const rank=eggRank(sl),list=eggList(),used=new Set(list.filter(q=>!q.dead&&q.kind==='main'&&q.owner===sl).map(q=>q.lane)),angles=rank===1?[0]:rank===2?[-.12,.12]:[0,-.2,.2];
+  let created=0;for(let i=0;i<rank;i++)if(!used.has(i)){const factor=D.EGG_RULES.rankPower[i],S=i?{...sl.s,dmg:sl.s.dmg*factor,burn:(sl.s.burn||0)*factor,poison:(sl.s.poison||0)*factor,formRank:1,jackpot:null}:sl.s;if(eggCreate(S,a+angles[i],null,mult,sl,i))created++;}
+  if(created)se('shoot');return created;
+}
+function eggCanHost(q,e){
+  if(!e||e.dead||e.hp<=0||e.under||e.peace||e.pin||e.eyeOf||e.gone>B.t)return false;
+  if(e.big&&e.gim&&!(e.down>B.t)&&!(e.gOff>B.t)&&gh(e,'reflect')&&e.bar>B.t)return false;
+  const cap=q.kind==='main'?D.EGG_RULES.hostMain:q.kind==='mini'?D.EGG_RULES.hostMini:D.EGG_RULES.hostColor;
+  let count=0;for(const a of eggList())if(a!==q&&!a.dead&&a.kind===q.kind&&a.state==='attached'&&a.host===e&&++count>=cap)return false;return true;
+}
+function eggAttach(q,e){
+  if(!eggCanHost(q,e))return false;
+  const transferring=q.state!=='flight';q.host=e;q.goal=null;q.nav=null;q.state='attached';q.x=e.x;q.y=e.y;q.next=B.t+D.EGG_RULES.dotInterval/formAccel(q);
+  if(transferring)B.eggTransfers=(B.eggTransfers||0)+1;
+  B.eggAttachN=(B.eggAttachN||0)+1;
+  if(q.kind!=='color')fHit(q,e,D.EGG_RULES.attachHit);
+  if(B.fx.length<240)B.fx.push({k:'ring',x:e.x,y:e.y,t:0,l:.28,r:.42,col:D.BALLS.egg.col});
+  return true;
+}
+// 色の卵は直接命中した武器の統計に一つだけ、3秒間。小玉・追加形から再増殖しない。
+function eggColorHit(b,e){
+  const s=b.s,key=eggKey(s),list=eggList(),R=D.EGG_RULES;
+  if(!s.orbEgg||b.small||b.dv||list.some(q=>!q.dead&&q.kind==='color'&&q.key===key)||list.filter(q=>!q.dead&&q.kind==='color').length>=R.colorCap)return;
+  const q={k:'egg',kind:'color',key,s,mult:1,mini:true,dv:DV_MAX,x:e.x,y:e.y,vx:1,vy:0,a:0,t:0,l:R.colorLife,r:.12*orbRange(s),state:'flight',host:null,expire:B.t+R.colorLife,hops:1,n:0};
+  if(!eggCanHost(q,e))return;list.push(q);eggAttach(q,e);
+}
+function eggContact(q){let hit=null,best=Infinity;for(const e of B.en)if(eggCanHost(q,e)){const d=hyp(e.x-q.x,e.y-q.y);if(d<q.r+e.r&&d<best&&los(q.x,q.y,e.x,e.y)){hit=e;best=d;}}return hit&&eggAttach(q,hit);}
+function eggSeek(q,dt){
+  if(!eggCanHost(q,q.goal)){q.goal=null;q.nav=null;let d=Infinity;for(const e of B.en)if(eggCanHost(q,e)){const l=hyp(q.x-e.x,q.y-e.y);if(l<d){d=l;q.goal=e;}}}
+  const e=q.goal;if(!e){q.state='waiting';return;}q.state='seeking';if(eggContact(q))return;
+  if(solid(q.x,q.y)){[q.x,q.y]=nearestFloor(q.x,q.y,q.r);q.nav=null;}
+  const d=hyp(e.x-q.x,e.y-q.y)||1;let dx=(e.x-q.x)/d,dy=(e.y-q.y)/d;
+  if(!los(q.x,q.y,e.x,e.y)){
+    if(!q.nav||!(q.navAt>B.t)){const [tx,ty]=nearestFloor(e.x,e.y,q.r);q.nav=flow(tx,ty);q.navAt=B.t+.2;}
+    const dir=step(q.nav,q.x,q.y);if(!dir){q.nav=null;return;}[dx,dy]=dir;
+  }
+  const x=q.x,y=q.y,v=Math.min(d,Math.min(16,q.s.spd||7)*formAccel(q)*dt);q.vx=dx;q.vy=dy;
+  move(q,dx*v,dy*v,q.r);if(q.kind!=='color')cometSegment(q,x,y,q.x,q.y);eggContact(q);
+}
+function eggStep(dt){
+  if(!B.eggs?.length)return;if(B.state!=='play')return;
+  const R=D.EGG_RULES;
+  // Snapshot: fHit may spawn a mini egg, but its first frame is the next tick, never recursive.
+  for(const q of B.eggs.slice()){
+    if(q.dead)continue;q.t+=dt;if(B.t>=q.expire){q.dead=true;continue;}
+    if(q.state==='attached'){
+      const e=q.host;if(!e||e.dead||e.hp<=0){
+        q.host=null;q.goal=null;q.nav=null;if(q.hops<=0){q.dead=true;continue;}q.hops--;q.state='seeking';eggSeek(q,dt);continue;
+      }
+      const x=q.x,y=q.y;q.x=e.x;q.y=e.y;if(q.kind!=='color')cometSegment(q,x,y,q.x,q.y);if(e.under||e.gone>B.t||e.peace)continue;
+      if(B.t>=q.next){
+        q.next=B.t+R.dotInterval/formAccel(q);
+        const dmg=q.s.dmg*(q.kind==='color'?R.colorDot:R.mainDot)*q.mult*formGrow(q);
+        hurt(e,dmg,{dot:true,src:q.s.stat,noChain:q.kind!=='main'});
+        if(B.fx.length<240)B.fx.push({k:'ring',x:e.x,y:e.y,t:0,l:.15,r:.25,col:D.BALLS.egg.col});
+      }continue;
+    }
+    if(q.state!=='flight'){eggSeek(q,dt);continue;}
+    if(q.t>R.flightTime){q.dead=true;continue;}
+    const v=Math.min(16,q.s.spd||7)*formAccel(q)*dt,n=Math.max(1,Math.ceil(v/.12));
+    for(let i=0;i<n&&!q.dead&&q.state==='flight';i++){
+      const nx=q.x+q.vx*v/n,ny=q.y+q.vy*v/n;
+      if(!bodyClear(nx,ny,q.r*.6)){q.dead=true;break;}
+      cometSegment(q,q.x,q.y,nx,ny);q.x=nx;q.y=ny;eggContact(q);
+    }
+  }B.eggs=B.eggs.filter(q=>!q.dead);
+}
+function eggDraw(){
+  if(!B.eggs?.length||B.state!=='play')return;const im=IMG.b_egg,groups=new Map(),counts=new Map();for(const q of B.eggs)if(!q.dead&&q.state==='attached'&&q.host)counts.set(q.host,(counts.get(q.host)||0)+1);
+  for(const q of B.eggs){if(q.dead)continue;let x=q.x,y=q.y-LIFT,z=(q.kind==='main'?.53:.36)*orbRange(q.s)*T;
+    if(q.state==='attached'&&q.host&&!q.host.dead){const e=q.host,i=groups.get(e)||0;groups.set(e,i+1);const a=(i%6)*TAU/Math.min(6,counts.get(e)||1),rad=Math.max(.27,e.r*.6)*(1+.45*Math.floor(i/6));x=e.x+Math.cos(a)*rad;y=e.y-e.h*.55+Math.sin(a)*rad*.65;}
+    g.save();if(q.state==='waiting')g.globalAlpha=.75+.2*Math.sin(B.t*5);
+    if(im&&im.width){g.translate(X(x),Y(y));if(q.state!=='attached')g.rotate(Math.atan2(q.vy,q.vx)+Math.PI/2);g.drawImage(im,-z/2,-z*im.height/im.width/2,z,z*im.height/im.width);}
+    else {g.fillStyle=D.BALLS.egg.col;g.beginPath();g.ellipse(X(x),Y(y),z*.34,z*.45,0,0,TAU);g.fill();}
+    g.restore();
+  }
+}
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k, stage=formStage(f)) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd/(f.k==='sat'?1:formAccel(f,stage))); fHit(f, e, k,undefined,stage); };
@@ -684,6 +778,7 @@ function formDraw(){
 const limitOn = () => B.limitUntil > B.t;
 const FIRE_T = 3.5; // 玉が戻らなくても、撃ってから この秒数で次を撃てる（2026-12-26 春さんの決め。数字は仮）
 function launch(s){
+  if(!s.small&&s.s.form==='egg'&&eggOwnerCount(s)>=eggRank(s)){s.ready=false;s.reT=.5;return;}
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); C.recordDamage(B.weaponStats, s.s.stat, 0, {shot: true}); s.ready = false; if (!s.small) { s.gen = (s.gen || 0) + 1; s.reT = B.P.hexReload || FIRE_T; } /* 戻ってくるか、3.5秒たったら次を撃てる（仮） */
   if (!s.small && s.s.barrier) { p.orbBarrier = true; p.jpWard = s.s.jackpot === 'sanctuary'; } /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
   let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; } /* 時計仕掛けの歯車: 10回撃つと、次の玉が2倍 */
@@ -826,7 +921,7 @@ function strike(b, e){
   const s = b.s, range=orbRange(s), wasFrz = e.frz > 0; let crit = Math.random() < s.crit; if (s.sure && (b.growStage??b.n) >= s.sure) crit = true; if (B.P.first && (B.fc||0)<3 && !b.small) { crit = true; B.fc = (B.fc||0)+1; } /* 先手の羽根 */ if (s.meteor) { if (Math.random() < meteorCritChance(b)) crit = true; } /* 加速流星玉 */ if (bon('scope') && Math.random() < .5) crit = true;
   combo(); B.hitN = (B.hitN || 0) + 1; se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? 2 : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb, 40) * .01);
   { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; e.sq = e.big ? .5 : 1; b.sq = 1; if (B.fx.length < 240) B.fx.push({k: 'pop', x: (b.x + e.x) / 2, y: (b.y + e.y) / 2, t: 0, l: crit ? .16 : .11, r: (b.small ? .32 : .5) * (crit ? 1.5 : 1), col: crit ? '#fff2a0' : '#fff'}); if (crit && !set.soft && !(B.hs > B.t)) { B.stop = .045; B.hs = B.t + .2; B.shake = Math.max(B.shake, .1); } spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
-  d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; hurt(e, d, {crit, b}); unlockHit(b, e);
+  d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; const eggHp=s.orbEgg?e.hp:0;hurt(e, d, {crit, b}); unlockHit(b, e);if(s.orbEgg&&!e.dead&&e.hp<eggHp)eggColorHit(b,e);
   if(B.prismRank>=2&&!b.small&&!e.dead&&!e.under&&!(B.prismSplitAt>B.t)){
     const q=D.PRISM_EFFECTS[1];B.prismSplitAt=B.t+q.cooldown;B.prismSplitN=(B.prismSplitN||0)+1;
     B.fx.push({k:'bolt',x:b.x,y:b.y,x2:e.x,y2:e.y-.4,t:0,l:.25,sd:7});hurt(e,q.damage,{sub:true,src:C.otherStat('rift_prism','異界のプリズム・分光','ar_rift_prism')});
@@ -1593,7 +1688,7 @@ function tick(dt){
   for (const s of [...B.slots, ...B.small]) if (s.cd > 0) s.cd -= dt; for (const s of B.slots) if (!s.ready && s.reT > 0 && (s.reT -= dt * (limitOn()?1.75:1)) <= 0) { s.ready = true; s.cd = .12; } /* 時間でも撃てる */ B.qT -= dt; if (B.q.length && B.qT <= 0) { const s = B.q.shift(); if (s.ready) { if (s.cd > 0) B.q.push(s); else { launch(s); B.qT = limitOn() ? .05 : .085; } } }
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); B.satNodes=[]; formStep(dt); satColorStep(dt); virusStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); B.satNodes=[]; formStep(dt); eggStep(dt); satColorStep(dt); virusStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);
   for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
@@ -1604,10 +1699,10 @@ function tick(dt){
   killChainStep();
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
-  if (B.state === 'play' && !B.en.length && !B.warn.length){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rw = []; hud(); } }
+  if (B.state === 'play' && !B.en.length && !B.warn.length){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rw = []; B.eggs=[]; hud(); } }
   trayHud();
 }
-function finish(win){ const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; const f = B.o.onEnd; f(r); }
+function finish(win){ B.eggs=[]; const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; const f = B.o.onEnd; f(r); }
 function loop(now){ if (!B) return; raf = requestAnimationFrame(loop); if (!B.ready) { last = now; return; } /* 絵を読みこみ終わるまでは動かさず、描かない */ let dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (B.slowT > 0 && !paused) { B.slowT -= dt; dt *= .25; } if (!paused && !B.manual) { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n && B; i++) tick(dt / n); } if (B) draw(); }
 function stop(){ if (window.RAREBGM && (RAREBGM.current||B?.rareBgm)) RAREBGM.stop(); /* 低確率の強敵の曲を止める（次の場面の曲は UI が鳴らす） */ if (window.MUS && MUS.pace) MUS.pace(1); /* 曲の速さをもどす */ { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; }  cancelAnimationFrame(raf); B = null; paused = false; document.body.classList.remove('inbattle'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
 
@@ -1883,7 +1978,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
     const w = T * 2.05, im = IMG.fx_barrier_active; g.save(); g.globalAlpha = .72;
     g.drawImage(im, X(B.p.x) - w / 2, Y(B.p.y - .55) - w / 2, w, w); g.restore();
   }
-  formDraw(); /* 玉以外のカタチ */
+  formDraw(); eggDraw(); /* 玉以外のカタチ */
   // 玉
   if (B.decoy && B.decoy.t > B.t && IMG[B.hk]) { const im = IMG[B.hk], h = 1.4, w = h * im.width / im.height; g.globalAlpha = .45 + .15 * Math.sin(B.t * 8); g.drawImage(im, X(B.decoy.x) - w * T / 2, Y(B.decoy.y + .3) - h * T, w * T, h * T); g.globalAlpha = 1; }
   if(B.wells)for(const w of B.wells) artCircle('fx_pool_sheet',Math.floor(B.t*10)%6,'#7dffb0',w.x,w.y,1.6,.7*Math.min(1,5-w.t),.86);
