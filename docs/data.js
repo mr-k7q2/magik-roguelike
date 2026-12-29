@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.25.3';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.25.4';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -315,12 +315,12 @@ const ELITE_LAYERS = [
     {id:'l2_waxcrab', name:'封蝋の巨蟹', hp:1.19, gim:'front', gim2:'enrage', pats:['seal_press','charge','fan3'], note:'正面は厚い封蝋の盾。鋏で左右を押さえ、逃げ道を狭める。'},
     {id:'l2_candlebird', name:'蝋燭の修道鳥', hp:1.03, gim:'regen', gim2:'trail', pats:['candle_wind','rain','home3'], note:'灯火を羽根のように散らす。追い続けなければ蝋が再生する。'},
     {id:'l2_compass', name:'羅針盤の旅人', hp:1.09, gim:'thorns', gim2:'phase', pats:['compass_rose','spiral','home3'], note:'方位を基準に針を放ち、向きの違う二つの波で追いつめる。'},
-    {id:'l2_jarserpent', name:'壺呑みの大蛇', hp:1.10, gim:'enrage', gim2:'front', pats:['jar_burst','lob','pull'], note:'壺からはね返る破片を吐く。傷つくと怒り、動きが速くなる。'},
+    {id:'l2_jarserpent', name:'壺呑みの大蛇', hp:1.10, gim:'enrage', gim2:'front', pats:['jar_burst','lob','pull'], note:'尻尾にも頭を持つ蛇。壺からはね返る破片を吐き、傷つくと動きが速くなる。'},
   ],
   [
     {id:'l3_chapel', name:'歩く小聖堂', hp:1.10, gim:'guard', gims:['guard','armor'], pats:['chapel_chime','summon','prism'], note:'鐘楼が呼び出す子分と二重の守り。十字の光を避け、鎧が開く隙を狙う。'},
     {id:'l3_door', name:'裂け目の妖精', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'羽の両側から迫る裂け目の弾を放つ。姿を消し、跡に呪いの床を残す。'},
-    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'無数の手で時間差の砂の輪と交差弾を操る。正面を避け、回復する前に追撃を。'},
+    {id:'l3_hourglass', name:'百指の時織師', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','hundred_fingers','beam'], note:'手から手が生える異形の術師。時間差の砂の輪と交差弾を操る。正面を避け、回復する前に追撃を。'},
     {id:'l3_hands', name:'灯眼の浮遊体', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['eye_lights','fan5','slam'], note:'周りを浮遊する灯眼がずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
     {id:'l3_chainbeast', name:'鎖喰らいの魔獣', hp:1.14, gim:'enrage', gims:['enrage','front'], pats:['chain_pounce','charge','ring'], note:'鎖を引くような時間差の突進と弾。前盾を避け、怒りで加速する前に削る。'},
     {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
