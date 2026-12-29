@@ -422,3 +422,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 @media(prefers-reduced-motion:reduce){.page.entry-arrive{animation:entrySoft .16s ease-out both}}
 @keyframes entrySoft{from{opacity:0}to{opacity:1}}
 .page.entry-arrive.entry-soft{animation:entrySoft .16s ease-out both}
+
+/* 外界の層移動: 物質と生命が偏光膜で分離・再接続する世界 */
+.course.overworld{grid-column:1/-1;width:min(100%,300px);margin:0 auto}.deep.overworld{background:conic-gradient(from 31deg,#122e32,#665a43,#442f56,#396358,#122e32)}.deep.overworld.L3{background:conic-gradient(from 150deg,#121727,#283f44,#4a2147,#1b162f,#121727)}.deep.overworld h1{color:#eefcdb;text-shadow:0 0 12px #78dfb8,0 0 32px #bf7dd0}.deep.overworld .say small{color:#e8f1d6}

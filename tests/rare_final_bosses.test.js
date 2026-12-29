@@ -22,7 +22,8 @@ const bodyClear=(B,e)=>{
  const Bt=ctx.Battle, rares=D.BOSS_RARE;
  assert.equal(D.RARE_BOSS_RATE,.01);assert.equal(rares.length,4);assert.deepEqual(D.ELITE_LAYERS.map(a=>a.length),[8,8,8]);
  for(const c of D.COURSES){
-   for(let l=1;l<=3;l++){const normal=D.BL[c.id][l-1];assert.equal(D.bossPool(c.id,l).length,normal.length+(l===3?4:0));for(const q of rares)assert(!D.elitePool(c.id,l).some(e=>e.id===q.id));if(l<3)assert.strictEqual(D.pickBoss(c.id,l,.1,0),normal[0]);}
+   for(let l=1;l<=3;l++){const normal=D.BL[c.id][l-1];assert.equal(D.bossPool(c.id,l).length,normal.length+(l===3&&!c.independent?4:0));for(const q of rares)assert(!D.elitePool(c.id,l).some(e=>e.id===q.id));if(l<3)assert.strictEqual(D.pickBoss(c.id,l,.1,0),normal[0]);}
+   if(c.independent){assert.equal(D.pickBoss(c.id,3,.1,0),D.BL[c.id][2][0]);continue;}
    for(let i=0;i<4;i++){assert.strictEqual(D.pickBoss(c.id,3,.7,(i+.5)*.01),rares[i]);assert.strictEqual(D.pickBoss(c.id,3,.7,.99,D.BL[c.id][2].length+i),rares[i]);}
    assert.strictEqual(D.pickBoss(c.id,3,.1,.04),D.BL[c.id][2][0]);
    assert.strictEqual(D.pickBoss(c.id,3,.1,0,0),D.BL[c.id][2][0]);
@@ -49,5 +50,5 @@ const bodyClear=(B,e)=>{
   assert(out?.win&&out.boss&&out.rareBoss===q.id,q.id+' wrong result');
   assert(C.achievementBattle(r,out).some(a=>a[0]==='rare_boss_'+q.id));Bt.stop();assert(bgmCalls.some(c=>c[0]==='stop'));tested++;
  }
- console.log('OK rare boss selection 100000 seeded choices',JSON.stringify([...hist]),'total',total,'; all 7 courses, 8 forced live battle runs, 2 specials each, normal win/achievement/music');
+ console.log('OK rare boss selection 100000 seeded choices',JSON.stringify([...hist]),'total',total,'; original 7 courses; Overworld exclusive, 8 forced live battle runs, 2 specials each, normal win/achievement/music');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -106,7 +106,7 @@ function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);i
 function toggleAsc(meta,k){normalizeMeta(meta);if(!D.ASCENSION.some(a=>a.id===k))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
 function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
 function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
-const CHAR_LOCKS={curse:{key:'w_mirror',desc:'鏡の大迷宮の最終層をクリア'},luna:{key:'boss_mirror_1',desc:'鏡の大迷宮の第1層ボスを倒して救出'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'}};
+const CHAR_LOCKS={curse:{key:'w_mirror',desc:'鏡の大迷宮の最終層をクリア'},luna:{key:'boss_mirror_1',desc:'鏡の大迷宮の第1層ボスを倒して救出'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'},ion:{key:'w_overworld',desc:'オーバーワールドの最終層をクリア'}};
 function charUnlocked(meta,id){const q=CHAR_LOCKS[id];return !q||!!(meta.c?.[q.key]||meta.c?.['char_'+id]||meta.z?.['ch_'+id]||meta.storyLegacy?.[id]);}
 /* 呼び出し時点は勝利の実績を加算する前。演出は解放の条件を付与せず、実戦結果が条件を満たす。 */
 function storyKind(meta,run,event){
@@ -119,6 +119,7 @@ function storyKind(meta,run,event){
  if(event==='victory' && l>=D.LAYERS.length){
    if(run.course==='space'&&!charUnlocked(meta,'hoshi')&&!meta.storySeen?.hoshi)return 'hoshi';
    if(run.course==='mirror'&&!charUnlocked(meta,'curse'))return 'curse';
+   if(run.course==='overworld'&&!charUnlocked(meta,'ion'))return 'ion';
  }
  return null;
 }
@@ -219,6 +220,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     const k = D.EVOS[e].k; if (k) { o[k] = true; if (k === 'fang') o.vamp = 1; if (k === 'sword') o.r = .36; if (k === 'queen') { o.bug = Math.max(o.bug, .7); o.bugP = true; } if (k === 'meteor') o.accel *= 1.5; if (k === 'eternal') o.pierce = true; } // 第2弾の進化
   };
   if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
+  if (P.trait==='ion') o.dmg*=1+.08*Math.min(3,Math.max(0,l.length-1));
   if (P.burn) o.burn += 5 * P.atk;
   if (jackpotOf(x)) o.jackpot = x.j;
   return o;

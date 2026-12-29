@@ -32,10 +32,10 @@ t.formDraw();assert.equal(strokes.length,0,'player beam/aura must not use primit
 assert(B.shLog.fx_beam_sheet&&B.shLog.fx_beam_end_sheet&&B.shLog.fx_aura_sheet);
 const before=calls.length;t.shLine('fx_ebeam_sheet',4,null,0,0,20,0,1,.8,.9);
 assert.equal(calls.length-before,3,'long beam should use at most three tiles');
-for(const k of ['forest','cave','desert','glacier','volcano','space','mirror']){B.co.id=k;assert(t.ebul({x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog['eb_'+k]);}
+for(const k of ['forest','cave','desert','glacier','volcano','space','mirror','overworld']){B.co.id=k;assert(t.ebul({x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog['eb_'+k]);}
 assert(t.ebul({art:'page',x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog.fx_page_sheet);
 t.spawnRift(4,4,-2,1);t.spawnRift(4,4,.7,1);assert(B.shLog.fx_forbid_gate_sheet);
 for(const k of ['pop','ring','bolt'])t.part({k,t:.1,l:.4,x:3,y:4,x2:5,y2:6,col:'#ffcc00',r:1});
 for(const k of ['fx_hit_sheet','fx_bolt_sheet','fx_ring_sheet'])assert(B.shLog[k]);
 for(const ch of ['maskbook','eyemage']){const e={rare:ch,img:'el_rare_'+ch,slots:[]};for(const p of ['body','cast','big','down']){const k=e.img+'_'+p;assert(fs.existsSync(path.join(base,'assets',k+'.webp')));t.IMG[k]={width:420,height:480};}assert.equal(t.rarePose(e),e.img+'_body');e.slots=[{act:{k:'r_pages'}}];assert.equal(t.rarePose(e),e.img+'_cast');e.open2=2;assert.equal(t.rarePose(e),e.img+'_down');}
-assert.equal(stack.length,0,'canvas state balanced');console.log('PASS combat art: spritesheets, beam/aura, seven course bullets, pages, rare poses, spawn FX, hit/ring/bolt.');
+assert.equal(stack.length,0,'canvas state balanced');console.log('PASS combat art: spritesheets, beam/aura, eight course bullets, pages, rare poses, spawn FX, hit/ring/bolt.');

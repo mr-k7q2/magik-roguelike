@@ -48,5 +48,12 @@ let reload=harness(l.meta(),l.run());reload.ctx.reward(true);assert(reload.html(
 // Defeat does not rescue. Final mirror victory grants Curse and portrait marker.
 let lose=harness(fresh(),runFor('mirror',1));lose.ctx.ended({...win,win:false});assert(!C.charUnlocked(lose.ctx.meta,'luna'));
 let curse=harness(fresh(),runFor('mirror',3));curse.ctx.ended(win);assert(C.charUnlocked(curse.ctx.meta,'curse'));assert.equal(curse.clears[0][4],'curse');
+// Final mirror victory simultaneously opens Overworld without disturbing Curse unlock.
+assert.equal(curse.clears[0][2].id,'overworld');
+assert(!C.charUnlocked(curse.ctx.meta,'ion'));
+let ion=harness(curse.ctx.meta,runFor('overworld',3));ion.ctx.ended(win);
+assert(C.charUnlocked(ion.ctx.meta,'ion'));assert.equal(ion.clears[0][4],'ion');
+assert.equal(ion.ctx.meta.c.w_overworld,1);assert.equal(ion.clears[0][2],null);
+let ionLose=harness(fresh(),runFor('overworld',3));ionLose.ctx.ended({...win,win:false});assert(!C.charUnlocked(ionLose.ctx.meta,'ion'));
 assert(css.includes('@keyframes storyMirror{0%,59%{opacity:0'));assert(css.includes('prefers-reduced-motion'));assert(ui.includes("rimg(D.heroImg(newChar),'story-unlock-hero')"));
 console.log('OK mirror narrative: staged gates, actual victory hooks, scene markup, skip/auto/reload, saved HP/reward, legacy, reduced motion');

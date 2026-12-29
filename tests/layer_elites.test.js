@@ -26,6 +26,7 @@ const bodyClear=(B,e)=>{
  const expectedC=new Set(Object.values(D.ELITE_C).flat().map(e=>e.id));
  for(const co of D.COURSES)for(let l=1;l<=3;l++){
   const pool=D.elitePool(co.id,l);
+  if(co.strictDepth){assert.deepEqual(pool.map(e=>e.id),D.ELITE_C.overworld.filter(e=>e.layer===l).map(e=>e.id));assert.equal(pool.length,2);continue;}
   assert.deepEqual(pool.filter(e=>!e.course).map(e=>e.id),D.ELITE_LAYERS[l-1].map(e=>e.id));
   assert.deepEqual(pool.slice(D.ELITE_LAYERS[l-1].length).map(e=>e.id),D.ELITE_C[co.id].filter(e=>e.layer<=l).map(e=>e.id));
   assert(pool.every(e=>!Object.values(D.RARE).some(r=>r.id===e.id)));
@@ -56,5 +57,5 @@ const bodyClear=(B,e)=>{
  // Verify rare replacement still wins when explicitly forced and course-specific remains available.
  for(const [l,id] of [[1,'maskbook'],[2,'eyemage']]){const r=C.newRun('forest',6);r.layer=l;r.forceRare=id;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:0,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert.equal(Bt.B.rare,id);assert.equal(Bt.B.waves[0][0].big.id,id);Bt.stop();}
  const r=C.newRun('forest',5);r.layer=3;r.balls=[C.mk('fire',2)];await Bt.start({run:r,node:r.map.flat().find(x=>x.type==='elite'),big:D.ELITE_LAYERS[2].length,P:C.derive(r),seed:7,set:{auto:false,soft:true},onEnd:()=>{}});assert(expectedC.has(Bt.B.waves[0][0].big.id));Bt.stop();
- console.log('OK '+runs+' real Battle VM runs, 24 common elites, 16 signature attacks, '+effects+' signature effect checks, exact layer pools across 7 courses, clear wall bounds, rare/course spawns, existing HP +10%');console.log(JSON.stringify(diagnostics));
+ console.log('OK '+runs+' real Battle VM runs, 24 common elites, 16 signature attacks, '+effects+' signature effect checks, exact layer pools across 8 courses, clear wall bounds, rare/course spawns, existing HP +10%');console.log(JSON.stringify(diagnostics));
 })().catch(e=>{console.error(e);process.exitCode=1;});

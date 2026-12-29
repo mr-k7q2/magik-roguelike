@@ -61,7 +61,20 @@ const CH_T = {
   'ガラスの蝶': {sp: ['ish meni-en sha ka', '小さな鏡たちよ、降りよ'], g: ['ish mel ka', '鏡よ、返せ']},
   '動く大鏡': {sp: ['ish vael khel ka', '大いなる鏡よ、裂け'], g: ['ish mel ka', '鏡よ、返せ']},
   '？？？': {sp: ['neth-en na ish orva ka', '鏡の影たちよ、目覚めよ'], g: ['neth sha ka', '影よ、降りよ']},
+  // ---- オーバーワールド: 人外と概念の詠唱 ----
+  '混生の母胎': {sp:['mira-en neth-en hara ka','命も影も、ひとつに集え'],g:['mira ne vor ka','命よ、消えるな']},
+  '境界の脱皮者': {sp:['ish na mira khel ka','命の境界よ、裂けよ'],g:['ish du vor','鏡の中に、消える']},
+  '異相の王冠': {sp:['ora-en na esh mel ka','星と核の相を返せ'],g:['ora-en ren ka','核たちよ、巡れ']},
+  '生存圧の化身': {sp:['mira vael drun ka','命よ、巨大な圧に崩れよ'],g:['mira orva ka','命よ、目覚めよ']},
+  '名付けられぬ原初': {sp:['neth na mira vael orva ka','未分の命よ、目覚めよ'],g:['mira na ish mel ka','命と鏡よ、返せ']},
+  '事象の終端': {sp:['esh-en mira-en leth ka','星も命も、最後に鎮まれ'],g:['ora thur rakh ka','静かな核よ、縛れ']},
   // ---- エリート（ギミックだけ） ----
+  '膜の捕食者':{g:['mira na neth sha ka','命と影よ、降りよ']},
+  '屈折する旅人':{g:['ish na esh mel ka','鏡と星よ、返せ']},
+  '上書きされた記憶':{g:['neth neri leth ka','古き影よ、鎮まれ']},
+  '群体の王':{g:['mira-en ren ka','命たちよ、巡れ']},
+  '相反する存在':{g:['ora-en na ish vor ka','相反する相よ、虚ろになれ']},
+  '運命の織り手':{g:['ves neri rakh ka','古き呪いよ、縛れ']},
   '石頭の騎士': {g: '正面から来い。受けて立つ'}, '人形つかい': {g: 'わたしの人形たち、守って'}, 'よみの占星術師': {g: '星は、あなたの玉をはじく'},
   '歯車の発明家': {g: 'さわったら、ぜんぶお返しするよ！'}, '鉄槌の戦士': {g: 'この鎧、抜けるものなら抜いてみろ'}, 'かげぼうし': {g: ['neth du vor', '影の中に、消える']},
   '鏡の令嬢': {g: 'わたくしに、触れないでくださる？'}, '爆弾っ子': {g: 'へへっ、足もと注意だよ！'},
@@ -90,9 +103,9 @@ const CH_T = {
   '影の本体': {g: ['neth khel ka', '影よ、裂けよ']}, '笑う仮面の道化': {g: 'あれれぇ～？ どこ見てるのさぁ！'},
 };
 /* 台本にない敵（あとで増えた敵）: コースの名詞＋ギミックの動詞で作る */
-const CH_NOUN = {forest: 'nash', cave: 'thal', desert: 'umer', glacier: 'khai', volcano: 'zar', space: 'esh', mirror: 'ish'};
+const CH_NOUN = {forest: 'nash', cave: 'thal', desert: 'umer', glacier: 'khai', volcano: 'zar', space: 'esh', mirror: 'ish',overworld:'mira'};
 const CH_VERB = {armor: ['rakh', '縛れ'], split: ['khel', '裂け'], regen: ['leth', '鎮まれ'], reflect: ['mel', '返せ'], phase: ['vor', '虚ろになれ'], enrage: ['orva', '目覚めよ'], guard: ['ren', '巡れ'], thorns: ['mel', '返せ'], trail: ['sha', '降りよ'], front: ['rakh', '縛れ']};
-const CH_NN = {nash: '根の底', thal: '石', umer: '砂', khai: '氷', zar: '炎', esh: '星', ish: '鏡'};
+const CH_NN = {nash: '根の底', thal: '石', umer: '砂', khai: '氷', zar: '炎', esh: '星', ish: '鏡',mira:'命'};
 function chantOf(name, kind, course, gim){
   const c = CH_T[name] && CH_T[name][kind]; if (c) return typeof c === 'string' ? {j: c} : {n: c[0], m: c[1], g: NEVRA.enc(c[0])};
   if (kind !== 'g' || !gim) return null; const n = CH_NOUN[course] || 'neth', v = CH_VERB[gim] || ['orva', '目覚めよ'], r = `${n} ${v[0]} ka`;
