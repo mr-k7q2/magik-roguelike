@@ -18,7 +18,7 @@ with sync_playwright() as p:
         track=tracks.nth(k);id=track.get_attribute('data-s');floor=int(track.get_attribute('data-f'))
         track.tap();page.wait_for_function('(a)=>MUS.cur===a[0] && MUS.floor===a[1] && MUS.playing() && MUS.pos()!==null',arg=[id,floor])
         assert page.evaluate('MUS.form')
-        page.locator('.heat button[data-h="50"]').tap();assert page.evaluate('MUS.level()')==3
+        page.locator('.heat button[data-h="300"]').tap();assert page.evaluate('MUS.level()')==3
         page.wait_for_timeout(100)
         assert not errors,errors
     page.evaluate('MUS.stop()')

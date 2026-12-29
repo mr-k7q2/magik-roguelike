@@ -254,10 +254,10 @@
           const mv = chorus ? 1.3 : F && F.s === 'intro' ? .7 : (F && LOW_MIX[S.id] ? 1.13 : 1); if (lv === 'vox') K.vox(t, mm, d * dt, mv, pan, cc); else K[lv](t, mm, d * dt, mv, pan);
           if (chorus && O && O.X && O.X.oct) K[O.X.oct](t, [mm - 12], d * dt * 1.15, .6, -pan * .5); /* サビ: メロディを1オクターブ下で重ねて、中域を厚く */
           if (chorus && (!isCombat(S) || isIceChip(S)) && K.bell) K.bell(t + dt * (b8 % 2 ? 2 : 0), mm + 12, d * dt * .8, b8 % 2 ? .4 : .22, -pan); /* サビ: 高い音の応答（奇数小節は返事、偶数小節は重ね） */
-          if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ50: 重いリードが重なる
+          if (heat >= 3) K.witch(t, mm - 12, d * dt, .7, -pan); // コンボ300: 重いリードが重なる
         }
       }
-      // コンボの層: 10でグリッチ、25でハードキックと32分のハット、50で重いリード
+      // コンボの層: 100でグリッチ、200でハードキックと32分のハット、300で重いリード
       if (S.glitch !== false && ((cyc >= 1 && i === Math.floor(n / 2) && lastBar) || (heat >= 1 && i === 0 && b8 % 2 === 1))) K.glitch(t, ch.v, dt * Math.ceil(n / 2), R, dt / 2, heat >= 1 ? 1 : .8, !isCombat(S) || isIceChip(S));
       if (S.color) S.color(K, c, heat);
     };
@@ -507,6 +507,16 @@
     const P = S.prog ? S.prog.length : 4, b8 = cur.bar % P, cyc = Math.floor(cur.bar / P), dt = S.step;
     const tt = t + (S.swing && cur.i % 2 ? S.swing * dt : 0);
     S.play(K, {p: cur.p, bar: cur.bar, i: cur.i, n: cur.n, b8, cyc, t: tt, dt, R, heat, ch: S.prog ? S.prog[b8] : null, nx: S.prog ? S.prog[(b8 + 1) % P] : null});
+    if (isCombat(S) && heat > 0 && S.prog) {
+      const F = MUS.form && !S.boss && S.mel ? formAt(cur.bar) : null;
+      if (!F || (F.s !== 'break' && F.s !== 'intro')) {
+        const ch = S.prog[b8], v = ch.v.map(a=>a+(F?.tr||0)), i=cur.i, n=cur.n;
+        if (i===0) K.strings(tt,[v[0]+12,v[2]+12],dt*n*.84,.30);
+        if (heat>=2 && i===Math.floor(n/2)) K.brass(tt,[v[1]+12,v[2]+12],dt*3,.40);
+        if (heat>=3 && i===0) K.choir(tt,[v[0]+12,v[1]+12,v[2]+12],dt*n*.9,.50);
+        if (heat>=3 && i===n-3 && cur.bar%2===1) K.taiko(tt,.52);
+      }
+    }
     cur.p++; cur.i++; if (cur.i >= cur.n){ cur.i = 0; cur.bar++; cur.n = S.lens && S.boss ? S.lens[cur.bar % S.lens.length] : S.n; }
     return cur.bar >= (S.once || Infinity);
   }
@@ -539,7 +549,7 @@
     for (let t = 0; c.bar < bars; t += S.step) stepOnce(S, K, c, t, R, h);
     return ev;
   }
-  const lv = n => n >= 50 ? 3 : n >= 25 ? 2 : n >= 10 ? 1 : 0;
+  const lv = n => n >= 300 ? 3 : n >= 200 ? 2 : n >= 100 ? 1 : 0;
   /* 3層それぞれの曲名（ti-yo 案・図鑑に出す候補）。同じ主題が層ごとに変わる */
   const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊']};
   const MUS = {form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
