@@ -2023,11 +2023,36 @@ function amb(l){ for (const a of B.amb){ if (a.l !== l) continue; const x = X(a.
   else if (k === 'drip') { if (a.wait < 0) { g.globalAlpha = .8; g.fillStyle = '#d8c0ff'; g.beginPath(); g.ellipse(x, y, z * .5, z * 1.1, 0, 0, TAU); g.fill(); } }
   else if (k === 'shoot') { if (a.wait < 0) { const gr = g.createLinearGradient(x, y, x - T * 1.6, y - T * .8); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,200,255,0)'); g.strokeStyle = gr; g.lineWidth = Math.max(1.5, T * .06); g.beginPath(); g.moveTo(x, y); g.lineTo(x - T * 1.6, y - T * .8); g.stroke(); } }
   } g.globalAlpha = 1; }
-// 敵の弾: コースごとの形（森は木の葉、洞窟は水晶、砂漠は砂の玉、氷河は雪の結晶、火山は火の玉、宇宙は星、鏡はガラスのかけら）。当たり判定は丸のまま
+// 敵の通常弾：コース固有の粘土絵を、判定の中心に小さな発光と濃い縁を添えて載せる。
+// 玉ごとの輝き方を統一。味方の玉にこの縁・芯は付けない。96pxのスタンプを
+// 素材のコマ単位でキャッシュするので、弾幕でも毎フレームぼかしを計算しない。
+const enemyBulletStamps=new Map(), ENEMY_BULLET_STAMP_R=24;
+function enemyBulletStamp(name,i,soft,white,col){
+  const f=white?null:shFrame(name,i,null),key=[white?'white':name,i,soft?1:0,!!f,col].join('|');
+  if(enemyBulletStamps.has(key))return enemyBulletStamps.get(key);
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const q=c.getContext('2d'),m=48,r=ENEMY_BULLET_STAMP_R;
+  const disc=(rr,color)=>{q.fillStyle=color;q.beginPath();q.arc(m,m,r*rr,0,TAU);q.fill();};
+  // 光は判定半径の1.8倍まで。芯・暗い縁は演出軽減時も同じ明るさ。
+  const aura=q.createRadialGradient(m,m,r*.8,m,m,r*1.8);aura.addColorStop(0,soft?'rgba(255,127,83,.34)':'rgba(255,127,83,.58)');aura.addColorStop(.52,soft?'rgba(255,127,83,.09)':'rgba(255,127,83,.19)');aura.addColorStop(1,'rgba(255,127,83,0)');
+  disc(1.8,aura);
+  // 暗い床には明るい縁、雪や鏡には濃い外縁を読ませる。円の中心は
+  // 元の弾の中心と同じ。広くするのは細い識別用の縁だけ。
+  disc(1.31,'#351629');disc(1.15,'#ffb4a0');disc(.96,'#5d293b');
+  if(f){
+    const w=r*2.8,h=w*f.sh/f.sw;
+    q.save();q.filter='brightness(1.32) saturate(1.05)';q.drawImage(f.im,f.sx,0,f.sw,f.sh,m-w/2,m-h/2,w,h);q.restore();
+  }else disc(1,white?'#fff3dd':col);
+  // 小さな熱い芯なので、原画の形や色、粘土感は周囲から判別できる。
+  const core=q.createRadialGradient(m,m,0,m,m,r*.67);core.addColorStop(0,'rgba(255,252,227,.96)');core.addColorStop(.40,'rgba(255,248,219,.76)');core.addColorStop(1,'rgba(255,248,219,0)');disc(.67,core);
+  if(enemyBulletStamps.size>=96)enemyBulletStamps.delete(enemyBulletStamps.keys().next().value);
+  enemyBulletStamps.set(key,c);return c;
+}
 function ebul(b){
-  if(B.whiteArena&&!b.orb){const x=X(b.x),y=Y(b.y-LIFT*.6),r=b.r*T;g.save();g.fillStyle='#33253d';g.beginPath();g.arc(x,y,r*1.38,0,TAU);g.fill();g.fillStyle='#fff3dd';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.strokeStyle='#b394a7';g.lineWidth=Math.max(1,T*.025);g.stroke();g.restore();return true;}
-  const name=b.art==='page'?'fx_page_sheet':'eb_'+B.co.id, x=X(b.x),y=Y(b.y-LIFT*.6), a=Math.atan2(b.vy,b.vx), i=Math.floor(B.t*10+b.x*2)%SH[name];
-  return shDraw(name,i,null,x,y,b.r*2.8*T,.5,.5,b.art==='page'?a+Math.PI/2:a,1);
+  const name=b.art==='page'?'fx_page_sheet':'eb_'+B.co.id,x=X(b.x),y=Y(b.y-LIFT*.6),a=Math.atan2(b.vy,b.vx),i=Math.floor(B.t*10+b.x*2)%(SH[name]||1),white=!!B.whiteArena;
+  const c=enemyBulletStamp(name,i,!!set.soft,white,B.co.bul||'#ff9a73'),sz=b.r*T*c.width/ENEMY_BULLET_STAMP_R;
+  if(B.shLog&&!white){const frames=B.shLog[name]=B.shLog[name]||new Set();frames.add(i);}
+  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.translate(x,y);g.rotate(white?0:b.art==='page'?a+Math.PI/2:a);g.drawImage(c,-sz/2,-sz/2,sz,sz);g.restore();return true;
 }
 // 形と光を毎マス反転させず、同じ粘土素材の二種類から座標で選ぶ。足元の幅は一マス。
 function terrainName(x,y,v){ const k=v===WALL?'wall':'brk';return `terrain_${B.co.id}_${k}${((C.hash(x,y,B.row,'terrain')>>>10)&1)?'2':''}`; }
@@ -2211,7 +2236,8 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   if (B.tur) for (const t of B.tur) { const im = IMG[t.img || 'b_seed']; if (!im) continue; const w = T * .62 * (t.range||1) * Math.min(1, t.t * 5), a = t.l - t.t < 1 ? (t.l - t.t) : 1; g.globalAlpha = a; g.drawImage(im, X(t.x) - w / 2, Y(t.y) - w, w, w); g.globalAlpha = 1; }
   for (const b of B.balls){ const s = b.s, y = b.y - LIFT; for (let i = 0; i < b.tr.length; i += 2){ const k = i / b.tr.length; shDraw('fx_clay_spark',0,s.col,X(b.tr[i]),Y(b.tr[i+1]-LIFT),s.r*T*(.7+k*1.1),.5,.5,b.rot+i*.17,k*.34); } g.globalAlpha = 1; glow(s.col, b.x, y, s.r * 2.5, .55); const im = IMG[s.img], z = s.r * 2.95 * T * (1 + (b.k - 1) * .16) / Math.max(im.width, im.height); const va = Math.atan2(b.vy, b.vx), sp = b.ret ? 0 : Math.min(.22, hyp(b.vx, b.vy) * .011), q = (b.sq || 0) * .32; g.save(); g.translate(X(b.x), Y(y)); g.rotate(va); g.scale(1 + sp - q, 1 - sp * .6 + q * .8); g.rotate((s.pierce ? Math.PI / 2 : b.rot - va)); g.drawImage(im, -im.width * z / 2, -im.height * z / 2, im.width * z, im.height * z); g.restore(); if (s.dots && s.dots.length) s.dots.forEach((c, i) => { const a = B.t * 7 + i * TAU / s.dots.length, R2 = s.r * 1.25 * T; shDraw('fx_clay_spark',0,c,X(b.x)+Math.cos(a)*R2,Y(y)+Math.sin(a)*R2,T*.20,.5,.5,a,.9); }); /* 3つめ・4つめの属性は、まわりを回る点 */ }
   satColorDraw();
-  for (const b of B.eb){ if (b.orb) { const k = b.sp - b.t, i = k < .4 ? 4 + (k < .2 ? 1 : 0) : Math.floor(B.t * 12) % 4; glow('#b04aff', b.x, b.y - LIFT * .6, b.r * 3, .7); shDraw('fx_forbid_orb_sheet', i, '#c070ff', X(b.x), Y(b.y - LIFT * .6), b.r * 2.6 * T); continue; } if (ebul(b)) continue; const y = b.y - LIFT * .6, r = b.r * T; glow(B.co.bul, b.x, y, b.r * 2.9, .7); g.fillStyle = '#fff'; g.globalAlpha = .75 + .25 * Math.sin(B.t * 14 + b.x * 3); g.beginPath(); g.arc(X(b.x), Y(y), r * 1.55, 0, TAU); g.fill(); g.globalAlpha = 1; g.fillStyle = '#3a0f28'; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.3, 0, TAU); g.fill(); g.fillStyle = B.co.bul; g.beginPath(); g.arc(X(b.x), Y(y), r * 1.02, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(b.x) - r * .25, Y(y) - r * .25, r * .48, 0, TAU); g.fill(); }
+  for(const b of B.eb)if(b.orb&&!b.dead){const k=b.sp-b.t,i=k<.4?4+(k<.2?1:0):Math.floor(B.t*12)%4;glow('#b04aff',b.x,b.y-LIFT*.6,b.r*3,.7);shDraw('fx_forbid_orb_sheet',i,'#c070ff',X(b.x),Y(b.y-LIFT*.6),b.r*2.6*T);}
+
   amb('over'); for (const f of B.fx) part(f); g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const t of B.txt){ // 数字は跳ねて出る。大きいダメージほど大きく、赤く
     if (t.w && !t.ch) continue; /* 2026-12-26 春さんの決め: 説明の言葉は出さない（ソウル系のように見た目で伝える）。スキルの名前の詠唱だけ出す */
@@ -2228,7 +2254,11 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
     sprAt(String(v), Math.round(T * 1.05), cbCol(v), T * .2, -T * .7, 0); sprAt('HIT', Math.round(T * .5), '#fff', T * .14, T * .05, T * .12, 'left'); if (n >= 100 && !bg) sprAt(n>=300?'覚醒 MAX':n>=200?'覚醒 II':'覚醒 I', Math.round(T*.3), cbCol(n), T*.09, 0, -T*.95); if (n >= 3) sprAt('威力 ×' + (1 + Math.min(n, 40) * .01).toFixed(2), Math.round(T * .32), '#ffe27a', T * .1, 0, T * .68, 'center', '#2b1a12', 'system-ui,sans-serif'); { const dd = n >= 3 ? Math.round(B.cbD || 0) : e && e.d; if (dd >= 30) sprAt('合計 ' + dd.toLocaleString(), Math.round(T * (n >= 3 ? .42 : .55)), dd >= 1000 ? '#ff9a3a' : '#fff', T * .12, 0, T * (n >= 3 ? 1.12 : 1.05)); } g.restore(); } }
   if (B.state==='play' && limitOn()) { sprAt('限界突破 '+Math.ceil(B.limitUntil-B.t)+'秒', Math.round(T*.42), '#ffacdc', T*.12, X(B.p.x), Y(B.p.y-1.5)); }
   if (B.glare){ const q = B.glare, k = 1 - q.t / q.l; g.globalAlpha = q.a * k * k; g.fillStyle = q.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-  g.save();g.translate(sx,sy);waveDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
+  g.save();g.translate(sx,sy);
+  // 味方の技・砂煙・暗い世界の効果に埋もれないよう、通常敵弾だけを
+  // 波の予告と同じ前景層に載せる。座標・判定・移動・ダメージは変更しない。
+  for(const b of B.eb)if(!b.orb&&!b.dead)ebul(b);
+  waveDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
   if(B.state==='phaseChange'&&B.phaseChange){
     const q=B.phaseChange,k=clamp(q.t/1.7,0,1),cx=W/2,cy=H*.42;g.save();g.globalAlpha=.72;g.fillStyle='#140c20';g.fillRect(0,0,W,H);
     const im=IMG[k<.48?q.img:B.phase2Def.img];if(im){const h=Math.min(H*.37,W*.65,W*.84*im.height/im.width),w=h*im.width/im.height;g.globalAlpha=Math.max(.15,Math.abs(k-.48)*2);g.drawImage(im,cx-w/2,cy-h/2,w,h);}
