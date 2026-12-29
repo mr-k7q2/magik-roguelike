@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.26.0';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.26.1';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -327,7 +327,7 @@ const ELITE_LAYERS = [
     {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
     {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
     {id:'l3_exile', name:'首なしの亡命者', hp:1.12, gim:'phase', gims:['phase','regen'], pats:['exile_shed','clones','charge'], note:'牢獄を抜け出した器を寄生する火が動かしている。追いすがる胞子弾と突進に注意。姿を消す間に再生する。'},
-    {id:'l3_towerknight', name:'塔に喰われた剣士', hp:1.16, gim:'armor', gims:['armor','thorns'], pats:['tower_deck','fan5','slam'], note:'登り続けた塔と札が鎧になった剣士。三段に変化する弾の隙間を読み、攻撃直後を狙う。'},
+    {id:'l3_towerknight', name:'塔に喰われた剣士', hp:1.16, gim:'armor', gims:['armor','thorns'], pats:['tower_slash','fan5','slam'], note:'登り続けた塔に魂を奪われた剣士。三段に変化する斬撃の隙間を読み、攻撃直後を狙う。'},
     {id:'l3_nighthunter', name:'永夜の狩人', hp:1.09, gim:'enrage', gims:['enrage','trail'], pats:['night_whip','bouncers','home3'], note:'終わらない夜を生き延び、蔓と呪具に喰われた狩人。扇状に薙ぐ蔓の予告を見て背後へ回ろう。'},
     {id:'l3_storykeeper', name:'木彫りの語り部', hp:1.13, gim:'guard', gims:['guard','regen'], pats:['cabin_capture','summon','bouncers'], note:'古いカメラで命を写し取り、駒に変える語り部。撮られた位置とその反対側に時間差の呪印が現れる。駒を呼ぶ前に追撃を。'},
   ]
@@ -527,22 +527,22 @@ const ROLES = {
 const EXTRA2 = {
   forest: [[1,'mossling','苔の見習い','fan'],[1,'sporer','胞子まき','mortar'],[1,'acornguard','どんぐり衛兵','kite'],[1,'leafling','木の葉の使い魔','orbit'],
     [2,'shroomdancer','毒きのこの踊り子','ring'],[2,'vinesprite','つる編みの精','mason'],[2,'sapslug','樹液のなめくじ','wave'],[2,'honeybee','蜜吸い蜂','homing'],[2,'mosstortoise','苔むした亀','aura'],[2,'pollenpipe','花粉の吹き矢','sniper'],
-    [3,'barkwitch','黒い樹皮の呪い師','healer'],[3,'rootcrawler','根の這い手','burrow'],[3,'rotgiant','腐れ葉の巨人','lancer'],[3,'maskdeer','仮面の鹿','feint'],[3,'eyefruit','目玉の果実','bomber'],[3,'oldwarden','古木の墓守','summon'],[3,'ashmoth','灰の羽虫','homing'],[3,'hollowknight','うつろな森の騎士','lancer']],
+    [3,'barkwitch','黒い樹皮の呪い師','healer'],[3,'rootcrawler','根の這い手','burrow'],[3,'rotgiant','腐れ葉の巨人','lancer'],[3,'maskdeer','仮面の鹿','feint'],[3,'eyefruit','目玉の果実','bomber'],[3,'oldwarden','古木の墓守','summon'],[3,'ashmoth','骨翅の蛾','homing'],[3,'hollowknight','うつろな森の騎士','lancer']],
   cave: [[1,'gemapprentice','宝石みがきの見習い','fan'],[1,'dripcaller','しずく呼び','mortar'],[1,'lanternmole','ランタンもぐら','kite'],[1,'crystalwisp','水晶のひとだま','orbit'],
     [2,'glowworm','光る地虫','burrow'],[2,'stalaguard','つららの番兵','mason'],[2,'echobat','こだまコウモリ','wave'],[2,'oreeater','鉱石くい','aura'],[2,'gemspitter','宝石はき','sniper'],[2,'mushkeeper','きのこの番人','healer'],
     [3,'blindmonk','盲目の祈り手','ring'],[3,'chainminer','鎖の坑夫','lancer'],[3,'deepeye','深淵の目','homing'],[3,'bonelamp','骨のランプ持ち','summon'],[3,'shardwraith','かけらの亡霊','feint'],[3,'cryingstone','泣く石像','mortar'],[3,'tunnelmaw','坑道の口','bomber'],[3,'darkcrystal','黒水晶のかたまり','aura']],
   desert: [[1,'sandscribe','砂文字の見習い','wave'],[1,'jarmage','つぼの魔法使い','mortar'],[1,'dunehopper','砂丘とび','kite'],[1,'sunwisp','日だまりの精','orbit'],
     [2,'beetleroller','ふんころがし','lancer'],[2,'mirageimp','かげろうの小鬼','feint'],[2,'thornlizard','とげトカゲ','fan'],[2,'oasisfrog','オアシスがえる','healer'],[2,'sandshark','砂ザメ','burrow'],[2,'brickgolem','れんがゴーレム','mason'],
-    [3,'cursedpriest','呪われた神官','ring'],[3,'tombscarab','墓守のスカラベ','summon'],[3,'ashjackal','灰色ジャッカル','lancer'],[3,'hourglassman','砂時計の男','sniper'],[3,'wrapwitch','包帯の魔女','aura'],[3,'sunkenking','沈んだ王の影','homing'],[3,'saltstatue','塩の像','bomber'],[3,'gravedigger','墓掘り','mortar']],
+    [3,'cursedpriest','呪われた神官','ring'],[3,'tombscarab','墓守のスカラベ','summon'],[3,'ashjackal','枯骨のジャッカル','lancer'],[3,'hourglassman','砂時計の男','sniper'],[3,'wrapwitch','包帯の魔女','aura'],[3,'sunkenking','沈んだ王の影','homing'],[3,'saltstatue','塩の像','bomber'],[3,'gravedigger','墓掘り','mortar']],
   glacier: [[1,'frostscribe','霜の見習い','fan'],[1,'snowtosser','雪玉なげ','mortar'],[1,'pengmage','ペンギンの魔法使い','kite'],[1,'flakewisp','雪のひとだま','orbit'],
     [2,'iceseal','氷のアザラシ','lancer'],[2,'aurorafish','オーロラ魚','wave'],[2,'snowmole','雪もぐら','burrow'],[2,'icebuilder','氷の大工','mason'],[2,'frostowl','霜のフクロウ','sniper'],[2,'hotspring','湯気の精','healer'],
     [3,'frozenbride','凍えた花嫁','ring'],[3,'icelancer','氷槍の亡者','lancer'],[3,'mournbell','弔いの鐘つき','summon'],[3,'paleyeti','青白い雪男','feint'],[3,'shiverghost','ふるえる亡霊','homing'],[3,'icecoffin','氷の棺','aura'],[3,'avalanche','なだれの化身','mortar'],[3,'frostbomb','凍った火薬樽','bomber']],
   volcano: [[1,'emberscribe','火の粉の見習い','fan'],[1,'magmatoss','溶岩なげ','mortar'],[1,'coalkid','石炭っ子','kite'],[1,'flamewisp','火のひとだま','orbit'],
     [2,'lavaeel','溶岩ウナギ','wave'],[2,'ashmole','灰もぐら','burrow'],[2,'forgeimp','かじ場の小鬼','mason'],[2,'fireant','火アリの兵隊','lancer'],[2,'smokebird','けむり鳥','sniper'],[2,'pumicehealer','軽石の癒し手','healer'],
-    [3,'burnedmonk','焼けた修道士','ring'],[3,'chainedbeast','鎖つきの獣','feint'],[3,'cinderqueen','燃えさしの女王','summon'],[3,'obsidianknight','黒曜石の騎士','lancer'],[3,'magmaheart','溶岩の心臓','bomber'],[3,'ashpriest','灰の司祭','aura'],[3,'brimstone','硫黄のかたまり','mortar'],[3,'hellwatcher','見張りの目','homing']],
+    [3,'burnedmonk','焼けた修道士','ring'],[3,'chainedbeast','鎖つきの獣','feint'],[3,'cinderqueen','燃えさしの女王','summon'],[3,'obsidianknight','黒曜の骸騎士','lancer'],[3,'magmaheart','溶岩の心臓','bomber'],[3,'ashpriest','灰の司祭','aura'],[3,'brimstone','硫黄のかたまり','mortar'],[3,'hellwatcher','見張りの目','homing']],
   space: [[1,'starscribe','星読みの見習い','wave'],[1,'cometcaller','ほうき星呼び','mortar'],[1,'moonhopper','月うさぎ','kite'],[1,'satellite','小さな衛星','orbit'],
     [2,'ufo','円盤','sniper'],[2,'nebulaslug','星雲なめくじ','homing'],[2,'warpimp','ワープ小僧','burrow'],[2,'asteroid','小惑星','lancer'],[2,'robotmedic','おくすりロボ','healer'],[2,'gravitycube','重力キューブ','mason'],
-    [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','目玉の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
+    [3,'voidpriest','虚空の神官','ring'],[3,'eyecluster','化石の星座','homing'],[3,'blackstar','黒い星','bomber'],[3,'starshepherd','星の羊飼い','summon'],[3,'silentastronaut','声のない宇宙飛行士','feint'],[3,'orbitking','軌道の王','aura'],[3,'darkcomet','黒いほうき星','lancer'],[3,'quasar','またたく核','fan']],
   mirror: [[1,'glassscribe','ガラス文字の見習い','fan'],[1,'prismcaller','プリズム呼び','mortar'],[1,'reflectkid','うつしっ子','kite'],[1,'shardwisp','かけらのひとだま','orbit'],
     [2,'twinmask','合わせの双子','feint'],[2,'kaleido','万華鏡の虫','wave'],[2,'glasssmith','ガラス職人','mason'],[2,'mirrorlancer','鏡の槍兵','lancer'],[2,'lenseye','レンズの目','sniper'],[2,'polisher','鏡みがき','healer'],
     [3,'brokenbride','割れた鏡の花嫁','ring'],[3,'faceless','顔のない客','burrow'],[3,'echoqueen','残像の女王','summon'],[3,'crackedking','ひびの王','aura'],[3,'shadowtwin','影のふたご','homing'],[3,'glassbomb','ガラスの爆弾魔','bomber'],[3,'lightthief','光どろぼう','lancer'],[3,'prismgod','虹の偶像','mortar']],

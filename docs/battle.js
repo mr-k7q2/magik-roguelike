@@ -805,7 +805,7 @@ const PAT = {
   organ_chord:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.35))for(let i=0;i<3;i++)shoot(e.x,e.y,a.a+(i-1)*.47+(a.n%2?.16:-.16),3.25,{dmg:9,l:4});}},
   sphere_orbit:{w:.75,dur:1.4,tick(e,a){if(every(a,.25)){const t=a.n*.75;for(let i=0;i<2;i++)shoot(e.x,e.y,t+i*Math.PI,2.9,{wv:.2,dmg:8,l:4.5});}}},
   exile_shed:{w:.8,dur:1.15,line:1,wind(e,a){a.a=toP(e)},tick(e,a,dt){if(a.t-a.w<.45)move(e,Math.cos(a.a)*6.8*dt,Math.sin(a.a)*6.8*dt,e.br);if(every(a,.34)){const d=a.n%2?-.45:.45;shoot(e.x,e.y,a.a+d,2.85,{home:.8,dmg:8,l:4});shoot(e.x,e.y,a.a+Math.PI-d,2.5,{home:.45,dmg:8,l:4});}}},
-  tower_deck:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42)){const n=a.n%3;for(let i=-2;i<=2;i++)if(i!==n-1)shoot(e.x,e.y,a.a+i*.31+(n-1)*.15,3.1+n*.2,{dmg:9,r:.16,l:4});}}},
+  tower_slash:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42)){const n=a.n%3;for(let i=-2;i<=2;i++)if(i!==n-1)shoot(e.x,e.y,a.a+i*.31+(n-1)*.15,3.1+n*.2,{dmg:9,r:.16,l:4});}}},
   night_whip:{w:.75,dur:1.2,wind(e,a){a.a=toP(e)},go(e,a){for(let i=-2;i<=2;i++){const an=a.a+i*.42,x=e.x+Math.cos(an)*1.9,y=e.y+Math.sin(an)*1.9;if(!solid(x,y))zone(x,y,.58,.69+Math.abs(i)*.11,.25,9,'smoke');}},tick(e,a){if(every(a,.35)){const d=(a.n-2)*.38;for(const q of [-.28,.28])shoot(e.x,e.y,a.a+d+q,3.0,{wv:.2,dmg:8,l:4});}}},
   cabin_capture:{w:.8,dur:1.15,wind(e,a){a.x=B.p.x;a.y=B.p.y;a.a=toP(e)},go(e,a){const pos=[[a.x,a.y],[2*e.x-a.x,2*e.y-a.y]];for(let i=0;i<pos.length;i++){const x=clamp(pos[i][0],1.5,CO-1.5),y=clamp(pos[i][1],1.5,RO-1.5);if(!solid(x,y))zone(x,y,.86,.9+i*.45,.42,10,'smoke');}},tick(e,a){if(every(a,.55))for(const d of [-.42,.42])shoot(e.x,e.y,a.a+d+(a.n%2?.13:-.13),2.9,{bn:1,dmg:8,l:4});}},
   // ---- ボスの必殺技（名前を出してから、長めにためて撃つ）
