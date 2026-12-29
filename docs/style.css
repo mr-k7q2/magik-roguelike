@@ -875,7 +875,7 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .grand-sequence .grand-trophy{animation:grandTrophy .63s 3.1s cubic-bezier(.2,.82,.19,1.2) backwards}
 .grand-sequence .party-member{animation:grandCast .72s calc(var(--delay) + 2.55s) cubic-bezier(.17,.82,.24,1.12) backwards}
 .grand-sequence .victory-party .victory-hero{animation:grandHeroIn .66s 3s backwards,grandHop 1.73s 4.1s 5 ease-in-out}
-.grand-settled *, .grand-settled .victory-party .victory-hero{animation:none!important}
+.grand-settled *, .grand-settled .victory-party .victory-hero,.grand-skip-complete *{animation:none!important}
 .grand-settled .grand-reveal{display:none}
 .grand-settled .grand-lights i{opacity:.45}
 @keyframes grandGateLeft{0%,32%{transform:none}54%{transform:translateX(6%)}100%{transform:translateX(-112%)}}
