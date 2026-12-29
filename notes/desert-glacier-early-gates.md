@@ -10,8 +10,8 @@ Shared established full-route engine runner: `handoff/clear-rate-03320/full-rout
 | Course | Baseline beginner | Adjusted beginner | Baseline original skilled | Adjusted tell-aware skilled |
 |---|---:|---:|---:|---:|
 | Desert | 3/10 | 0/10 | 10/10 | 10/10 |
-| Glacier | 1/10 | 0/10 | 9/10 | in progress |
+| Glacier | 1/10 | 0/10 | 9/10 | 10/10 |
 
-Original and newer skilled controller results are **not directly interchangeable**. The original novice controller is unchanged for the matched 0/10 result. See `notes/dg-balance-results/` for raw results. No test failures or timeouts in the completed rows.
+Original and newer skilled controller results are **not directly interchangeable**. The original novice controller is unchanged for the matched 0/10 result. See `notes/dg-balance-results/` for raw results. No test failures or timeouts in the completed rows. Desert beginner deaths: layer 1=5, layer 2=4, layer 3=1; Glacier layer 1=8, layer 2=2. Actual canvas screenshots of desert preview/live and glacier preview/active were also rendered and visually inspected.
 
-Run `node tests/desert_glacier_gate.battle.test.js` for deterministic live engine simulation of early warning, warning-fixed positions, 2nd frost marker, cramped area with no exit, no damage during warning, roll/sideways walk counterplay, survivable individual impact, projectile counts, L3/hard isolation, and canvas draw.
+Run `node tests/desert_glacier_gate.battle.test.js` for deterministic live engine simulation of early warning, warning-fixed positions, 2nd frost marker, cramped area with no exit, no damage during warning, roll/sideways walk counterplay, survivable individual impact, projectile counts, L3/hard isolation, and canvas draw. Existing boss-wave precision regression passes all 32 fights; quake and special-room combat regressions also pass.
