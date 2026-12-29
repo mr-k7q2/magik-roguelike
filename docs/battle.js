@@ -1348,9 +1348,22 @@ const toP = e => { if (bon('hollow')) return rnd(TAU); const q = B.decoy && B.de
 // 宇宙の1〜2層だけ：星弾を構えてから3方向に発射。中央だけ追尾、左右の弾は直進。
 const spaceSpread=e=>B.co.id==='space'&&B.li<2&&e.k==='shot'&&e.d.pat==='home';
 const SPACE_SPREAD=[-.44,0,.44];
+const hardSpread=e=>!!B.hard&&B.co.id!=='overworld'&&!B.lab&&!B.rift&&!e.nr&&!e.big&&e.k==='shot'&&!spaceSpread(e);
+const HARD_FLANK=[-.67,-.335,.335,.67];
 function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
   if(spaceSpread(e)&&Number.isFinite(e.spaceAim)){const ang=e.spaceAim;delete e.spaceAim;
     for(const d of SPACE_SPREAD)shoot(e.x,e.y,ang+d,2.6,d===0?{home:1.3,r:.16,l:5}:{r:.13,dmg:7,l:5});
+    return;
+  }
+  if(hardSpread(e)&&Number.isFinite(e.hardAim)){
+    const ang=e.hardAim;delete e.hardAim;
+    for(const d of HARD_FLANK)shoot(e.x,e.y,ang+d,3.15,{dmg:8,l:5,bn:m==='bounce'?1:0,slow:m==='slow'?1:0});
+    if(m==='home')shoot(e.x,e.y,ang,2.6,{home:1.3,r:.16,l:5});
+    else if(m==='bounce')shoot(e.x,e.y,ang,3.4,{bn:2});
+    else if(m==='slow')shoot(e.x,e.y,ang,2.7,{slow:1,r:.17});
+    else if(m==='burst')e.burst={n:3,t:0};
+    else if(m==='twin'){shoot(e.x,e.y,ang,3.3,{l:6});shoot(e.x,e.y,Math.PI-ang,3.3,{bn:1,l:6});}
+    else shoot(e.x,e.y,ang,3.3);
     return;
   }
   if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of (B.co.id==='desert'&&B.li<2&&!B.hard?[-.70,-.35,0,.35,.70]:[-.28,0,.28])) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
@@ -1428,16 +1441,19 @@ const WAVE_LEAD = 1, WAVE_START = .6, WAVE_MAX = 22;
 // 通常戦には波を出す星の魔法使いを同時に1体だけ。生存者から選ぶので倒して止められる。
 const spacePulseNormal=e=>B.kind==='battle'&&!B.rare&&e.k==='shot'&&!e.nr&&!e.big&&B.en.find(q=>!q.dead&&q.k==='shot'&&!q.nr&&!q.big)===e;
 const spacePulseFight = e => B.co.id==='space'&&!e.rare&&!B.rareBoss&&((B.li===0&&e.boss)||(B.li===1&&e.big&&!e.boss)||(B.li<2&&spacePulseNormal(e)));
+// 高難度の各通常コース：一度に1体の術者だけが広い衝撃波を使用。倒す・ブレイク・回避で対処できる。
+const hardPulse=e=>!!B.hard&&!B.T&&B.co.id!=='overworld'&&!B.lab&&!B.rift&&!e.rare&&!B.rareBoss&&
+  !spacePulseFight(e)&&((e.boss||e.big)||spacePulseNormal(e));
 const desertWave = e => B.co.id==='desert'&&B.li<2&&!B.hard&&!B.lab&&!B.rift&&!e.rare&&(e.boss||e.big);
 function waveStep(e, dt){
-  const space=spacePulseFight(e), normal=space&&spacePulseNormal(e), sand=desertWave(e), wave=space?{v:6.6,f:normal?1.65:2.0}:sand?{v:B.li===0?5.7:6.3}:B.T?.wave;
-  if (!wave || (!sand&&!B.T) || (!e.boss&&!space&&!sand) || e.dead || e.down > B.t) return;
+  const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), pressure=hardPulse(e), wave=pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:B.li===0?5.7:6.3}:B.T?.wave;
+  if (!wave || (!sand&&!pressure&&!B.T) || (!e.boss&&!space&&!sand&&!pressure) || e.dead || e.down > B.t) return;
   if (e.wvW) return;
-  e.wvC = (e.wvC ?? (sand?2.0:space?3:5)) - dt*(e.apexRage?1.35:1);
-  if (e.wvC <= 0 && !(space&&(e.waveClear>B.t||e.wind>0||B.rw?.some(w=>w.space&&!w.cancel&&w.r<WAVE_MAX))) && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
+  e.wvC = (e.wvC ?? (pressure?2.2:sand?2.0:space?3:5)) - dt*(e.apexRage?1.35:1);
+  if (e.wvC <= 0 && !((space||pressure)&&(e.waveClear>B.t||e.wind>0||B.rw?.some(w=>(w.space||w.pressure)&&!w.cancel&&w.r<(w.maxR||WAVE_MAX)))) && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
     if(sand&&(B.rw||[]).some(w=>w.sand&&!w.hit&&w.r<w.maxR))return;
-    e.wvC = sand?(B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
-    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:sand?23:space?(normal?16:28):e.apexRage?18:14,space,sand,th:.55,maxR:sand?12:WAVE_MAX,hit:false,live:false});
+    e.wvC = pressure?(normal?4.3:5.0):sand?(B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
+    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:pressure?(normal?20:27):sand?23:space?(normal?16:28):e.apexRage?18:14,space,sand,pressure,th:.55,maxR:sand?12:WAVE_MAX,hit:false,live:false});
     if(sand&&!e.sandTold&&B.txt.length<40){e.sandTold=true;B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'砂嵐の輪',w:1,col:'#ffdf8c'});}
     se('tel'); e.hit = .25;
   }
@@ -1452,7 +1468,7 @@ function waveAdvance(dt){
     if(w.age+1e-9<WAVE_LEAD)continue; // 予告ではダメージ・無敵消費・回避成功判定を一切行わない
     if(!w.live){
       w.live=true;w.owner.wvW=0;
-      if(w.space)w.owner.waveClear=B.t+Math.hypot(CO-2,RO-2)/w.v+.2; // 実波が全域を抜けるまで別の必殺技を予約しない
+      if(w.space||w.pressure)w.owner.waveClear=B.t+Math.hypot(CO-2,RO-2)/w.v+.2; // 実波が全域を抜けるまで別の必殺技を予約しない
       else if((w.sand||B.hard||B.co.strictDepth)&&w.owner.big&&!w.owner.rare)w.owner.waveClear=B.t+(w.sand?.85:.65);
       se('sp_go');B.shake=Math.max(B.shake,.2);
     }
@@ -1475,7 +1491,7 @@ function stepEnemy(e, dt){
   if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burn * dt, {dot: true, src: e.burnSrc}); } if (e.poiT > 0 && !e.dead) { e.poiT -= dt; hurt(e, e.poiD * e.poi * dt, {dot: true, src: e.poiDSrc}); if (e.poiT <= 0) e.poi = 0; } if (e.dead) return;
   e.slow = Math.max(0, e.slow - dt); if (e.oil > 0) e.oil -= dt; if (e.wet > 0) { e.wet -= dt; if (battleRandom() < dt * 6 && B.fx.length < 200) B.fx.push({k: 'spark', x: e.x + rnd(-.3, .3), y: e.y - e.h * .6, vx: 0, vy: 2.2, t: 0, l: .35, col: '#6fc4ff'}); } const forcePhase=e.apexGate&&B.t-e.apexGate.at>2.5; if (e.stun > 0) { e.stun -= dt; if(!forcePhase)return; } if (e.frz > 0) { e.frz -= dt; if(!forcePhase)return; }
   if(e.labDummy)return; // 状態異常・実ダメージ計算は通常通り、AI・攻撃だけ止める
-  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * B.asc.rate * (e.apexRage?1.35:1) * (e.slow > 0 ? .75 : 1) * (LK ? LK.cd[B.li] : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss||spacePulseFight(e)||desertWave(e)) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
+  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * B.asc.rate * (e.apexRage?1.35:1) * (e.slow > 0 ? .75 : 1) * (LK ? LK.cd[B.li] : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss||spacePulseFight(e)||desertWave(e)||hardPulse(e)) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
   const d = hyp(p.x - e.x, p.y - e.y);
   if (e.rare) return stepRare(e, dt, k, d);
   if (e.big) return stepBig(e, dt, k, d);
@@ -1483,7 +1499,7 @@ function stepEnemy(e, dt){
   if (e.nr) { B._re = e; const v = stepRole(e, dt, d); B._re = null; mx = v[0]; my = v[1]; if (v[2] !== undefined) sp = v[2] * k * B.asc.move; } else if (e.k === 'shot'){
     e.gT -= dt; if (!e.goal || e.gT <= 0 || hyp(e.goal[0] - e.x, e.goal[1] - e.y) < .25) { if (e.gT <= 0) newGoal(e); }
     if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .25) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
-    if (e.wvW||e.waveClear>B.t) { if(e.wind>0){e.wind=0;delete e.spaceAim;} } else if (e.wind > 0) { e.wind -= dt; mx = my = 0; if (e.wind <= 0) { if (!(e.mute > B.t)) shotBy(e); delete e.spaceAim; e.cd = e.d.cd * 1.02 * (B.hard ? B.hard.cd : 1) * rnd(.85, 1.25); } } else if (e.cd <= 0 && e.born > .8) { if (los(e.x, e.y, p.x, p.y)) { e.wind = spaceSpread(e)?.62:.38; if(spaceSpread(e)){e.spaceAim=toP(e);se('tel');} } else e.cd = .3; }
+    if (e.wvW||e.waveClear>B.t) { if(e.wind>0){e.wind=0;delete e.spaceAim;delete e.hardAim;} } else if (e.wind > 0) { e.wind -= dt; mx = my = 0; if (e.wind <= 0) { if (!(e.mute > B.t)) shotBy(e); delete e.spaceAim;delete e.hardAim; e.cd = e.d.cd * 1.02 * (B.hard ? B.hard.cd : 1) * rnd(.85, 1.25); } } else if (e.cd <= 0 && e.born > .8) { if (los(e.x, e.y, p.x, p.y)) { e.wind = spaceSpread(e)||hardSpread(e)?.62:.38; if(spaceSpread(e)){e.spaceAim=toP(e);se('tel');}else if(hardSpread(e)){e.hardAim=toP(e);se('tel');} } else e.cd = .3; }
   } else {
     const m = e.d.pat;
     if (e.act){ // 突進・ワープ
@@ -1747,7 +1763,7 @@ function stepBig(e, dt, k, d){
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
-    const avoidWave=(spacePulseFight(e)||desertWave(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
+    const avoidWave=(spacePulseFight(e)||desertWave(e)||hardPulse(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
     if (!avoidWave && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act); }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
@@ -2429,7 +2445,7 @@ function actor(a){ if(a.va){virusAllyDraw(a.va);return;} if(a.e&&a.e.eyeOf)retur
   if(e.nr==='aura'&&!e.dead)artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#9fd8ff',e.x,e.y,2.6,.55,.89,1.76);
   if (e.burnT > 0 && !e.dead) { const f = IMG.fx_fire, s = .5 + .08 * Math.sin(e.t * 18); g.globalAlpha = .85; g.drawImage(f, X(e.x - s / 2), Y(e.y - .2 - s / 2), s * T, s * T); g.globalAlpha = 1; }
   if (e.wind > 0) { glow(B.co.bul, e.x - e.face * -.5, e.y - .7, .55, .9);
-    if(Number.isFinite(e.spaceAim))for(const d of SPACE_SPREAD){const a=e.spaceAim+d;
+    if(Number.isFinite(e.spaceAim)||Number.isFinite(e.hardAim))for(const d of (Number.isFinite(e.spaceAim)?SPACE_SPREAD:[...HARD_FLANK,0])){const a=(e.spaceAim??e.hardAim)+d;
       // 壁で切れる方向の予告。中央は追尾するため短い光（直線の最終経路ではない）。
       const dx=Math.cos(a),dy=Math.sin(a),cap=d===0?2.1:4.2;let len=.12;
       while(len<cap&&!solid(e.x+dx*len,e.y+dy*len))len+=.12;
