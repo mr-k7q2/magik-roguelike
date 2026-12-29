@@ -88,6 +88,33 @@ def stroke(pen,pts,width):
     for (x,y),r in zip(pts,radii):
         contour(pen,[(x+r*cos(-j*pi/6),y+r*sin(-j*pi/6)) for j in range(12)])
 
+
+# Distinctive auxiliary signs only on otherwise-confusable pairs.
+# All marks remain inside the advance, away from neighbour connections. Dots are
+# smaller than letter loops; dashes are short pen cuts, not independent letters.
+MARKS={
+    3: [('dot',350,755)],                 # o vs a
+    26:[('dot',341,767),('dot',454,767)],  # æ vs a/o/p
+    14:[('dot',390,190)],                 # p vs a/o
+    15:[('line',235,711,355,711)],         # r vs k/e
+    17:[('line',285,195,425,195)],         # t vs p/a
+    21:[('line',410,762,510,812)],         # sh vs ch/æ
+    5: [('dot',390,187)],                 # b vs m
+    28:[('dot',340,192),('dot',450,192)],  # ə vs m/b
+    13:[('dot',254,645)],                 # n vs g/ŋ
+    18:[('line',170,632,265,686)],         # v vs g/n
+    30:[('dot',547,183),('dot',650,183)],  # ŋ vs g/n/v
+}
+def marks(pen,items):
+    for kind,*q in items:
+        if kind=='dot':
+            x,y=q
+            contour(pen,[(x+29*cos(-i*pi/6),y+29*sin(-i*pi/6)) for i in range(12)])
+        else:
+            x,y,X,Y=q;dx,dy=X-x,Y-y;ll=hypot(dx,dy)
+            nx,ny=-dy/ll*18,dx/ll*18
+            contour(pen,[(x+nx,y+ny),(X+nx,Y+ny),(X-nx,Y-ny),(x-nx,y-ny)])
+
 def main():
     base=Path(__file__).resolve().parents[1]/'docs'/'font'
     f=TTFont(base/'nevra-script.ttf');mapping=f.getBestCmap();assert len(SIGNS)==32
@@ -95,6 +122,7 @@ def main():
         name=mapping[0xe100+i];p=TTGlyphPen(None)
         for path in paths:
             for group in sample(path):stroke(p,group,w)
+        marks(p,MARKS.get(i,[]))
         g=p.glyph();g.recalcBounds(f['glyf']);f['glyf'][name]=g
         # Actual zero-origin geometry means neighbouring glyphs overlap by 38 design units.
         # Separator is standalone, with deliberate margins.
