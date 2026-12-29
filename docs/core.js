@@ -241,6 +241,32 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+/* リザルト用: 武器の種類ごと。レベルが上がっても同じ武器にまとめ、合成して形・名前が変わった武器は別行に残す。
+   ダメージは防御計算後、残りHPを上限とした実HP減少。死亡後・無効化されたヒット・過剰ダメージは数えない。 */
+const statSource = (key, name, img) => ({key, name, img});
+const ballStat = b => statSource('ball:' + ballImg(b) + ':' + ballName(b), ballName(b), ballImg(b));
+const bombStat = k => statSource('bomb:' + (k || 'base'), (D.BOMBS[k] || {}).name || '通常の爆弾', k && D.BOMBS[k] ? D.bombImg(k) : 'ic_bomb');
+const otherStat = (key, name, img = 'ic_bomb') => statSource('other:' + key, name, img);
+function recordDamage(log, src, amount = 0, o = {}) {
+  if (!log || !src || !src.key) return;
+  const row = log[src.key] || (log[src.key] = {...src, damage: 0, hits: 0, kills: 0, max: 0, dot: 0, shots: 0});
+  if (Number.isFinite(amount) && amount > 0) {
+    row.damage += amount; row.max = Math.max(row.max, amount);
+    if (o.dot) row.dot += amount; else row.hits++;
+  }
+  if (o.kill && amount > 0) row.kills++;
+  if (o.shot) row.shots++;
+  return row;
+}
+function mergeFightStats(run, report) {
+  if (!run.weaponStats) { run.weaponStats = {}; run.statsPartial = !!(run.kills || run.time); }
+  for (const r of Object.values(report.weaponStats || {})) {
+    const row = recordDamage(run.weaponStats, statSource(r.key, r.name, r.img));
+    if (row) { for (const k of ['damage','hits','kills','dot','shots']) row[k] += Number.isFinite(r[k]) ? r[k] : 0; row.max = Math.max(row.max, r.max || 0); }
+  }
+  const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
+  f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
+}
+const API = {statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

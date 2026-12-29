@@ -467,10 +467,31 @@
   for (const k of Object.keys(SONG).filter(k => k.startsWith('battle_'))){ const S = SONG[k]; SONG['boss_' + k.slice(7)] = {...S, name: S.name.replace('の戦闘', 'のボス'), step: S.step / 1.12, boss: true, nodrum: false, K: S.K || ['x.....x...x.....'], S: S.S || '....x.......x...', H: S.H || 'xoxoxoxoxoxoxoxo', G: S.G || '..g....g.g....g.'}; }
   for (const S of Object.values(SONG)) S.play = groove(S);
   // ジングル（1回だけ）
-  SONG.clear = {name: 'クリア', n: 8, step: .12, once: 4, play: (K, c) => { const {i, b8, t, dt, R} = c, C2 = prog(['Dmaj9', 'Bbmaj7s11', 'C13', 'Dmaj7s11'])[b8];
-    if (i === 0) { K.stab(t, C2.v, 1.2); K.b808(t, C2.r, dt * (b8 === 3 ? 16 : 6), 1); K.hardKick(t); if (b8 === 3) { K.rhodes(t, C2.v, 2.6, 1.2); K.pad(t, [...C2.v, C2.v[2] + 12], 2.4, 1.5); K.bird(t + .3); } }
-    if (b8 < 3) { if (i % 2 === 0) K.hat(t, .6); if (i === 4) K.clap(t); K.lead(t, C2.v[(i >> 1) % 4] + 24, dt, .6, i % 4 ? .5 : -.5); }
-    if (b8 === 2 && i === 0) K.glitch(t, C2.v, dt * 8, R, dt / 2, 1); }};
+  /* コースクリア: 一撃のファンファーレ → 掛け合い → 合奏・大団円。小さなSEではなく、
+     結果の表示とともに約9秒かけて盛り上がる、オリジナルの1回限りの曲。低域は節目だけ。 */
+  SONG.clear = {name: 'クリア', n: 8, step: .145, once: 8, gain: .94, play: (K, c) => {
+    const {i, bar, t, dt} = c, C2 = prog(['Dmaj9','Gmaj7s11','Bm9','E7s9','Gmaj9','Bbmaj7s11','A13','Dmaj9'])[bar % 8];
+    const end = bar === 7, rise = bar >= 4;
+    const top = [[81,78,83,86],[83,81,79,86],[78,81,83,85],[88,85,83,81],[86,90,88,91],[86,89,91,88],[85,88,91,93],[90,86,81,86]][bar % 8];
+    const v = rise ? 1 : .75;
+    if (i === 0) {
+      K.brass(t, [...C2.v.map(n => n + 12), C2.v[1]], dt * (end ? 10 : 4), end ? 1.05 : .8 * v);
+      K.strings(t, [...C2.v.map(n => n + 12), C2.v[0] + 24], dt * (end ? 13 : 7), rise ? .95 : .65);
+      if (bar === 0 || rise) K.choir(t, C2.v.map(n => n + 12), dt * (end ? 15 : 8), end ? 1.05 : .72);
+      if (bar === 0 || bar === 4 || bar === 6 || end) { K.taiko(t, end ? 1 : .85); K.sub(t,C2.r + 12,dt * (end ? 10 : 4),.8); K.hat(t,.65,true); }
+      K.rhodes(t, C2.v, dt * (end ? 12 : 6), .6);
+    }
+    if (!end) {
+      if (i === 2 || i === 4 || i === 6) { const j = (i >> 1) - 1; K.lead(t, top[j],dt*1.8,.76*v, j % 2 ? .3 : -.3); K.bell(t,top[j]+12,dt*.8,.48); }
+      if (i === 3 || i === 7) K.snare(t, rise ? .9 : .55, !rise);
+      if (rise && i === 4) { K.brass(t, C2.v.map(n=>n+12),dt*2,.72); K.tom(t,49,.8); }
+      if (bar === 6 && i >= 5) K.tom(t,50+(i-5)*3,.9);
+      if (i === 7 && (bar===3 || bar===6)) K.swell(t,dt*.8,[C2.v[0]+24,C2.v[2]+24],.7);
+    } else if (i < 5 && i % 2 === 0) {
+      K.lead(t,top[i>>1],dt*(i===4?5:1.8),.8,0); K.bell(t,top[i>>1]+12,dt*1.2,.72); K.glass(t,[C2.v[(i>>1)%4]+24],.65);
+      if (i === 4) { K.taiko(t,.65); K.hat(t,.72,true); }
+    }
+  }};
   SONG.over = {name: 'ゲームオーバー', n: 8, step: .2, once: 4, play: (K, c) => { const {i, b8, t, dt} = c, C2 = prog(['Bm9', 'Gmaj7s11', 'Em9', 'F#7b9'])[b8];
     if (i === 0) { K.pad(t, C2.v, dt * (b8 === 3 ? 14 : 8), 1.2); K.sub(t, C2.r + 12, dt * 7, .8); if (b8 === 3) K.rhodes(t, C2.v, 2.8, .9); }
     if (i === 0 || i === 4) K.witch(t, [78, 76, 74, 73][b8] - (i ? 2 : 0), dt * 3.5, 1.1, b8 % 2 ? .3 : -.3);
