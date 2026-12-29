@@ -1,10 +1,10 @@
 // Overworld's actual engine: always-changing terrain on every depth and combat mode.
-// The canvas API is mocked; pattern transforms are counted to verify reduced motion.
+// The canvas API is mocked; actual plate draws (or legacy pattern transforms) verify reduced motion.
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const C=require('../docs/core.js'),D=require('../docs/data.js'),noop=()=>{};
 const pattern=()=>({transforms:0,setTransform(){this.transforms++;}});
-const gradient={addColorStop:noop},canvas=new Proxy({}, {get:(t,p)=>p==='createPattern'?pattern:p==='createRadialGradient'||p==='createLinearGradient'?()=>gradient:p==='getImageData'?()=>({data:new Uint8Array(1024)}):p==='measureText'?()=>({width:24}):noop});
+const plateDraws=new WeakMap(), gradient={addColorStop:noop},canvas=new Proxy({}, {get:(t,p)=>p==='drawImage'?(im)=>{if(im&&typeof im==='object')plateDraws.set(im,(plateDraws.get(im)||0)+1);}:p==='createPattern'?pattern:p==='createRadialGradient'||p==='createLinearGradient'?()=>gradient:p==='getImageData'?()=>({data:new Uint8Array(1024)}):p==='measureText'?()=>({width:24}):noop});
 const elements=new Map(), el=()=>({style:{setProperty:noop},dataset:{},classList:{toggle:noop,add:noop,remove:noop},addEventListener:noop,getContext:()=>canvas,querySelector:()=>null,querySelectorAll:()=>[],src:'',innerHTML:'',textContent:'',hidden:false});
 const document={getElementById:k=>{if(!elements.has(k))elements.set(k,el());return elements.get(k)},createElement:()=>el(),querySelector:()=>null,querySelectorAll:()=>[],body:el(),addEventListener:noop,hidden:false};
 class Img {constructor(){this.width=256;this.height=256;}set src(v){this._src=v;queueMicrotask(()=>this.onload?.());}get src(){return this._src;}}
@@ -44,7 +44,8 @@ async function start(layer,kind,hard,soft,seed){
    const seed=100*layer+['battle','elite','boss'].indexOf(kind)*10+(hard?2:0)+(soft?1:0);
    const B=await start(layer,kind,hard,soft,seed);
    assert(B.morph?.overworld,'all Overworld battles evolve');
-   assert(B.flowArt?.pt,'floor art ready');
+   assert(B.flowArt?.plate||B.flowArt?.pt,'floor art ready');
+   const beforeDraws=B.flowArt.plate?(plateDraws.get(B.flowArt.plate)||0):B.flowArt.pt.transforms;
    const r=C.rng(seed*31),layouts=new Set(),st=depthStats[layer-1];
    let previous=JSON.stringify(B.m),counts=count(B),moves=[0,0],lastChange=0,firstChange=null,maxGap=0;
    B.bot=(_,go)=>go(moves);
@@ -67,7 +68,8 @@ async function start(layer,kind,hard,soft,seed){
    assert(B.morph.grown>0&&B.morph.removed>0,'each mode grows and removes walls');
    assert(layouts.size>=6,'six or more visibly distinct actual layouts');
    // Background continuously flows in normal mode, never translates the camera or hitboxes.
-   assert(soft?B.flowArt.pt.transforms===0:B.flowArt.pt.transforms>=25,'honors reduced-motion setting');
+   const transforms=(B.flowArt.plate?(plateDraws.get(B.flowArt.plate)||0):B.flowArt.pt.transforms)-beforeDraws;
+   assert(soft?transforms===0:transforms>=25,'honors reduced-motion setting');
    st.runs++;st.cycles+=B.morph.cycle;st.grown+=B.morph.grown;st.removed+=B.morph.removed;st.skipped+=B.morph.skipped;st.layouts+=layouts.size;st.maxGap=Math.max(st.maxGap,maxGap);
    assert(maxGap<10,'no extended static gap: '+[layer,kind,hard,soft,maxGap]);
    Bt.stop();
