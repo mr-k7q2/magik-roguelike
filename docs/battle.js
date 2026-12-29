@@ -139,7 +139,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   } else if (kind === 'elite') { const pool = D.elitePool(co.id,li+1), pk = pool[o.big >= 0 ? o.big % pool.length : Math.floor(R() * pool.length)]; B.waves = [[{big: pk, img: pk.img || null}]]; }
   else { const br = C.rng(C.hash(run.seed,run.node||'n','rare-final-boss',li)); const bb = D.pickBoss(co.id,li+1,R(),br(),o.big); B.waves = [[{big:bb,img:bb.img,boss:true}]]; if(bb.rareBoss){B.rareBoss=bb.id;B.rareBgm=bb.bgm;if(window.RAREBGM&&MUS.on)RAREBGM.prime(bb.bgm,{decodeNow:true});} } // 2・3層のボスは絵が届くまで、今のボスを強くしたもの
   { /* 低確率の強敵（全コース共通）。1回の冒険でそれぞれ1回まで。開発用: run.forceRare で必ず出す */ const rs = run.rareSeen || {}, rr = C.rng(C.hash(run.seed, run.node || 'n', 'rare', li)), want = run.forceRare;
-    for (const q of Object.values(D.RARE)) { if (co.independent || rift || q.layer !== li + 1 || q.at !== kind) continue; if (want ? want !== q.id : (rs[q.id] || o.big >= 0 || (kind === 'battle' && row === 0) || rr() >= q.p)) continue;
+    for (const q of Object.values(D.RARE)) { if (co.independent || rift || (o.node.trialElite && !want) || q.layer !== li + 1 || q.at !== kind) continue; if (want ? want !== q.id : (rs[q.id] || o.big >= 0 || (kind === 'battle' && row === 0) || rr() >= q.p)) continue;
       B.rare = q.id; run.rareSeen = {...rs, [q.id]: 1}; if (q.at === 'elite') B.waves = [[{big: q, img: q.img, rare: q.id}]]; else B.waves = [B.waves[0].filter(x => x !== 'thief' && x !== 'glutton'), [{big: q, img: q.img, rare: q.id}]]; break; } }
   if (kind === 'battle' && B.asc.count > 1) {
     const choices=B.waves.flat().filter(k=>typeof k==='string');
