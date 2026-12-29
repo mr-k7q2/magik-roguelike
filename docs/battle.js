@@ -1353,8 +1353,8 @@ function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
     for(const d of SPACE_SPREAD)shoot(e.x,e.y,ang+d,2.6,d===0?{home:1.3,r:.16,l:5}:{r:.13,dmg:7,l:5});
     return;
   }
-  if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of [-.28, 0, .28]) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
-  if (m === 'slow') { shoot(e.x, e.y, a, 2.7, {slow: 1, r: .17}); shoot(e.x, e.y, a + rnd(-.5, .5), 3.3, {slow: 1}); } if (m === 'burst') e.burst = {n: 3, t: 0}; if (m === 'twin') { shoot(e.x, e.y, a, 3.3, {l: 6}); shoot(e.x, e.y, Math.PI - a, 3.3, {bn: 1, l: 6}); } if (m === 'home') shoot(e.x, e.y, a, 2.6, {home: 1.3, r: .16, l: 5}); if (m === 'trap') { zone(clamp(B.p.x + rnd(-.6, .6), 1.5, CO - 1.5), clamp(B.p.y + rnd(-.6, .6), 1.5, RO - 1.5), .95, 1.0, .3, 10, hzK()); shoot(e.x, e.y, a, 2.9); } }
+  if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of (B.co.id==='desert'&&B.li<2&&!B.hard?[-.70,-.35,0,.35,.70]:[-.28,0,.28])) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
+  if (m === 'slow') { shoot(e.x, e.y, a, 2.7, {slow: 1, r: .17}); shoot(e.x, e.y, a + rnd(-.5, .5), 3.3, {slow: 1});if(B.co.id==='glacier'&&B.li<2&&!B.hard)for(const d of [-.78,-.38,.38,.78])shoot(e.x,e.y,a+d,2.65,{slow:1,dmg:7}); } if (m === 'burst') e.burst = {n: 3, t: 0}; if (m === 'twin') { shoot(e.x, e.y, a, 3.3, {l: 6}); shoot(e.x, e.y, Math.PI - a, 3.3, {bn: 1, l: 6}); } if (m === 'home') shoot(e.x, e.y, a, 2.6, {home: 1.3, r: .16, l: 5}); if (m === 'trap') { zone(clamp(B.p.x + rnd(-.6, .6), 1.5, CO - 1.5), clamp(B.p.y + rnd(-.6, .6), 1.5, RO - 1.5), .95, 1.0, .3, 10, hzK()); shoot(e.x, e.y, a, 2.9); } }
 function newGoal(e){ // 撃ちやすい場所へ動く
   let b = null, bs = -1e9; for (let i = 0; i < 14; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (solid(x, y)) continue; const d = hyp(x - B.p.x, y - B.p.y), s = -Math.abs(d - (e.big ? 5 : 5.5)) - hyp(x - e.x, y - e.y) * .35 + (los(x, y, B.p.x, B.p.y) ? 2 : 0) + rnd(1.5); if (s > bs) { bs = s; b = [x, y]; } }
   e.goal = b; e.gT = rnd(1.8, 3.4) / e.fast; e.gf = b ? flow(b[0], b[1]) : null;
@@ -1378,10 +1378,10 @@ function stepRole(e, dt, d){
   }
   switch (r) {
     case 'homing': if (ready() && dA < 7) { e.cd = 3.6; shoot(e.x, e.y, toP(e), 2.2, {home: 1.2, dmg: 6, l: 5}); } return keep(3.5, 6);
-    case 'fan': if (ready() && dA < 7 && sees()) { e.cd = 3.6; e.sq = 1; e.rs = {k: 'wind', t: .55, go: () => { const a = toP(e); for (let i = -2; i <= 2; i++) shoot(e.x, e.y, a + i * .26, 3, {dmg: 5}); }}; } return keep(3, 5.5);
+    case 'fan': if (ready() && dA < (B.co.id==='glacier'&&B.li<2&&!B.hard?8:7) && sees()) { e.cd = 3.6; e.sq = 1; e.rs = {k: 'wind', t: .55, go: () => { const a = toP(e),n=B.co.id==='glacier'&&B.li<2&&!B.hard?3:2; for (let i = -n; i <= n; i++) shoot(e.x, e.y, a + i * .26, 3, {dmg: 5}); }}; } return keep(3, 5.5);
     case 'wave': if (ready() && dA < 8) { e.cd = 3.4; const a = toP(e); for (const q of [-.45, .45]) shoot(e.x, e.y, a + q, 2.4, {wv: 1.1, dmg: 6}); } return keep(3.5, 6);
     case 'ring': if (ready() && dA < 6) { e.cd = 4.4; B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .9, col: '#ffe27a', r: 1.6}); e.rs = {k: 'wind', t: .9, go: () => { for (let i = 0; i < 8; i++) shoot(e.x, e.y, i * TAU / 8 + e.t, 2.6, {dmg: 5}); }}; } return keep(2.5, 4.5);
-    case 'mortar': if (ready() && dA < 9) { e.cd = 4; zone(p.x, p.y, .9, 1.2, .3, 8, 'fire'); } return keep(4, 7);
+    case 'mortar': if (ready() && dA < 9) { e.cd = 4; const frost=B.co.id==='glacier'&&B.li<2&&!B.hard; zone(p.x,p.y,frost?1.20:.9,frost?1.40:1.2,.3,8,frost?'ice':'fire'); } return keep(4, 7);
     case 'kite': if (ready() && dA < 7 && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3.4, {dmg: 6}); } return keep(3, 5.5);
     case 'sniper': if (ready() && dA < 11 && sees()) { e.cd = 4.8; e.rs = {k: 'tel', t: 1.1, lock: .4, track: true, a: toP(e), col: 'rgba(255,90,80,.75)', len: 12, go: a => shoot(e.x, e.y, a, 8, {dmg: 9})}; } return keep(5, 8);
     case 'orbit': { if (!sees()) return path(); /* 見えないときは壁を回って近づく（前は壁に引っかかって何分も動けないことがあった） */ e.oa += dt * .8; const tx = p.x + Math.cos(e.oa) * 3, ty = p.y + Math.sin(e.oa) * 3, l = hyp(tx - e.x, ty - e.y) || 1; if (ready() && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3, {dmg: 6}); } return [(tx - e.x) / l, (ty - e.y) / l]; }
@@ -1426,14 +1426,17 @@ const WAVE_LEAD = 1, WAVE_START = .6, WAVE_MAX = 22;
 // 通常戦には波を出す星の魔法使いを同時に1体だけ。生存者から選ぶので倒して止められる。
 const spacePulseNormal=e=>B.kind==='battle'&&!B.rare&&e.k==='shot'&&!e.nr&&!e.big&&B.en.find(q=>!q.dead&&q.k==='shot'&&!q.nr&&!q.big)===e;
 const spacePulseFight = e => B.co.id==='space'&&!e.rare&&!B.rareBoss&&((B.li===0&&e.boss)||(B.li===1&&e.big&&!e.boss)||(B.li<2&&spacePulseNormal(e)));
+const desertWave = e => B.co.id==='desert'&&B.li<2&&!B.hard&&!B.lab&&!B.rift&&!e.rare&&(e.boss||e.big);
 function waveStep(e, dt){
-  const space=spacePulseFight(e), normal=space&&spacePulseNormal(e), wave=space?{v:6.6,f:normal?1.65:2.0}:B.T?.wave;
-  if (!B.T || !wave || (!e.boss&&!space) || e.dead || e.down > B.t) return;
-  if (e.wvW) return; // 実波の発射時に解除。予告中は新しい波を予約しない
-  e.wvC = (e.wvC ?? (space?3:5)) - dt*(e.apexRage?1.35:1);
+  const space=spacePulseFight(e), normal=space&&spacePulseNormal(e), sand=desertWave(e), wave=space?{v:6.6,f:normal?1.65:2.0}:sand?{v:B.li===0?5.7:6.3}:B.T?.wave;
+  if (!wave || (!sand&&!B.T) || (!e.boss&&!space&&!sand) || e.dead || e.down > B.t) return;
+  if (e.wvW) return;
+  e.wvC = (e.wvC ?? (sand?2.0:space?3:5)) - dt*(e.apexRage?1.35:1);
   if (e.wvC <= 0 && !(space&&(e.waveClear>B.t||e.wind>0||B.rw?.some(w=>w.space&&!w.cancel&&w.r<WAVE_MAX))) && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
-    e.wvC = rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
-    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:space?(normal?16:28):e.apexRage?18:14,space,th:.55,hit:false,live:false});
+    if(sand&&(B.rw||[]).some(w=>w.sand&&!w.hit&&w.r<w.maxR))return;
+    e.wvC = sand?(B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
+    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:sand?23:space?(normal?16:28):e.apexRage?18:14,space,sand,th:.55,maxR:sand?12:WAVE_MAX,hit:false,live:false});
+    if(sand&&!e.sandTold&&B.txt.length<40){e.sandTold=true;B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'砂嵐の輪',w:1,col:'#ffdf8c'});}
     se('tel'); e.hit = .25;
   }
 }
@@ -1448,7 +1451,7 @@ function waveAdvance(dt){
     if(!w.live){
       w.live=true;w.owner.wvW=0;
       if(w.space)w.owner.waveClear=B.t+Math.hypot(CO-2,RO-2)/w.v+.2; // 実波が全域を抜けるまで別の必殺技を予約しない
-      else if((B.hard||B.co.strictDepth)&&w.owner.big&&!w.owner.rare)w.owner.waveClear=B.t+.65;
+      else if((w.sand||B.hard||B.co.strictDepth)&&w.owner.big&&!w.owner.rare)w.owner.waveClear=B.t+(w.sand?.85:.65);
       se('sp_go');B.shake=Math.max(B.shake,.2);
     }
     w.r=WAVE_START+w.v*Math.max(0,w.age-WAVE_LEAD);
@@ -1458,7 +1461,7 @@ function waveAdvance(dt){
       else if(p.roll){if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.5,t:0,v:'貫通！',w:1});se('dodge');if(!p.roll.dg){p.roll.dg=1;justBurst();nkShadow();}}
     }
   }
-  B.rw=B.rw.filter(w=>!w.cancel&&w.r<WAVE_MAX);
+  B.rw=B.rw.filter(w=>!w.cancel&&w.r<(w.maxR||WAVE_MAX));
 }
 function stepEnemy(e, dt){
   if (e.eyeOf) { e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.eyeOf.dead && !e.dead) { e.dead = true; } return; } /* 四つ眼の術師の眼: 術師が動かす */
@@ -1470,7 +1473,7 @@ function stepEnemy(e, dt){
   if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burn * dt, {dot: true, src: e.burnSrc}); } if (e.poiT > 0 && !e.dead) { e.poiT -= dt; hurt(e, e.poiD * e.poi * dt, {dot: true, src: e.poiDSrc}); if (e.poiT <= 0) e.poi = 0; } if (e.dead) return;
   e.slow = Math.max(0, e.slow - dt); if (e.oil > 0) e.oil -= dt; if (e.wet > 0) { e.wet -= dt; if (battleRandom() < dt * 6 && B.fx.length < 200) B.fx.push({k: 'spark', x: e.x + rnd(-.3, .3), y: e.y - e.h * .6, vx: 0, vy: 2.2, t: 0, l: .35, col: '#6fc4ff'}); } const forcePhase=e.apexGate&&B.t-e.apexGate.at>2.5; if (e.stun > 0) { e.stun -= dt; if(!forcePhase)return; } if (e.frz > 0) { e.frz -= dt; if(!forcePhase)return; }
   if(e.labDummy)return; // 状態異常・実ダメージ計算は通常通り、AI・攻撃だけ止める
-  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * B.asc.rate * (e.apexRage?1.35:1) * (e.slow > 0 ? .75 : 1) * (LK ? LK.cd[B.li] : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss||spacePulseFight(e)) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
+  const k = e.slow > 0 ? e.slowK : 1; let mx = 0, my = 0, sp = e.spd * k; e.cd -= dt * B.asc.rate * (e.apexRage?1.35:1) * (e.slow > 0 ? .75 : 1) * (LK ? LK.cd[B.li] : 1) * ((B.ebM || EB_MORE)[B.li] || 1) * (B.T ? (e.nr ? B.T.cd : e.big ? B.T.cdBig : B.T.cdAll) || 1 : 1); if (e.sks) skStep(e, dt); if (e.boss||spacePulseFight(e)||desertWave(e)) waveStep(e, dt); /* 開発用の調整案: 攻撃の回数（新しい雑魚・ほかの雑魚・エリートとボス） */
   const d = hyp(p.x - e.x, p.y - e.y);
   if (e.rare) return stepRare(e, dt, k, d);
   if (e.big) return stepBig(e, dt, k, d);
@@ -1515,6 +1518,7 @@ function erasureHit(e,a){
  const slot=B.slots.slice().sort((a,b)=>(b.s.dmg||0)-(a.s.dmg||0))[0];if(!slot)return;
  B.erased={slot,until:B.t+4};B.q=B.q.filter(q=>q!==slot);B.txt.push({x:B.p.x,y:B.p.y-1.6,t:0,v:B.slots.length>1?'玉の意味を失った':'玉の意味が薄れた',w:1,col:'#e9b3f8'});se('dark');trayHud();
 }
+const glacierSpread=()=>B.co.id==='glacier'&&B.li<2&&!B.hard&&!B.lab&&!B.rift;
 const PAT = {
  mentor_parry:{w:1.05,dur:.65,wind(e,a){a.a=toP(e);fx('fx_barrier_active',e.x,e.y-.8,2,1);},go(e,a){e.bar=B.t+.5;for(let i=-2;i<=2;i++)shoot(e.x,e.y,a.a+i*.3,3.2,{dmg:9,l:4});},end(e){e.bar=B.t;e.gOff=B.t+1.15;se('opening');}},
  mentor_fragments:{w:1.2,dur:1.2,wind:fragmentWarn,tick(e,a){if(every(a,.6))fragmentFire(e,a);}},
@@ -1541,13 +1545,13 @@ const PAT = {
  sp_memory:{w:1.6,dur:2.8,wind:fragmentWarn,tick(e,a){if(every(a,.7))fragmentFire(e,a);}},
  sp_unmake:{w:1.7,dur:2.2,wind(e,a){a.a=toP(e);a.x=B.p.x;a.y=B.p.y;},tick(e,a){if(every(a,.72)){const off=(a.n-2)*1.35,side=a.a+Math.PI/2;for(let i=-2;i<=2;i++){if(i===0)continue;const x=a.x+Math.cos(a.a)*i*1.35+Math.cos(side)*off,y=a.y+Math.sin(a.a)*i*1.35+Math.sin(side)*off;if(x>1.4&&x<CO-1.4&&y>1.4&&y<RO-1.4&&!solid(x,y))zone(x,y,.73,1.15,.3,11,'dark',e.whiteCore?{kind:'erosion'}:undefined);}for(const d of [-.6,.6])shoot(e.x,e.y,a.a+d+(a.n-2)*.23,3.2,{dmg:9,l:4});}}},
 
-  single3:{w:.4, dur:.7, tick(e, a){ if (every(a, .22)) shoot(e.x, e.y, toP(e), 4.2); }}, fan3:{w:.45, go(e){ for (const d of [-.25, 0, .25]) shoot(e.x, e.y, toP(e) + d, 3.7); }}, fan5:{w:.5, dur:.5, go(e){ this.f(e); }, f(e){ for (let i = -2; i <= 2; i++) shoot(e.x, e.y, toP(e) + i * .24, 3.5); }, end(e){ if (e.hp < e.max / 2) this.f(e); }},
-  ring:{w:.6, dur:.6, go(e){ this.f(e, 0); }, f(e, o){ const n = e.boss ? 14 : 11; for (let i = 0; i < n; i++) shoot(e.x, e.y, (i + o) / n * TAU, 2.7, {slow: B.co.id === 'glacier'}); }, end(e){ if (e.boss) this.f(e, .5); }},
+  single3:{w:.4, dur:.7, tick(e, a){ if (every(a, .22)) shoot(e.x, e.y, toP(e), 4.2); }}, fan3:{w:.45, go(e){ for (const d of (glacierSpread()?[-.56,-.28,0,.28,.56]:[-.25,0,.25])) shoot(e.x, e.y, toP(e) + d, 3.7); }}, fan5:{w:.5, dur:.5, go(e){ this.f(e); }, f(e){ const n=glacierSpread()?3:2;for (let i = -n; i <= n; i++) shoot(e.x, e.y, toP(e) + i * .24, 3.5); }, end(e){ if (e.hp < e.max / 2) this.f(e); }},
+  ring:{w:.6, dur:.6, go(e){ this.f(e, 0); }, f(e, o){ const n=glacierSpread()?(e.boss?18:14):(e.boss?14:11); for (let i = 0; i < n; i++) shoot(e.x, e.y, (i + o) / n * TAU, 2.7, {slow: B.co.id === 'glacier'}); }, end(e){ if (e.boss) this.f(e, .5); }},
   spiral:{w:.5, dur:2.4, tick(e, a){ if (every(a, .11)) { const t = a.t * 2.6; shoot(e.x, e.y, t, 2.9, {dmg: 8}); shoot(e.x, e.y, t + Math.PI, 2.9, {dmg: 8}); } }},
   home3:{w:.5, go(e){ for (const d of [-.8, 0, .8]) shoot(e.x, e.y, toP(e) + d, 2.6, {home: 1.5, r: .17, l: 4.5}); }}, bouncers:{w:.5, go(e){ const n = e.boss ? 6 : 4, o = rnd(1); for (let i = 0; i < n; i++) shoot(e.x, e.y, toP(e) + (i - (n - 1) / 2) * .42 + o * .1, 3.4, {bn: 3, r: .17, l: 7}); }},
   charge:{w:.65, dur:.62, wind(e, a){ a.a = toP(e); }, line: 1, tick(e, a, dt){ move(e, Math.cos(a.a) * 9 * dt, Math.sin(a.a) * 9 * dt, e.br); }},
   slam:{w:.8, dur:.35, wind(e, a){ [a.x, a.y] = nearestFloor(clamp(B.p.x, 1.6, CO - 1.6), clamp(B.p.y, 1.6, RO - 1.6), e.br); zone(a.x, a.y, 1.7, .8, .15, 16, 'smoke'); }, air: 1, go(e, a){ landEnemy(e, a.x, a.y); B.shake = .3; for (let i = 0; i < 8; i++) shoot(e.x, e.y, i / 8 * TAU, 3); }},
-  rain:{w:.35, dur:1.5, tick(e, a){ if (every(a, e.hp < e.max / 2 ? .2 : .28)) { const x = clamp(B.p.x + rnd(-2, 2), 1.5, CO - 1.5), y = clamp(B.p.y + rnd(-2, 2), 1.5, RO - 1.5); zone(x, y, .95, .85, .3, 11, hzK()); } }},
+  rain:{w:.35, dur:1.5, tick(e, a){ if (every(a, e.hp < e.max / 2 ? .2 : .28)) { const x = clamp(B.p.x + rnd(-2, 2), 1.5, CO - 1.5), y = clamp(B.p.y + rnd(-2, 2), 1.5, RO - 1.5); zone(x,y,glacierSpread()?1.16:.95,glacierSpread()?1.10:.85,.3,11,hzK()); } }},
   lob:{w:.45, go(e){ const n = e.boss ? 5 : 4; for (let i = 0; i < n; i++) zone(clamp(B.p.x + (i ? rnd(-2.6, 2.6) : 0), 1.5, CO - 1.5), clamp(B.p.y + (i ? rnd(-2.6, 2.6) : 0), 1.5, RO - 1.5), 1.15, .95 + i * .12, B.co.id === 'forest' ? 2 : .25, 11, e.big.id === 'bomber' ? 'bomb' : hzK()); }},
   summon:{w:.6, go(e){ const n = Math.min(e.boss ? 3 : 2, 5 - B.en.length); for (let i = 0; i < n; i++) { const [x, y] = freeSpot(3); B.warn.push({x, y, t: 0, s: i % 2 ? 'shot' : 'rush', mi: true}); } }},
   warpfan:{w:.45, dur:.7, go(e){ fx('fx_dark', e.x, e.y, 1.5, .4); const s = freeSpot(3.2, 0, e.br); landEnemy(e, s[0], s[1]); fx('fx_dark', e.x, e.y, 1.5, .4); }, end(e){ const n = e.boss ? 3 : 2; for (let i = -n; i <= n; i++) shoot(e.x, e.y, toP(e) + i * .22, 3.6); }},
@@ -1729,7 +1733,7 @@ function stepBig(e, dt, k, d){
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
-    const avoidWave=(spacePulseFight(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
+    const avoidWave=(spacePulseFight(e)||desertWave(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
     if (!avoidWave && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act); }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
@@ -1812,11 +1816,44 @@ function trialFracture(){
   for(const [x,y] of marks){zone(x,y,r,q.warning,.3,q.damage,'dark');const h=B.hz.at(-1);h.trial=true;h.warn=Math.max(q.warning,h.warn);}
   B.trialFractureN=(B.trialFractureN||0)+1;
 }
+
+// 氷河の第1〜2層。足下に割れる氷の予告を置く。早く予告を読めば歩いて抜けられる。
+// 既存のボス技や特殊部屋と重ねず、足下の安全な退出経路を必ず残す。
+const FROST_FISSURES=[
+  {at:4.1,cd:5.2,warn:1.20,r:1.67,dur:1.20,dmg:10},
+  {at:4.8,cd:6.0,warn:1.25,r:1.72,dur:1.40,dmg:11}
+];
+function earlyTerrain(){
+  const q=B.co.id==='glacier'&&FROST_FISSURES[B.li],p=B.p;
+  if(!q||B.run.hard||B.lab||B.rift||B.rare||B.t<(B.earlyTerrainAt??q.at)||!B.en.some(e=>!e.dead&&!e.under))return;
+  if(B.hz.some(h=>!h.mine&&h.art?.kind==='earlyTerrain')||B.en.some(e=>!e.dead&&e.big&&e.act&&e.act.t<e.act.w))return;
+  B.earlyTerrainAt=B.t+q.cd;
+  if(![p.x,p.y].every(Number.isFinite))return;
+  const reach=flow(p.x,p.y),safe=floorSpots(.28).filter(([x,y])=>{
+    const d=reach[Math.floor(y)*CO+Math.floor(x)];
+    return d>=0&&d<=3&&d+.65<q.warn*B.P.spd*(p.slow>0?.6:1)*.90
+      &&hyp(x-p.x,y-p.y)<q.warn*B.P.spd*(p.slow>0?.6:1)*.76
+      &&hyp(x-p.x,y-p.y)>q.r+.30
+      &&B.hz.every(h=>h.mine||h.dead||hyp(x-h.x,y-h.y)>h.r+.35);
+  });
+  if(!safe.length)return;
+  const marks=[[p.x,p.y]];
+  const v=Math.hypot(p.svx||0,p.svy||0),a=v>.15?Math.atan2(p.svy,p.svx):(B.earlyTerrainN||0)*Math.PI/2;
+  // 進路の先にも割れ目。予告後は固定され、横に歩いて抜けられる経路がある時だけ追加。
+  const x=p.x+Math.cos(a)*2.55,y=p.y+Math.sin(a)*2.55;
+  if(bodyClear(x,y,.28)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.30))marks.push([x,y]);
+  for(const [mx,my] of marks){
+    zone(mx,my,q.r,q.warn,q.dur,q.dmg,'ice',{kind:'earlyTerrain',variant:'frost'});
+    const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);
+  }
+  if(!B.earlyTerrainN&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'氷脈の割れ目',w:1,col:'#c0f3ff'});
+  B.earlyTerrainN=(B.earlyTerrainN||0)+1;
+}
 function tick(dt){
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
@@ -1847,7 +1884,7 @@ function tick(dt){
     if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
-  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) damage(h.dmg, h); if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
+  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
   if(B.state==='phaseChange')return;killChainStep();if(B.state==='phaseChange')return;
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
@@ -2101,9 +2138,9 @@ function waveDraw(){
     const circle=r=>{g.beginPath();g.arc(X(w.x),Y(w.y),r*T,0,TAU);};
     const line=(col,width)=>{g.strokeStyle=col;g.lineWidth=Math.max(1,width*T);g.stroke();};
     // 明るい床でも暗い床でも破線と判別できるように不透明な濃色の縁をつける。
-    if(w.previewR<WAVE_MAX){
+    if(w.previewR<(w.maxR||WAVE_MAX)){
       g.setLineDash([Math.max(6,T*.34),Math.max(4,T*.21)]);circle(w.previewR);
-      line('#142b3b',.18);line('#b7f7ff',.095);
+      line('#142b3b',.18);line(w.sand?'#fff1b2':'#b7f7ff',.095);
       g.setLineDash([]);
     }
     if(w.live){
@@ -2116,6 +2153,17 @@ function waveDraw(){
       circle(.38);line('#142b3b',.1);
       g.beginPath();g.arc(X(w.x),Y(w.y),.38*T,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,w.age/WAVE_LEAD));line('#b7f7ff',.065);
     }
+  }
+  g.restore();
+}
+function frostFissureDraw(){
+  if(B.state!=='play'||B.co.id!=='glacier'||!B.hz.some(h=>h.art?.kind==='earlyTerrain'))return;
+  g.save();g.globalAlpha=1;
+  for(const h of B.hz.filter(h=>h.art?.kind==='earlyTerrain')){
+    const on=h.t>h.warn; g.beginPath();g.arc(X(h.x),Y(h.y),(h.r+.05)*T,0,TAU);
+    if(!on)g.setLineDash([Math.max(6,T*.22),Math.max(4,T*.12)]);else g.setLineDash([]);
+    g.strokeStyle='#17253b';g.lineWidth=Math.max(2,T*.10);g.stroke();
+    g.strokeStyle=on?'#a8edff':'#f2fafe';g.lineWidth=Math.max(1,T*.045);g.stroke();
   }
   g.restore();
 }
@@ -2272,7 +2320,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   // 味方の技・砂煙・暗い世界の効果に埋もれないよう、通常敵弾だけを
   // 波の予告と同じ前景層に載せる。座標・判定・移動・ダメージは変更しない。
   for(const b of B.eb)if(!b.orb&&!b.dead)ebul(b);
-  waveDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
+  waveDraw();frostFissureDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
   if(B.state==='phaseChange'&&B.phaseChange){
     const q=B.phaseChange,k=clamp(q.t/1.7,0,1),cx=W/2,cy=H*.42;g.save();g.globalAlpha=.72;g.fillStyle='#140c20';g.fillRect(0,0,W,H);
     const im=IMG[k<.48?q.img:B.phase2Def.img];if(im){const h=Math.min(H*.37,W*.65,W*.84*im.height/im.width),w=h*im.width/im.height;g.globalAlpha=Math.max(.15,Math.abs(k-.48)*2);g.drawImage(im,cx-w/2,cy-h/2,w,h);}
