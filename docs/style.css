@@ -455,3 +455,22 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .dex-course-picker{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:13px;font-weight:900}
 .dex-course-picker select{flex:1;min-width:0;max-width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
 .dex-course-picker+ .dh{margin-top:4px}
+
+/* 旅の契約: 実績報酬専用の3択と、冒険中の確認欄 */
+.omen-cards{display:grid;gap:12px;margin:14px auto;max-width:580px}
+.omen-card{display:flex;text-align:left;align-items:center;gap:14px;width:100%;padding:15px;border:2px solid #926c86;border-radius:18px;background:linear-gradient(145deg,#fff8e9,#e9dfed);color:#492c40;box-shadow:0 3px 0 #b194ad;min-height:108px}
+.omen-card>img,.omen-active>img{width:74px;height:74px;object-fit:contain;flex:none}
+.omen-card>span,.omen-active>div{display:grid;gap:5px;min-width:0;flex:1}
+.omen-card b,.omen-active b{font-size:1.08rem}
+.omen-card .gb,.omen-active .gb{display:block;font-size:.86rem;line-height:1.4}
+.omen-active{display:flex;align-items:center;gap:11px;border:1px solid #b194ad;border-radius:12px;background:#efe5ed;padding:10px;margin:10px 0;color:#492c40;text-align:left}
+.omen-active>img{width:56px;height:56px}
+.omen-active small{font-size:.75rem;color:#76506d}
+.omen-chip{background:#ebe0ef;color:#5d3f67}
+.ach-unlock{align-self:stretch;display:flex;align-items:center;gap:6px;border-radius:8px;background:#f1e5f4;border:1px solid #bd9cc2;padding:5px;color:#644664;text-align:left;font-size:.75rem}
+.ach-unlock img{width:32px;height:32px;object-fit:contain;flex:none}
+.ach-unlock span{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.ach-unlock small{font-size:.65rem}
+.ach-unlock b{font-size:.8rem}
+.ach-unlock.earned{background:#e5eddf;border-color:#91af80;color:#486340}
+.unlock-got{color:#6e4584;font-weight:bold}

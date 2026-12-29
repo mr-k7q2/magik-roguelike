@@ -106,6 +106,36 @@ function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);i
 function toggleAsc(meta,k){normalizeMeta(meta);if(!D.ASCENSION.some(a=>a.id===k))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
 function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
 function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
+// 解放した選択肢は冒険開始時に固定する。旧セーブは新規契約を勝手に適用しない。
+function unlockedOmens(meta){return Object.keys(D.OMENS).filter(k=>{const q=D.OMENS[k],a=D.ACH.find(x=>x.k===q.key);return a&&((meta.c||{})[q.key]||0)>=a.need[q.tier-1];});}
+function rewardUnlocks(k,from=0,to=Infinity){
+ const out=Object.entries(D.BALL_UNLOCKS||{}).filter(([id,a])=>a===k&&from<1&&to>=1).map(([id])=>({kind:'玉',id,name:D.BALLS[id].name+(D.BALLS[id].notama?'':'玉'),img:'b_'+id,tier:1}));
+ for(const [id,q] of Object.entries(D.OMENS))if(q.key===k&&from<q.tier&&to>=q.tier)out.push({kind:'旅の契約',id,name:q.name,img:q.img,tier:q.tier});
+ return out;
+}
+function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '+a.need[q.tier-1]+'回（★'+q.tier+'）';}
+function omenDeal(run){const R=rng(hash(run.seed,'omen')),xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))],out=[];while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
+function chooseOmen(run,id,pm={}){
+ if(run.phase!=='start'||!Object.hasOwn(run,'char')||Object.hasOwn(run,'omen')||!omenDeal(run).length||(id!==null&&!omenDeal(run).includes(id)))return false;
+ const hp0=derive(run,pm).maxHp;run.omen=id;
+ if(id==='trader')run.gold+=70;
+ if(id==='herbal'){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}
+ const max=derive(run,pm).maxHp;run.hp=Math.min(max,Math.max(1,run.hp+max-hp0));return true;
+}
+const initialBallCount=run=>run.omen==='twin'?2:1;
+function initialBallChoices(run){
+ const ch=D.CHARS.find(c=>c.id===(run.char||'')),i=run.balls.length;
+ const R=rng(hash(run.seed,i?'startSecond':'start')),prev=i?(run.initialOffers||[]):[];
+ const pool=['moon','fire','ice','thunder','split','bomb','poison','star','rainbow','pierce',...Object.keys(D.BALL_UNLOCKS||{}).filter(k=>(run.unlockedBalls||[]).includes(k))].filter(k=>k!==ch?.ball&&!prev.includes(k)&&!run.balls.some(b=>b.b===k));
+ const cs=!i&&ch?.ball&&availableBalls(run).includes(ch.ball)?[ch.ball]:[];while(cs.length<3&&pool.length)cs.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
+ return cs.map(b=>({k:'ball',b,n:run.omen==='focus'?3:1,r:0}));
+}
+function chooseInitialBall(run,id,pm={}){
+ if(run.phase!=='start'||run.balls.length>=initialBallCount(run)||(omenDeal(run).length&&!Object.hasOwn(run,'omen')))return false;
+ const cs=initialBallChoices(run),q=cs.find(x=>x.b===id);if(!q||!availableBalls(run).includes(id))return false;
+ if(!run.balls.length)run.initialOffers=cs.map(x=>x.b);
+ const n=run.balls.length;apply(run,q,pm);if(run.balls.length===n)return false;if(run.balls.length>=initialBallCount(run)){run.phase='map';delete run.initialOffers;}return true;
+}
 const CHAR_LOCKS={curse:{key:'w_mirror',desc:'鏡の大迷宮の最終層をクリア'},luna:{key:'boss_mirror_1',desc:'鏡の大迷宮の第1層ボスを倒して救出'},hoshi:{key:'w_space',desc:'宇宙をクリアして鏡の大迷宮を解放'},ion:{key:'w_overworld',desc:'オーバーワールドの最終層をクリア'}};
 function charUnlocked(meta,id){const q=CHAR_LOCKS[id];return !q||!!(meta.c?.[q.key]||meta.c?.['char_'+id]||meta.z?.['ch_'+id]||meta.storyLegacy?.[id]);}
 /* 呼び出し時点は勝利の実績を加算する前。演出は解放の条件を付与せず、実戦結果が条件を満たす。 */
@@ -124,9 +154,9 @@ function storyKind(meta,run,event){
  return null;
 }
 function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
-function configureRun(run,meta,on=true){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascIds(meta.ascension);run.unlockedBalls=unlockedBallIds(meta);return run;}
-function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;return true;}
-function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now}:null;}
+function configureRun(run,meta,on=true){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=ascIds(meta.ascension);run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);return run;}
+function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;return true;}
+function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now,before}:null;}
 function achievementBattle(run,r){
   const list=[], add=(k,n=1)=>{if(n>0)list.push([k,n]);};
   add('dodge',r.dodges||0);add('limit',r.limit||0);add('killchain',r.chain||0);add('bombuse',r.bombs||0);add('barrier_guard',r.barriers||0);add('mikiri',r.mikiri||0);
@@ -143,7 +173,7 @@ const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run
 const hasHex = (run,k) => hexes(run).includes(k);
 const hexPool = run => run && run.hard ? Object.keys(D.HEXES).filter(k=>!hasHex(run,k)) : [];
 function normalizeHexes(run){if(!run)return false;const a=hexes(run);if(JSON.stringify(run.hexes)===JSON.stringify(a))return false;run.hexes=a;return true;}
-const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1));
+const shopPrice = (n,run) => Math.round(n*(hasHex(run,'tithe')?(run.char==='curse'?.8:1.6):1)*(run?.omen==='trader'?1.15:1));
 const hexRewardGold = (run,big) => big&&hasHex(run,'trial')?1.45:1;
 function fusionHexCost(run,perm={}){if(!hasHex(run,'scar'))return 0;if(run.char==='curse')return -2;return Math.min(4,Math.max(0,derive(run,perm).maxHp-30));}
 function derive(run, perm = {}){
@@ -166,6 +196,13 @@ function derive(run, perm = {}){
   if(hasHex(run,'trial')){if(inv)P0.hexEliteHp=.9;else P0.hexTrial=true;}
   if(hasHex(run,'sacrifice')){P0.bpow*=1.6;P0.hexBomb=inv?-3:6;}
   if(hasHex(run,'stride')){P0.spd*=1.2;P0.hexRoll=inv?.65:2.5;}
+  // 契約は1回の冒険だけ。実績の永続強化ON/OFFとは独立する。
+  if(run.omen==='twin')P0.atk*=.90;
+  if(run.omen==='blast'){P0.bombs++;P0.bpow*=1.25;P0.atk*=.88;}
+  if(run.omen==='focus')P0.maxHp=Math.max(20,P0.maxHp-8);
+  if(run.omen==='spectrum'){P0.atk*=1+.03*Math.min(8,new Set(run.balls.flatMap(els)).size);P0.spd*=.95;}
+  if(run.omen==='solitary'){if(run.balls.length<=2)P0.atk*=1.25;P0.maxHp=Math.max(20,P0.maxHp-5);}
+  if(run.omen==='herbal'){P0.atk*=1+.08*Math.min(3,(run.items||[]).filter(isPot).length);P0.spd*=.95;}
   return P0;
 }
 // ---- 玉
@@ -433,6 +470,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

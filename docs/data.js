@@ -783,6 +783,16 @@ medal('asc_overworld','外界の試練','オーバーワールドをアセンシ
 for(let l=1;l<=3;l++)medal('boss_overworld_'+l,'外界 第'+l+'層の覇者','オーバーワールドの第'+l+'層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
 medal('char_ion','イオンの旅路','イオンでコースをクリア',[1,3,8],'character','hero_ion_cheer','hp');
 medal('charhard_ion','イオンの伝説','イオンで高難易度をクリア',[1,3,8],'character','hero_ion','atk');
-const API = {BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+// 実績で憶えた旅の契約。次の冒険の出発時に最大3枚を引き、1枚だけ選ぶ。
+const OMENS = {
+ twin:{name:'双星の誓い',img:'ar_bells',key:'w_forest',tier:1,good:'初期玉を異なる候補から2個選ぶ',bad:'玉の威力 -10%'},
+ focus:{name:'一筆の魔法',img:'ar_whet',key:'fuse',tier:1,good:'最初の玉がLv3で始まる',bad:'最大HP -8'},
+ blast:{name:'火花の祭儀',img:'ar_keg',key:'bombuse',tier:1,good:'各戦闘の爆弾 +1・爆弾威力 +25%',bad:'玉の威力 -12%'},
+ trader:{name:'旅商人の証書',img:'ar_tmap',key:'visit_shop',tier:2,good:'初期所持金 +70',bad:'ショップの価格 +15%'},
+ spectrum:{name:'七色の星図',img:'ar_shard',key:'fourcolor',tier:1,good:'所持する異なる玉の属性1種ごとに威力 +3%（最大24%）',bad:'移動速度 -5%'},
+ solitary:{name:'孤高の旅路',img:'ar_backw',key:'bossno',tier:1,good:'玉が2個以下の間、玉の威力 +25%',bad:'最大HP -5'},
+ herbal:{name:'薬師の帳',img:'ar_journal',key:'visit_rest',tier:2,good:'鑑定済みの回復の薬を1つ持ち、所持する薬1個ごとに玉の威力 +8%（最大24%）',bad:'移動速度 -5%'}
+};
+const API = {OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
