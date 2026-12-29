@@ -191,7 +191,7 @@ function ended(r){
     if (!rank) { save(); return map(); }
     oathCut(); const h = p.regen ? C.heal(run, p.regen, perm()) : 0, gold = Math.round(r.coins * p.gold * (run.hard ? D.HARD.gold : 1)) + (run.arts.includes('tree') ? 8 : 0); run.gold = Math.max(0, run.gold + gold);
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.MAXLV); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
-    save(); SFX.play('jackpot'); return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　威力 +${15 * rank}%・反射回数 +${rank}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_ev_bonealtar', 'hero_cheer']);
+    save(); SFX.play('jackpot'); return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　威力 +${15 * rank}%・反射回数 +${rank}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer']);
   }
   if (r.boss && (run.layer || 1) < D.LAYERS.length) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * ((run.curses || []).includes('wrath') ? 2 : 1)); oathCut(); run.gold += gold; run.phase = 'reward'; run.reward = {gold, h: 0, boss: true, nodmg: r.nodmg, cards: C.cards(run, rr, 3, {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return reward(true); } // 層のボス: いい報酬をもらって次の層へ
   if (r.boss) { const o = C.opened(meta), ho = C.hardOpen(meta); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); const s = run; run = null; save(); return cleared(s, r, C.opened(meta) > o ? D.COURSES[o] : null, C.hardOpen(meta) && !ho); }
@@ -233,7 +233,7 @@ function roomHead(name){ return `<div class="top"><h1>${name}</h1><button class=
 function specialNav(){ $('evmap').onclick = () => map(true); if ($('nx')) $('nx').onclick = specialLeave; }
 function workshop(i = -1, at = -1, color = ''){
   MUS.play('shop'); const prevScroll = i >= 0 ? scr.scrollTop : 0, b = run.balls[i], opts = C.workshopSlots(b), z = C.workshopPreview(b, at, color), list = C.workshopColors(b, at);
-  page(`${roomHead('魔法工房')}${scene('sc_shop', 'npc_gear')}<p class="say">玉の属性だけを加工する。1回のみ・無料。<small>形とLv、進化そのものはそのまま。基本玉1属性なら1色追加、合成玉なら既存の色を交換できます。</small></p>
+  page(`${roomHead('魔法工房')}${scene('sc_room_workshop', 'npc_gear')}<p class="say">玉の属性だけを加工する。1回のみ・無料。<small>形とLv、進化そのものはそのまま。基本玉1属性なら1色追加、合成玉なら既存の色を交換できます。</small></p>
     <div class="balls">${run.balls.map((q, k) => ballTile(q, !C.workshopSlots(q).length, {sel: i === k ? '選択' : ''})).join('')}</div>
     ${b ? `<h3 class="ih">加工する色</h3><div class="row grow">${opts.map(k => `<button class="btn ${at === k ? 'main' : ''}" data-at="${k}">${C.els(b)[k] ? D.BALLS[C.els(b)[k]].name + 'を交換' : '色を追加'}</button>`).join('')}</div>` : ''}
     ${list.length ? `<h3 class="ih">新しい属性を選択</h3><div class="room-colors">${list.map(k => `<button class="btn mini ${color === k ? 'main' : ''}" data-color="${k}">${img('b_' + k)}${D.BALLS[k].name}</button>`).join('')}</div>` : ''}
@@ -242,20 +242,20 @@ function workshop(i = -1, at = -1, color = ''){
   if (i >= 0) scr.scrollTop = prevScroll;
   specialNav(); on('.balls:not(.room-preview) .ball', (e, k) => { if (e.disabled) return; const slots = C.workshopSlots(run.balls[k]); workshop(k, slots.length === 1 ? slots[0] : -1); });
   on('[data-at]', e => workshop(i, +e.dataset.at)); on('[data-color]', e => workshop(i, at, e.dataset.color));
-  if ($('make')) $('make').onclick = () => { const made = C.workshopApply(run, i, at, color); if (!made) return; save(); SFX.play('fuse'); done(`${C.ballName(made)} Lv${made.lv} に加工した！`, ['sc_shop', 'hero_cheer']); };
+  if ($('make')) $('make').onclick = () => { const made = C.workshopApply(run, i, at, color); if (!made) return; save(); SFX.play('fuse'); done(`${C.ballName(made)} Lv${made.lv} に加工した！`, ['sc_room_workshop', 'hero_cheer']); };
 }
 function rift(){
   if (run.st.riftAccepted && C.prismRank(run) < 3) return fight(); // リロードでも承諾済みの試練を再開
   MUS.play('event_amb'); const rank = C.prismRank(run);
-  page(`${roomHead('異界の裂け目')}${scene('sc_ev_bonealtar', 'npc_mirror')}<p class="say">亀裂の先で異界の試練に挑む。<small>敵弾の速度 +30%・玉の反射回数 -2（最低2回）・敵のHP -15%。勝つまで戦闘。敗北すると通常の戦闘同様、冒険終了。</small></p><div class="item">${img('ar_rift_prism')}<div>異界のプリズム<small>${rank >= 3 ? '強化済み（最大段階）' : `勝利で確定獲得・強化：段階 ${rank} → ${rank+1}／3<br>威力 +${15*(rank+1)}%・反射回数 +${rank+1}（以降の戦闘）<br>この部屋でしか獲得できない。通常の選択カード報酬はありません`}</small></div></div><div class="row grow"><button class="btn main" id="challenge" ${rank >= 3 ? 'disabled' : ''}>試練に挑む</button><button class="btn" id="nx">挑戦せず去る</button></div>${chips()}`);
+  page(`${roomHead('異界の裂け目')}${scene('sc_room_rift', 'npc_mirror')}<p class="say">亀裂の先で異界の試練に挑む。<small>敵弾の速度 +30%・玉の反射回数 -2（最低2回）・敵のHP -15%。勝つまで戦闘。敗北すると通常の戦闘同様、冒険終了。</small></p><div class="item">${img('ar_rift_prism')}<div>異界のプリズム<small>${rank >= 3 ? '強化済み（最大段階）' : `勝利で確定獲得・強化：段階 ${rank} → ${rank+1}／3<br>威力 +${15*(rank+1)}%・反射回数 +${rank+1}（以降の戦闘）<br>この部屋でしか獲得できない。通常の選択カード報酬はありません`}</small></div></div><div class="row grow"><button class="btn main" id="challenge" ${rank >= 3 ? 'disabled' : ''}>試練に挑む</button><button class="btn" id="nx">挑戦せず去る</button></div>${chips()}`);
   specialNav(); $('challenge').onclick = () => { if (!C.riftAccept(run)) return; save(); fight(); };
 }
 function altar(){
   MUS.play('event_amb'); const max = P().maxHp;
-  page(`${roomHead('代償の祭壇')}${scene('sc_ev_altar', 'npc_mirror')}<p class="say">供物と引き換えに、残りの冒険を強くする。<small>受けられる祝福は1つ。代償は元に戻りません。</small></p><div class="cards" style="flex-direction:column"><button class="btn gold" id="life" ${C.altarMaxCost(run, perm()) ? '' : 'disabled'}>生命を捧げる<small>最大HP ${max} → ${max - 15} ／ 威力 +50%</small></button><button class="btn gold" id="orb" ${run.balls.length >= 2 ? '' : 'disabled'}>玉を捧げる<small>選んだ玉1つを失う ／ 毎戦闘の爆弾 +2・小玉 +2<br>最後の1つは捧げられない</small></button></div><button class="btn" id="nx">何も捧げず去る</button>${chips()}`);
+  page(`${roomHead('代償の祭壇')}${scene('sc_room_altar', 'npc_mirror')}<p class="say">供物と引き換えに、残りの冒険を強くする。<small>受けられる祝福は1つ。代償は元に戻りません。</small></p><div class="cards" style="flex-direction:column"><button class="btn gold" id="life" ${C.altarMaxCost(run, perm()) ? '' : 'disabled'}>生命を捧げる<small>最大HP ${max} → ${max - 15} ／ 威力 +50%</small></button><button class="btn gold" id="orb" ${run.balls.length >= 2 ? '' : 'disabled'}>玉を捧げる<small>選んだ玉1つを失う ／ 毎戦闘の爆弾 +2・小玉 +2<br>最後の1つは捧げられない</small></button></div><button class="btn" id="nx">何も捧げず去る</button>${chips()}`);
   specialNav();
-  $('life').onclick = () => confirmBox(`最大HPを永久に15失い、現在HPは新しい最大HPを上限にします。代わりに威力 +50%。`, '生命を捧げる', () => { if (!C.altarApply(run, 'life', 0, perm())) return; save(); done('生命の代償：威力 +50%', ['sc_ev_altar', 'hero_cheer']); });
-  $('orb').onclick = () => { open(`${head('供物にする玉を選択')}<div class="balls">${run.balls.map(b => ballTile(b, run.balls.length < 2)).join('')}</div>`); $('mClose').onclick = close; on('#modal .ball', (e, i) => { if (e.disabled) return; const b = run.balls[i]; close(); confirmBox(`${C.ballName(b)} Lv${b.lv} を失います。以降の毎戦闘、爆弾 +2・小玉 +2。`, 'この玉を捧げる', () => { if (!C.altarApply(run, 'orb', i, perm())) return; save(); done('玉の代償：爆弾 +2・小玉 +2', ['sc_ev_altar', 'hero_cheer']); }); }); };
+  $('life').onclick = () => confirmBox(`最大HPを永久に15失い、現在HPは新しい最大HPを上限にします。代わりに威力 +50%。`, '生命を捧げる', () => { if (!C.altarApply(run, 'life', 0, perm())) return; save(); done('生命の代償：威力 +50%', ['sc_room_altar', 'hero_cheer']); });
+  $('orb').onclick = () => { open(`${head('供物にする玉を選択')}<div class="balls">${run.balls.map(b => ballTile(b, run.balls.length < 2)).join('')}</div>`); $('mClose').onclick = close; on('#modal .ball', (e, i) => { if (e.disabled) return; const b = run.balls[i]; close(); confirmBox(`${C.ballName(b)} Lv${b.lv} を失います。以降の毎戦闘、爆弾 +2・小玉 +2。`, 'この玉を捧げる', () => { if (!C.altarApply(run, 'orb', i, perm())) return; save(); done('玉の代償：爆弾 +2・小玉 +2', ['sc_room_altar', 'hero_cheer']); }); }); };
 }
 function rest(){ MUS.play('rest');
   const p = P(), n = Math.round(p.maxHp * .4 * (run.char === 'curse' && (run.curses || []).includes('greed') ? 1.5 : 1)), up = run.balls.some(b => b.lv < C.MAXLV);

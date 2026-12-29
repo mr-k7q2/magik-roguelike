@@ -262,14 +262,14 @@ const CURSES = {
 for (const [k, q] of Object.entries(CURSES)) { q.grp = q.grp || {heart:'体と回復', blood:'体と回復', chain:'動きと守り', eye:'動きと守り', crown:'敵', flame:'玉', star:'敵', mirror:'玉'}[k]; q.img = q.img || (['heart','chain','eye','crown','flame','star','blood','mirror'].includes(k) ? 'cu_' + k : 'fx_dark'); q.tmp = q.img === 'fx_dark'; } // 新しいカースの絵は届くまで仮
 // 高難易度限定の上位契約。カースとは別枠（所持・抽選・図鑑も別）。取得は任意・その冒険中は解除不可。
 const HEXES = {
-  hollow:    {name:'虚ろな聖杯', img:'cu_heart', good:'玉の基本威力 +45%', bad:'回復倍率35%（休憩・回復薬など。吸血など固定回復は対象外）', inv:'回復倍率125%'},
-  hourglass: {name:'逆流の砂時計', img:'curse_sand', good:'反射回数 +3', bad:'玉が戻らない時の自動再装填 3.5秒→7秒（戻った玉はすぐ使える）', inv:'自動再装填 2.5秒'},
-  tithe:     {name:'徴税の天秤', img:'curse_greed', good:'戦闘報酬の金貨 +35%', bad:'ショップの商品・手当ての価格 +60%', inv:'ショップの商品・手当て 20%引き'},
-  aftershot: {name:'反響する魔眼', img:'cu_eye', good:'会心率 +20%', bad:'敵弾に0.7秒の予告付き追撃2発（全体で2.2秒に1回まで）', inv:'追撃なし・敵弾の速度 -12%'},
-  trial:     {name:'審判の仮面', img:'curse_mask', good:'エリート・層ボスの報酬金貨 +45%', bad:'エリート・ボス戦で7秒ごとに予告付き危険床が出現', inv:'危険床追加なし・エリートとボスのHP -10%'},
-  scar:      {name:'血刻の坩堝', img:'cu_blood', good:'合成した玉のLv +1', bad:'合成するたび最大HP -4（最低30、既に30未満なら減少なし）', inv:'合成した時 最大HP +2'},
-  sacrifice: {name:'生贄の爆心', img:'curse_echo', good:'爆弾の威力 +60%', bad:'爆弾を置くたびHP -6（HP7未満では使用不可）', inv:'爆弾を置くたびHP +3'},
-  stride:    {name:'逃亡者の枷', img:'cu_chain', good:'移動速度 +20%', bad:'回避の待ち時間2.5倍', inv:'回避の待ち時間35%短縮'},
+  hollow:    {name:'虚ろな聖杯', img:'hx_hollow', good:'玉の基本威力 +45%', bad:'回復倍率35%（休憩・回復薬など。吸血など固定回復は対象外）', inv:'回復倍率125%'},
+  hourglass: {name:'逆流の砂時計', img:'hx_hourglass', good:'反射回数 +3', bad:'玉が戻らない時の自動再装填 3.5秒→7秒（戻った玉はすぐ使える）', inv:'自動再装填 2.5秒'},
+  tithe:     {name:'徴税の天秤', img:'hx_tithe', good:'戦闘報酬の金貨 +35%', bad:'ショップの商品・手当ての価格 +60%', inv:'ショップの商品・手当て 20%引き'},
+  aftershot: {name:'反響する魔眼', img:'hx_aftershot', good:'会心率 +20%', bad:'敵弾に0.7秒の予告付き追撃2発（全体で2.2秒に1回まで）', inv:'追撃なし・敵弾の速度 -12%'},
+  trial:     {name:'審判の仮面', img:'hx_trial', good:'エリート・層ボスの報酬金貨 +45%', bad:'エリート・ボス戦で7秒ごとに予告付き危険床が出現', inv:'危険床追加なし・エリートとボスのHP -10%'},
+  scar:      {name:'血刻の坩堝', img:'hx_scar', good:'合成した玉のLv +1', bad:'合成するたび最大HP -4（最低30、既に30未満なら減少なし）', inv:'合成した時 最大HP +2'},
+  sacrifice: {name:'生贄の爆心', img:'hx_sacrifice', good:'爆弾の威力 +60%', bad:'爆弾を置くたびHP -6（HP7未満では使用不可）', inv:'爆弾を置くたびHP +3'},
+  stride:    {name:'逃亡者の枷', img:'hx_stride', good:'移動速度 +20%', bad:'回避の待ち時間2.5倍', inv:'回避の待ち時間35%短縮'},
 };
 // 高難易度の強さ（ふつうを1としたときの倍率）
 const HARD = {hp:1.55, dmg:1.35, count:1.4, cd:.85, spd:1.1, gold:1.5, luck:.6, curse:.4, curseElite:.65, hex:.6};
