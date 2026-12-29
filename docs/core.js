@@ -362,6 +362,10 @@ function spec(x, P){ // 玉1つの、戦闘での性能
     const k = D.EVOS[e].k; if (k) { o[k] = true; if (k === 'fang') o.vamp = 1; if (k === 'sword') o.r = .36; if (k === 'queen') { o.bug = Math.max(o.bug, .7); o.bugP = true; } if (k === 'meteor') o.accel *= 1.5; if (k === 'eternal') o.pierce = true; if(k==='neutronStar'){o.pierce=true;o.spd*=1.12;} } // 第2弾の進化
   };
   if (x.e !== null){ o.dmg *= 1.35; o.r = .27; evoFx(x.e); if (x.e2 != null) { evoFx(x.e2); o.dmg *= 1.15; o.r = .3; o.ult = true; } }
+  // 3つの専用進化は通常の汎用発動を置き換える。形を逆にしても効果を残す。
+  if(o.eQuakeBlast)o.boom=0;
+  if(o.eBloomHalo)o.seed=0;
+  if(o.eSoulChain)o.vamp=0;
   if (P.trait==='ion') o.dmg*=1+.08*Math.min(3,Math.max(0,l.length-1));
   if (P.burn) o.burn += 2.5 * P.atk;
   if (jackpotOf(x)) o.jackpot = x.j;

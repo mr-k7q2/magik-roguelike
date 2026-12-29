@@ -108,6 +108,11 @@ EVOS.push(
   {a:'comet', b:'rainbow', k:'prismaticTrail', name:'彗光の軌跡', col:'#9ce5d9', desc:'実際の反射ごとにその後の残光威力+25%、寿命+0.18秒（最大5反射）。残光は通常攻撃を再発動しない'},
   {a:'laser', b:'fire', els:['laser','fire','poison'], k:'radiationBeam', name:'放射熱線', col:'#ffad68', desc:'幅広い高温の光線で炎と毒を付与。照射終了後も同じ実軌道に0.85秒熱が残り、触れた敵に継続ダメージ（別の形では命中後に遅れて熱が広がる）'},
   {a:'star', b:'moon', els:['star','moon','grav'], baseOnly:'star', k:'neutronStar', name:'中性子星弾', col:'#e1d8ff', desc:'星を形にした時だけ進化。高会心・追尾する貫通弾の命中点から、3拍の重力脈動で周囲最大4体を攻撃（0.8秒に1回）'},
+  {a:'quake',b:'bomb',k:'eQuakeBlast',name:'爆砕地鳴り',col:'#e89a57',desc:'衝撃波に沿って3か所まで地面が時間差で爆発する。壁を越えない'},
+  {a:'aura',b:'seed',k:'eBloomHalo',name:'花環の聖域',col:'#e5b3b5',desc:'自分のまわりに3輪の花が咲いて追従し、短時間近くの敵を撃つ'},
+  {a:'sat',b:'blade',k:'eBladeRing',name:'刃環',col:'#a7cecf',desc:'回転する刃の衛星が実際に触れた敵を追撃する。重なった刃の連続斬撃には上限'},
+  {a:'wind',b:'poison',k:'eVenomMist',name:'毒風の霧',col:'#91b86e',desc:'命中から風に乗って毒霧が進み、近くの敵に毒を拡散する'},
+  {a:'chain',b:'vamp',k:'eSoulChain',name:'吸魂の鎖',col:'#b75c81',desc:'実際に傷つけた鎖の敵を追撃しHPを1ずつ吸う。異なる3体まで、1発射につき最大3HP'},
 );
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
 // 合成大成功：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。

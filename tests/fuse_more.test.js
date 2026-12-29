@@ -20,4 +20,5 @@ ok(n>1200, `合成できる組が増えた（${n}組。前は728組）`);
 {const s=C.spec(C.fused(b('laser'),b('aura')),P),m=C.spec({b:D.EVOS[0].els[0],c:D.EVOS[0].els[1],e:0,lv:3},P);ok(s.pool===true&&m.pool===true, 'オーラの色も月の進化も同じ光の輪（12/27 春さん: 強いのは魅力なので元の強さ）');}
 {const u={b:'fire',c:'bomb',x:[],e:5,e2:0,lv:3};ok(C.els(u).length>=C.MAXEL?!C.canFuse(run,u,b('wind')):true, '属性が4つの極み玉には、もう足せない');}
 {const E=D.EVOS.map((e,i)=>[e,i]).filter(([e])=>e.els.length===2).map(([e,i])=>({b:e.els[0],c:e.els[1],e:i,lv:3}));let n=0,add=0;for(const x of E)for(const y of E){if(x===y||!C.canFuse(run,x,y))continue;const z=C.fused(x,y);if(z.e2==null)continue;n++;if(C.els(z).length!==4)throw Error('4属性でない極み玉 '+C.ballName(z));for(const k of D.ELS)if(C.canFuse(run,z,b(k)))add++;}
- ok(n===208&&add===0, `極み玉 ${n}組はどれも4属性で、色は足せない`);ok(C.whyNot(run,C.fused(E[0],E[3]),b('wind')).includes('極み玉：属性上限4に到達'), '極み玉に足そうとしたら「極み玉は属性が4つでいっぱい」と出る');}
+ const exp=D.EVOS.filter(q=>q.els.length===2).reduce((sum,x,xi,arr)=>sum+arr.filter((y,yi)=>{if(xi===yi)return false;const attrs=[...x.els,...y.els];return new Set(attrs).size===4&&!D.EVOS.some(q=>q.els.length===4&&q.els.every(k=>attrs.includes(k))&&(!q.baseOnly||q.baseOnly===attrs[0]));}).length,0);
+ ok(n===exp&&add===0, `極み玉 ${n}組はどれも4属性で、色は足せない`);ok(C.whyNot(run,C.fused(E[0],E[3]),b('wind')).includes('極み玉：属性上限4に到達'), '極み玉に足そうとしたら「極み玉は属性が4つでいっぱい」と出る');}
