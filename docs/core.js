@@ -270,7 +270,7 @@ const jackpotMatch = x => { const l = els(x); if (x.e != null || l.length < 3 ||
 const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const ballName = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
-const colDesc = (k, x) => k === 'comet' && x && (D.BALLS[els(x)[0]].fo || ['laser','blade'].includes(els(x)[0])) ? '命中するほど威力上昇（最大5段階）' : D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
+const colDesc = (k, x) => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
 const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e2].desc + addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : D.BALLS[k].desc).join('／');
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '');

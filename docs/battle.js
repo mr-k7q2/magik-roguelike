@@ -244,7 +244,7 @@ let uid = 0;
 // ---------- 発射 ----------
 function volley(){ for (const s of [...B.slots, ...B.small]) if (s.ready && !B.q.includes(s)) B.q.push(s); }
 /* ---------- 玉以外のカタチ（2026-12-26 春さんの決め。数字は仮。絵が届くまでは図形で描く） ---------- */
-const fHit = (f, e, k, dir) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1), n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; if (f.s.orbComet) b.k *= 1 + .09 * Math.min(5, f.n - 1); strike(b, e); jackpotForm(f, e); };
+const fHit = (f, e, k, dir) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1), n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: f.dv || 0, small: f.mini}; strike(b, e); if(f.s.orbComet && f.k==='aura') cometSegment(f,e.x,e.y,e.x,e.y); jackpotForm(f, e); };
 const nearF = (x, y, r, skip) => { let t = null, d = r; for (const e of B.en) if (!e.dead && !e.under && !(skip && skip.has(e))) { const q = hyp(e.x - x, e.y - y); if (q < d) { d = q; t = e; } } return t; };
 const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return hyp(px - ax - dx * t, py - ay - dy * t); };
 const orbRange=s=>s?.rangeScale||1;
@@ -276,11 +276,11 @@ function jackpotForm(f, e){
 }
 function formMake(S, a, o, mult=1){
   const p = o ? {x: o.x, y: o.y} : B.p, sc = o ? o.sc : 1, range=orbRange(S), f = {k: S.form, s: S, mult, range, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, dv: o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg}; B.fm = B.fm || [];
-  if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc * range && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; f.l = .6 * (o ? .6 : 1); if (!o) se('shoot'); }
+  if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc * range && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; if(S.orbComet) for(let i=1;i<pts.length;i++)cometSegment(f,...pts[i-1],...pts[i]); f.l = .6 * (o ? .6 : 1); if (!o) se('shoot'); }
   else if (f.k === 'spin') { f.l = 1.8 * sc; f.v = 9; if (!o) se('shoot'); }
   else if (f.k === 'wave') { f.l = 1.6 * sc; f.v = 6; f.d = .3; f.bn = o ? 0 : 1; if (!o) se('shoot'); }
   else if (f.k === 'aura') { f.l = o ? 1.1 : FIRE_T; f.r = (1.9 + Math.min(.9, S.dmg / 60)) * sc * range; } /* 2026-12-26 弱かったので広く */
-  else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; return; }
+  else if (f.k === 'bolt') { const skip = new Set(); let t = null, best = 1e9; for (const e of B.en) if (!e.dead && !e.under) { const dx = e.x - p.x, dy = e.y - p.y, d = hyp(dx, dy), c = (dx * f.vx + dy * f.vy) / (d || 1); if (d < 9 * sc * range && d > .05 && c > .5 && d < best) { best = d; t = e; } } t = t || nearF(p.x, p.y, 9 * sc * range); if (t) { let from = {x: p.x, y: p.y}, k = 1.1; for (let i = 0; i < (o ? 2 : 4) && t; i++) { skip.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .25, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, k); from = t; k = .6; t = nearF(t.x, t.y, 3.2*range, skip); } } if (!o) se('chain'); else B.miniBolt = (B.miniBolt || 0) + 1; return; }
   else if (f.k === 'tornado') { f.l = o ? 1.2 : 3.2; f.v = o ? 1.2 : 2.4; }
   else if (f.k === 'sat') { f.l = o ? 1.2 : FIRE_T; f.n2 = o ? 2 : S.dmg > 40 ? 4 : 3; }
   else if (f.k === 'quake') { f.v = 6.5; f.travel = 1.8 * sc * range; f.l = f.travel + .22; f.maxR = f.v * f.travel; f.rad = 0; f.half = (o ? .36 : .50) * range; f.th = .30 * (o ? .65 : 1) * range; f.rays = Array.from({length:o?13:25},()=>Infinity); if (!o) se('shoot'); }
@@ -306,6 +306,7 @@ function quakeStep(f,dt){
   const prev=f.rad,r=f.rad=Math.min(f.maxR,prev+f.v*dt),n=f.rays.length,da=2*f.half/(n-1);
   if(r<=prev)return;
   for(let i=0;i<n;i++)if(f.rays[i]>r+f.th)f.rays[i]=Math.min(f.rays[i],quakeWall(f.ox,f.oy,f.a-f.half+i*da,r+f.th));
+  if(f.s.orbComet)for(let i=0;i<n;i+=f.mini?3:4){const a=f.a-f.half+i*da,rr=Math.min(r,f.rays[i]);if(rr>prev)cometSegment(f,f.ox+Math.cos(a)*prev,f.oy+Math.sin(a)*prev,f.ox+Math.cos(a)*rr,f.oy+Math.sin(a)*rr,i);}
   // 円と掃引した弧帯の距離。角度ごとの遮蔽を残すことで壁を抜けない。弧の先端も実際の当たり範囲に含める。
   for(const e of B.en){
     if(e.dead||e.under||e.gone>B.t||f.got.has(e))continue;
@@ -320,20 +321,70 @@ function quakeStep(f,dt){
     f.got.add(e);fHit(f,e,.85,[Math.cos(a),Math.sin(a)]);e.slow=Math.max(e.slow,.8);e.slowK=e.big?.8:.55;
   }
 }
+// 彗星：通った場所そのものに残光を残す。残光は通常命中・属性連鎖・反射を再発動しない。
+const COMET_T=.95, COMET_MAX=420, COMET_MINI_MAX=96, COMET_CD=.42;
+function cometSegment(o,ax,ay,bx,by,lane=0){
+  if(!o.s.orbComet||B.state!=='play'||solid(ax,ay))return;
+  const d=hyp(bx-ax,by-ay),a=Math.atan2(by-ay,bx-ax),wall=d>0?quakeWall(ax,ay,a,d):Infinity;
+  if(wall!==Infinity){bx=ax+Math.cos(a)*wall;by=ay+Math.sin(a)*wall;if(wall<.02)return;}
+  const mini=!!(o.mini||o.small),range=orbRange(o.s),r=.23*range*(mini?.60:1),damage=o.s.dmg*.24*(o.mult||1);
+  const tails=B.cometTails||(B.cometTails=[]);
+  // 短い移動のコマをまとめる。曲がり角では別の区間にする。
+  const lanes=o.cometLanes||(o.cometLanes=[]),last=lanes[lane];
+  if(last&&tails.includes(last)&&B.t-last.t<.075&&hyp(last.bx-ax,last.by-ay)<.025&&d>.001){
+    const ld=hyp(last.bx-last.ax,last.by-last.ay),dot=(last.bx-last.ax)*(bx-ax)+(last.by-last.ay)*(by-ay);
+    if(ld<1.2&&dot>ld*d*.985){last.bx=bx;last.by=by;return;}
+  }
+  if(mini&&tails.filter(q=>q.mini).length>=COMET_MINI_MAX){const i=tails.findIndex(q=>q.mini);tails.splice(i,1);}
+  if(tails.length>=COMET_MAX){const i=tails.findIndex(q=>q.mini);tails.splice(i<0?0:i,1);}
+  const q={ax,ay,bx,by,r,t:B.t,l:COMET_T*(mini?.65:1),damage,src:o.s.stat,mini};tails.push(q);lanes[lane]=q;
+}
+function cometStep(){
+  if(!B.cometTails)return;
+  B.cometTails=B.cometTails.filter(q=>B.t-q.t<q.l);
+  // 重なった残光は最大威力の1つだけ。敵ごとに間隔を共有し、分裂・衛星・多重装備で暴走させない。
+  for(const e of B.en){
+    if(e.dead||e.under||e.gone>B.t||e.peace||e.cometNext>B.t)continue;
+    let best=null;
+    for(const q of B.cometTails){
+      if(best&&q.damage<=best.damage)continue;
+      if(e.x<Math.min(q.ax,q.bx)-q.r-e.r||e.x>Math.max(q.ax,q.bx)+q.r+e.r||e.y<Math.min(q.ay,q.by)-q.r-e.r||e.y>Math.max(q.ay,q.by)+q.r+e.r)continue;
+      if(segD(e.x,e.y,q.ax,q.ay,q.bx,q.by)>q.r+e.r)continue;
+      const dx=q.bx-q.ax,dy=q.by-q.ay,u=clamp(((e.x-q.ax)*dx+(e.y-q.ay)*dy)/(dx*dx+dy*dy||1),0,1),x=q.ax+u*dx,y=q.ay+u*dy;
+      if(quakeWall(x,y,Math.atan2(e.y-y,e.x-x),hyp(e.x-x,e.y-y))!==Infinity)continue;
+      best=q;
+    }
+    if(best){e.cometNext=B.t+COMET_CD;hurt(e,best.damage,{sub:true,src:best.src});B.unlockN=B.unlockN||{};B.unlockN.comet=(B.unlockN.comet||0)+1;}
+  }
+}
+function cometDraw(){
+  if(!B.cometTails?.length)return;
+  g.save();g.lineCap='round';
+  // 床面の青い尾と白い芯。短い粒を連ねるだけでなく、連続した軌跡が滑らかに消える。
+  for(const q of B.cometTails){
+    const a=clamp(1-(B.t-q.t)/q.l,0,1);
+    if(a<=0)continue;
+    g.globalAlpha=a*.65;g.strokeStyle='#1c738b';g.lineWidth=q.r*T*2;g.beginPath();g.moveTo(X(q.ax),Y(q.ay));g.lineTo(X(q.bx),Y(q.by));g.stroke();
+    g.globalAlpha=a*.85;g.strokeStyle='#63eaff';g.lineWidth=q.r*T*1.3;g.stroke();
+    g.globalAlpha=a*.95;g.strokeStyle='#e1fcff';g.lineWidth=Math.max(1,q.r*T*.35);g.stroke();
+    if(hyp(q.bx-q.ax,q.by-q.ay)<.025){g.fillStyle='#8aefff';g.globalAlpha=a*.75;g.beginPath();g.arc(X(q.ax),Y(q.ay),q.r*T*.85,0,TAU);g.fill();}
+  }
+  g.restore();
+}
 function formStep(dt){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { f.t += dt; const range=f.range||1,tick = (e, cd, k) => { if ((f.hc.get(e) || 0) > B.t) return; f.hc.set(e, B.t + cd); fHit(f, e, k); };
     if (f.k === 'beam') { for (const e of B.en) if (!e.dead) for (let i = 1; i < f.pts.length; i++) if (segD(e.x, e.y, f.pts[i - 1][0], f.pts[i - 1][1], f.pts[i][0], f.pts[i][1]) < e.r + .22*range) { tick(e, .12, .32); break; } }
     else if (f.k === 'quake') quakeStep(f,dt);
     else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { const v = f.v * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
-      if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') { if (solid(nx, f.y)) f.vx = -f.vx; if (solid(f.x, ny)) f.vy = -f.vy; } else { f.t = f.l; continue; } } else { f.x = nx; f.y = ny; }
+      if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') { if (solid(nx, f.y)) f.vx = -f.vx; if (solid(f.x, ny)) f.vy = -f.vy; } else { f.t = f.l; continue; } } else { cometSegment(f,f.x,f.y,nx,ny); f.x = nx; f.y = ny; }
       if (f.k === 'tornado') { const R = (f.tr || (f.mini ? 1.5 : 2.2))*range, hr = (f.mini ? .7 : 1.1)*range; for (const e of B.en) if (!e.dead && !e.big) { const d = hyp(e.x - f.x, e.y - f.y); if (d < R && d > .2) move(e, (f.x - e.x) / d * (f.pull || 2.2) * dt, (f.y - e.y) / d * (f.pull || 2.2) * dt, e.br); if (d < hr) tick(e, .3, .22); } }
       else for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const w = .45 * (f.mini ? .7 : 1)*range, along = (e.x - f.x) * f.vx + (e.y - f.y) * f.vy, side = Math.abs((e.x - f.x) * -f.vy + (e.y - f.y) * f.vx); if (Math.abs(along) < e.r + .3*range && side < e.r + w) { f.got.add(e);
-        if (f.k === 'chain') { fHit(f, e, 1); let from = e, sk = new Set([e]); for (let i = 0; i < 2; i++) { const t = nearF(from.x, from.y, 3*range, sk); if (!t) break; sk.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); fHit(f, t, .7); from = t; } f.t = f.l; break; }
+        if (f.k === 'chain') { fHit(f, e, 1); let from = e, sk = new Set([e]); for (let i = 0; i < 2; i++) { const t = nearF(from.x, from.y, 3*range, sk); if (!t) break; sk.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, .7); from = t; } f.t = f.l; break; }
         fHit(f, e, 1.4); } } }
-    else if (f.k === 'wave') { f.d += f.v * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t * 1.2) * (f.mini ? .6 : 1)*range; f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy) && f.bn-- > 0) { f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d; } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
-    else if (f.k === 'aura') { if (!f.mini) { f.x = p.x; f.y = p.y; } for (const e of B.en) if (!e.dead && hyp(e.x - f.x, e.y - f.y) < f.r + e.r * .5) tick(e, .35, .5); }
-    else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr; for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5*range) tick(e, .3, .7); } } }
+    else if (f.k === 'wave') { f.d += f.v * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t * 1.2) * (f.mini ? .6 : 1)*range; cometSegment(f,f.fx??f.ox,f.fy??f.oy,fx,fy); f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy) && f.bn-- > 0) { f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d; } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
+    else if (f.k === 'aura') { if (!f.mini) { if(hyp(p.x-f.x,p.y-f.y)>.02)cometSegment(f,f.x,f.y,p.x,p.y); f.x = p.x; f.y = p.y; } for (const e of B.en) if (!e.dead && hyp(e.x - f.x, e.y - f.y) < f.r + e.r * .5) tick(e, .35, .5); }
+    else if (f.k === 'sat') { f.o = (f.o || 0) + dt * 3.2; const cx = f.mini ? f.ox : p.x, cy = f.mini ? f.oy : p.y, rr = (f.mini ? .6 : 1)*range; for (let i = 0; i < f.n2; i++) { const a = f.o + i * TAU / f.n2, x = cx + Math.cos(a) * 1.5 * rr, y = cy + Math.sin(a) * 1.1 * rr; if(f.s.orbComet){const pts=f.cometSat||(f.cometSat=[]),old=pts[i]||[x,y];cometSegment(f,...old,x,y,i);pts[i]=[x,y];} for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < e.r + .5*range) tick(e, .3, .7); } } }
   B.fm = B.fm.filter(f => f.t < f.l);
 }
 /* 範囲エフェクトの絵（ti-yo 12/27 納品。横一列のシート）。白い粘土の素地を、ゲームが玉の色に染める（染めたコマは小さく作って取っておく）。
@@ -494,7 +545,7 @@ function stepBall(b, dt){
   if (!s.mirror && !b.hold && (b.cx || 0) < (B.cxM ?? CX_MAX)) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < (s.r || .2) + q.r + .05) { q.dead = true; b.cx = (b.cx || 0) + 1; B.cxK = (B.cxK || 0) + 1; if (B.fx.length < 300) B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .16, r: .28, col: '#fff4c8'}); if (b.cx >= (B.cxM ?? CX_MAX)) break; } /* 自分の玉で敵の弾を相殺（1回投げるごとに CX_MAX 個まで・仮） */
   const d = hyp(p.x - b.x, p.y - b.y);
   if (b.slot && (b.ret || b.t > .45) && d < (b.ret ? .5 : .55)){ b.dead = true; if (b.gen === b.slot.gen && !b.slot.ready) { b.slot.ready = true; b.slot.cd = .12; } return; } /* 前に撃った玉が戻っても、もう次を撃っていたら数えない */
-  if (b.ret){ const v = s.rang ? 10 : 13; b.x += (p.x - b.x) / d * v * dt; b.y += (p.y - b.y) / d * v * dt; if (s.rang) for (const e of B.en) if (!e.dead && hyp(b.x - e.x, b.y - e.y) < e.r + s.r && (e.hc.get(b) || 0) <= B.t) { e.hc.set(b, B.t + .3); strike(b, e); B.rangK = (B.rangK || 0) + 1; } trail(b); return; }
+  if (b.ret){ const ox=b.x,oy=b.y,v = s.rang ? 10 : 13; b.x += (p.x - b.x) / d * v * dt; b.y += (p.y - b.y) / d * v * dt; if (s.rang) for (const e of B.en) if (!e.dead && hyp(b.x - e.x, b.y - e.y) < e.r + s.r && (e.hc.get(b) || 0) <= B.t) { e.hc.set(b, B.t + .3); strike(b, e); B.rangK = (B.rangK || 0) + 1; } cometSegment(b,ox,oy,b.x,b.y); trail(b); return; }
   for (const e of B.en) if (e.gd && !e.dead) for (const q of e.gd) if (q.ok && q.x !== undefined && hyp(b.x - q.x, b.y - q.y) < .42 + (s.r || .2)) { q.ok = false; q.t = B.t + 6; b.vx *= -1; b.vy *= -1; spark(q.x, q.y, 8, '#cfe0ff', 6); se('clank'); if (e.gd.every(w => !w.ok)) { later(.1, () => B && se('confirm')); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '盾破壊！', w: 1}); } } /* 護衛の盾 */
   { const e = bigFoe(); if (e && e.down > B.t && b.slot) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(e.y - b.y, e.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = a + clamp(da, -9 * dt, 9 * dt), v = hyp(b.vx, b.vy); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v; } } /* ブレイク中は玉がボスに吸いこまれる */
   if (s.home){ let t = null, td = 5.5*orbRange(s); for (const e of B.en){ const q = hyp(e.x - b.x, e.y - b.y); if (q < td && (b.x - e.x) * b.vx + (b.y - e.y) * b.vy < 0) { td = q; t = e; } }
@@ -509,7 +560,7 @@ function stepBall(b, dt){
       if (B.co.mirror && B.m[hy] && B.m[hy][hx] === WALL && (b.mn = (b.mn || 0) + 1) <= 8) { b.bn++; if (b.k < 1.6) b.k += .07; spark(b.x, b.y - LIFT, 5, '#e8f8ff', 6); B.gl[hx + ',' + hy] = B.t; } // 鏡の壁: はねる回数が減らず、少し強くなる
       se('wall'); bounced(b); continue;
     }
-    b.x = nx; b.y = ny;
+    cometSegment(b,b.x,b.y,nx,ny); b.x = nx; b.y = ny;
     for (const e of B.en){ if (e.under) continue; const ex = b.x - e.x, ey = b.y - e.y, q = hyp(ex, ey), r = e.r + s.r * (bon('giant') && b.slot ? 1.6 : 1); if (q > r || b.ig) continue; if ((e.hc.get(b) || 0) > B.t) continue; if (e.peace) { if (b.slot && !b.n && !s.home && (B.tapT || 0) > e.app) rareFight(e, '戦闘開始'); else continue; } /* 放浪者: タップでねらって、はね返っていない玉だけが「攻撃」 */
       e.hc.set(b, B.t + (s.pierce ? .35 : .12)); if (e.glut && !e.held && (e.gl || 0) < 4 && b.slot) { swallow(e, b); break; } strike(b, e); if ((s.tour || s.eternal) && b.slot) { hop(b, e); break; }
       if (!s.pierce){ const l = q || 1, ux = ex / l, uy = ey / l, dot = b.vx * ux + b.vy * uy; if (dot < 0) { b.vx -= 2 * dot * ux; b.vy -= 2 * dot * uy; } b.x = e.x + ux * (r + .01); b.y = e.y + uy * (r + .01); if (solid(b.x, b.y)) { b.x = nx; b.y = ny; } bounced(b); break; }
@@ -518,7 +569,7 @@ function stepBall(b, dt){
   trail(b);
 }
 function trail(b){ b.tr.push(b.x, b.y); if (b.tr.length > (b.small ? 8 : b.s.laser ? 30 : 14)) b.tr.splice(0, 2); } // レーザーは長い光の尾
-function bounced(b){ b.sq = Math.max(b.sq || 0, .7); b.bn--; b.n++; if (b.s.garden && (B.tur = B.tur || []).length < 8 && !(b.gt > B.t)) { b.gt = B.t + .25; B.tur.push({x: b.x, y: b.y, t: 0, l: 5, cd: .5, dmg: b.s.dmg * .3, range:orbRange(b.s), src: b.s.stat}); } /* 花園の玉 */ if (b.s.accel && b.n <= 8) { b.k = Math.min(2.4, b.k + b.s.accel); b.vx *= 1.07; b.vy *= 1.07; } if (b.s.orbComet && b.n <= 5) { b.k = Math.max(b.k, Math.min(2.4, b.k + .14)); const v = hyp(b.vx,b.vy), scale = Math.min(1.09, Math.max(1, b.s.spd * 1.6 / (v || 1))); b.vx *= scale; b.vy *= scale; } if (b.s.grow) b.k = Math.min(b.s.evo === 4 ? 3.4 : 2.6, b.k + b.s.grow); if (b.n < 12) B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .2, col: b.s.col, r: .3}); const v = hyp(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-.03, .03); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; }
+function bounced(b){ b.sq = Math.max(b.sq || 0, .7); b.bn--; b.n++; if (b.s.garden && (B.tur = B.tur || []).length < 8 && !(b.gt > B.t)) { b.gt = B.t + .25; B.tur.push({x: b.x, y: b.y, t: 0, l: 5, cd: .5, dmg: b.s.dmg * .3, range:orbRange(b.s), src: b.s.stat}); } /* 花園の玉 */ if (b.s.accel && b.n <= 8) { b.k = Math.min(2.4, b.k + b.s.accel); b.vx *= 1.07; b.vy *= 1.07; } if (b.s.grow) b.k = Math.min(b.s.evo === 4 ? 3.4 : 2.6, b.k + b.s.grow); if (b.n < 12) B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .2, col: b.s.col, r: .3}); const v = hyp(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) + rnd(-.03, .03); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; }
 const spark = (x, y, n, col, v = 5) => { if (B.fx.length > 240) return; n = Math.ceil(n * (set.soft ? .4 : 1) * (1 + Math.min(B.cb, 60) / 45)); for (let i = 0; i < n; i++){ const a = rnd(TAU), q = v * rnd(.4, 1); B.fx.push({k: 'spark', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, l: rnd(.16, .34), col}); } };
 const se = (k, p) => { if (window.ADAPT && ADAPT.ready && ADAPT.MAP[k] && ADAPT.se(ADAPT.MAP[k])) return; if (window.SFX) SFX.play(k, p); }; /* 試作の音楽のときは、いくつかを試作の効果音に */ // 効果音
 const later = (t, f) => B.later.push({t: B.t + t, f}), glare = (c, a, l) => { if (!set.soft) B.glare = {c, a, l, t: 0}; };
@@ -1322,7 +1373,7 @@ function tick(dt){
   for (const s of [...B.slots, ...B.small]) if (s.cd > 0) s.cd -= dt; for (const s of B.slots) if (!s.ready && s.reT > 0 && (s.reT -= dt * (limitOn()?1.75:1)) <= 0) { s.ready = true; s.cd = .12; } /* 時間でも撃てる */ B.qT -= dt; if (B.q.length && B.qT <= 0) { const s = B.q.shift(); if (s.ready) { if (s.cd > 0) B.q.push(s); else { launch(s); B.qT = limitOn() ? .05 : .085; } } }
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); formStep(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en) stepEnemy(e, dt); bossFun(dt); for (const b of B.balls) stepBall(b, dt); B.balls = B.balls.filter(b => !b.dead); formStep(dt); cometStep(); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);
   for (const b of B.eb) { if (B.stopT > 0) continue; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
@@ -1582,6 +1633,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   for(const w of B.grw){ const k=clamp(w.t/(w.w||.9),0,1), ow=B.morph?.overworld, im=B.terrain?terrainImage(w.x,w.y,w.v):IMG[B.co.id+(w.v===WALL?'_wall':'_brk')], sz=T*(ow&&set.soft?.94:.35+.6*k); shDraw('fx_wallwarn_sheet',ow&&set.soft?3:Math.floor(k*6),w.shift?(ow?'#c9ecae':'#aaddff'):null,X(w.x+.5),Y(w.y+.5),T/.84,.5,.5,0,.85); g.globalAlpha=ow&&set.soft?.55:.25+.35*k;if(B.terrain){const [tw,th]=terrainSize(im,w.v,w.x,w.y),f=ow&&set.soft?.94:.35+.6*k;g.drawImage(im,X(w.x+.5)-tw*f/2,Y(w.y+1.01)-th*f,tw*f,th*f);}else g.drawImage(im,X(w.x+.5)-sz/2,Y(w.y+.8)-sz,sz,sz*im.height/im.width);g.globalAlpha=1;
     if (w.shift){g.save();g.strokeStyle=ow?'#d4efba':'#c9f0ff';g.globalAlpha=.75;g.lineWidth=T*.055;g.strokeRect(X(w.x)+T*.08,Y(w.y)+T*.08,T*.84,T*.84);g.restore();}
   } // 壁が生える予告
+  cometDraw();
   amb('under');
   for(const w of B.warn) spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
   for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?'#ffce85':'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?.88:.48,on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}

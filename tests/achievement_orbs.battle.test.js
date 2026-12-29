@@ -41,7 +41,10 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
    if(k==='deflect'){assert(q.dead);assert(B.unlockN.deflect===1);} else {assert(q.clockUntil>B.t); const x=q.x;Bt.tick(.2);assert(Math.abs(q.x-x-.18)<.001);assert(B.unlockN.clock===1);assert.equal(e.frz,0);}
   } else if(k==='comet'){
    b.x=1.02;b.y=3;b.vx=-7;b.vy=0;for(let i=0;i<5;i++){b.x=1.02;b.vx=-Math.hypot(b.vx,b.vy);b.vy=0;Bt.stepBall(b,.03);}
-   assert.equal(b.n,5);assert(b.k>1.6&&Math.hypot(b.vx,b.vy)>10);const last=b.k,speed=Math.hypot(b.vx,b.vy);b.x=1.02;b.vx=-speed;b.vy=0;Bt.stepBall(b,.03);assert.equal(b.n,6);assert.equal(b.k,last);assert(Math.abs(Math.hypot(b.vx,b.vy)-speed)<1e-9);
+   assert.equal(b.n,5);assert.equal(b.k,1);assert(Math.abs(Math.hypot(b.vx,b.vy)-7)<1e-9);
+   b.x=2.5;b.y=4.5;b.vx=7;b.vy=0;Bt.stepBall(b,.2);assert(B.cometTails.length);assert(B.cometTails.some(q=>q.bx>q.ax));
+   e.x=3;e.y=4.5;const hp=e.hp;Bt.tick(1/60);assert(e.hp<hp);assert(B.weaponStats[s.stat.key].damage>0);assert.equal(B.unlockN.comet,1);const next=e.hp;Bt.tick(1/60);assert.equal(e.hp,next);
+
   } else if(k==='seal'){
    e.cd=0;Bt.strike(b,e);assert(Math.abs(e.orbSealUntil-B.t-.9)<.001);assert(e.cd>=.9);const until=e.orbSealUntil;Bt.strike(b,e);assert.equal(e.orbSealUntil,until);assert.equal(B.unlockN.seal,1);
    const big=Bt.addEnemy({big:D.ELITES[0],img:'el_'+D.ELITES[0].id},6.5,4.5);big.hp=big.max=1e6;Bt.strike(b,big);assert(Math.abs(big.orbSealUntil-B.t-.4)<.001);assert(Math.abs(big.orbSealNext-B.t-4.5)<.001);
