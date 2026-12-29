@@ -15,6 +15,12 @@ const fresh = () => { const r = C.newRun('forest', 71); r.phase = 'map'; r.balls
   assert.deepEqual(C.takePreDrinks(fresh()),[]);assert(!C.preDrinkPlan(r,{p:'goldbag'}).ok);
   r.phase='node';r.node=r.map[0][0].id;r.items=[{p:'mist'}];assert(!C.drinkBeforeBattle(r,0).ok);assert(C.drinkBeforeBattle(r,0,{},true).ok);
 }
+{
+  const r=fresh();r.items=[{p:'ward'},{p:'ward'},{p:'twin'}];assert(C.prepareItemBeforeBattle(r,0).ok);assert(!C.prepareItemBeforeBattle(r,0).ok);assert(C.prepareItemBeforeBattle(r,1).ok);assert.deepEqual(r.preItems,['ward','twin']);assert.deepEqual(r.items,[{p:'ward'}]);
+  const saved=JSON.parse(JSON.stringify(r));assert.deepEqual(C.takePreItems(saved),['ward','twin']);assert.deepEqual(C.takePreItems(saved),[]);assert(!C.preItemPlan(r,{p:'shardi'}).ok);assert(!C.preItemPlan(r,{p:'barrel'}).ok);assert(!C.preItemPlan(r,{p:'rage'}).ok);assert(!C.preItemPlan(r,{p:'emberh'}).ok);
+  for(const k of C.PRE_ITEMS)assert.equal(D.ITEMS[k].kind,'battle');
+  r.phase='node';r.node=r.map[0][0].id;r.items=[{p:'fuse'}];assert(!C.prepareItemBeforeBattle(r,0).ok);assert(C.prepareItemBeforeBattle(r,0,true).ok);
+}
 const noop=()=>{}, grad=()=>({addColorStop:noop,setTransform:noop});
 const draw=new Proxy({}, {get(t,k){if(k==='createPattern'||k==='createRadialGradient'||k==='createLinearGradient')return grad;if(k==='getImageData')return ()=>({data:new Uint8ClampedArray(1024)});return noop;}});
 const classes={add:noop,remove:noop,toggle:noop};
@@ -29,8 +35,8 @@ const staticEls={screen:el(),modal:el(),toasts:el(),items:el(),itemPop:el(),cv:e
 const document={body:el(),getElementById(k){const e=staticEls.screen.querySelector('#'+k)||staticEls.modal.querySelector('#'+k)||staticEls.itemPop.querySelector('#'+k);return e||staticEls[k]||(staticEls[k]=el());},createElement:()=>el(),querySelectorAll(sel){return [...staticEls.screen.querySelectorAll(sel),...staticEls.modal.querySelectorAll(sel)];},querySelector(){return null;},addEventListener:noop};
 class Image {constructor(){this.width=512;this.height=512;}set src(_){this.onload?.();}}
 class DOMMatrix {translate(){return this;}scale(){return this;}}
-const store=new Map(), calls=[];
-const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+const store=new Map(), calls=[];let failPrepSave=false;
+const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>{if(failPrepSave&&k==='mahoudama.run')throw Error('quota');store.set(k,v);},removeItem:k=>store.delete(k)};
 const fake=new Proxy({}, {get(t,k){if(k in t)return t[k];return noop;}});
 const context={C,D,document,Image,DOMMatrix,location:{search:'?debug'},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance,console,requestAnimationFrame:()=>0,cancelAnimationFrame:noop,addEventListener:noop,setTimeout:()=>0,clearTimeout:noop,localStorage,matchMedia:()=>({matches:false}),SFX:{play:noop,vol:noop},MUS:{play:noop,vol:noop,heat:noop,pace:noop},ADAPT:{setVol:noop},FX:{stop:noop,mid:()=>[0,0],hearts(){calls.push('hearts');assert.match(staticEls.screen.innerHTML,/HP 41\/70/);}}};
 context.window=context;vm.createContext(context);
@@ -60,5 +66,23 @@ vm.runInContext(fs.readFileSync(require.resolve('../docs/ui.js'),'utf8').replace
  staticEls.itemPop.querySelectorAll('button').find(e=>e.dataset.a==='no').onclick({stopPropagation:noop});assert(!Bt.paused);assert.equal(B.run.items.length,1);
  Bt.useItem(0,'invalid');assert.equal(B.run.items.length,1);Bt.useItem(0,'drink');assert.equal(B.run.items.length,0);assert(B.buf.def>B.t);
  Bt.stop();UI.run=saved;UI.enter(n.id);await new Promise(resolve=>setImmediate(resolve));const B2=Bt.B;while(B2.state==='intro')Bt.tick(1/60);assert(!B2.buf?.pow,'retry cannot regain consumed pre-battle buff');Bt.stop();
+ // Real bag: reserve exactly one of each, cancellation/reload, activation once.
+ const rr=fresh();rr.balls.push(C.mk('wave',4));rr.items=[{p:'ward'},{p:'ward'},{p:'twin'}];UI.run=rr;UI.enter(rr.map.flat().find(q=>q.type==='shop').id);UI.bag();
+ let ready=staticEls.modal.querySelectorAll('[data-prep-item]');assert.equal(ready.length,3);ready[0].onclick();assert.match(staticEls.modal.innerHTML,/まもりの札/);document.getElementById('no').onclick();assert.equal(rr.items.length,3);
+ staticEls.modal.querySelectorAll('[data-prep-item]')[0].onclick();failPrepSave=true;document.getElementById('yes').onclick();failPrepSave=false;assert.equal(rr.items.length,3);assert(!rr.preItems);assert.equal(JSON.parse(store.get('mahoudama.run')).items.length,3);staticEls.modal.querySelectorAll('[data-prep-item]')[0].onclick();document.getElementById('yes').onclick();assert.equal(rr.items.length,2);assert.match(staticEls.modal.innerHTML,/準備済み/);
+ ready=staticEls.modal.querySelectorAll('[data-prep-item]');assert.equal(ready.length,1);ready[0].onclick();document.getElementById('yes').onclick();assert.deepEqual(rr.preItems,['ward','twin']);assert.equal(rr.items.length,1);assert.match(staticEls.screen.innerHTML,/次戦の道具 2種/);
+ const savedPrep=JSON.parse(store.get('mahoudama.run'));assert.deepEqual(savedPrep.preItems,['ward','twin']);assert.deepEqual(savedPrep.items,[{p:'ward'}]);document.getElementById('mClose').onclick();
+ UI.run=savedPrep;UI.enter(savedPrep.map.flat().find(q=>q.type==='battle').id);await new Promise(resolve=>setImmediate(resolve));const BB=Bt.B;assert.deepEqual(BB.run.preItems,['ward','twin']);while(BB.state==='intro')Bt.tick(1/60);
+ assert.equal(BB.p.ward,2);assert.equal(BB.slots.length,3);assert.equal(BB.slots.at(-1).s.stat.key,C.ballStat(savedPrep.balls[1]).key);assert(!BB.run.preItems);assert.deepEqual(JSON.parse(store.get('mahoudama.run')).items,[{p:'ward'}]);assert(!JSON.parse(store.get('mahoudama.run')).preItems);
+ BB.p.inv=0;const hp=BB.hp;Bt.damage(10);assert.equal(BB.hp,hp);assert.equal(BB.p.ward,1);BB.p.inv=0;Bt.damage(10);assert.equal(BB.hp,hp);assert.equal(BB.p.ward,0);
+ Bt.useItem(0,'use');assert.equal(BB.p.ward,2);assert.equal(BB.run.items.length,0);Bt.stop();
+ // Restart ordinary encounter after activation: no renewed pre-item effects.
+ const afterPrep=JSON.parse(store.get('mahoudama.run'));UI.run=afterPrep;UI.enter(afterPrep.node);await new Promise(resolve=>setImmediate(resolve));const BB2=Bt.B;while(BB2.state==='intro')Bt.tick(1/60);assert(!BB2.p.ward);assert.equal(BB2.slots.length,2);Bt.stop();
+ // Every supported self-effect uses the same battle USE implementation, with no recursive preparation.
+ const allRun=fresh();allRun.items=[];for(const k of C.PRE_ITEMS){allRun.items.push({p:k});assert(C.prepareItemBeforeBattle(allRun,0).ok);}assert.equal(allRun.items.length,0);
+ UI.run=allRun;UI.enter(allRun.map[0][0].id);await new Promise(resolve=>setImmediate(resolve));const ALL=Bt.B;while(ALL.state==='intro')Bt.tick(1/60);
+ assert.equal(ALL.p.ward,2);assert.equal(ALL.slots.length,2);assert.equal(ALL.small.length,ALL.P.small+4);assert.equal(ALL.bombs_left,ALL.P.bombs+2);
+ for(const k of ['roll','scope','quick','cat','inc','soul','smoke'])assert(ALL.buf[k]>ALL.t,k);
+ assert.equal(ALL.used.length,C.PRE_ITEMS.length);assert(!ALL.run.preItems);Bt.stop();
  console.log('OK: real shop callback, live bag/HP/gold, cancel/confirm, potion restrictions, next-battle buff and retry snapshot, real battle item choices.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

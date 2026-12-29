@@ -36,7 +36,7 @@ function makeRun(course='forest',hard=false,l=C.finalLayer(course)){
 }
 const bossId=r=>r.map.flat().find(n=>n.type==='boss').id;
 const saveRun=b=>JSON.parse(b.mem.get('mahoudama.run')||'null');
-const die=b=>{b.Battle.force(false);ticks(b,120);};
+const die=b=>{b.Battle.B.p.ward=0;b.Battle.force(false);ticks(b,120);};
 const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewindUsed;delete s.rewindRetry;delete s.rewindPending;return s;};
 (async()=>{
  // All eight courses and both difficulties: only a final boss node is eligible, not elites, normal fights or earlier layers.
@@ -44,16 +44,16 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
   const r=makeRun(course.id,hard,layer);r.node=bossId(r);assert.equal(C.rewindEligible(r),layer===C.finalLayer(course.id));
   for(const n of r.map.flat().filter(n=>n.type!=='boss')){r.node=n.id;assert(!C.rewindEligible(r));}
  }
- let b=boot(false),r=makeRun('forest',false);b.UI.run=r;b.UI.enter(bossId(r));let B=await ready(b);
+ let b=boot(false),r=makeRun('forest',false);r.preItems=['ward','twin'];b.UI.run=r;b.UI.enter(bossId(r));let B=await ready(b);
  const cp=clone(b.UI.run.rewindCheckpoint),origin=clone(cp.before),key=B.bossKey,arena=clone(B.m),initialRunStart=withoutRewind(B.run);
- assert.equal(cp.bossKey,key);assert.equal(cp.before.hp,43);assert.deepEqual(cp.before.preDrinks,['power']);assert.equal(cp.before.guard1,true);
+ assert.equal(cp.bossKey,key);assert.equal(cp.before.hp,43);assert.deepEqual(cp.before.preDrinks,['power']);assert.deepEqual(cp.before.preItems,['ward','twin']);assert.equal(cp.before.guard1,true);
  // Actual intro, consume a potion in battle and alter transient state, then fail.
  ticks(b,240);assert(B.boss);const startPos=[B.boss.x,B.boss.y],initialHp=B.boss.hp;
- assert(!b.UI.run.preDrinks);assert(!b.UI.run.guard1);
- assert.deepEqual(saveRun(b).preDrinks,['power'],'final attempt restart preserves paid potion');
+ assert(!b.UI.run.preDrinks);assert(!b.UI.run.preItems);assert.equal(B.slots.length,3);assert(B.used.includes('use:ward')&&B.used.includes('use:twin'));assert(!b.UI.run.guard1);
+ assert.deepEqual(saveRun(b).preDrinks,['power'],'final attempt restart preserves paid potion');assert.deepEqual(saveRun(b).preItems,['ward','twin']);
  // Also simulate an old version's save that erased the prepared potion after activation.
- const oldSave=saveRun(b);delete oldSave.preDrinks;b.mem.set('mahoudama.run',JSON.stringify(oldSave));b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);
- assert.deepEqual(clone(b.UI.run.rewindCheckpoint),cp);assert.deepEqual(clone(b.UI.run.preDrinks),['power']);assert.equal(B.bossKey,key);ticks(b,240);assert(!b.UI.run.preDrinks);assert.deepEqual(saveRun(b).preDrinks,['power']);
+ const oldSave=saveRun(b);delete oldSave.preDrinks;delete oldSave.preItems;b.mem.set('mahoudama.run',JSON.stringify(oldSave));b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);
+ assert.deepEqual(clone(b.UI.run.rewindCheckpoint),cp);assert.deepEqual(clone(b.UI.run.preDrinks),['power']);assert.deepEqual(clone(b.UI.run.preItems),['ward','twin']);assert.equal(B.bossKey,key);ticks(b,240);assert(!b.UI.run.preDrinks);assert.deepEqual(saveRun(b).preDrinks,['power']);
 
  b.Battle.useItem(0,'drink');assert.equal(b.UI.run.items.length,1);B.coins=99;B.kills=8;B.statTaken=70;B.statBombs=4;B.justN=2;B.cbMax=300;
  const beforeMeta=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/時を戻す/);assert.deepEqual(clone(b.UI.meta.c),beforeMeta);assert(saveRun(b).rewindPending);
@@ -63,8 +63,8 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  const restored=withoutRewind(b.UI.run);restored.phase='node';assert.deepEqual(restored,origin);assert.equal(b.UI.run.rewindRetry.bossKey,key);
  // Reload at casting scene, then actual retry same seed, boss, map and initial spawn/HP.
  b=boot(false,b.mem);assert.match(b.screen(),/時の返礼/);b.click('rewindFight');B=await ready(b);assert.equal(B.bossKey,key);assert.deepEqual(clone(B.m),arena);assert.equal(B.run.rewindUsed,true);assert.deepEqual(withoutRewind(B.run),initialRunStart);
- ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);assert.equal(B.run.items.length,2);
- assert.deepEqual(saveRun(b).preDrinks,['power'],'paid potion preserved across retry reload');
+ ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);assert.equal(B.run.items.length,2);assert.equal(B.slots.length,3);assert.equal(B.used.filter(k=>k==='use:twin').length,1);
+ assert.deepEqual(saveRun(b).preDrinks,['power'],'paid potion preserved across retry reload');assert.deepEqual(saveRun(b).preItems,['ward','twin']);
  b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);assert.equal(B.bossKey,key);assert(B.run.rewindUsed);assert.deepEqual(clone(B.run.preDrinks),['power']);ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);
 
  const before2=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.combo300,before2.combo300);
