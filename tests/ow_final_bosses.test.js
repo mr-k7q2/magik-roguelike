@@ -4,7 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const base=path.resolve(__dirname,'../docs'),native=process.env.NATIVE_CANVAS==='1',nc=native?require('@napi-rs/canvas'):null,noop=()=>{},grad={addColorStop:noop,setTransform:noop};
 const clone=x=>JSON.parse(JSON.stringify(x));
 let failWrites=false;
-const M=D.NORMAL_FINAL_BOSSES.overworld,H=D.HARD_FINAL_BOSSES.overworld,art=[M.img,M.phase2.img,M.past.img,...M.past.images.map(q=>q.img),H.img];
+const M=D.NORMAL_FINAL_BOSSES.overworld,H=D.HARD_FINAL_BOSSES.overworld,art=[M.img,M.phase2.img,M.past.img,H.img,...M.past.images.map(q=>q.img)];
+assert.equal(art.length,8);assert.equal(art.at(-1),'boss_overworld_4_mentor_home');assert.equal(M.past.images.length,4);
 const baseline=D.COURSES.flatMap(c=>[1,2,3].map(l=>JSON.stringify(C.makeMap(169,l,c.id))));
 function boot(dev,stored){
  const mem=stored||new Map();if(!stored)for(const prefix of ['mahoudama.','mahoudama.dev.']){
@@ -38,7 +39,7 @@ function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
 const actual=art.every(k=>Object.hasOwn(D.ASSET_REVISIONS,k));
 if(!actual){
- // Test seven exact asset contracts; these mock representations cannot activate the shipped game.
+ // Test eight exact asset contracts; these mock representations cannot activate the shipped game.
  assert.equal(C.finalLayer('overworld'),3);assert.equal(D.specialFinalBosses('overworld').length,0);
  for(const k of art.slice(0,-1))D.ASSET_REVISIONS[k]='test';assert.equal(C.finalLayer('overworld'),3);
  D.ASSET_REVISIONS[art.at(-1)]='test';for(const o of [M,H]){D.EN_FLAVOR[o.img]=o.diary;D.NOTE[o.img]=o.note;}
@@ -49,11 +50,11 @@ function run(hard=false,solo=false){const r=C.newRun('overworld',812,hard);r.lay
 async function openFight(b,r){b.UI.run=r;b.UI.enter('boss');const B=await ready(b);B.god=true;ticks(b,220);return B;}
 function cycle(b,B,keys){const e=B.boss;for(const k of keys){const P=b.Battle.PAT[k];assert(P,k);const a={k,t:0,w:P.w};P.wind?.(e,a);a.t=P.w-.05;assert(B.state==='play');P.go?.(e,a);a.t=P.w+.01;P.tick?.(e,a,1/60);for(let q=1;q<Math.ceil((P.dur||0)*60);q++){a.t=P.w+q/60;P.tick?.(e,a,1/60);}P.end?.(e,a);e.act=null;for(const z of B.hz)assert(z.warn>0&&Number.isFinite(z.dmg));B.eb=[];B.hz=[];B.fx=[];}}
 (async()=>{
- let b=boot(false),B=await openFight(b,run());assert.equal(B.boss.big,M);assert.equal(B.phaseIndex,1);cycle(b,B,[...M.pats,'sp_'+M.sp.t]);assert(!C.bossPastUnlocked(b.UI.meta,M.img));b.UI.dex(2,'overworld');b.detail(M.img);assert(!b.modal().includes(M.past.img));assert(!b.modal().includes(M.past.images[0].img));b.click('mClose');
- B.boss.gOff=B.t+30;b.Battle.hurt(B.boss,1e12,{dot:true});assert.equal(B.state,'phaseChange');ticks(b,110);assert.equal(B.phaseIndex,2);assert.equal(B.boss.img,M.phase2.img);cycle(b,B,[...M.phase2.pats,'sp_'+M.phase2.sp.t]);B.boss.gOff=B.t+30;b.Battle.hurt(B.boss,1e12,{dot:true});ticks(b,240);assert(C.bossPastUnlocked(b.UI.meta,M.img));assert.equal(b.UI.meta.c.w_overworld,1);b.UI.dex(2,'overworld');b.detail(M.img);assert.match(b.modal(),/かつての姿/);b.click('dexPast');assert(b.modal().includes(M.past.img));assert(b.modal().includes(M.past.diary));for(let i=0;i<M.past.images.length;i++){b.click('dexMemory'+(i+1));assert(b.modal().includes('aria-pressed="true"'));assert(b.modal().includes('class="dxbig'));assert(b.modal().includes(M.past.images[i].img));}b.click('mClose');
+ let b=boot(false),B=await openFight(b,run());assert.equal(B.boss.big,M);assert.equal(B.phaseIndex,1);cycle(b,B,[...M.pats,'sp_'+M.sp.t]);assert(!C.bossPastUnlocked(b.UI.meta,M.img));b.UI.dex(2,'overworld');b.detail(M.img);assert(!b.modal().includes(M.past.img));for(const q of M.past.images)assert(!b.modal().includes(q.img));b.click('mClose');
+ B.boss.gOff=B.t+30;b.Battle.hurt(B.boss,1e12,{dot:true});assert.equal(B.state,'phaseChange');ticks(b,110);assert.equal(B.phaseIndex,2);assert.equal(B.boss.img,M.phase2.img);cycle(b,B,[...M.phase2.pats,'sp_'+M.phase2.sp.t]);B.boss.gOff=B.t+30;b.Battle.hurt(B.boss,1e12,{dot:true});ticks(b,240);assert(C.bossPastUnlocked(b.UI.meta,M.img));assert.equal(b.UI.meta.c.w_overworld,1);b.UI.dex(2,'overworld');b.detail(M.img);assert.match(b.modal(),/かつての姿/);b.click('dexPast');assert(b.modal().includes(M.past.img));assert(b.modal().includes(M.past.diary));for(let i=0;i<M.past.images.length;i++){b.click('dexMemory'+(i+1));assert(b.modal().includes('aria-pressed="true"'));assert(b.modal().includes('class="dxbig'));assert(b.modal().includes(M.past.images[i].img));assert(b.modal().includes(M.past.images[i].label));}b.click('mClose');
  for(const solo of [false,true]){
  b=boot(false);B=await openFight(b,run(true,solo));assert.strictEqual(B.boss.big,H);assert(!B.phase2Def);cycle(b,B,[...H.pats,'sp_'+H.sp.t]);const P=b.Battle.PAT.threat_erasure,e=B.boss;
  B.p.x=e.x+1;B.p.y=e.y;B.god=false;B.hp=10000;B.p.inv=0;B.p.shield=false;B.p.ward=0;const a={k:'threat_erasure',w:P.w,t:0};P.wind(e,a);assert(!B.erased);B.p.inv=1;a.t=P.w+.05;P.tick(e,a);assert(!B.erased,'invulnerability blocks loss');B.p.inv=0;const h=B.hp,actual={...a,erased:false};P.tick(e,actual);assert(B.hp<h&&B.erased?.until-B.t===4);assert.equal(B.slots.length,solo?1:2);assert.equal(B.run.balls.length,solo?1:2);const erased=B.erased.slot,stat=B.weaponStats[erased.s.stat.key],shots=stat.shots;B.god=true;B.q=[erased];B.qT=0;erased.ready=true;erased.cd=0;ticks(b,1);assert.equal(stat.shots,shots+(solo?1:0),'solo slot may still launch; multi slot sealed only temporarily');B.erased.until=B.t;erased.ready=true;erased.cd=0;B.q=[erased];B.qT=0;ticks(b,1);assert(stat.shots>shots);b.Battle.stop();
  }
- console.log('PASS actual finale definitions, seven asset gate, own skills/specials, second form victory, old-name/gallery gate, hard line warning/avoidance/temporary slot loss, solo usable, expiry; raster'+(actual?' assets present':' mocked'));
+ console.log('PASS actual finale definitions, eight asset gate, own skills/specials, second form victory, old-name/gallery gate, hard line warning/avoidance/temporary slot loss, solo usable, expiry; raster'+(actual?' assets present':' mocked'));
 })().catch(e=>{console.error(e);process.exitCode=1});
