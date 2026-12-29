@@ -20,7 +20,7 @@ const RIT = (() => {
   const GROUPS = [
     // 主人公だけは風に踏ん張る。箒を地上でキャッチしてから騎乗する。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
     // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
-    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 770, broomTarget: {x:20,y:229,w:322,tilt:15}, poses: [[350,'hero_title_ground_reach'], [770,'hero_title_ground_catch'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
+    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 770, broomTarget: {x:30,y:242,w:322,tilt:7}, poses: [[350,'hero_title_ground_reach'], [770,'hero_title_ground_catch'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
     {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
@@ -205,7 +205,7 @@ const RIT = (() => {
     f.el.classList.remove('windy');
     return true;
   }
-  /* 接地したまま左手を後ろに伸ばすreachまでは箒を別に飛ばす。catchの中割り2枚目で初めて絵に箒が入る。
+  /* 左手（手前）は全姿で杖を保持。接地したまま右手（奥）を後ろに伸ばすreachまでは箒を別に飛ばす。catchの中割り2枚目で初めて絵に箒が入る。
      実際に描画できた絵を境界にするので、デコードが遅れても箒が瞬間消失したり二重にならない。 */
   function hasCaughtBroom(f){
     return ['hero_title_ground_catch','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)||f.frame==='inbetween/blue_pose1_2';
