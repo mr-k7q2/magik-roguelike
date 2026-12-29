@@ -504,8 +504,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 /* 高難易度切替の直下にだけ追加試練を表示。 */
 .asc-course-hard{margin:8px 0 14px}.asc-course-hard .asc-launch{margin:0 0 4px}
 
-/* 9-11枠では小さく潰さず、2行に並べる。 */
-@media(orientation:portrait){#tray.many-orbs{flex-wrap:wrap;width:calc(var(--s)*6 + 35px);max-width:calc(100vw - 104px)}}
+/* 枠が増えても HUD は二段まで。横スクロールで後ろの玉を確認できる。 */
+@media(orientation:portrait){#tray.many-orbs{display:none;grid-auto-flow:column;grid-template-rows:repeat(2,var(--s));grid-auto-columns:var(--s);width:calc(var(--s)*6 + 43px);max-width:calc(100vw - 104px);padding:2px 6px 9px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:thin}.inbattle #tray.many-orbs{display:grid}}
+.land #tray.wide-tray{display:none;--s:clamp(27px,calc(((100vw - 64dvh)/2 - 34px)/3),50px);grid-auto-flow:column;grid-template-rows:repeat(2,var(--s));grid-auto-columns:var(--s);width:calc(var(--s)*3 + 29px);max-width:calc((100vw - 64dvh)/2 - 12px);padding:2px 6px 9px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:thin}.inbattle.land #tray.wide-tray{display:grid}
+
 
 .ball small .orb-range{display:inline;font-size:inherit;color:#4a772f;font-weight:800}
 

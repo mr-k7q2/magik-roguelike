@@ -146,7 +146,7 @@ const ARTS = {
   potion:{name:'赤い小びん',   img:'ic_potion', r:1, desc:'戦闘終了時 HP +6'},
   scroll:{name:'合成の巻物',   img:'ic_scroll', r:2, desc:'Lv1から合成可能'},
   pouch: {name:'拡張のポーチ', img:'ar_pouch', r:2, desc:'玉の枠 +1・獲得する玉のLv +1'},
-  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +2。次のマップで好きなLv3の玉を2回選択（満杯ならLv+2、強化できなければ100金）'},
+  bag:   {name:'旅人の大かばん', img:'ar_bag', r:3, desc:'玉の枠 +2。好きなLv3の玉を2つ獲得'},
   // 第2弾（注文書の30個）。レア度は仮
   first:  {name:'先手の羽根',     img:'ar_first', r:1, desc:'毎戦、主玉の最初の3命中が会心'},
   backw:  {name:'背水のお守り',   img:'ar_backw', r:2, desc:'HP50%以下で威力 +40%'},

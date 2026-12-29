@@ -12,7 +12,7 @@ function boot(dev){
  const els=new Map(),events=new Map(),classes=new Set(),writes=[];
  const mockCtx=new Proxy({globalAlpha:1},{get:(o,k)=>k==='createPattern'||k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:k==='getImageData'?()=>({data:new Uint8Array(1024)}):k==='measureText'?()=>({width:24}):k in o?o[k]:noop});
  const canvas=native?nc.createCanvas(390,844):{getContext:()=>mockCtx};canvas.addEventListener=noop;canvas.style={};
- const el=()=>({innerHTML:'',hidden:false,scrollTop:0,style:{setProperty:noop},dataset:{},classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},addEventListener(k,f){this['ev_'+k]=f},querySelector:()=>null,querySelectorAll:()=>[],append:noop,remove:noop,getContext:()=>mockCtx,click(){if(this.onclick)this.onclick({target:this});else if(this.ev_click)this.ev_click({target:this});}});
+ const el=()=>({innerHTML:'',hidden:false,scrollTop:0,style:{setProperty:noop},dataset:{},classList:{values:new Set(),add(k){this.values.add(k)},remove(k){this.values.delete(k)},toggle(k,v){v?this.values.add(k):this.values.delete(k)},contains(k){return this.values.has(k)}},addEventListener(k,f){this['ev_'+k]=f},querySelector:()=>null,querySelectorAll:()=>[],append:noop,remove:noop,getContext:()=>mockCtx,click(){if(this.onclick)this.onclick({target:this});else if(this.ev_click)this.ev_click({target:this});}});
  const body=el();body.append=e=>{if(e.id)els.set(e.id,e)};body.classList={add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),toggle:(k,v)=>v?classes.add(k):classes.delete(k)};
  els.set('cv',canvas);const get=k=>{if(k==='cast')return null;if(!els.has(k))els.set(k,el());return els.get(k)};
  class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert(fs.existsSync(path.join(base,s.split('?')[0])));queueMicrotask(()=>this.onload?.())}}
@@ -63,6 +63,11 @@ b.change('labMode','basic');b.change('labChar','ion');b.change('labLv',1);b.chan
  assert.equal(B.run.hard,true);assert.equal(B.title,fixture.name);ticks(b,180);assert.strictEqual(B.boss.big,fixture);
  b.click('btnPause');b.click('labConfigure');b.change('labHard',0);assert(!b.screen().includes(fixture.name));b.click('labExit');assert.deepEqual(b.snapshot(),initial);
  if(prior)D.HARD_FINAL_BOSSES.overworld=prior;else delete D.HARD_FINAL_BOSSES.overworld;if(priorNormal)D.NORMAL_FINAL_BOSSES.overworld=priorNormal;else delete D.NORMAL_FINAL_BOSSES.overworld;
+ // User-facing lab has no artificial slot ceiling; 20 actual engine slots and tray entries.
+ b.click('labEntry');for(let i=1;i<20;i++)b.click('labAdd');assert.match(b.screen(),/id="labSlot19"/);assert(!/id="labAdd" disabled/.test(b.screen()));
+ b.change('labTarget','dummy');b.change('labCount',1);b.change('labHp',50000);b.change('labAuto',0);b.click('labStart');B=await ready(b);
+ assert.equal(B.run.balls.length,20);assert.equal(B.slots.length,20);assert.equal(C.slots(B.run),20);assert.equal((b.get('tray').innerHTML.match(/class="slot"/g)||[]).length,20);assert(b.get('tray').classList.contains('many-orbs'));assert(b.get('tray').classList.contains('wide-tray'));
+ ticks(b,180);const d=B.en[0];B.aim=Math.atan2(d.y-B.p.y,d.x-B.p.x);B.q=[...B.slots];B.qT=0;ticks(b,300);assert(B.en.some(q=>q.hp<q.max),'many-slot volley hits');assert(B.slots.every(q=>Number.isFinite(q.cd)));b.click('btnPause');b.click('labConfigure');b.click('labExit');assert.deepEqual(b.snapshot(),initial);
  // DEV menu entry also works; production saved run remains separate and no lab persistent config survives exit.
  b.click('devBtn');assert.match(b.modal(),/実験室/);b.click('devLab');assert.match(b.screen(),/実験室/);b.click('labExit');assert.deepEqual(b.snapshot(),initial);
  console.log('PASS DEV lab UI entry, secret/evo/ultimate level selection, independent battle, dummy HP/attack, retry/result, exact selected elite, no persisted or in-memory run/meta/settings mutations; production gated');

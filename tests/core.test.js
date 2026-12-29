@@ -16,7 +16,7 @@ for (const a of D.OLD_ELS) for (const b of D.OLD_ELS) if (a !== b){ const run = 
 ok(f === 90 && e === 14, `合成90通り・進化14通り(8種) ${f} ${e}`);
 { const run = C.newRun('forest', 1); run.balls = [C.mk('fire', 1), C.mk('ice', 2)]; ok(!C.fuse(run, 0, 1), 'Lv1は合成不可'); run.arts.push('scroll'); ok(C.fuse(run, 0, 1), '巻物があれば可'); }
 for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
-  const run = C.newRun('cave', s), R = C.rng(s); for (let k = 0; k < 14; k++){ const cs = C.cards(run, R, 3, {min: k % 3 === 0 ? 1 : 0}); ok(cs.length === 3, '3枚'); const keys = cs.map(c => JSON.stringify({...c, r: 0, n: 0})); ok(new Set(keys).size === 3, 'かぶりなし'); for (const c of cs){ const i = C.cardInfo(run, c); ok(i.name && has(i.img), 'カード ' + JSON.stringify(c)); } C.apply(run, C.pick(R, cs)); ok(run.balls.length <= C.slots(run) && run.balls.length <= C.MAXSLOTS && run.hp <= C.derive(run).maxHp && run.balls.every(b => b.lv <= C.MAXLV), '上限'); }
+  const run = C.newRun('cave', s), R = C.rng(s); for (let k = 0; k < 14; k++){ const cs = C.cards(run, R, 3, {min: k % 3 === 0 ? 1 : 0}); ok(cs.length === 3, '3枚'); const keys = cs.map(c => JSON.stringify({...c, r: 0, n: 0})); ok(new Set(keys).size === 3, 'かぶりなし'); for (const c of cs){ const i = C.cardInfo(run, c); ok(i.name && has(i.img), 'カード ' + JSON.stringify(c)); } C.apply(run, C.pick(R, cs)); ok(run.balls.length <= C.slots(run) && run.hp <= C.derive(run).maxHp && run.balls.every(b => b.lv <= C.MAXLV), '上限'); }
 }
 { let seen = new Set(), norm = 0; for (let s = 0; s < 3000; s++) for (const hard of [false, true]){ const run = C.newRun('mirror', s, hard), cs = C.cards(run, C.rng(s), 3, {curse: .5}); const cu = cs.filter(c => c.k === 'curse'); if (!hard) norm += cu.length; else cu.forEach(c => seen.add(c.c)); ok(cs.length === 3 && cu.length <= 1, 'カースは1枚まで'); }
   ok(norm === 0, '通常ではカースは出ない'); ok(seen.size === Object.keys(D.CURSES).length, 'カースが全部出る ' + seen.size);
@@ -34,14 +34,14 @@ for (let s = 0; s < 400; s++) for (const f of [0, 1, 2, 3, 4]){ const cs = C.car
 for (const c of D.COURSES) for (const k of ['floor','wall','brk']) ok(has(c.id + '_' + k), c.id + k);
 for (const c of D.COURSES) { ok(has(`en_${c.id}_shot`) && has(`en_${c.id}_rush`) && D.BL[c.id].flat().every(b => has(b.img)) && D.EXTRA[c.id].every(q => has(D.exImg(c.id, q))) && has('card_' + c.id) && has('map_' + c.id), c.id); }
 D.ELITE_LAYERS.flat().forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach(a => ok(has(a.img), 'md '+a.k)); D.EVENTS.forEach(x => ok(!x.npc || has(x.npc), x.id));
-// 玉の重ね合成（v0.5.3）: 4属性まで、同じ属性は重ねない、枠は6から最大10
+// 玉の重ね合成（v0.5.3）: 4属性まで、同じ属性は重ねない、枠は6から獲得分増える
 { const r = C.newRun('forest', 3); ['fire','ice','thunder','poison','star'].forEach(b => r.balls.push(C.mk(b, 2)));
   ok(!C.canFuse(r, r.balls[0], r.balls[0]), '同じ玉は合成しない');
   let z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 2, '2属性'); z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 3 && z.x.length === 1, '3属性');
   z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 4, '4属性'); ok(!C.canMat(r, z), '4属性より上は重ねない');
   const P = C.derive(r), one = C.spec(C.mk('fire', 2), P).dmg; ok(C.spec(z, P).dmg > one * 4, '4属性の玉は、玉4つより強い');
   const a = C.mk('fire', 2), b = C.mk('fire', 2); ok(!C.canFuse(r, a, b), '同じ属性は重ねない');
-  ok(C.slots(r) === 6, '枠は6から'); r.arts.push('pouch', 'bag'); r.room = 9; ok(C.slots(r) === 11, '枠は最大11');
+  ok(C.slots(r) === 6, '枠は6から'); r.arts.push('pouch', 'bag'); r.room = 9; ok(C.slots(r) === 18, '枠は獲得分すべて有効');
   const e = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(C.canFuse(r, e, C.mk('star', 2)) && C.fused(e, C.mk('star', 2)).add[0] === 'star', '進化した玉に色を足せる（12/27 春さん）'); ok(!C.canFuse(r, C.mk('star', 2), e), '基本の玉を先に選ぶと、進化した玉は色にならない'); }
 // 曲: メロディが和音の半音上で長くにごらない（緊張がねらいの火山・鏡は0.3秒未満だけ許す）
 { const MC = require('../tools/music_check.js'); for (const id of MC.songs.filter(k => !['clear', 'over'].includes(k))){ const bad = MC.check(id), tense = /volcano|mirror/.test(id); ok(bad.filter(b => !tense || b.d >= .3).length === 0, `曲のにごり ${id} ${bad.length}`); } }
