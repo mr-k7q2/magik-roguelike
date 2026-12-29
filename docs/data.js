@@ -862,21 +862,56 @@ const OUTER_ALPHABET=Object.fromEntries(OUTER_SOUNDS.map(q=>[q.id,q.glyph]));
 const outerRead=glyph=>{const units=Array.from(glyph).map(g=>OUTER_SOUNDS.find(q=>q.glyph===g)).filter(Boolean);return {reading:units.map(q=>q.ipa).join('·'),kana:units.map(q=>q.kana).join('・')};};
 const OUTER_MARK_GROUPS=[{name:'共通',marks:['存在','異相','融合','時間','逆転','概念','終端']},{name:'上位・エリート',marks:['浸蝕','屈相','残滓','共生','相克','縁起']},{name:'極位・ボス',marks:['胎動','彼我','万相','理','始原','寂滅']}];
 const OUTER_MARKS=Object.fromEntries(OUTER_MARK_GROUPS.flatMap(q=>q.marks).map((name,i)=>[name,String.fromCharCode(i===0?0xE201:0xE21B+i)]));
-const OUTER_NAME_SIGNS={
- '晶膜の漂流者':[3,28,5], '歩く境界線':[4,31,6],
- '反芻する花骨':[5,29,7], '反響の獣':[6,31,8], '殻の中の海':[7,29,9], '擬態する光藻':[8,28,10],
- '根の再編者':[9,29,11,3], '羽眼の聖王':[10,28,12,4], '結晶膜の伯爵':[11,28,13,5], '透骨の盲竜':[12,28,14,6],
- '標本の黄金王':[13,29,15,7], '包根の番人':[14,29,16,8], '逆温の長老':[15,31,17,9], '晶鱗の氷竜':[16,28,18,10],
- '冷炎の角王':[17,31,19,11], '小鬼の群体長':[18,29,20,12], '湾曲する使者':[19,31,21,13], '胞艦の船長':[20,29,22,14],
- '崩壊の法則':[21,32,23], '時間の抜け殻':[22,30,24], '因果の結び目':[23,32,25], '忘却の穴':[24,33,26],
- '異化したウロボロス':[25,30,27,16], '重力のアトラス':[26,32,3,17], '影となったナルキッソス':[27,31,4,18], '神話の断片群体':[3,29,19,5],
- '膜の捕食者':[4,34,20,6], '屈折する旅人':[5,35,21,7], '上書きされた記憶':[6,36,22,8], '群体の王':[7,37,23,9],
- '相反する存在':[8,38,24,10], '運命の織り手':[9,39,25,11],
- '混生の母胎':[10,40,26,29,12], '境界の脱皮者':[11,41,27,31,13],
- '異相の王冠':[12,42,3,29,14], '生存圧の化身':[13,43,4,29,15],
- '名付けられぬ原初':[14,44,5,32,16,17], '事象の終端':[15,45,6,33,17,18],
+// Lexical roots are recurring sounds with process/relational meanings, not a one-to-one translation of Earth nouns.
+// Grammatical uses were historically grammaticalized from common roots (see notes/outer-language-spec.md).
+const OUTER_ROOT_DATA={
+ 0:['此の結び','発声している存在の局所的なまとまりを指す'],2:['持続','境界が変わっても連続性が保たれる'],
+ 3:['遷移','一つの在り方から別の在り方へ移る'],4:['界','二つのまとまりが互いに区別される輪郭'],5:['膜','接するものを分けながら通過させる層'],6:['反響','現象が別の場所でふたたび応じる'],7:['包内','別のまとまりを内に含む'],8:['生起','新たなまとまりが生じる'],9:['凝相','ゆらぐ状態が硬く定着する'],10:['明滅','明るさや波が現れたり失われたりする'],11:['断裂','連続していたものが切れる'],12:['流転','境を越えながら伝わる'],13:['織結','複数の関係が編み合わさる'],14:['重合','異なるまとまりが同じ場所や状態を共有する'],15:['映相','ある状態が別の場所で似た形を取る'],16:['圧','ある状態が別の状態に偏りを与える'],17:['散在','一つの関係が複数の場所に分かれて在る'],18:['脱相','古い状態の輪郭を脱ぎ捨てる'],19:['温差','熱・運動の偏りが変わる'],20:['残痕','現象そのものが去っても関係の痕が残る'],21:['異化','別の性質へ変わる'],22:['回帰','現れた状態が再び戻る'],23:['開展','まとまりが周囲へ広がる'],24:['沈入','別の状態やまとまりの内へ引き込まれる'],25:['解離','一つのまとまりとして保てなくなる'],26:['反位','関係の向きが反対へ転じる'],27:['結縁','離れたまとまりの間に関係が生じる']
 };
-const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=String.fromCharCode(...signs.map(n=>0xE200+n));return [name,{glyph,system:'outer',meaning:name,...outerRead(glyph)}];}));
+const outerGlyph=ns=>String.fromCharCode(...ns.map(n=>0xE200+n));
+const OUTER_ROOTS=Object.entries(OUTER_ROOT_DATA).map(([n,[gloss,meaning]])=>{const glyph=outerGlyph([+n]);return {glyph,gloss,meaning,...outerRead(glyph)};});
+const outerAnalysis=signs=>signs.map(n=>OUTER_ROOT_DATA[n]?.[0]||Object.keys(OUTER_MARKS).find(k=>OUTER_MARKS[k]===outerGlyph([n]))).filter(Boolean);
+const outerPhrase=ns=>outerGlyph(ns);
+const OUTER_LEXICON=[
+ {signs:[0,2],meaning:'このまとまりが続く。自己を指す名の原型'}, {signs:[12,27],meaning:'互いへ伝わる関係（声・知らせ・言語）'},
+ {signs:[4,3],meaning:'界を越えて形が変わる'}, {signs:[27,13],meaning:'成立した関係を編み直す'}, {signs:[14,17],meaning:'重なったまま別々の場所に在る'},
+ {signs:[20,2],meaning:'痕だけが保たれる'}, {signs:[10,15],meaning:'光の形が別の場所に映る'}, {signs:[7,12],meaning:'内に含まれた流れ'},
+ {signs:[4,20],meaning:'消えた輪郭の痕'}, {signs:[24,25],meaning:'入り込んで解けていく'}, {signs:[6,22],meaning:'応答が回帰する'},
+ {signs:[8,7],meaning:'内側から新しいまとまりが生じる'}, {signs:[9,18],meaning:'定着した輪郭が脱ぎ捨てられる'}, {signs:[11,23],meaning:'断裂が周囲に広がる'},
+ {signs:[16,2],meaning:'偏りが保たれる'}, {signs:[26,14],meaning:'反対の状態が同時に重なる'}, {signs:[5,3],meaning:'膜を通過する'}, {signs:[17,27],meaning:'離れた場所が関係で一つになる'}
+].map(q=>{const glyph=outerPhrase(q.signs);return {...q,glyph,...outerRead(glyph)};});
+const OUTER_GRAMMAR={
+ name:outerPhrase([12,27]), nameMeaning:'互いへ伝わる関係',
+ origin:'この世界では境界や時の向きが固定されない。住人は互いの状態を確かめ合うために、短い響きの連なりで関係を伝え始めた。痕跡を残す必要から文字が生まれ、音を表す字と、存在が獲得した意味を記す置き字が分かれた。',
+ phonology:'27の音節字は、27の区別できる音の単位を記す。単位には声・息・クリック・鼻音などの違いがある。語根は1〜3音節を中心に、複合語では連続する。隣り合う母音は別の音節のまま。置き字は音節にも強勢にもならない。',
+ morphology:'語根は状態や関係を指し、名詞・動詞の区別を固定しない。複合語は前の語根が後の語根を限定する。名前はこの複合語に、獲得した意味の置き字を加えたもの。',
+ syntax:'文は〈基点—関係が及ぶ場所—どんな状態か—その状態の現れ方〉の順が基本。基点は「此の結び」、関係先は「結縁」、場所は「界」の後置標識で示す。',
+ aspect:'時の流れは一方向とは限らないため、過去・未来よりも持続（on）・回帰（mɯ）・残痕（sɯ）・まだ確かめられない状態を区別する。これらは文末の標識に転じた語根。',
+ negation:'解離を表す ɡʲɑ が述語の前に来ると、その関係が成立しないことを示す。遷移を表す ɑʔ が文末に置かれると、状態が未確定かを問いかける。',
+ writing:'音節字の列は声として発音される。置き字は意味を持つ書記要素で、個々の存在が獲得した関係を名に刻む。語の種類・社会的地位・音の高さを示す記号ではない。',
+ particles:[{glyph:outerPhrase([0]),meaning:'基点・発話の此のまとまり'},{glyph:outerPhrase([27]),meaning:'結縁・関係先を示す（後置）'},{glyph:outerPhrase([4]),meaning:'界・場所を示す（後置）'},{glyph:outerPhrase([2]),meaning:'持続（文末）'},{glyph:outerPhrase([22]),meaning:'回帰（文末）'},{glyph:outerPhrase([20]),meaning:'残痕からの観測（文末）'},{glyph:outerPhrase([25]),meaning:'不成立（述語前）'},{glyph:outerPhrase([3]),meaning:'未確定の問い（文末）'}],
+ examples:[
+  {parts:[[0],[5,27],[14],[2]],meaning:'こちらのまとまりは膜と重なりつづけている。',analysis:'基点／膜+結縁／重合／持続'},
+  {parts:[[0],[4,3],[22]],meaning:'こちらの界の遷移が回帰している。',analysis:'基点／界を越える／回帰'},
+  {parts:[[5,4],[25,2],[20]],meaning:'膜の界に持続が成立しないことが、痕から観測される。',analysis:'膜+場所／否定+持続／残痕'},
+  {parts:[[0,27],[21],[3]],meaning:'こちらとの結びつきは異化しているのか。',analysis:'基点+結縁／異化／未確定の問い'}
+ ].map(q=>({...q,glyph:q.parts.map(outerPhrase).join(' '),reading:q.parts.map(ns=>outerRead(outerPhrase(ns)).reading).join(' / ')}))
+};
+const OUTER_NAME_SIGNS={
+ '晶膜の漂流者':[9,28,5,3], '歩く境界線':[4,31,3],
+ '反芻する花骨':[8,29,9,22], '反響の獣':[6,28,18], '殻の中の海':[7,29,12], '擬態する光藻':[10,28,8,15],
+ '根の再編者':[8,29,13], '羽眼の聖王':[10,28,15,17], '結晶膜の伯爵':[9,28,5,15], '透骨の盲竜':[9,28,10,25],
+ '標本の黄金王':[9,29,7,20], '包根の番人':[7,29,8,13], '逆温の長老':[19,31,26], '晶鱗の氷竜':[9,28,19,5],
+ '冷炎の角王':[19,31,10,21], '小鬼の群体長':[17,29,8,27], '湾曲する使者':[16,31,3,21], '胞艦の船長':[7,29,17,12],
+ '崩壊の法則':[11,32,25], '時間の抜け殻':[18,30,20], '因果の結び目':[27,32,13], '忘却の穴':[24,33,20,25],
+ '異化したウロボロス':[22,30,22,18], '重力のアトラス':[16,32,23], '影となったナルキッソス':[15,31,25], '神話の断片群体':[17,29,21,14],
+ '膜の捕食者':[5,34,24,25], '屈折する旅人':[10,35,3,21], '上書きされた記憶':[20,36,14,21], '群体の王':[17,37,27,14],
+ '相反する存在':[21,38,26,2], '運命の織り手':[27,39,13,8],
+ '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
+ '異相の王冠':[21,42,17,28,15], '生存圧の化身':[16,43,2,32,21],
+ '名付けられぬ原初':[25,44,8,32,4], '事象の終端':[20,45,25,33,24],
+};
+const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=outerGlyph(signs);return [name,{glyph,system:'outer',meaning:name,etymology:outerAnalysis(signs).join('・'),...outerRead(glyph)}];}));
 // Only distinctive spellcasters and mystic bosses bear these old-world true names.
 const NEVRA_TRUE_NAMES={
  '百指の時織師':['rɯŋ rakh','忘れられた時間の縛り'],
@@ -902,6 +937,6 @@ const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep 
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
 
-const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
