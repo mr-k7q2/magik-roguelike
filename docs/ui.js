@@ -162,10 +162,14 @@ function courses(){
   $('bk').onclick = title; if(hard) $('ascOpen').onclick=()=>ascension(courses); on('.course:not(.lock)', e => { if(!ensureSlotWritable())return;const prior=run;run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0, hard); C.configureRun(run,meta,set.perm,DEV); if(DEV){run.unlockedOmens=Object.keys(D.OMENS);run.devOmen=dev.omen||'';} const p = perm(); run.gold += p.gold0 || 0; C.prepareAscRun(run); run.hp = P().maxHp; if(!save()){run=prior;say('新しい冒険は保存できませんでした。以前のデータは保持しています。');return;}nextArrival = true; charPick(); });
 }
 /* キャラ選択（2026-12-27。能力は仮で、最初の玉の選択肢にその子の玉が必ず入るだけ） */
+const ionNormalText='追加属性1つごとに玉の直接威力 +8%（最大 +24%）。アセンション達成対象。';
 function charPick(){
+  const ionMode=set.ionMode==='normal'?'normal':'power',ionUnlocked=C.charUnlocked(meta,'ion');
+  const ionControls=ionUnlocked?'<div class="meta-summary"><small>イオンの姿（この冒険で固定）</small><div class="seg"><button id="ionNormal" aria-pressed="'+(ionMode==='normal')+'">幼少期のイオン</button><button id="ionPower" aria-pressed="'+(ionMode==='power')+'">イオン</button></div><p>'+(ionMode==='normal'?'元の特性・アセンション達成対象':'大幅強化・アセンション達成対象外')+'</p></div>':'';
   const last = C.charUnlocked(meta,set.ch||'')?set.ch||'':'';
-  page(`<div class="top"><h1>キャラクター選択</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><div class="chars">${D.CHARS.filter(c=>C.charUnlocked(meta,c.id)).map(c => `<button class="chr${c.id === last ? ' on' : ''}" data-ch="${c.id}" style="--cc:${c.col}">${rimg(D.heroImg(c.id), 'pc')}<b>${c.name}</b>${c.ball ? `<span class="cb">${rimg(C.ballImg(C.mk(c.ball, 1)))}</span>` : ''}<span class="cbo">${rimg(D.bombImg(c.bomb))}</span><small class="ctr">${c.tr}</small><small class="cbn">爆弾: ${D.BOMBS[c.bomb].name}</small></button>`).join('')}</div>`);
-  $('bk').onclick = title; on('.chr:not(:disabled)', e => { if(!C.charUnlocked(meta,e.dataset.ch||''))return; run.char = e.dataset.ch || ''; const cd = D.CHARS.find(c => c.id === run.char); if (cd && cd.bomb && !run.bomb) run.bomb = cd.bomb; seen(['ch_' + (run.char || 'hero')]); set.ch = run.char; write(K.set, set); save(); nextArrival = true; startBall(); });
+  page(`<div class="top"><h1>キャラクター選択</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div>${ionControls}<div class="chars">${D.CHARS.filter(c=>C.charUnlocked(meta,c.id)).map(c => `<button class="chr${c.id === last ? ' on' : ''}" data-ch="${c.id}" style="--cc:${c.col}">${rimg(D.heroImg(c.id), 'pc')}<b>${c.id==='ion'&&ionMode==='normal'?'幼少期のイオン':c.name}</b>${c.ball ? `<span class="cb">${rimg(C.ballImg(C.mk(c.ball, 1)))}</span>` : ''}<span class="cbo">${rimg(D.bombImg(c.bomb))}</span><small class="ctr">${c.id==='ion'&&ionMode==='normal'?ionNormalText:c.tr}</small><small class="cbn">爆弾: ${D.BOMBS[c.bomb].name}</small></button>`).join('')}</div>`);
+  if(ionUnlocked){const choose=mode=>{set.ionMode=mode;write(K.set,set);charPick();};$('ionNormal').onclick=()=>choose('normal');$('ionPower').onclick=()=>choose('power');}
+  $('bk').onclick = title; on('.chr:not(:disabled)', e => { if(!C.charUnlocked(meta,e.dataset.ch||''))return; run.char = e.dataset.ch || ''; if(run.char==='ion')run.ionMode=ionMode;else delete run.ionMode; const cd = D.CHARS.find(c => c.id === run.char); if (cd && cd.bomb && !run.bomb) run.bomb = cd.bomb; seen(['ch_' + (run.char || 'hero')]); set.ch = run.char; write(K.set, set); save(); nextArrival = true; startBall(); });
 }
 // 既に解放済みの契約がある冒険だけ、最初の玉に進む前に3枚まで提示。
 const omenText=q=>'<span class="gb good">'+q.good+'</span>';
@@ -211,8 +215,8 @@ const ownedOrbs = (heading=true) => `${heading?`<h3 class="ih">所持玉 ${run.b
 const orbPeekBtn = () => '<button class="btn mini" data-orb-peek>所持玉</button>';
 function orbPeek(){open(head('所持玉 '+run.balls.length+'/'+C.slots(run))+ownedOrbs(false));$('mClose').onclick=close;}
 const fusable = () => run.balls.some((a, i) => run.balls.some((b, j) => i !== j && C.canFuse(run, a, b))); /* 順番どちらでも */
-const characterSummary = () => { const c=D.CHARS.find(c=>c.id===(run.char||''))||D.CHARS[0], key=run.bomb||c.bomb, b=D.BOMBS[key]; return `<div class="item character-summary">${img('hero')}<div><b>${c.name}</b><small>特性：${c.tr}</small>${b?`<small class="character-bomb">${img(D.bombImg(key))}<span><b>爆弾：${b.name}</b><br>${b.desc}</span></small>`:''}</div></div>`; };
-function bag(){ const p = P(), n = [['HP', run.hp + ' / ' + p.maxHp], ['玉の威力', D.pct(p.atk*(p.trait==='ion'?2:1))], ['玉の速さ', D.pct(p.bspd*(p.trait==='ion'?1.5:1))], ...(p.trait==='ion'?[['玉の範囲','160%']]:[]), ['会心', D.pct(p.crit)], ['小玉', p.small], ['反射回数', p.bounce], ['移動', D.pct(p.spd / 3.5)], ['被ダメージ軽減', D.pct(p.def)], ['戦闘後の回復', p.regen], ['爆弾', p.bombs]];
+const characterSummary = () => { const c=D.CHARS.find(c=>c.id===(run.char||''))||D.CHARS[0], key=run.bomb||c.bomb, b=D.BOMBS[key]; return `<div class="item character-summary">${img('hero')}<div><b>${c.id==='ion'&&!C.ionPower(run)?'幼少期のイオン':c.name}</b><small>特性：${c.id==='ion'&&!C.ionPower(run)?ionNormalText:c.tr}</small>${b?`<small class="character-bomb">${img(D.bombImg(key))}<span><b>爆弾：${b.name}</b><br>${b.desc}</span></small>`:''}</div></div>`; };
+function bag(){ const p = P(), n = [['HP', run.hp + ' / ' + p.maxHp], ['玉の威力', D.pct(p.atk*(p.ionPower?2:1))], ['玉の速さ', D.pct(p.bspd*(p.ionPower?1.5:1))], ...(p.ionPower?[['玉の範囲','160%']]:[]), ['会心', D.pct(p.crit)], ['小玉', p.small], ['反射回数', p.bounce], ['移動', D.pct(p.spd / 3.5)], ['被ダメージ軽減', D.pct(p.def)], ['戦闘後の回復', p.regen], ['爆弾', p.bombs]];
   open(`${head('もちもの')}${characterSummary()}<div class="nums">${n.map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div>${ownedOrbs()}${omenInfo(run.omen)}${items()}${C.pendingDrinks(run).length ? '<div class="preparedList"><b>次の戦闘で発動（1回限り）</b><br>' + C.pendingDrinks(run).map(k => D.POTIONS[k].name + '：' + D.POTIONS[k].drink).join('<br>') + '</div>' : ''}<h3 class="ih">アーティファクト・カース</h3><div class="items">${run.arts.map(a => `<div class="item">${img(D.ARTS[a].img)}<div>${D.ARTS[a].name}<small>${a==='rift_prism'?'段階 '+C.prismRank(run)+'/3<br>'+C.prismDescription(C.prismRank(run)):D.ARTS[a].desc}${a === 'charm' && run.revived ? '（使用済み）' : ''}</small></div></div>`).join('') || '<p class="say">未所持</p>'}${curses().map(c => `<div class="item cu">${img(D.CURSES[c].img)}<div>${D.CURSES[c].name}<small><span class="gb good">${D.CURSES[c].good}</span>${run && run.char === 'curse' ? `<span class="gb good">${D.CURSE_INV[c]}</span>` : `<span class="gb bad">${D.CURSES[c].bad}</span>`}</small></div></div>`).join('')}</div>${run.hard?`<h3 class="ih">ヘックス（別枠・この冒険中は解除不可）</h3><div class="items">${C.hexes(run).map(h=>{const q=D.HEXES[h],inv=run.char==='curse';return `<div class="item hx">${img(q.img)}<div>${q.name}<small><span class="gb good">${q.good}</span><span class="gb ${inv?'good inv':'bad'}">${inv?q.inv:q.bad}</span></small></div></div>`;}).join('')||'<p class="say">未所持</p>'}</div>`:''}`); $('mClose').onclick = close; itemOn(); } /* アイテムを上に（使うものなので先に見える。春さん 2026-12-27） */
 /* アイテム: もちもので見る・使う（マップで使うもの）・捨てる・壺でまぜる。戦闘のものは戦闘の中の右下から */
 let mixSel = null;
@@ -516,7 +520,7 @@ function balls(back, sel = []){
 // ---------- おわり ----------
 // 結果を順にドンと出す。ボタンは最初から押せる
 const slam = (big, label, i) => `<div class="slam" style="--d:${i}ms"><span>${label}</span><b>${big}</b></div>`;
-const ascResult=s=>{const ids=C.ascIds(s.ascension);if(!ids.length)return '';const r=s.ascResult,pts=C.ascPts(ids);if(s.char==='ion')return '<div class="asc-final"><b>アセンション '+pts+' pt</b><p>イオンはアセンションのクリア記録・目標・実績の対象外です。</p></div>';return '<div class="asc-final"><b>アセンション '+pts+' pt</b><small>'+D.ASCENSION.filter(a=>ids.includes(a.id)).map(a=>a.name).join('・')+'</small><p>'+(r?'クリア記録：'+r.pts+' pt ／ 最高 '+r.best+' pt'+(r.best>r.prior?'（新記録！）':''):'未クリア：今回のポイントは記録されません')+'</p>'+(r?.targets.length?'<p>突破した目標：'+r.targets.join('・')+'pt</p>':'')+(r?.unlocked.length?'<p>新しい試練解放：'+r.unlocked.map(k=>D.ASCENSION.find(q=>q.id===k).name).join('・')+'</p>':'')+'</div>';};
+const ascResult=s=>{const ids=C.ascIds(s.ascension);if(!ids.length)return '';const r=s.ascResult,pts=C.ascPts(ids);if(C.ionPower(s))return '<div class="asc-final"><b>アセンション '+pts+' pt</b><p>イオンはアセンションのクリア記録・目標・実績の対象外です。</p></div>';return '<div class="asc-final"><b>アセンション '+pts+' pt</b><small>'+D.ASCENSION.filter(a=>ids.includes(a.id)).map(a=>a.name).join('・')+'</small><p>'+(r?'クリア記録：'+r.pts+' pt ／ 最高 '+r.best+' pt'+(r.best>r.prior?'（新記録！）':''):'未クリア：今回のポイントは記録されません')+'</p>'+(r?.targets.length?'<p>突破した目標：'+r.targets.join('・')+'pt</p>':'')+(r?.unlocked.length?'<p>新しい試練解放：'+r.unlocked.map(k=>D.ASCENSION.find(q=>q.id===k).name).join('・')+'</p>':'')+'</div>';};
 const results = (s, t0) => `${omenInfo(s.omen)}${ascResult(s)}${s.curseLostGold?'<p class="say">狩られる者：累計 -'+s.curseLostGold+'金</p>':''}<div class="slams">${slam(`${(s.past || 0) + s.path.length + 1}<small>/${C.totalRooms(s)}マス</small>`, '到達', t0)}${slam(`${s.kills}<small>体</small>`, '撃破数', t0 + 170)}${slam(`${Math.floor(s.time / 60)}<small>分</small>${Math.floor(s.time % 60)}<small>秒</small>`, '戦闘時間', t0 + 340)}${s.combo ? slam(`${s.combo}<small>HIT</small>`, '最大コンボ', t0 + 510) : ''}</div>`;
 /* 結果の内訳: 画面を左右に広げず、スマホでも武器名・数値を読める。旧セーブは今回からの記録だけを明示。 */
 const statEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -656,7 +660,7 @@ function labEnemyOpts(c){
 }
 function labEnter(){
   if(!DEV||Battle.active||Battle.B||gateGo)return;close();
-  if(!labSession)labSession={cfg:{course:'forest',layer:1,target:'dummy',enemy:'rush',count:3,hp:50000,open:true,hard:false,auto:false,god:true,char:'',small:false,bomb:'meteor_legend',orbs:[labOrbDefaults()]},edit:0,seed:628315,epoch:0,prevFloor:MUS.floor};
+  if(!labSession)labSession={cfg:{course:'forest',layer:1,target:'dummy',enemy:'rush',count:3,hp:50000,open:true,hard:false,auto:false,god:true,char:'',ionMode:'power',small:false,bomb:'meteor_legend',orbs:[labOrbDefaults()]},edit:0,seed:628315,epoch:0,prevFloor:MUS.floor};
   labMenu();
 }
 function labStop(){if(labSession)labSession.epoch++;Battle.stop();ADAPT.stop();if(window.RAREBGM)RAREBGM.stop();MUS.stop();MUS.heat(0);}
@@ -684,7 +688,7 @@ function labMenu(keepScroll=false){
    ${c.target==='dummy'?field('ダミーのHP','labHp',c.hp,[[500,'500'],[5000,'5,000'],[50000,'50,000'],[1000000000,'10億（長時間用）']]):field('敵の種類','labEnemy',enemy.some(([k])=>String(k)===String(c.enemy))?c.enemy:enemy[0]?.[0],enemy)}
    ${['dummy','normal'].includes(c.target)?field('敵の数','labCount',c.count,Array.from({length:6},(_,i)=>[i+1,i+1+'体'])):''}
    ${field('地形','labWalls',c.open?'1':'0',[['1','障害物なし（外壁のみ）'],['0','通常の障害物・地形']])}${field('難易度','labHard',c.hard?'1':'0',[['0','通常'],['1','高難易度']])}
-   ${field('キャラクター','labChar',c.char,D.CHARS.map(q=>[q.id,q.name]))}${field('爆弾','labBomb',c.bomb,[['','通常爆弾'],...Object.entries(D.BOMBS).map(([k,q])=>[k,q.name])])}
+   ${field('キャラクター','labChar',c.char,D.CHARS.map(q=>[q.id,q.name]))}${field('イオンの姿','labIonMode',c.ionMode||'power',[['normal','幼少期のイオン'],['power','イオン']])}${field('爆弾','labBomb',c.bomb,[['','通常爆弾'],...Object.entries(D.BOMBS).map(([k,q])=>[k,q.name])])}
    ${field('自動発射','labAuto',c.auto?'1':'0',yes)}${field('自機無敵','labGod',c.god?'1':'0',yes)}${field('月の小玉','labSmall',c.small?'1':'0',yes)}
    </div></section><button class="btn main" id="labStart">実験を開始</button>`,'page lab-page');
   $('labExit').onclick=labExit;$('labStart').onclick=labStart;
@@ -698,7 +702,7 @@ function labMenu(keepScroll=false){
   bind('labEvo',v=>{d.e=+v;reset();if(d.mode==='ult')d.e2=labOtherEvo(d.e)[0]?.[0];});bind('labEvo2',v=>{d.e2=+v;reset();});bind('labLv',v=>d.lv=+v);bind('labFormRank',v=>d.fr=+v);
   for(let i=0;i<colorN;i++)bind('labColor'+i,v=>d.colors[i]=v);
   bind('labCo',v=>{c.course=v;c.enemy=labEnemyOpts(c)[0]?.[0];});bind('labLayer',v=>{c.layer=+v;c.enemy=labEnemyOpts(c)[0]?.[0];});bind('labTarget',v=>{c.target=v;c.enemy=labEnemyOpts(c)[0]?.[0];});
-  for(const [id,k] of [['labEnemy','enemy'],['labChar','char'],['labBomb','bomb']])bind(id,v=>c[k]=v,false);
+  for(const [id,k] of [['labEnemy','enemy'],['labChar','char'],['labIonMode','ionMode'],['labBomb','bomb']])bind(id,v=>c[k]=v,false);
   for(const [id,k] of [['labHp','hp'],['labCount','count']])bind(id,v=>c[k]=+v,false);
   for(const [id,k] of [['labWalls','open'],['labHard','hard'],['labAuto','auto'],['labGod','god'],['labSmall','small']])bind(id,v=>c[k]=v==='1',false);
   scr.scrollTop=y;
@@ -706,7 +710,7 @@ function labMenu(keepScroll=false){
 function labStart(){
   if(!DEV||!labSession)return;close();labStop();const ss=labSession,c=ss.cfg,epoch=++ss.epoch;
   // 元のrunを参照も変更もしない。戦闘は通常のspec・derive・Battle.startを使う。
-  const r=C.newRun(c.course,ss.seed,c.hard);r.layer=+c.layer;r.char=c.char;r.bomb=c.bomb||null;r.balls=c.orbs.map(labOrb);r.perkSnapshot={};r.items=[];const p=C.derive(r,{});if(!c.small)p.small=0;r.hp=p.maxHp;
+  const r=C.newRun(c.course,ss.seed,c.hard);r.layer=+c.layer;r.char=c.char;if(r.char==='ion')r.ionMode=c.ionMode||'power';r.bomb=c.bomb||null;r.balls=c.orbs.map(labOrb);r.perkSnapshot={};r.items=[];const p=C.derive(r,{});if(!c.small)p.small=0;r.hp=p.maxHp;
   const type=['elite','boss'].includes(c.target)?c.target:'battle',n={type,r:0,id:'lab'},options=labEnemyOpts(c),enemy=options.some(([k])=>String(k)===String(c.enemy))?c.enemy:options[0]?.[0];
   const tray=$('tray');tray.innerHTML=r.balls.map(b=>`<span class="slot">${rimg(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('');tray.style.setProperty('--n',r.balls.length>8?6:Math.max(6,r.balls.length));tray.classList.toggle('many-orbs',r.balls.length>8);page('<p class="say" style="margin:auto">実験室を準備中…</p><button class="btn" id="labCancel">設定に戻る</button>');$('labCancel').onclick=()=>{labStop();labMenu();};
   document.body.classList.add('lab-active');$('devBtn').textContent='LAB';MUS.floor=r.layer;MUS.heat(0);MUS.play(type==='boss'?'boss_'+r.course:type==='elite'&&r.course!=='overworld'?'elite':'battle_'+r.course);

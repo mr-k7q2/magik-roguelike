@@ -16,15 +16,15 @@ const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc
 const Bt=ctx.Battle;
 
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7, a+' != '+b);
-const run=C.newRun('forest',19);run.char='ion';run.bomb='hole';
-const other={...C.newRun('forest',19),char:'',bomb:'hole'};
-const pi=C.derive(run),pn=C.derive(other);near(pi.spd/pn.spd,1.5);
+const run=C.newRun('forest',19);run.char='ion';run.ionMode='power';run.bomb='hole';
+const other={...C.newRun('forest',19),char:'',bomb:'hole'}; const normal={...C.newRun('forest',19),char:'ion',ionMode:'normal',bomb:'hole'};
+const pi=C.derive(run),pn=C.derive(other);const nI=C.derive(normal);near(nI.spd/pn.spd,1);assert(!C.ionPower(normal));assert(!C.ionPower({...normal,ionMode:undefined}));assert(C.initialBallChoices(normal).every(c=>c.n===1));near(pi.spd/pn.spd,1.5);
 for(const k of D.ELS){const q=C.mk(k,3,run),a=C.spec(q,pn),b=C.spec(q,pi);near(b.dmg/a.dmg,2);near(b.spd/a.spd,1.5);near(b.rangeScale/a.rangeScale,1.6);near(b.r/a.r,1.6);}
-const f=C.fused(C.mk('fire',3,run),C.mk('ice',3,run));near(C.spec(f,pi).dmg/C.spec(f,pn).dmg,2*1.08);
+const f=C.fused(C.mk('fire',3,run),C.mk('ice',3,run));near(C.spec(f,pi).dmg/C.spec(f,pn).dmg,2*1.08);near(C.spec(f,nI).dmg/C.spec(f,pn).dmg,1.08);
 assert(C.initialBallChoices(run).every(c=>c.n===3));assert(C.chooseInitialBall(run,C.initialBallChoices(run)[0].b));assert.equal(run.balls[0].lv,3);
 for(const q of [{k:'ball',b:'egg',n:1,r:0},{k:'evo',e:0,r:3},{k:'ball',b:'egg',n:2,r:0,duplicate:true}]){C.apply(run,q,{});assert(run.balls.every(b=>b.lv>=3));}
 const meta=C.normalizeMeta({c:{w_forest:1},ascBest:4,ascRecords:{forest:4}}),before=JSON.stringify(meta);run.ascension=D.ASCENSION.map(q=>q.id);run.hard=true;
- assert(C.recordAscClear(meta,run).excluded);assert.equal(JSON.stringify(meta),before);assert(C.achievementClear(run).every(([k])=>!k.startsWith('asc_')));assert(C.achievementClear(run).some(([k])=>k==='allclear'));assert(C.achievementClear(run).some(([k])=>k==='charhard_ion'));run.ascension=[];run.hard=false;
+ assert(C.recordAscClear(meta,run).excluded);assert.equal(JSON.stringify(meta),before);assert(C.achievementClear(run).every(([k])=>!k.startsWith('asc_')));assert(C.achievementClear(run).some(([k])=>k==='allclear'));assert(C.achievementClear(run).some(([k])=>k==='charhard_ion'));run.ascension=[];run.hard=false;normal.ascension=['move','hp'];const oldMeta=C.normalizeMeta({c:{}});assert.equal(C.recordAscClear(oldMeta,normal).pts,C.ascPts(normal.ascension));assert(C.achievementClear(normal).some(([k])=>k==='asc_mod_hp'));normal.ascension=[];
 const old={...run,balls:[C.mk('fire',1),C.mk('ice',6)]};assert(C.normalizeIonBalls(old));assert(!C.normalizeIonBalls(old));assert.deepEqual(old.balls.map(b=>b.lv),[3,6]);assert.equal(C.mk('fire',1,other).lv,1);
 async function init(r,shape='fire'){r.balls=[C.mk(shape,3)];await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:8,set:{auto:false,soft:true,shake:false},onEnd:noop});const B=Bt.B;B.manual=true;B.state='play';B.en=[];B.warn=[];B.wave=B.waves.length;B.eb=[];B.grw=[];B.small=[];B.wT=1e9;B.p.x=5.5;B.p.y=8.5;B.p.inv=0;B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));const e=Bt.addEnemy('rush',9,13);e.hp=e.max=1e6;e.frz=999;e.born=3;return B}
 const advance=n=>{for(let i=0;i<n;i++)Bt.tick(1/60)};
@@ -43,6 +43,6 @@ const bullet=(x,y)=>({x,y,vx:0,vy:0,t:0,l:10,dmg:10,r:.13,bn:0});
    const measure=async r=>{const b=await init(r,shape);b.p.x=3.5;b.p.y=8.5;b.aim=0;b.q=[b.slots[0]];b.qT=0;advance(1);const f=b.fm.find(q=>!q.mini);assert(f);const field=shape==='quake'?'rad':shape==='wave'?'d':shape==='sat'?'o':shape==='virus'?'travel':'x';const before=f[field]||0;advance(4);const speed=f[field]-before,range=f.range;Bt.draw();Bt.stop();return{speed,range}};
    const a=await measure(other),b=await measure(run);near(b.speed/a.speed,1.5);near(b.range/a.range,1.6);
  }
- B=await init(other);hp=B.hp;assert(!B.p.orbBarrier);Bt.damage(10);assert(B.hp<hp);Bt.bomb();const regular=bullet(9.1,8.5);B.eb.push(regular);advance(20);assert.equal(regular.x,9.1);assert(!regular.dead);Bt.stop();
+ B=await init(normal);hp=B.hp;B.q=[B.slots[0]];B.qT=0;advance(1);assert.equal(B.balls.length,1);assert(!B.ionEchoN);assert(!B.p.orbBarrier);Bt.damage(10);assert(B.hp<hp);Bt.bomb();const regular=bullet(9.1,8.5);B.eb.push(regular);advance(20);assert.equal(regular.x,9.1);assert(!regular.dead);Bt.stop();
  console.log('PASS Ion exact orb stats all attributes, level floor and legacy migration, one regenerating shield contact/projectile, real placed bomb blank + new projectile suction until detonation, non-Ion unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});

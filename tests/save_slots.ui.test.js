@@ -74,4 +74,9 @@ b.ui.set.hard=true;b.ui.title();b.click('nw');assert.match(b.screen(),/鏡の大
 console.log('OK mirror and Overworld displayed ratings 8/10 and 15/20');
 
 // Only Ion's old save levelling changes; all other fields survive and repeat loads are idempotent.
-const ionLegacy={...legacyRun,char:'ion',balls:[C.mk('fire',1),C.mk('ice',5)],bomb:'hole'};mem.set(rkey(1),JSON.stringify(ionLegacy));mem.set('mahoudama.selectedSlot','1');b=boot();assert.deepEqual(clone(b.ui.run.balls.map(q=>q.lv)),[3,5]);const upgradedIon=clone(get(rkey(1)));assert.deepEqual(upgradedIon,{...ionLegacy,balls:ionLegacy.balls.map(q=>({...q,lv:Math.max(3,q.lv)}))});b=boot();assert.deepEqual(get(rkey(1)),upgradedIon);console.log('OK old Ion save migrated independently and preserved');
+const ionLegacy={...legacyRun,char:'ion',ionMode:'power',balls:[C.mk('fire',1),C.mk('ice',5)],bomb:'hole'};mem.set(rkey(1),JSON.stringify(ionLegacy));mem.set('mahoudama.selectedSlot','1');b=boot();assert.deepEqual(clone(b.ui.run.balls.map(q=>q.lv)),[3,5]);const upgradedIon=clone(get(rkey(1)));assert.deepEqual(upgradedIon,{...ionLegacy,balls:ionLegacy.balls.map(q=>({...q,lv:Math.max(3,q.lv)}))});b=boot();assert.deepEqual(get(rkey(1)),upgradedIon);console.log('OK old Ion save migrated independently and preserved');
+
+// A pre-update Ion save keeps original stats/ascension eligibility. New selections are persisted per run.
+const prePower={...legacyRun,char:'ion',bomb:'hole',balls:[C.mk('fire',1)]};mem.set(rkey(1),JSON.stringify(prePower));b=boot();assert(!C.ionPower(b.ui.run));assert.equal(b.ui.run.balls[0].lv,1);
+const chooseMode=(mode)=>{mem.set(rkey(2),JSON.stringify(C.newRun('forest',770)));mem.set(mkey(2),JSON.stringify({c:{w_overworld:1}}));mem.set('mahoudama.selectedSlot','2');b=boot();b.click('go');assert.match(b.screen(),/イオンの姿/);b.click(mode==='normal'?'ionNormal':'ionPower');b.char('ion');assert.equal(b.ui.run.ionMode,mode);assert.equal(get(rkey(2)).ionMode,mode);b=boot();assert.equal(b.ui.run.ionMode,mode);};
+chooseMode('normal');chooseMode('power');console.log('OK character-select mode toggle, per-run reload, legacy normal eligibility');

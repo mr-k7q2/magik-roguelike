@@ -31,7 +31,7 @@ const bodyClear=(B,e)=>{
  C.count(m,'w_overworld');assert(C.charUnlocked(m,'ion'));assert(!C.storyKind(m,r,'victory'));
  assert(!C.charUnlocked(C.normalizeMeta({c:{boss_overworld_2:1}}),'ion'));
  const ch=D.CHARS.find(c=>c.id==='ion');assert(D.BOMBS[ch.bomb]&&D.BALLS[ch.ball]&&D.MOVE.ion.fly);
- const p=C.derive(r),ion=C.derive({...r,char:'ion'});
+ const p=C.derive(r),ion=C.derive({...r,char:'ion',ionMode:'power'});
  for(let n=1;n<=4;n++){
   const ball=C.mk('rainbow',2);if(n>1)ball.c='wind';ball.x=['mirror','star'].slice(0,Math.max(0,n-2));
   const a=C.spec(ball,p),b=C.spec(ball,ion);assert(Math.abs(b.dmg/a.dmg-2*(1+.08*(n-1)))<1e-9);
