@@ -860,7 +860,8 @@ const OUTER_SOUND_VALUES=[
 const OUTER_SOUNDS=OUTER_SOUND_VALUES.map(([cp,ipa,kana],i)=>({id:String(i+1).padStart(2,'0'),glyph:String.fromCharCode(cp),ipa,kana}));
 const OUTER_ALPHABET=Object.fromEntries(OUTER_SOUNDS.map(q=>[q.id,q.glyph]));
 const outerRead=glyph=>{const units=Array.from(glyph).map(g=>OUTER_SOUNDS.find(q=>q.glyph===g)).filter(Boolean);return {reading:units.map(q=>q.ipa).join('·'),kana:units.map(q=>q.kana).join('・')};};
-const OUTER_MARKS=Object.fromEntries([['存在',0xE201],['異相',0xE21C],['融合',0xE21D],['時間',0xE21E],['逆転',0xE21F],['概念',0xE220],['終端',0xE221]].map(([name,cp])=>[name,String.fromCharCode(cp)]));
+const OUTER_MARK_GROUPS=[{name:'共通',marks:['存在','異相','融合','時間','逆転','概念','終端']},{name:'上位・エリート',marks:['捕食','屈折','記憶','群体','矛盾','因果']},{name:'極位・ボス',marks:['創生','境界支配','支配','法則','原初','事象終結']}];
+const OUTER_MARKS=Object.fromEntries(OUTER_MARK_GROUPS.flatMap(q=>q.marks).map((name,i)=>[name,String.fromCharCode(i===0?0xE201:0xE21B+i)]));
 const OUTER_NAME_SIGNS={
  '晶膜の漂流者':[3,28,5], '歩く境界線':[4,31,6],
  '反芻する花骨':[5,29,7], '反響の獣':[6,31,8], '殻の中の海':[7,29,9], '擬態する光藻':[8,28,10],
@@ -869,11 +870,11 @@ const OUTER_NAME_SIGNS={
  '冷炎の角王':[17,31,19,11], '小鬼の群体長':[18,29,20,12], '湾曲する使者':[19,31,21,13], '胞艦の船長':[20,29,22,14],
  '崩壊の法則':[21,32,23], '時間の抜け殻':[22,30,24], '因果の結び目':[23,32,25], '忘却の穴':[24,33,26],
  '異化したウロボロス':[25,30,27,16], '重力のアトラス':[26,32,3,17], '影となったナルキッソス':[27,31,4,18], '神話の断片群体':[3,29,19,5],
- '膜の捕食者':[4,28,20,6], '屈折する旅人':[5,31,21,7], '上書きされた記憶':[6,30,22,8], '群体の王':[7,29,23,9],
- '相反する存在':[8,31,24,10], '運命の織り手':[9,30,25,11],
- '混生の母胎':[10,29,26,29,12], '境界の脱皮者':[11,28,27,31,13],
- '異相の王冠':[12,28,3,29,14], '生存圧の化身':[13,32,4,29,15],
- '名付けられぬ原初':[14,30,5,32,16,17], '事象の終端':[15,32,6,33,17,18],
+ '膜の捕食者':[4,34,20,6], '屈折する旅人':[5,35,21,7], '上書きされた記憶':[6,36,22,8], '群体の王':[7,37,23,9],
+ '相反する存在':[8,38,24,10], '運命の織り手':[9,39,25,11],
+ '混生の母胎':[10,40,26,29,12], '境界の脱皮者':[11,41,27,31,13],
+ '異相の王冠':[12,42,3,29,14], '生存圧の化身':[13,43,4,29,15],
+ '名付けられぬ原初':[14,44,5,32,16,17], '事象の終端':[15,45,6,33,17,18],
 };
 const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=String.fromCharCode(...signs.map(n=>0xE200+n));return [name,{glyph,system:'outer',meaning:name,...outerRead(glyph)}];}));
 // Only distinctive spellcasters and mystic bosses bear these old-world true names.
@@ -901,6 +902,6 @@ const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep 
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
 
-const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_MARKS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,7 +6,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 out=Path(__file__).resolve().parent.parent/'docs/font'
-fb=FontBuilder(1000,isTTF=True);names=['.notdef','space']+[f'outer{k}' for k in range(34)];fb.setupGlyphOrder(names);fb.setupCharacterMap({32:'space',**{0xE200+k:f'outer{k}' for k in range(34)}});glyphs={}
+fb=FontBuilder(1000,isTTF=True);names=['.notdef','space']+[f'outer{k}' for k in range(46)];fb.setupGlyphOrder(names);fb.setupCharacterMap({32:'space',**{0xE200+k:f'outer{k}' for k in range(46)}});glyphs={}
 def make(fn):
  p=TTGlyphPen(None);fn(p);return p.glyph()
 def shape(p,cmds):
@@ -118,8 +118,34 @@ def n32(p):
  shape(p,[('M',(127,478)),('Q',(312,770),(460,815)),('Q',(633,761),(743,478)),('Q',(637,224),(465,140)),('Q',(278,234),(127,478)),('Z',)]);oval(p,436,478,167,139,False);poly(p,[(356,476),(436,555),(521,476),(436,396)]);
 def n33(p):
  shape(p,[('M',(105,825)),('Q',(555,881),(734,603)),('Q',(794,397),(592,231)),('L',(382,126)),('L',(201,282)),('Q',(378,405),(367,561)),('Q',(326,694),(105,825)),('Z',)]);oval(p,538,575,81,102,False)
-new_glyphs=[n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22,n23,n24,n25,n26,n27,n28,n29,n30,n31,n32,n33]
-assert len(new_glyphs)==31
+# Higher existence marks: complex but legible at name size. Elite and boss signs
+# carry concepts unavailable to ordinary life; they remain unspoken.
+def n34(p): # predation
+ shape(p,[('M',(109,761)),('Q',(411,886),(713,695)),('L',(744,498)),('L',(551,508)),('L',(479,708)),('L',(397,502)),('L',(268,527)),('Q',(181,591),(109,761)),('Z',)]);gest(p,(108,[(164,388),(414,179),(692,374)]))
+def n35(p): # refraction
+ poly(p,[(485,849),(733,555),(605,426),(378,693)]);poly(p,[(278,752),(477,536),(344,393),(126,632)]);gest(p,(105,[(169,391),(419,218),(694,327)]))
+def n36(p): # memory
+ shape(p,[('M',(132,793)),('L',(710,793)),('L',(710,641)),('L',(290,641)),('L',(290,438)),('L',(572,438)),('L',(572,274)),('L',(290,274)),('L',(290,141)),('L',(132,141)),('Z',)]);ring(p,638,247,84,98,34,48)
+def n37(p): # collective
+ ring(p,426,671,201,168,84,65);ring(p,279,340,180,175,75,75);ring(p,586,340,180,175,75,75);gest(p,(114,[(424,511),(426,406)]),(111,[(335,409),(525,409)]))
+def n38(p): # contradiction
+ shape(p,[('M',(127,774)),('Q',(522,846),(731,670)),('L',(633,500)),('Q',(469,655),(292,597)),('L',(413,450)),('L',(192,403)),('Q',(88,547),(127,774)),('Z',)]);shape(p,[('M',(724,187)),('Q',(338,115),(129,293)),('L',(224,463)),('Q',(380,308),(562,366)),('L',(439,517)),('L',(659,560)),('Q',(768,417),(724,187)),('Z',)]);
+def n39(p): # causality
+ ring(p,293,619,196,216,74,90);ring(p,555,341,203,199,76,77);gest(p,(135,[(408,476),(476,433)]));
+def n40(p): # creation
+ ring(p,425,497,319,322,200,208);gest(p,(125,[(425,238),(425,440),(425,755)]),(104,[(425,498),(252,636),(196,723)]),(104,[(425,498),(605,639),(657,727)]));poly(p,[(425,742),(357,594),(491,594)]);
+def n41(p): # command of boundaries
+ shape(p,[('M',(117,805)),('L',(735,805)),('L',(735,145)),('L',(117,145)),('Z',)]);poly(p,[(265,662),(265,289),(588,289),(588,662)]);gest(p,(122,[(428,279),(428,668)]),(99,[(265,479),(588,479)]))
+def n42(p): # dominion
+ shape(p,[('M',(114,800)),('L',(285,670)),('L',(426,871)),('L',(566,670)),('L',(735,800)),('L',(687,386)),('L',(162,386)),('Z',)]);oval(p,425,592,81,74,False);gest(p,(133,[(170,243),(687,243)]))
+def n43(p): # law
+ ring(p,426,493,322,330,200,210);ring(p,426,493,125,123,56,56);gest(p,(102,[(426,815),(426,615)]),(102,[(426,370),(426,175)]),(102,[(107,493),(303,493)]),(102,[(549,493),(745,493)]))
+def n44(p): # primal origin
+ shape(p,[('M',(424,864)),('Q',(768,816),(762,522)),('Q',(752,200),(420,124)),('Q',(113,129),(108,414)),('Q',(106,659),(362,722)),('Q',(666,809),(668,519)),('Q',(653,311),(431,276)),('Q',(225,270),(225,438)),('Q',(233,590),(398,601)),('Q',(505,607),(510,496)),('Q',(485,421),(409,447)),('Q',(452,528),(357,508)),('Q',(298,466),(363,404)),('Q',(523,320),(573,482)),('Q',(635,703),(384,692)),('Q',(173,659),(173,424)),('Q',(174,242),(434,253)),('Q',(699,265),(698,525)),('Q',(697,784),(424,864)),('Z',)]);
+def n45(p): # conclusion of phenomena
+ ring(p,425,498,322,312,200,189);shape(p,[('M',(425,767)),('L',(640,499)),('L',(425,230)),('L',(212,499)),('Z',)]);poly(p,[(425,590),(344,499),(425,405),(507,499)]);gest(p,(105,[(425,811),(425,690)]),(105,[(425,291),(425,168)]))
+new_glyphs=[n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22,n23,n24,n25,n26,n27,n28,n29,n30,n31,n32,n33,n34,n35,n36,n37,n38,n39,n40,n41,n42,n43,n44,n45]
+assert len(new_glyphs)==43
 for idx,draw in enumerate(new_glyphs,3):glyphs[f'outer{idx}']=make(draw)
 for n,f in [('.notdef',lambda p:None),('space',lambda p:None),('outer0',g0),('outer1',g1),('outer2',g2)]:glyphs[n]=make(f)
 fb.setupGlyf(glyphs);fb.setupHorizontalMetrics({n:(850 if n not in ('.notdef','space') else 350,0) for n in names});fb.setupHorizontalHeader(ascent=930,descent=-120);fb.setupNameTable({'familyName':'Outside Script','styleName':'Regular','uniqueFontIdentifier':'LittleHexesOutsideScript1','fullName':'Outside Script Regular','psName':'OutsideScript-Regular'});fb.setupOS2(sTypoAscender=930,sTypoDescender=-120,usWinAscent=930,usWinDescent=120);fb.setupPost();fb.setupMaxp();fb.save(out/'outside-script.ttf');font=TTFont(out/'outside-script.ttf');font.flavor='woff';font.save(out/'outside-script.woff')
