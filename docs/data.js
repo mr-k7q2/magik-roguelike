@@ -731,7 +731,7 @@ const CHARS = [
   {id: 'hoshi',  name: 'ホシ',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '破壊壁を壊すとHP +2・種の小玉生成。壁からのアイテム出現率上昇'},
   {id: 'curse',  name: '呪いの子',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
-  {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'移動速度1.5倍・玉威力+50%／速度+40%／範囲+35%・玉は最低Lv3・再生バリア（3秒）・ブラックホールで敵弾を吸引。追加属性ごとに直接威力+8%（最大+24%）'},
+  {id: 'ion', name: 'イオン', ball:'rainbow', bomb:'hole', col:'#8fe1c9', tr:'移動速度1.5倍・玉威力2倍／速度+50%／範囲+60%・追加発射・玉は最低Lv3・再生バリア（1.5秒）・ブラックホールで敵弾を吸引。追加属性ごとに直接威力+8%（最大+24%）。アセンション達成・実績は対象外。'},
 ];
 /* 呪いの子: カースの悪い効果が反転したときの効果（数字は仮）。そのまま反転できないものは別の良い効果にする */
 const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダメージ -25%', crown:'戦闘開始時 HP +6', flame:'HPの回復量が1.5倍', star:'敵のHP -15%', blood:'最大HP +20', mirror:'敵弾の速度 -20%',

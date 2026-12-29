@@ -117,6 +117,7 @@ const ascOpen=(meta,k,dev=false)=>{const q=D.ASCENSION.find(q=>q.id===k);return 
 const ascGoal=meta=>D.ASC_TARGETS.find(n=>n>(meta.ascBest||0))||null;
 const ascSelection=(meta,dev=false)=>ascIds(meta.ascension).filter(k=>ascOpen(meta,k,dev));
 function recordAscClear(meta,run){
+ if(run.char==='ion'){run.ascResult={excluded:true};return run.ascResult;}
  normalizeMeta(meta);const pts=ascPts(run.ascension),prior=meta.ascBest||0,course=run.course;
  if(pts>0&&D.COURSES.some(q=>q.id===course))meta.ascRecords[course]=Math.max(meta.ascRecords[course]||0,pts);
  meta.ascBest=Math.max(prior,pts);
@@ -206,7 +207,7 @@ function achievementBattle(run,r){
   if(r.win){add('wins');if(r.boss&&r.rareBoss&&D.BOSS_RARE.some(q=>q.id===r.rareBoss))add('rare_boss_'+r.rareBoss);if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}
   return list;
 }
-function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=ascEffectiveIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.filter(k=>D.ASC_LEGACY.includes(k)).length>=n)list.push(['asc_level_'+n,1]);for(const n of D.ASC_TARGETS)if(ascPts(ids)>=n)list.push(['asc_points_'+n,1]);if(run.course==='overworld'&&run.hard&&ascPts(ids)>=30)list.push(['asc_overworld_30hard',1]);}return list;}
+function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=run.char==='ion'?[]:ascEffectiveIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.filter(k=>D.ASC_LEGACY.includes(k)).length>=n)list.push(['asc_level_'+n,1]);for(const n of D.ASC_TARGETS)if(ascPts(ids)>=n)list.push(['asc_points_'+n,1]);if(run.course==='overworld'&&run.hard&&ascPts(ids)>=30)list.push(['asc_overworld_30hard',1]);}return list;}
 // ---- 能力
 const BADK = ['heart', 'chain', 'eye', 'crown', 'flame', 'star', 'blood', 'mirror', 'hunger', 'shackle', 'frenzy', 'ghost', 'thorn', 'swarm', 'wrath', 'hunted', 'lamp', 'sand', 'night', 'mask', 'greed', 'oath', 'echo'];
 const hexes = run => run && run.hard ? [...new Set((Array.isArray(run.hexes)?run.hexes:[]).filter(k=>Object.hasOwn(D.HEXES,k)))] : [];
@@ -288,7 +289,7 @@ const normalBallDesc = x => x.e2 != null ? D.EVOS[x.e].desc + '／' + D.EVOS[x.e
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
-  if(P.trait==='ion')P={...P,atk:P.atk*1.5,bspd:P.bspd*1.4};
+  if(P.trait==='ion')P={...P,atk:P.atk*2,bspd:P.bspd*1.5};
   const L = x.lv, l = els(x), o = {img: ballImg(x), col: ballCol(x), dots: ballDots(x), dmg: 10 * (1 + .34 * (L - 1)) * P.atk, spd: 7 * P.bspd, crit: P.crit, r: .2, bounce: P.bounce,
     burn: 0, ice: 0, freeze: 0, chain: 0, pierce: false, split: 0, boom: 0, poison: 0, grow: 0, home: 0, vamp: 0, accel: 0, bug: 0, seed: 0, grav: 0, wind: 0, evo: x.e, els: l, form: D.BALLS[l[0]] && D.BALLS[l[0]].form || (l[0] === 'laser' ? 'beam' : l[0] === 'blade' ? 'spin' : 'ball')}; /* 土台の属性で、撃つカタチが決まる */
   const add = (el, i) => {
@@ -319,7 +320,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
   if (P.burn) o.burn += 2.5 * P.atk;
   if (jackpotOf(x)) o.jackpot = x.j;
   // 高難易度Lv7〜10の追加成長。半径・距離の倍率は1.1〜1.4。
-  o.formRank=formRank(x)||1;o.rangeScale=rangeScale(L)*(P.trait==='ion'?1.35:1);if(P.trait==='ion')o.ionTempo=1.4;o.r*=o.rangeScale;if(o.boom)o.boom*=o.rangeScale;if(o.grav)o.grav*=o.rangeScale;
+  o.formRank=formRank(x)||1;o.rangeScale=rangeScale(L)*(P.trait==='ion'?1.6:1);if(P.trait==='ion')o.ionTempo=1.5;o.r*=o.rangeScale;if(o.boom)o.boom*=o.rangeScale;if(o.grav)o.grav*=o.rangeScale;
   return o;
 }
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
