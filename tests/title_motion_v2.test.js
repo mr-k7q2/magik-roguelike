@@ -103,6 +103,19 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  assert.equal(slow.box.children[1].dataset.pose,'c_pair_rise');
  tick(b+510);assert.equal(slow.box.children[1].dataset.pose,'c_pair_push');resolve();await Promise.resolve();tick(b+610);assert.equal(slow.box.children[1].dataset.pose,'c_pair_leap');
  readyLater.clear();console.log('OK デコード遅延で無表示にならず、遅れて届いた古い姿を出さない');
+ // Real page replacement: the old canvas disconnects while the cover is fully opaque.
+ const landing=setup();await Promise.resolve();advance(16,416);let landed=0;
+ R.enter(()=>{assert.equal(flash?.style.opacity,'1');landing.cv.isConnected=false;landed++;});
+ const at=now;advance(at+16,at+1968);assert.equal(landed,1);assert.equal(flash?.style.opacity,'1');
+ tick(at+2020);assert.equal(flash?.style.opacity,'0');assert.match(flash?.style.transition,/\.56s/);
+ tick(at+2612);assert.equal(flash,null);assert.equal(landed,1);
+ // Throttled background/repaint path: fallback must cover before callback, and only once.
+ const slowLanding=setup();await Promise.resolve();advance(16,320);let skipped=0;
+ R.enter(()=>{assert.equal(flash?.style.opacity,'1');slowLanding.cv.isConnected=false;skipped++;});
+ now=2600;runTimers();now=2616;runTimers();assert.equal(skipped,1);
+ now=2670;runTimers();assert.equal(flash?.style.opacity,'0');
+ now=3280;runTimers();assert.equal(flash,null);assert.equal(skipped,1);
+ console.log('OK 鏡の光で覆った状態で画面を交換、短い連続フェード、描画停止時のフォールバックも一度だけ');
  const reduced=setup(true);await Promise.resolve();advance(16,400);
  assert.ok(reduced.box.children.every(el=>!el.children.some(x=>x.className==='wind')));
  let short=0;R.enter(()=>short++);advance(416,752);assert.equal(short,1);assert.deepEqual(sounds.map(x=>x[0]),['gateLift','gateFinal']);

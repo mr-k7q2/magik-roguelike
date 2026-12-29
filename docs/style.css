@@ -415,3 +415,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .story-scene.hoshi .story-ritual-copy{animation:storyRitualCopy 5.9s linear both!important}
 .story-scene.lunaRescue .story-cage{animation:softCage 4.4s linear both!important}
 }
+
+/* 鏡を通過した直後と冒険の初期選択だけ、軽く滑り込ませる。既存画面の日常操作はそのまま。 */
+.page.entry-arrive{animation:entryArrive .46s cubic-bezier(.2,.75,.35,1) both}
+@keyframes entryArrive{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.page.entry-arrive{animation:entrySoft .16s ease-out both}}
+@keyframes entrySoft{from{opacity:0}to{opacity:1}}
+.page.entry-arrive.entry-soft{animation:entrySoft .16s ease-out both}
