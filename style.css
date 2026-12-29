@@ -640,3 +640,10 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 .dex-name-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0;color:var(--soft);font-size:12px;font-weight:900}.dex-name-switch .btn{min-height:36px;flex:0 0 auto;padding:5px 10px;font-size:13px;line-height:1.2}.dex-name-switch .btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 /* 追加候補を持つ契約：4枚は横画面でも圧縮しすぎない。 */
 @media(min-width:640px){.cards:has(>.card:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Mirror glyphs occupy a distinct PUA block; their outlines are already reflected. */
+@font-face{font-family:MirrorNevra;src:url('font/mirror-nevra.woff?v=1') format('woff'),url('font/mirror-nevra.ttf?v=1') format('truetype');font-display:block;unicode-range:U+E140-E15F}
+.mirror-glyph,#bossName.mirror-glyph{font-family:MirrorNevra,system-ui,sans-serif;font-weight:normal;letter-spacing:0}
+.dx .mirror-glyph{line-height:1.4}.lang-example .mirror-glyph{font-size:21px;line-height:1.4}
+.enemy-script-select,.enemy-script-select option{font-family:OutsideScript,Nevra,MirrorNevra,system-ui,sans-serif}
+.mirror-language-sample{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
