@@ -72,22 +72,31 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  assert.ok(fs.existsSync(path.join(assetDir,'hero_title_broom.webp')));
  const {sc,box}=setup();await Promise.resolve();
  const windSets=box.children.map(()=>new Set());
- advance(16,1456,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined)windSets[i].add(+c.dataset.frame);}));
- assert.ok(windSets.every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s])));
+ advance(16,2368,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined)windSets[i].add(+c.dataset.frame);}));
+ // Hero uses only the gentle wind samples; pair/trio keep their original eight animated drawings.
+ assert.deepEqual([...windSets[0]].sort((a,b)=>a-b),[0,1,7]);
+ assert.ok(windSets.slice(1).every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s])));
  assert.ok(box.children.every(e=>e.classList.contains('windy')));
  const lastDraws=box.children.map(e=>e.children.find(x=>x.className==='wind').draws.at(-1));
- for(let i=0;i<3;i++){const [im,sx,sy,sw,sh]=lastDraws[i],q=R.GROUPS[i];assert.equal(im.src,R.asset(q.wind));assert.equal(sx%q.size[0],0);assert.equal(sy,0);assert.equal(sw,q.size[0]);assert.equal(sh,q.size[1]);}
- console.log('OK 全3組の8コマを直接描画、位相・周期が異なる（画素変形なし）');
- let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[];let separate=false, merged=false;
+ for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert.equal(im.src,R.asset(q.wind));assert.equal(sx%q.size[0],0);assert.equal(sy,0);assert.equal(sw,q.size[0]);assert.equal(sh,q.size[1]);
+   const c=box.children[i].children.find(x=>x.className==='wind'),fit=q.windFit||[1,0,0];
+   assert.equal(dx,fit[1]*c.width/q.size[0]);assert.equal(dy,fit[2]*c.height/q.size[1]);assert.equal(dw,c.width*fit[0]);assert.equal(dh,c.height*fit[0]);}
+ assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>820);
+ assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_reach_broom')[0]);
+ console.log('OK 主人公の穏やかな3コマを固定アンカーで描画、他の2組は8コマの風を維持（画素変形なし）');
+ let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false;
  advance(base+16,base+1952,16,()=>{
    box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);});
    const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
+   if(hero.classList.contains('launched')){heroXs.push(parseFloat(hero.style.left));heroTilts.push(+hero.style.transform.match(/rotate\(([^)]+)deg\)/)[1]);}
    if(broom)separate=true;
    if(/reach_broom|catch_broom|mount_broom|title_dive/.test(hero.dataset.pose)){assert.equal(broom,false,'duplicate broom');merged=true;}
    cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
  });
  for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
- assert.ok(separate&&merged);assert.equal(done,1);assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[0,3,6]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
+ assert.ok(separate&&merged);assert.equal(done,1);
+ assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
+ assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[0,3,6]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
  assert.ok(sounds.find(x=>x[0]==='gateFinal')[2]>sounds.filter(x=>x[0]==='gateStep').at(-1)[2]);
  assert.ok(cams.every((v,i)=>v<=2.25&&(!i||v>=cams[i-1])));assert.equal(cams.at(-1),2.25);
  assert.ok(flashes.every((v,i)=>!i||v>=flashes[i-1]));assert.equal(flashes.at(-1),1);

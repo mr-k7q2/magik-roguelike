@@ -3,7 +3,7 @@
    嵐: 暗い雲が速さのちがう層で横へ流れる・遠くの稲光は短く穏やか（全画面の白い点滅はしない）・砂粒と埃の風の線（手前ほど速い）。
    6人は3つの組で待つ（主人公ひとり／炎と氷が肩を貸しあう2人／モカとネコが倒れたキノコを介抱する3人）。
    遠近: 背景の階段の段ごとに、足の高さで大きさが決まる（同じ段なら原画どうしの体格の比のまま、奥の段ほど小さい）。
-   風: 風下へ服・髪・帽子がたなびく8枚の描き下ろし。足と頭の位置をそろえ、3組の周期と位相をずらす。
+   風: 描き下ろし8枚から主人公は穏やかな3コマだけを使い、他の2組は8枚の風を維持。足と頭を合わせる。
    「はじめる」で 2人と3人の組が立ち上がり、3組がそれぞれひとかたまりのまま、別の弧で鏡へ飛び込む（縮み方は奥行きと鏡までの距離に合わせる）。
    動きを減らす設定は0.35秒、嵐も風も止める。 */
 const RIT = (() => {
@@ -18,13 +18,15 @@ const RIT = (() => {
      画像名は新しい版の専用ディレクトリで解決（更新前のブラウザキャッシュを使わない）。
      poses: ボタンを押してからの時刻[ms]。主人公は空中で箒を掴み、他の組は肩を貸したままゆっくり鏡へ向く。 */
   const GROUPS = [
-    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 480, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 1.05, phase: 0, poses: [[100,'hero_title_crouch'], [280,'hero_title_push'], [480,'hero_title_rise'], [590,'hero_title_reach_broom'], [735,'hero_title_catch_broom'], [880,'hero_title_mount_broom'], [1010,'hero_title_c_title_dive']]},
+    // 主人公だけは風に踏ん張る。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
+    // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
+    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 480, dur: 920, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 300, broomReach: 650, poses: [[150,'hero_title_crouch'], [330,'hero_title_push'], [480,'hero_title_rise'], [650,'hero_title_reach_broom'], [820,'hero_title_catch_broom'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
     {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
   const ASSET = n => `assets/title-motion-v2/${n}.webp`;
   const poseAt = (q, el) => q.poses.reduce((name, [at, pose]) => el >= at ? pose : name, q.wait);
-  const windFrame = (q, t) => Math.floor((t / q.period + q.phase) * 8) % 8;
+  const windFrame = (q, t) => { const n = Math.floor((t / q.period + q.phase) * 8) % 8; return q.windOrder ? q.windOrder[n] : n; };
   const MIRROR = 'c_mirror_sacred', MR = 1384 / 1016;
   const MIR = {cx: .47, cy: .495, rx: .335, ry: .35, rot: .03}; // 鏡の絵の中の、鏡面の楕円（絵の幅・高さに対する割合と傾き）
   const DUR = 820, D = 1950, D_SOFT = 350;
@@ -40,9 +42,12 @@ const RIT = (() => {
   /* 組ごとの弧。進み u で鏡の中心へ。大きさは遠近どおり（endScale は鏡の奥行きでの大きさ÷その組の大きさ）、最後に鏡の中へ吸いこまれて消える。テストのため純粋な関数 */
   function flightPoint(start, target, progress, index, width, endScale = .45){
     const u = clamp01(progress), q = u * u * (3 - 2 * u), wave = Math.sin(Math.PI * u), inn = Math.pow(clamp01((u - .78) / .22), 1.5);
-    return {x: start.x + (target.x - start.x) * q + (index - 1) * width * .07 * wave,
-      y: start.y + (target.y - start.y) * q - Math.max(30, width * (.10 + index * .035)) * wave,
-      scale: 1 / (1 + q * (1 / endScale - 1)) * (1 - .9 * inn), tilt: (target.x >= start.x ? 1 : -1) * (10 + index * 6) * wave,
+    // 主人公は後ろへ振りかぶらず、箒の方へまっすぐ進む。体を大きく傾けない。
+    // 2人・3人組の元の弧と傾きはそのまま。
+    const hero=index===0, lift=hero?Math.max(20,width*.062)*wave*wave:Math.max(30,width*(.10+index*.035))*wave;
+    return {x: start.x + (target.x - start.x) * q + (hero ? 0 : (index - 1) * width * .07 * wave),
+      y: start.y + (target.y - start.y) * q - lift,
+      scale: 1 / (1 + q * (1 / endScale - 1)) * (1 - .9 * inn), tilt: (target.x >= start.x ? 1 : -1) * (hero ? 3.5*wave*wave : (10 + index * 6) * wave),
       opacity: u < .80 ? 1 : Math.max(0, (1 - u) / .20)};
   }
   /* 段の大きさ: 足の高さ y での倍率（3人組の床が1） */
@@ -117,7 +122,7 @@ const RIT = (() => {
           const pose = poseAt(f.gr, el);
           if (pose !== f.pose) swap(f, pose);
           if (f.gr.id === 'blue') flyBroom(f, el);
-          const u = clamp01((el - f.lag) / DUR);
+          const u = clamp01((el - f.lag) / (f.gr.dur || DUR));
           if (u <= 0) continue;
           if (!f.leapt){ f.leapt = true; f.el.classList.add('launched'); }
           const p = flightPoint(f, {x: cx, y: cy}, u, f.i, A.W, f.end);
@@ -177,11 +182,11 @@ const RIT = (() => {
      時刻でなく実際の姿の交換成功を境界にするので、2本の箒を描画しない。 */
   function flyBroom(f, el){
     if (['hero_title_reach_broom','hero_title_catch_broom','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)) { if (f.broom) f.broom.remove(); f.broom = null; return; }
-    if (el < 260) return;
+    const from=f.gr.broomStart||260, to=f.gr.broomReach||590; if (el < from) return;
     const a = f.pre.hero_title_broom;
     if (!f.broom && a && a.ready) { f.broom = a.im; f.broom.className = 'broom'; f.el.appendChild(f.broom); }
     if (!f.broom) return;
-    const u = clamp01((el - 260) / 330), sm = u * u * (3 - 2 * u);
+    const u = clamp01((el - from) / (to - from)), sm = u * u * (3 - 2 * u);
     /* 最後の位置・向き・大きさをreachの箒に合わせる。移動中は主人公の絵より後ろ。 */
     f.broom.style.width = f.k * (190 + 140 * sm) + 'px';
     f.broom.style.left = f.k * (-390 + 410 * sm) + 'px';
@@ -196,7 +201,7 @@ const RIT = (() => {
   function collectCast(){ const box = cv.parentNode.querySelector('#cast'); if (!box) return []; box.classList.add('diving');
     return [...box.querySelectorAll('span[data-g]')].map((el, i) => { const gr = GROUPS.find(q => q.id === el.dataset.g), im = el.querySelector('img'), d = A.groups[gr.id] ? A.depth(A.groups[gr.id][1]) : 1;
       return {el, im, pose: gr.wait, gr, i, x: el.offsetLeft, y: el.offsetTop, h: el.offsetHeight, k: el.offsetHeight / gr.size[1], lag: gr.lag, end: A.mr / d, pre: el._pre || {}, leapt: false, hit: false, broom: null}; }); }
-  /* 全身8コマを正確に切り出すだけ。画素のwarpや全体の揺れは使わない。
+  /* 描き下ろした風コマを正確に切り出すだけ。主人公の表示だけ足元に固定する一律の補正を加え、画素のwarpや全体の揺れは使わない。
      初めて描画できたフレームと同時に画像からcanvasへ切り替え、待機終了まで同じアンカーを使う。
      4480/5280/5840pxのシートを巨大DOMレイヤーにせず、小さい表示サイズに直接描く。 */
   function wind(el, q){
@@ -207,7 +212,7 @@ const RIT = (() => {
       const d = Math.min(1.5, devicePixelRatio || 1), w = Math.round(el.offsetWidth * d), h = Math.round(el.offsetHeight * d); if (w < 4 || h < 4) return;
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; ix = -1; }
       const n = windFrame(q, t);
-      if (ix !== n){ ctx.clearRect(0, 0, w, h); ctx.drawImage(a.im, n * q.size[0], 0, ...q.size, 0, 0, w, h); ix = n; cvs.dataset.frame = String(n); }
+      if (ix !== n){ const [scale,dx,dy]=q.windFit||[1,0,0]; ctx.clearRect(0, 0, w, h); ctx.drawImage(a.im, n * q.size[0], 0, ...q.size, dx*w/q.size[0], dy*h/q.size[1], w*scale, h*scale); ix = n; cvs.dataset.frame = String(n); }
       el.classList.add('windy');
     };
     const w = {el, step, reset: () => { ix = -1; }}; el._wind = w; winds.push(w); return w;

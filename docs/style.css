@@ -232,7 +232,13 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 構図C修正版: 足を石の上に固定。離陸まで上下移動禁止。 */
 .title.rit.scene-ground .rbg{transform:none;animation:none}
-.title.rit.scene-ground .rbg img{object-fit:fill}
+/* 現行原画の構図は変えず、背景の写真風の強いコントラストと硬い反射だけを控える。
+   粘土そのものの造形は原画の再制作で合わせる。空と足場は別レイヤーのまま。 */
+.title.rit.scene-ground .rbg img{object-fit:fill;filter:saturate(.84) contrast(.89) brightness(1.025)}
+.title.rit.scene-ground .ccloud,.title.rit.scene-ground .cband img,.title.rit.scene-ground .cswirl img{filter:saturate(.85) contrast(.91)}
+.title.rit.scene-ground .cb-mid{filter:brightness(.80)}
+.title.rit.scene-ground .crock{filter:saturate(.85) contrast(.91) drop-shadow(0 6px 7px #261f2680)}
+.title.rit.scene-ground .cfront{filter:saturate(.84) contrast(.9) brightness(.76)}
 .title.rit.scene-ground .cgate{max-width:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #1b121a99);animation:mGateIn 1.2s ease-out both}
 @keyframes mGateIn{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .title.rit.scene-ground .cast span{transform:translate(-50%,-100%);filter:none;transform-origin:50% 100%}
@@ -277,7 +283,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .snd-details summary:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 
 /* ロゴF（春さん 2026-12-27）。絵の比率はそのまま。鏡・キャラにかからない大きさ */
-.title.rit .logo.logoF{font-size:0;line-height:0;filter:drop-shadow(0 2px 2px #1a0f1acc) drop-shadow(0 0 calc(6px + 14px * var(--pulse,0)) rgba(255,196,90,.35))}
+/* ロゴFの輪郭・レタリング・配置・比率は維持。硬い発光を控え、柔らかな立体感だけを残す。
+   原画の文字の表面を粘土にする作業とは分離。 */
+.title.rit .logo.logoF{font-size:0;line-height:0;filter:drop-shadow(0 2px 2px #211817a6) drop-shadow(0 0 calc(5px + 8px * var(--pulse,0)) rgba(255,196,90,.24))}
 .title.rit .logo.logoF img{display:block;width:min(48vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2));height:auto;aspect-ratio:1220/820}
 @media(orientation:landscape){.title.rit .logo.logoF img{width:min(30vw,48vh,360px)}}
 

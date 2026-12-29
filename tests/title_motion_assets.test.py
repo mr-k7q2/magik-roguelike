@@ -23,6 +23,23 @@ for g in d['groups']:
         frames = [im.crop((i*w,0,(i+1)*w,h)) for i in range(8)]
         assert all(f.getchannel('A').getbbox() for f in frames)
         assert len(set(f.tobytes() for f in frames)) == 8
+        if g['id']=='blue':
+            # The previously mismatched still/sheet had a noticeably different height
+            # and foot position. Constant display-only fit anchors these to the still.
+            scale,dx,dy=g['windFit']
+            with Image.open(MOTION/(g['wait']+'.webp')) as still:
+                a=still.getchannel('A').point(lambda x:255 if x>128 else 0)
+            assert set(g['windOrder'])=={0,1,7}
+            b=frames[0].getchannel('A').point(lambda x:255 if x>128 else 0)
+            sa,wb=a.getbbox(),b.getbbox()
+            assert abs((wb[1]*scale+dy)-sa[1])<4
+            assert abs((wb[3]*scale+dy)-sa[3])<3
+            # Pixel centroid of the bottom (boots), not the waving cape.
+            def foot_x(mask,bb):
+                y0=bb[3]-70; data=mask.crop((0,y0,mask.width,bb[3]))
+                pts=[i%mask.width for i,v in enumerate(data.getdata()) if v]
+                return sum(pts)/len(pts)
+            assert abs(foot_x(b,wb)*scale+dx-foot_x(a,sa))<5
 with Image.open(MOTION/'hero_title_broom.webp') as im:
     assert im.size == (448,248) and 'A' in im.getbands()
 print('OK 全姿と風3組8コマ、透明・寸法・別コマを確認')
@@ -39,9 +56,13 @@ for layout in d['layouts']:
         p=Image.open(MOTION/(g['wind']+'.webp')).convert('RGBA')
         frames=[]
         for i in range(8):
-            f=p.crop((i*w,0,(i+1)*w,h)).resize((round(w*k),round(h*k)))
-            l=round(x*W-f.width/2); t=round(y*H-f.height)
+            scale,dx,dy=g.get('windFit',[1,0,0])
+            f=p.crop((i*w,0,(i+1)*w,h)).resize((round(w*k*scale),round(h*k*scale)))
+            l=round(x*W-w*k/2+dx*k); t=round(y*H-h*k+dy*k)
             a=f.getchannel('A').point(lambda x:255 if x>128 else 0); bb=a.getbbox()
+            # Canvas content is clipped to its stable original full-size anchor; no
+            # significant (opaque) part of the shifted source may be lost.
+            assert bb[0]+dx*k>=-1 and bb[1]+dy*k>=-1 and bb[2]+dx*k<=w*k+1 and bb[3]+dy*k<=h*k+1,(g['id'],i,bb)
             assert l+bb[0]>=0 and t+bb[1]>=0 and l+bb[2]<=W and t+bb[3]<=H,(W,H,g['id'],i)
             q=Image.new('L',(W,H)); q.paste(a,(l,t)); frames.append(q)
         masks[g['id']]=frames
