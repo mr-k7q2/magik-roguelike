@@ -12,22 +12,55 @@ addEventListener('online', () => document.querySelectorAll('img[data-bad]').forE
 const ahead = async () => { for (const n of ['bt_back', 'bt_home', 'bt_gear', 'bt_close', ...D.COURSES.slice(0, Math.max(1, C.opened(meta))).map(c => 'card_' + c.id), ...Object.keys(D.NODES).map(k => 'node_' + k)]) await new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = url(n); }); };
 addEventListener('load', () => setTimeout(ahead, 600));
 // ?dev=1 で開いたときだけ開発者モード。保存場所を丸ごと分けるので、ふつうのセーブには触らない
-const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.', K = {run: KP + 'run', meta: KP + 'meta', set: KP + 'set', dev: 'mahoudama.dev.opt'};
-const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let run = read(K.run, null), meta = Object.assign(DEV ? {c: Object.fromEntries(D.COURSES.map(c => ['w_' + c.id, 1])), tut: true} : {c: {}, tut: false}, read(K.meta, {})), set = Object.assign({auto: true, perm: true, hard: false, shake: true, sound: true, music: true, mvol: .6, soft: matchMedia('(prefers-reduced-motion:reduce)').matches}, read(K.set, {}));
-if (run && run.v !== 1) run = null;
-if(run?.char){meta.z ||= {};meta.z['ch_'+run.char]=1;} C.normalizeMeta(meta); write(K.meta,meta); if(C.migrateRun(run,meta,set.perm))write(K.run,run);
-if(C.normalizeHexes(run))write(K.run,run); if (C.upgradeMap(run)) write(K.run, run); // 最終層の途中セーブにも、まだボスへ入っていなければショップを追加
+const DEV = /[?&]dev=1(&|$)/.test(location.search), KP = DEV ? 'mahoudama.dev.' : 'mahoudama.';
+/* データ1は旧キーそのもの。移動・削除・コピー不要のため、以前のプレイヤーをそのまま継続できる。
+   データ2/3だけ新しい名前空間を持つ。設定は全データ共通、DEVはすべて別領域。 */
+const slotKey=(n,k)=>KP+(n===1?'':'slot'+n+'.')+k;
+const rawRead=k=>{try{const raw=localStorage.getItem(k);return {ok:true,exists:raw!==null,value:raw===null?null:JSON.parse(raw)};}catch(e){return {ok:false,exists:true,value:null};}};
+const slotNumber=n=>[1,2,3].includes(n)?n:1;
+let activeSlot=slotNumber(rawRead(KP+'selectedSlot').value), slotReadIssue=false, slotLoading=true;
+const slotWriteFailures=new Set();
+const K={get run(){return slotKey(activeSlot,'run');},get meta(){return slotKey(activeSlot,'meta');},get last(){return slotKey(activeSlot,'lastPlayed');},set:KP+'set',selected:KP+'selectedSlot',dev:'mahoudama.dev.opt'};
+const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function slotData(n){
+ const rr=rawRead(slotKey(n,'run')),mm=rawRead(slotKey(n,'meta')),tt=rawRead(slotKey(n,'lastPlayed'));
+ const r=rr.value,m=mm.value;
+ // 壊れたJSON・異なる版・予期しない構造は空セーブと見なして上書きしない。
+ const runOK=rr.ok&&(r===null||(record(r)&&r.v===1&&!!C.course(r.course)&&Array.isArray(r.balls)&&Array.isArray(r.arts)&&Array.isArray(r.path)&&record(r.stats)));
+ const metaOK=mm.ok&&(m===null||(record(m)&&(m.c===undefined||record(m.c))&&(!m.z||record(m.z))&&(!m.zn||Array.isArray(m.zn))));
+ return {run:runOK?r:null,meta:metaOK&&m?m:null,last:tt.ok&&Number.isFinite(tt.value)&&tt.value>0?tt.value:null,bad:!runOK||!metaOK};
+}
+const read=(k,d)=>{const q=rawRead(k);return q.ok&&q.value!==null?q.value:d;};
+function write(k,v){
+ const data=k===K.run||k===K.meta;if(data&&slotReadIssue)return false;
+ try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));slotWriteFailures.delete(k);return true;}
+ catch(e){if(data){const first=!slotWriteFailures.has(k);slotWriteFailures.add(k);if(first&&!slotLoading){try{say('保存に失敗しました。データはそのままです。空き容量を確認してください。');}catch(_){}}}return false;}
+}
+const freshMeta=()=>DEV?{c:Object.fromEntries(D.COURSES.map(c=>['w_'+c.id,1])),tut:true}:{c:{},tut:false};
+let run=null,meta=freshMeta(),set=Object.assign({auto:true,perm:true,hard:false,shake:true,sound:true,music:true,mvol:.6,soft:matchMedia('(prefers-reduced-motion:reduce)').matches},read(K.set,{}));
+function loadSlot(q){
+ slotLoading=true;slotReadIssue=q.bad;slotWriteFailures.clear();run=q.run;meta=Object.assign(freshMeta(),q.meta||{});
+ if(run?.char){meta.z||={};meta.z['ch_'+run.char]=1;}C.normalizeMeta(meta);
+ // 読込不良なら元データを保存し直さない。正常な旧セーブだけ従来の移行処理を適用。
+ if(!slotReadIssue){write(K.meta,meta);if(C.migrateRun(run,meta,set.perm))write(K.run,run);if(C.normalizeHexes(run))write(K.run,run);if(C.upgradeMap(run))write(K.run,run);}
+}
+loadSlot(slotData(activeSlot));
+const slotHasPlay=(r,m)=>!!(r||m?.storyPending||m?.tut||Object.values(m?.c||{}).some(n=>Number(n)>0));
+const touchSlot=()=>{if(!slotLoading&&!slotReadIssue&&slotHasPlay(run,meta))write(K.last,Date.now());};
 const dev = Object.assign({form: true, god: true, pow: false, rar: -1, el: -1, bo: -1, dex: true, co: 'mirror', hard: false}, DEV ? read(K.dev, {}) : {god: false, dex: false}), saveDev = () => write(K.dev, dev);
-const save = () => { write(K.run, run); if (run) seen([...run.balls.flatMap(b => [C.dexKey(b), C.jackpotKey(b)].filter(Boolean)), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c), ...C.hexes(run).map(h=>'hx_'+h), ...(run.bomb ? ['bo_' + run.bomb] : [])]); }, saveMeta = () => write(K.meta, meta), perm = () => run?.perkSnapshot ?? C.permanent(meta, set.perm), P = () => C.derive(run, perm());
+const save = () => { if(!write(K.run,run))return false; touchSlot(); if (run) seen([...run.balls.flatMap(b => [C.dexKey(b), C.jackpotKey(b)].filter(Boolean)), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c), ...C.hexes(run).map(h=>'hx_'+h), ...(run.bomb ? ['bo_' + run.bomb] : [])]); return true; }, saveMeta = (touch=true) => {if(write(K.meta,meta)&&touch)touchSlot();}, perm = () => run?.perkSnapshot ?? C.permanent(meta, set.perm), P = () => C.derive(run, perm());
 const luck = () => P().luck, R = salt => C.rng(C.hash(run.seed, run.node, salt));
 // 図鑑に載ったもの（z）と、まだ図鑑で見ていないもの（zn）。meta と一緒に保存される
 // BGMと効果音は、ゲームの中で一度鳴ったら図鑑で聴ける（開発者モードは全部）
-const heard = k => { meta.snd = meta.snd || {}; if (!meta.snd[k]) { meta.snd[k] = 1; saveMeta(); } }, canHear = k => DEV || !!(meta.snd || {})[k];
+const heard = k => { meta.snd = meta.snd || {}; if (!meta.snd[k]) { meta.snd[k] = 1; saveMeta(false); } }, canHear = k => DEV || !!(meta.snd || {})[k];
 SFX.heard = k => heard('se_' + k); MUS.heard = k => heard('bgm_' + k); if (window.RAREBGM) RAREBGM.heard = k => heard('bgm_' + k); /* 低確率の強敵の専用曲も、聴いたら図鑑に */
-function seen(keys){ meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(); }
-for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]); // 図鑑ができる前にクリアしたコースの敵は、会ったことにする
-if (run) seen([...run.balls.flatMap(b => [C.dexKey(b), C.jackpotKey(b)].filter(Boolean)), ...run.arts.map(a => 'art_' + a), ...(run.curses || []).map(c => 'cu_' + c), ...C.hexes(run).map(h=>'hx_'+h), ...(run.bomb ? ['bo_' + run.bomb] : [])]);
+function seen(keys){ meta.z = meta.z || {}; meta.zn = meta.zn || []; let n = 0; for (const k of keys) if (!meta.z[k]) { meta.z[k] = 1; meta.zn.push(k); n++; } if (n) saveMeta(false); }
+function slotSeen(){ // 旧セーブの図鑑補完。新しいデータには以前のデータの進捗を混ぜない。
+ for (const c of D.COURSES) if (!DEV && meta.c['w_' + c.id]) seen([`en_${c.id}_shot`, `en_${c.id}_rush`]);
+ if (run) seen([...run.balls.flatMap(b=>[C.dexKey(b),C.jackpotKey(b)].filter(Boolean)),...run.arts.map(a=>'art_'+a),...(run.curses||[]).map(c=>'cu_'+c),...C.hexes(run).map(h=>'hx_'+h),...(run.bomb?['bo_'+run.bomb]:[])]);
+ slotLoading=false;
+}
+slotSeen();
 SFX.on = set.sound !== false; SFX.vol(set.svol ?? .8); MUS.on = set.music !== false; MUS.vol(set.mvol ?? .6); ADAPT.setVol(set.mvol ?? .6); if (window.RAREBGM) RAREBGM.setVol(set.mvol ?? .6); ADAPT.on = !!(DEV && dev.adapt); MUS.form = !(DEV && dev.form === false); /* 3層の長い形式の曲（開発版では、ふつうはこちら。開発メニューで前の曲に戻せる） */
 let busy = false, nextArrival = false; FX.soft = !!set.soft;
 function page(html, cls = 'page'){ FX.stop(); busy = false; scr.classList.remove('busy', 'hard'); const arrive = nextArrival; nextArrival = false; scr.innerHTML = `<div class="${cls}${arrive && cls === 'page' ? (set.soft ? ' entry-arrive entry-soft' : ' entry-arrive') : ''}">${html}</div>`; scr.scrollTop = 0; }
@@ -38,7 +71,7 @@ function say(t){ const d = document.createElement('div'); d.className = 'say1'; 
 // 実績。got に残しておき、クリア・ゲームオーバー画面でまとめて見せる（quiet のときは上からの知らせは出さない）
 function ach(k, n = 1, quiet){ const r = C.count(meta, k, n); saveMeta(); if (!r) return; if (run) (run.got = run.got || []).push([k, r.tier]); if (!quiet) toast(r); }
 function toast(r){ SFX.play('ach'); const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `${img('ui_ach')}${img(r.a.img,'tm')}<div><b>${r.a.name} ${'★'.repeat(r.tier)}</b>${r.a.t(r.a.per * r.tier)}・次の冒険から装着可能${Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>k===r.a.k&&r.tier===1).map(([id])=>'<br>新しい玉解放：'+D.BALLS[id].name).join('')}</div>`; toastQ.push(d); if (toastQ.length === 1) nextToast(); }
-const toastQ = []; function nextToast(){ const d = toastQ[0]; if (!d) return; $('toasts').append(d); setTimeout(() => { if (d.isConnected) FX.burst(innerWidth / 2 - 90, 62, {n: 14, v: 260}); }, 260); setTimeout(() => { d.remove(); toastQ.shift(); nextToast(); }, 2200); } // 1枚ずつ順に出す
+const toastQ = []; let toastSlotEpoch=0; function nextToast(){ const epoch=toastSlotEpoch,d = toastQ[0]; if (!d) return; $('toasts').append(d); setTimeout(() => { if (epoch===toastSlotEpoch&&d.isConnected) FX.burst(innerWidth / 2 - 90, 62, {n: 14, v: 260}); }, 260); setTimeout(() => { d.remove(); if(epoch===toastSlotEpoch){toastQ.shift();nextToast();} }, 2200); } // 1枚ずつ順に出す
 // カードを選んだ: 中身はもう保存ずみ。弾けて、行き先へ吸い込まれてから次へ（約0.45秒）
 function pick(el, r, go){
   if (set.instant) return go(); if (busy) return; busy = true; FX.stop(); scr.classList.add('busy'); const [x, y] = FX.mid(el), to = $('bb') || scr.querySelector('[data-bag]'), [tx, ty] = to ? FX.mid(to) : [innerWidth / 2, innerHeight + 60];
@@ -72,29 +105,60 @@ function primeEntry(){ const names = ['bt_back','bt_home','card_forest', ...D.CO
   if (run) names.push(...Object.keys(D.NODES).map(k=>'node_'+k), D.heroImg(run.char||''));
   for (const n of new Set(names)) { const im = new Image(); im.src=url(n); if (im.decode) im.decode().catch(()=>{}); }
 }
-function title(){ if(resumeStoryClear())return; MUS.play('title');
+function slotDate(t){return t?new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'未記録';}
+function slotRow(n){
+ const q=slotData(n),current=n===activeSlot, r=current?run:q.run, m=current?meta:(q.meta||{}), bad=current?slotReadIssue:q.bad, played=slotHasPlay(r,m);
+ const cc=D.COURSES.filter(c=>Number(m.c?.['w_'+c.id])>0).length, medals=D.ACH.filter(a=>(m.c?.[a.k]||0)>=a.need[0]).length, c=r?C.course(r.course):null;
+ const state=bad?'読込エラー':r?'冒険中':m.storyPending?'結果の続きあり':played?'冒険なし':'未使用';
+ const last=q.last?slotDate(q.last):played?'未記録（旧データ等）':'—';
+ return `<button class="save-slot${current?' current':''}" data-slot="${n}" aria-pressed="${current}" ${bad&&!current?'disabled':''}><div class="save-slot-head"><b>データ ${n}</b><small>${current?'選択中':'切り替え'}</small></div><strong class="save-slot-state">${state}</strong>${bad?'<small>読み込めません。元のデータは保持されています。</small>':played?`<span>${c?c.name+'・第'+(r.layer||1)+'層 / HP '+Math.max(0,Math.round(r.hp||0))+' / '+r.path.length+'マス目':'コースクリア '+cc+'/'+D.COURSES.length}</span><small>クリア ${cc}/${D.COURSES.length}　実績 ${medals}/${D.ACH.length}</small>`:'<span>新しいデータで始める</span>'}<small class="save-slot-date">最終更新：${last}</small></button>`;
+}
+function slotsMenu(message=''){
+ if(gateGo||Battle.active)return;
+ open(`${head(DEV?'開発者 セーブデータ':'セーブデータ')}<p class="save-slot-help">データは3つまで。冒険・実績・図鑑・解放状況はそれぞれ別に保存されます。設定は共通です。</p>${message?'<p class="save-slot-error" role="alert">'+message+'</p>':''}<div class="save-slot-list">${[1,2,3].map(slotRow).join('')}</div><button class="btn" id="slotClose">戻る</button>`);
+ $('mClose').onclick=$('slotClose').onclick=close;on('#modal [data-slot]:not(:disabled)',e=>switchSlot(+e.dataset.slot));
+}
+function ensureSlotWritable(){
+ if(slotReadIssue)return false;
+ if(!slotWriteFailures.size)return true;
+ if(write(K.run,run)&&write(K.meta,meta))return true;
+ say('セーブできないため冒険を開始できません。空き容量を確認してください。');return false;
+}
+function switchSlot(n){
+ if(gateGo||Battle.active||![1,2,3].includes(n))return false;
+ if(n===activeSlot){close();return true;}
+ const q=slotData(n);
+ if(q.bad){slotsMenu('このデータは読み込めません。元のデータは上書きしていません。');return false;}
+ // 直前の保存で失敗した場合にもここで再試行。成功しないまま冒険を切り替えない。
+ if(!slotReadIssue&&(!write(K.run,run)||!write(K.meta,meta))){slotsMenu('現在のデータを保存できません。空き容量などを確認してから再試行してください。');return false;}
+ if(!write(K.selected,n)){slotsMenu('切り替えを記録できません。現在のデータを保持しました。');return false;}
+ MUS.stop();if(window.RAREBGM)RAREBGM.stop();ADAPT.stop();FX.stop();
+ toastSlotEpoch++;toastQ.length=0;const to=$('toasts');if(to)to.innerHTML='';
+ activeSlot=n;endCh='';nextArrival=false;achGroup='all';achStatus='all';loadSlot(q);slotSeen();close();title();return true;
+}
+function title(){ if(!slotReadIssue&&resumeStoryClear())return; MUS.play('title');
   const ft = !titleSeen; titleSeen = true; /* 起動して1回目だけ濃い演出。2回目からは短く */
   page(`<div class="art"><div class="cworld" aria-hidden="true"><picture class="rbg"><source media="(orientation:portrait)" srcset="${url('ground_bg_tall')}">${rimg('ground_bg_wide')}</picture><img class="ccloud ccloud-dark" src="${url('title_c_clouddark')}" alt=""><img class="ccloud ccloud-light" src="${url('title_c_cloudlight')}" alt="">${['far','mid'].map(k=>`<div class="cband cb-${k}">${Array(8).fill(`<img src="${url(k==='far'?'title_c_cloudlight':'title_c_clouddark')}" alt="">`).join('')}</div>`).join('')}<img class="cgate" src="${url(RIT.MIRROR)}" alt=""><img class="crock cr1" src="${url('title_c_rock1')}" alt=""><img class="crock cr2" src="${url('title_c_rock2')}" alt=""><img class="crock cr3" src="${url('title_c_rock3')}" alt=""></div><canvas id="rfx" aria-hidden="true"></canvas><div class="cast" id="cast">${RIT.GROUPS.map(q => `<span data-g="${q.id}" data-pose="${q.wait}" data-members="${q.members.join(',')}" data-n="${q.members.length}"${q.lift ? ` data-lift="${RIT.asset(q.lift)}"` : ''} data-leap="${RIT.asset(q.leap)}"><img src="${RIT.asset(q.wait)}" alt=""></span>`).join('')}</div><div class="cmist" aria-hidden="true"><div class="cswirl">${[0,1].map(()=>`<i>${Array(3).fill(`<img src="${url('title_c_clouddark')}" alt="">`).join('')}</i>`).join('')}</div></div><div class="clight" aria-hidden="true"><div class="choly"></div></div><canvas id="rfg" aria-hidden="true"></canvas><img class="cfront" aria-hidden="true" src="${url('title_c_front')}" alt=""><div class="sky"><h1 class="logo logoF"><img src="${url('little-hexes-logo-F')}" alt="リトルヘックス LITTLE HEXES" width="1220" height="820"></h1></div></div><div class="menu"><div class="go">
-    ${run ? `<button class="btn main" id="go">続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw">新しく始める</button>` : `<button class="btn main" id="nw">はじめる</button>`}</div>
-    <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><p class="ver">v${D.VERSION}${DEV ? '　開発者モード（セーブは別）' : ''}</p></div>`, 'title rit scene-c scene-ground' + (ft ? ' ft' : '') + (set.soft ? ' c-soft' : ''));
+    ${run ? `<button class="btn main" id="go" ${slotReadIssue?'disabled':''}>続きから<small>${C.course(run.course).name}${run.hard ? '（高難易度）' : ''}　${run.path.length}マス目　HP ${run.hp}</small></button><button class="btn" id="nw" ${slotReadIssue?'disabled':''}>新しく始める</button>` : `<button class="btn main" id="nw" ${slotReadIssue?'disabled':''}>はじめる</button>`}</div>
+    <div class="row"><button class="btn" id="zu">図鑑${(meta.zn || []).length ? '<i class="dot"></i>' : ''}</button><button class="btn" id="ac">実績</button><button class="btn" id="se">設定</button><button class="btn" id="tu">遊び方</button></div><div class="title-save-footer"><button type="button" class="save-select" id="saveSelect" aria-label="セーブデータを選択">セーブデータ ${activeSlot} <span aria-hidden="true">▾</span></button><span class="ver">v${D.VERSION}${DEV?'　DEV':''}</span></div>${slotReadIssue?'<p class="save-slot-error" role="alert">選択中のデータを読み込めません。別のセーブを選んでください。</p>':slotWriteFailures.size?'<p class="save-slot-error" role="alert">セーブの書き込みに失敗しました。空き容量を確認してください。</p>':''}</div>`, 'title rit scene-c scene-ground' + (ft ? ' ft' : '') + (set.soft ? ' c-soft' : ''));
   if (window.RIT) { const o = {first: ft, soft: set.soft, fg: $('rfg')}; RIT.start($('rfx'), o); castOn(ft); tapGate(ft, () => RIT.start($('rfx'), o)); }
   const gate = f => () => { if (gateGo) return; gateGo = true; scr.classList.add('busy'); primeEntry();
     const done = () => { nextArrival = true; try { f(); } finally { gateGo = false; nextArrival = false; scr.classList.remove('busy'); } };
     if (window.RIT) RIT.enter(done); else {SFX.play('gate');done();} }; /* 3組（6人）が鏡へ飛び込んでから次へ。 */
-  if (run) $('go').onclick = gate(resume); $('nw').onclick = () => { if (run) confirmBox('現在の冒険を終了して、新しい冒険を始めますか？', 'はじめる', gate(courses)); else if (!meta.tut) gate(() => { courses(); tutorial(); })(); else gate(courses)(); };
+  if (run) $('go').onclick = () => {if(ensureSlotWritable())gate(resume)();}; $('saveSelect').onclick=()=>slotsMenu(); $('nw').onclick = () => { if(!ensureSlotWritable())return;if (run) confirmBox('現在の冒険を終了して、新しい冒険を始めますか？', 'はじめる', gate(courses)); else if (!meta.tut) gate(() => { courses(); tutorial(); })(); else gate(courses)(); };
   $('zu').onclick = () => dex(0); $('ac').onclick = achievements; $('se').onclick = settings; $('tu').onclick = () => tutorial();
 }
 function confirmBox(t, yes, f){ open(`${head('確認')}<p class="say">${t}</p><div class="row grow"><button class="btn" id="no">やめる</button><button class="btn main" id="yes">${yes}</button></div>`); $('mClose').onclick = $('no').onclick = close; $('yes').onclick = () => { close(); f(); }; }
-function resume(){ if (run.phase === 'start') return startBall(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
+function resume(){ if (run.phase === 'start') return Object.hasOwn(run,'char')?startBall():charPick(); if (run.phase === 'reward') return reward(true); if (run.phase === 'node' && !['battle', 'elite', 'boss'].includes(C.node(run, run.node).type)) return room(); map(); }
 function courses(){
   const n = C.opened(meta), ho = C.hardOpen(meta), hard = ho && set.hard;
   page(`<div class="top"><h1>コース選択</h1><button class="round" id="bk" aria-label="もどる">${img('bt_back')}</button></div><button class="btn asc-launch" id="ascOpen">アセンション ${C.ascIds(meta.ascension).length}/${D.ASCENSION.length}<small>敵の強化を個別に選択</small></button>${ho ? `<div class="diff"><div class="seg"><button data-h="0" aria-pressed="${!hard}">通常</button><button data-h="1" aria-pressed="${hard}">高難易度</button></div><p>${hard ? '敵の強さ・数が増加<br>獲得金貨1.5倍・レア出現率上昇・<b>高難易度限定「ヘックス」出現</b><br>カースも引き続き出現' : '標準難易度'}</p></div>` : ''}<div class="courses">${D.COURSES.slice(0, Math.max(6, n)).map((c, i) => i < n ? `<button class="course ${c.id}" data-c="${c.id}">${img('card_' + c.id, 'c')}<span class="lab"><b>${c.name}</b><span>難易度 ${hard ? c.lv + 6 : c.lv}</span></span>${meta.c[(hard ? 'h_' : 'w_') + c.id] ? img('ic_trophy', 'win') : ''}</button>` : `<button class="course lock" disabled aria-label="未解放のコース">${img('card_' + D.COURSES[0].id, 'c')}<span class="q">？</span><span class="lab"><b>？</b>${i === n ? `<span>${D.COURSES[i - 1].name}クリアで解放</span>` : ''}</span></button>`).join('')}</div>`);
   scr.classList.toggle('hard', hard); on('.diff .seg button', e => { const h = e.dataset.h === '1'; if (h === hard) return; set.hard = h; write(K.set, set); courses(); if (h) { FX.flash('#3a0a14', .5, .35); FX.quake(); } });
-  $('bk').onclick = title; $('ascOpen').onclick=()=>ascension(courses); on('.course:not(.lock)', e => { run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0, hard); C.configureRun(run,meta,set.perm); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; save(); nextArrival = true; charPick(); });
+  $('bk').onclick = title; $('ascOpen').onclick=()=>ascension(courses); on('.course:not(.lock)', e => { if(!ensureSlotWritable())return;const prior=run;run = C.newRun(e.dataset.c, (Math.random() * 2 ** 31) | 0, hard); C.configureRun(run,meta,set.perm); const p = perm(); run.gold += p.gold0 || 0; run.hp = P().maxHp; if(!save()){run=prior;say('新しい冒険は保存できませんでした。以前のデータは保持しています。');return;}nextArrival = true; charPick(); });
 }
 /* キャラ選択（2026-12-27。能力は仮で、最初の玉の選択肢にその子の玉が必ず入るだけ） */
 function charPick(){
-  const last = set.ch || '';
+  const last = C.charUnlocked(meta,set.ch||'')?set.ch||'':'';
   page(`<div class="top"><h1>キャラクター選択</h1><button class="round" id="bk" aria-label="タイトルへ">${img('bt_home')}</button></div><div class="chars">${D.CHARS.map(c => `<button class="chr${c.id === last ? ' on' : ''}${C.charUnlocked(meta,c.id)?'':' locked-char'}" ${C.charUnlocked(meta,c.id)?'':'disabled'} data-ch="${c.id}" style="--cc:${c.col}">${rimg(D.heroImg(c.id), 'pc')}<b>${c.name}</b>${c.ball ? `<span class="cb">${rimg(C.ballImg(C.mk(c.ball, 1)))}</span>` : ''}<span class="cbo">${rimg(D.bombImg(c.bomb))}</span><small class="ctr">${C.charUnlocked(meta,c.id)?c.tr:'🔒 解放条件：'+C.CHAR_LOCKS[c.id].desc}</small><small class="cbn">爆弾: ${D.BOMBS[c.bomb].name}</small></button>`).join('')}</div>`);
   $('bk').onclick = title; on('.chr:not(:disabled)', e => { if(!C.charUnlocked(meta,e.dataset.ch||''))return; run.char = e.dataset.ch || ''; const cd = D.CHARS.find(c => c.id === run.char); if (cd && cd.bomb && !run.bomb) run.bomb = cd.bomb; seen(['ch_' + (run.char || 'hero')]); set.ch = run.char; write(K.set, set); save(); nextArrival = true; startBall(); });
 }
@@ -498,13 +562,13 @@ function devMenu(){
     ${inB ? '' : `<div class="row grow">${bt('reward', '報酬画面を出す')}</div><h2>冒険</h2><label>コース${sel('dCo', dev.co, D.COURSES.map(c => [c.id, c.name]))}</label><label>高難易度${sw('hard', '高難易度')}</label><label>層${sel('dLy', dev.ly || 1, D.LAYERS.map((l, i) => [i + 1, l.name]))}</label><div class="row grow">${bt('new', 'このコースで新しく始める')}</div>
     <h2>マスへ飛ぶ${run ? `（いま: ${C.course(run.course).name}${run.hard ? '・高難易度' : ''}）` : ''}</h2><div class="row jump">${Object.entries(D.NODES).map(([k, t]) => bt('go:' + k, t)).join('')}</div><label>異端者${sel('dRa', dev.ra || '', [['', 'ふつう（確率どおり）'], ...Object.values(D.RARE).map(q => [q.id, `${q.layer}層 ${q.name}`])])}</label><label>エリート${sel('dEl', dev.el, [[-1, 'おまかせ'], ...D.elitePool(bco,((run&&run.layer)||dev.ly||1)).map((e,i)=>[i,e.name])])}</label><label>ボス${sel('dBo', dev.bo, [[-1, 'おまかせ'], ...D.bossPool(bco,(run&&run.layer)||dev.ly||1).map((b,i)=>[i,b.rareBoss?'稀少：'+b.name:b.name])])}</label>
     <h2>もちもの</h2><div class="row grow">${bt('gold', 'お金+500')}${bt('heal', '全回復')}${bt('lv', '玉ぜんぶLv+1')}</div><label>玉${sel('dBall', '', [...D.ELS.map(b => ['b:' + b, D.BALLS[b].name + (D.BALLS[b].notama ? '' : '玉')]), ...D.EVOS.map((e, i) => ['e:' + i, e.name])])}${bt('ball', '追加')}</label><label>アーティファクト${sel('dArt', '', Object.entries(D.ARTS).map(([k, a]) => [k, a.name]))}${bt('art', '追加')}</label><label>カース${sel('dCu', '', Object.entries(D.CURSES).map(([k, a]) => [k, a.name]))}${bt('curse', '追加')}</label>${(run?run.hard:dev.hard)?`<label>ヘックス（高難易度限定）${sel('dHex','',Object.entries(D.HEXES).map(([k,q])=>[k,q.name]))}${bt('hex','追加')}</label>`:''}
-    <h2>画面</h2><div class="row grow">${bt('clear', 'クリア')}${bt('over', 'ゲームオーバー')}${bt('toast', '実績の知らせ')}</div><label>図鑑を全開放${sw('dex', '図鑑を全開放')}</label><label>新しい森の音（試作・森の戦闘だけ）${sw('adapt', '新しい森の音（試作）')}</label><label>3層の長い形式の曲（オフで前の曲）${sw('form', '3層の長い形式の曲')}</label><h2>セーブ</h2><div class="row grow">${bt('reset', '開発者用のセーブを消す')}</div>`}</div>`);
+    <h2>画面</h2><div class="row grow">${bt('clear', 'クリア')}${bt('over', 'ゲームオーバー')}${bt('toast', '実績の知らせ')}</div><label>図鑑を全開放${sw('dex', '図鑑を全開放')}</label><label>新しい森の音（試作・森の戦闘だけ）${sw('adapt', '新しい森の音（試作）')}</label><label>3層の長い形式の曲（オフで前の曲）${sw('form', '3層の長い形式の曲')}</label><h2>セーブ</h2><div class="row grow">${bt('reset', '選択中の開発者データを消す')}</div>`}</div>`);
   const end = () => { close(); if (inB) Battle.paused = false; }, again = t => { save(); if (t) say(t); const sc = modal.firstChild.scrollTop; if (scr.querySelector('.mapwrap')) map(); devMenu(); modal.firstChild.scrollTop = sc; }; $('mClose').onclick = end;
   on('.sw2[data-d]', e => { const k = e.dataset.d; dev[k] = !dev[k]; e.setAttribute('aria-checked', dev[k]); saveDev(); if (k === 'god' && Battle.B) Battle.B.god = dev.god; if (k === 'adapt') { ADAPT.on = !!dev.adapt; if (!ADAPT.on) ADAPT.stop(); } if (k === 'form') MUS.form = dev.form !== false; devLabel(); });
   for (const [id, k, f] of [['dRar', 'rar', Number], ['dCo', 'co', String], ['dEl', 'el', Number], ['dBo', 'bo', Number], ['dLy', 'ly', Number], ['dRa', 'ra', String]]) if ($(id)) $(id).onchange = e => { dev[k] = f(e.target.value); if(k==='co'||k==='ly'){dev.el=-1;dev.bo=-1;} saveDev(); if((k==='co'||k==='ly')&&!run)devMenu(); };
   on('#modal [data-a]', e => { const [a, v] = e.dataset.a.split(':'), pm = perm();
     if (a === 'win' || a === 'lose') { end(); return Battle.force(a === 'win'); }
-    if (a === 'new') { run = null; devRun(); close(); return map(); } if (a === 'reset') return confirmBox('開発者用のセーブだけを消します（ふつうのセーブは消えません）', '消す', () => { Object.values(K).forEach(k => write(k, null)); location.reload(); });
+    if (a === 'new') { run = null; devRun(); close(); return map(); } if (a === 'reset') return confirmBox('開発者データ '+activeSlot+' だけを消します（ほかのデータとふつうのセーブは消えません）', '消す', () => { if(slotReadIssue){say('読み込めないデータの削除はできません');return;}if([K.run,K.meta,K.last].every(k=>write(k,null)))location.reload();else say('消去に失敗しました'); });
     if (a === 'toast') { close(); const i = Math.floor(Math.random() * D.ACH.length); return toast({a: D.ACH[i], tier: 1}); } devRun();
     if (a === 'go') { const all = run.map.flat(), n = all.find(q => q.type === v); if (!n) return say('この地図にはそのマスがありません'); run.path = []; let q = n; while ((q = all.find(p => p.next.includes(q.id)))) run.path.unshift(q.id); run.pos = run.path[run.path.length - 1] || null; close(); return enter(n.id); }
     if (a === 'reward') { run.node = C.choices(run)[0]; run.phase = 'reward'; run.reward = {gold: 30, h: 0, nodmg: true, cards: C.cards(run, C.rng((Math.random() * 2 ** 31) | 0), 3, {luck: P().luck, min: 0, curse: D.HARD.curse, force: dev.rar})}; save(); close(); return reward(true); }
@@ -540,6 +604,6 @@ function tutorial(then){
 }
 function pause(){ if (!Battle.active) return; Battle.paused = true; open(`${head('一時停止')}<button class="btn main" id="a">再開</button><button class="btn" id="b">設定</button><button class="btn" id="c">マップへ戻る<small>このマスの開始時点から再挑戦</small></button>`); $('mClose').onclick = $('a').onclick = () => { close(); Battle.paused = false; }; $('b').onclick = settings; $('c').onclick = () => { close(); Battle.stop(); run = read(K.run, run); map(); }; }
 $('btnPause').onclick = pause; title();
-return {pause, title, map, get run(){ return run; }, set run(v){ run = v; save(); }, get meta(){ return meta; }, get set(){ return set; }, get dev(){ return DEV; }, perm, dex, enter, resume, reward, bag};
+return {pause, title, map, get run(){ return run; }, set run(v){ run = v; save(); }, get meta(){ return meta; }, get set(){ return set; }, get dev(){ return DEV; },get slot(){return activeSlot;},perm, dex, enter, resume, reward, bag};
 })();
 if (/[?&]debug/.test(location.search)) window.__g = {UI, Battle, C, D};
