@@ -1,0 +1,43 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../docs/core.js'),D=require('../docs/data.js');
+const cues=[];
+const noop=()=>{}, grad=()=>({addColorStop:noop,setTransform:noop});
+const draw=new Proxy({}, {get(t,k){if(k==='createPattern'||k==='createRadialGradient'||k==='createLinearGradient')return grad;if(k==='getImageData')return ()=>({data:new Uint8ClampedArray(1024)});return noop;}});
+const classes={add:noop,remove:noop,toggle:noop};
+function el(attrs={}){
+  const o={attrs,style:{setProperty:noop},classList:classes,dataset:{},src:'',hidden:false,scrollTop:0,clientHeight:700,disabled:Object.hasOwn(attrs,'disabled'),getContext:()=>draw,addEventListener(event, fn){this.handlers ||= {}; this.handlers[event]=fn;},querySelectorAll(sel){return this.children.filter(e=>matches(e,sel));},querySelector(sel){return this.querySelectorAll(sel)[0]||null;},closest(sel){return matches(this,sel)?this:null;},getBoundingClientRect:()=>({left:0,top:0,width:50,height:50}),append:noop,remove:noop,children:[]};
+  for(const [k,v] of Object.entries(attrs)){if(k.startsWith('data-'))o.dataset[k.slice(5).replace(/-([a-z])/g,(_,x)=>x.toUpperCase())]=v;}
+  Object.defineProperty(o,'innerHTML',{get(){return this.html||'';},set(html){this.html=html;this.children=[...html.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)].map((m)=>{const a={};for(const p of m[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g))a[p[1]]=p[2]??'';return el(a);});this.firstChild=this.children[0];}});
+  return o;
+}
+function matches(e,sel){const attr=sel.match(/^\[([^\]]+)\]$/);return sel.startsWith('.') ? (e.attrs.class||'').split(' ').includes(sel.slice(1)) : attr ? Object.hasOwn(e.attrs,attr[1]) : sel.startsWith('#') ? e.attrs.id===sel.slice(1) : sel==='button' ? Object.hasOwn(e.attrs,'data-a') : false;}
+const staticEls={screen:el(),modal:el(),toasts:el(),items:el(),itemPop:el(),cv:el(),tray:el()};staticEls.modal.hidden=true;staticEls.itemPop.hidden=true;
+const document={body:el(),getElementById(k){const e=staticEls.screen.querySelector('#'+k)||staticEls.modal.querySelector('#'+k)||staticEls.itemPop.querySelector('#'+k);return e||staticEls[k]||(staticEls[k]=el());},createElement:()=>el(),querySelectorAll(sel){return [...staticEls.screen.querySelectorAll(sel),...staticEls.modal.querySelectorAll(sel)];},querySelector(){return null;},addEventListener:noop};
+class Image {constructor(){this.width=512;this.height=512;}set src(_){this.onload?.();}}
+class DOMMatrix {translate(){return this;}scale(){return this;}}
+const store=new Map(), calls=[];
+const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+const fake=new Proxy({}, {get(t,k){if(k in t)return t[k];return noop;}});
+const context={C,D,document,Image,DOMMatrix,location:{search:'?debug'},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance,console,requestAnimationFrame:()=>0,cancelAnimationFrame:noop,addEventListener:noop,setTimeout:()=>0,clearTimeout:noop,localStorage,matchMedia:()=>({matches:false}),SFX:{play:k=>cues.push(k),vol:noop},MUS:{play:noop,vol:noop,heat:noop,pace:noop},ADAPT:{setVol:noop},FX:{at:noop,stop:noop,mid:()=>[0,0],hearts(){calls.push('hearts');assert.match(staticEls.screen.innerHTML,/HP 41\/70/);}}};
+context.window=context;vm.createContext(context);
+vm.runInContext(fs.readFileSync(require.resolve('../docs/battle.js'),'utf8'),context);
+// UI startup title is unrelated and uses real graphics/animation. Skip only that initial call.
+vm.runInContext(fs.readFileSync(require.resolve('../docs/ui.js'),'utf8').replace("$('btnPause').onclick = pause; title();","$('btnPause').onclick = pause;"),context);
+
+const {UI}=context.__g;
+function click(el){assert(el,'missing target');if(el.onclick)el.onclick();else {assert(el.handlers?.click,'click not bound');el.handlers.click({target:el});}}
+function delegated(el){assert(el);staticEls.screen.handlers.click({target:el});}
+const r=C.newRun('mirror',71);r.phase='map';r.char='kinoko';r.bomb='poison';r.balls=[C.mk('wave',4),C.mk('comet',3)];C.fuse(r,0,1);r.balls.push(C.mk('seed',4));r.pos=r.map[0][0].id;r.path=[r.pos];UI.run=r;UI.map();
+const snapshot=JSON.stringify(r);
+const legend=staticEls.screen.querySelectorAll('[data-map-detail]').filter(q=>q.dataset.mapDetail!=='hero');
+assert.equal(legend.length,Object.keys(D.NODES).length);
+for(const el of legend){click(el);assert(staticEls.modal.innerHTML.includes('<h1>'+D.NODES[el.dataset.mapDetail]+'</h1>'));click(document.getElementById('mClose'));}
+click(staticEls.screen.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='hero'));assert.match(staticEls.modal.innerHTML,/キノコ/);assert.match(staticEls.modal.innerHTML,/毒の霧/);assert.match(staticEls.modal.innerHTML,/彗星の波/);click(document.getElementById('mClose'));
+delegated(staticEls.screen.querySelector('[data-bag]'));assert.match(staticEls.modal.innerHTML,/character-summary/);assert.match(staticEls.modal.innerHTML,/所持玉 2/);assert.match(staticEls.modal.innerHTML,/キノコ/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(r),snapshot);
+let a;for(let i=1;i<200;i++){a=C.newRun('mirror',i);if(a.map.flat().some(n=>n.type==='altar'))break;}
+a.phase='map';a.char='kinoko';a.balls=[C.mk('wave',3),C.mk('seed',4)];const n=a.map.flat().find(n=>n.type==='altar');a.pos=a.map.flat().find(q=>q.next.includes(n.id))?.id||null;a.path=a.pos?[a.pos]:[];UI.run=a;UI.enter(n.id);const snap=JSON.stringify(a);
+delegated(staticEls.screen.querySelector('[data-orb-peek]'));assert.match(staticEls.modal.innerHTML,/波 Lv3/);assert.match(staticEls.modal.innerHTML,/種玉 Lv4/);click(document.getElementById('mClose'));
+click(document.getElementById('evmap'));click(staticEls.modal.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='altar'));assert.match(staticEls.modal.innerHTML,/<h1>代償の祭壇<\/h1>/);click(document.getElementById('mClose'));assert.match(staticEls.modal.innerHTML,/<h1>地図<\/h1>/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(a),snap);
+for(const L of [1,2]){const q=C.newRun('mirror',13);q.layer=L;q.map=C.makeMap(13,L);q.node=q.map.flat().find(n=>n.type==='boss').id;q.phase='reward';q.hp=20;q.balls=[C.mk('fire',3)];q.reward={boss:true,cards:[],gold:0,h:0};UI.run=q;UI.reward();cues.length=0;click(document.getElementById('sk'));assert.match(staticEls.screen.innerHTML,new RegExp('第'+(L+1)+'層'));assert(cues.includes('descend'+(L+1)));assert(!cues.some(k=>['clear','jackpot','boss'].includes(k)));}
+const audio=fs.readFileSync(require.resolve('../docs/sfx.js'),'utf8');const sfxctx={window:null,addEventListener:noop,document:{addEventListener:noop},console};sfxctx.window=sfxctx;vm.createContext(sfxctx);vm.runInContext(audio,sfxctx);assert(sfxctx.SFX.names.includes('descend2')&&sfxctx.SFX.names.includes('descend3'));
+console.log('OK real UI handlers: room details, character, inventory, altar/peek, no run mutations and distinct descent cues');
