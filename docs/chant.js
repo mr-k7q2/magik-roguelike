@@ -1,18 +1,24 @@
 /* 敵の詠唱（ti-yo 2026-12-27・春さんの注文）。
    通常の技は文字を出さない。必殺技（sp）とギミック（g）の発動の前だけ、1行の祝詞／決めゼリフを出す。
    人型は日本語（j）。人外はネヴラ語（n: ローマ字, m: 意味）で、戦闘中は字形だけ。読みと意味は図鑑で見られる。
-   ネヴラ文字: 専用フォント（docs/font/nevra-script.woff）。U+E100〜E119。読めないときは短いローマ字で出す。 */
+   ネヴラ文字: 専用フォント（docs/font/nevra-script.woff）。U+E100〜E11F。読めないときは短いローマ字で出す。 */
 const NEVRA = (() => {
-  const MAP = {a: 0, e: 1, i: 2, o: 3, u: 4, b: 5, d: 6, f: 7, g: 8, h: 9, k: 10, l: 11, m: 12, n: 13, p: 14, r: 15, s: 16, t: 17, v: 18, y: 19, z: 20, sh: 21, th: 22, kh: 23, ch: 24, sep: 25};
-  const enc = s => s.toLowerCase().replace(/-/g, '').replace(/sh|th|kh|ch|[a-z]|[=·]/g, k => String.fromCharCode(0xE100 + (MAP[k] ?? MAP.sep)));
-  const KANA = {a: 'ア', e: 'エ', i: 'イ', o: 'オ', u: 'ウ'};
+  const MAP = {a: 0, e: 1, i: 2, o: 3, u: 4, b: 5, d: 6, f: 7, g: 8, h: 9, k: 10, l: 11, m: 12, n: 13, p: 14, r: 15, s: 16, t: 17, v: 18, y: 19, z: 20, sh: 21, th: 22, kh: 23, ch: 24, sep: 25, æ:26, ø:27, ə:28, ɯ:29, ŋ:30, ɬ:31};
+  // 発音記号は便宜的な音の記録。文字自体を地球のアルファベットに対応させない。
+  const VOWELS=['a','e','i','o','u','æ','ø','ə','ɯ'];
+  const SOUNDS={æ:'口を広く開き、前寄りのアとエの間の音をもつ母音',ø:'舌をエの位置に保ち、唇を丸める母音',ə:'舌を口の中央に置く、力を抜いた母音',ɯ:'舌を奥へ置き、唇を丸めないウ寄りの母音',ŋ:'舌の奥で息を止めて鼻へ抜く鼻音',ɬ:'舌先を上の歯茎に置き、舌の両脇から無声の息を出す摩擦音'};
+  const enc = s => s.toLowerCase().replace(/-/g, '').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g, k => String.fromCharCode(0xE100 + (MAP[k] ?? MAP.sep)));
+  const KANA = {a: 'ア', e: 'エ', i: 'イ', o: 'オ', u: 'ウ', æ:'ア',ø:'オ',ə:'ウ',ɯ:'ウ'};
   /* 読み（だいたいのカタカナ）: 図鑑用 */
-  const read = s => s.split(' ').map(w => w.replace(/-/g, '').replace(/(sh|th|kh|ch|[bdfghklmnprstvyz])?([aeiou]+)?/g, (all, c, v) => {
+  const read = s => s.split(' ').map(w => w.replace(/-/g, '').replace(/(sh|th|kh|ch|[bdfghklmnprstvyzŋɬ])?([aeiouæøəɯ]+)?/g, (all, c, v) => {
     if (!all) return ''; const V = v ? v[0] : '', long = v && v.length > 1 ? 'ー' : '';
     const T = {'': {a: 'ア', e: 'エ', i: 'イ', o: 'オ', u: 'ウ', '': ''}, b: {a: 'バ', e: 'ベ', i: 'ビ', o: 'ボ', u: 'ブ', '': 'ブ'}, d: {a: 'ダ', e: 'デ', i: 'ディ', o: 'ド', u: 'ドゥ', '': 'ドゥ'}, f: {a: 'ファ', e: 'フェ', i: 'フィ', o: 'フォ', u: 'フ', '': 'フ'}, g: {a: 'ガ', e: 'ゲ', i: 'ギ', o: 'ゴ', u: 'グ', '': 'グ'}, h: {a: 'ハ', e: 'ヘ', i: 'ヒ', o: 'ホ', u: 'フ', '': 'フ'}, k: {a: 'カ', e: 'ケ', i: 'キ', o: 'コ', u: 'ク', '': 'ク'}, l: {a: 'ラ', e: 'レ', i: 'リ', o: 'ロ', u: 'ル', '': 'ル'}, m: {a: 'マ', e: 'メ', i: 'ミ', o: 'モ', u: 'ム', '': 'ム'}, n: {a: 'ナ', e: 'ネ', i: 'ニ', o: 'ノ', u: 'ヌ', '': 'ン'}, p: {a: 'パ', e: 'ペ', i: 'ピ', o: 'ポ', u: 'プ', '': 'プ'}, r: {a: 'ラ', e: 'レ', i: 'リ', o: 'ロ', u: 'ル', '': 'ル'}, s: {a: 'サ', e: 'セ', i: 'シ', o: 'ソ', u: 'ス', '': 'ス'}, t: {a: 'タ', e: 'テ', i: 'ティ', o: 'ト', u: 'トゥ', '': 'ト'}, v: {a: 'ヴァ', e: 'ヴェ', i: 'ヴィ', o: 'ヴォ', u: 'ヴ', '': 'ヴ'}, y: {a: 'ヤ', e: 'イェ', i: 'イ', o: 'ヨ', u: 'ユ', '': 'イ'}, z: {a: 'ザ', e: 'ゼ', i: 'ジ', o: 'ゾ', u: 'ズ', '': 'ズ'}, sh: {a: 'シャ', e: 'シェ', i: 'シ', o: 'ショ', u: 'シュ', '': 'シュ'}, th: {a: 'タ', e: 'テ', i: 'ティ', o: 'ト', u: 'トゥ', '': 'ス'}, kh: {a: 'ハ', e: 'ヘ', i: 'ヒ', o: 'ホ', u: 'フ', '': 'フ'}, ch: {a: 'チャ', e: 'チェ', i: 'チ', o: 'チョ', u: 'チュ', '': 'チ'}};
-    return ((T[c || ''] || T[''])[V] || '') + long + (v && v.length > 1 && v[1] !== v[0] ? KANA[v[1]] : '');
+    // 新音に日本語の同じ音はないため、近似カナに実際の音価記号を添える。
+    const cv=c==='ŋ'?'g':c==='ɬ'?'l':c||'',vv=({æ:'a',ø:'o',ə:'u',ɯ:'u'})[V]||V;
+    const novel=[...(c||''),...(v||'')].filter(k=>Object.hasOwn(SOUNDS,k));
+    return (c==='ŋ'&&!v?'ン':((T[cv] || T[''])[vv] || '')) + long + (v && v.length > 1 && v[1] !== v[0] ? KANA[v[1]] : '')+(novel.length?'['+novel.join('')+']':'');
   })).join('・');
-  return {enc, read, MAP};
+  return {enc, read, MAP,VOWELS,SOUNDS};
 })();
 
 /* [日本語のセリフ] か [ネヴラ語, 意味]。sp = 必殺技の前、g = ギミックの発動の前（または登場のとき） */
@@ -112,5 +118,5 @@ function chantOf(name, kind, course, gim){
   return {n: r, m: `${CH_NN[n] || '影'}よ、${v[1]}`, g: NEVRA.enc(r)};
 }
 let ok = false; try { document.fonts.load('40px Nevra', '\uE100').then(f => { ok = f.length > 0; }).catch(() => {}); } catch (e) {} /* 読めないときはローマ字 */
-const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ',en:'複数',na:'〜の／と',du:'〜の中に',ne:'否定'};
+const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ',en:'複数',na:'〜の／と',du:'〜の中に',ne:'否定',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間'};
 window.CHANT = {NEVRA, LEXICON: NEVRA_LEXICON, T: CH_T, chantOf, get fontOk(){ return ok; }};

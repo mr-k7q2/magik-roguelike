@@ -13,4 +13,12 @@ t(NEVRA.read('nash vel ka') === 'ナシュ・ヴェル・カ', '読み: ' + NEVR
 t(NEVRA.enc('zar orva ka') === '\uE114\uE100\uE10F \uE103\uE10F\uE112\uE100 \uE10A\uE100', 'ネヴラの字形');
 // 戦闘中の雑魚スキルは文字なし
 const bt = fs.readFileSync(__dirname + '/../docs/battle.js', 'utf8'); t(!/chant\(e, SKILLS/.test(bt), '雑魚のスキルで詠唱しない'); t(!bt.includes("v: '怒った！'"), '「怒った！」の説明文は出さない');
+// Six added phonemes use independent codes; old text and the three canonical names are untouched.
+const assert=require('node:assert/strict');
+assert.equal(Object.keys(NEVRA.MAP).length,32);
+assert.equal(NEVRA.VOWELS.length,9);assert.equal(NEVRA.enc('æøəɯŋɬ'),'\uE11A\uE11B\uE11C\uE11D\uE11E\uE11F');
+for(const k of ['æ','ø','ə','ɯ','ŋ','ɬ']){assert(NEVRA.SOUNDS[k]);assert(NEVRA.read(k).includes(k));}
+const names=Object.entries(D.NEVRA_TRUE_NAMES),newNames=names.filter(([name,[r]])=>/[æøəɯŋɬ]/.test(r));assert.equal(names.length,17);assert.equal(newNames.length,8);
+for(const [name,[r]] of names){assert(r.split(' ').every(k=>window.CHANT.LEXICON[k]),name+' uses dictionary');assert.equal(D.nameScript(name).glyph,NEVRA.enc(r));}
+assert.equal(D.CHAR_SPELLS.hoshi.text,'esh ren ka');assert.equal(D.CHAR_SPELLS.luna.text,'ish mel ka');assert.equal(D.CHAR_SPELLS.curse.text,'neth vor ka');
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log('OK ' + ok);

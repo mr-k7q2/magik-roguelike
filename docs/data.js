@@ -878,27 +878,27 @@ const OUTER_NAME_SIGNS={
 const OUTER_NAMES=Object.fromEntries(Object.entries(OUTER_NAME_SIGNS).map(([name,signs])=>{const glyph=String.fromCharCode(...signs.map(n=>0xE200+n));return [name,{glyph,system:'outer',meaning:name,...outerRead(glyph)}];}));
 // Only distinctive spellcasters and mystic bosses bear these old-world true names.
 const NEVRA_TRUE_NAMES={
- '百指の時織師':['neri rakh','古き縛り'],
- '黒羽の戴冠者':['neth vael','大いなる影'],
- '仮面の魔導書':['ish rakh','鏡の縛り'],
- '四つ眼の術師':['ora ren','巡る核'],
- '禁呪の放浪者':['neth neri','古き影'],
+ '百指の時織師':['rɯŋ rakh','忘れられた時間の縛り'],
+ '黒羽の戴冠者':['ɬæŋ vael','大いなる聖なる羽音'],
+ '仮面の魔導書':['ish søl','鏡の円環結界'],
+ '四つ眼の術師':['ora vøŋ','流転する核'],
+ '禁呪の放浪者':['neth ɬə','影の禁じられた境界'],
  '古い森の悪魔':['neth orva','目覚める影'],
  '知恵のあるフクロウの王':['esh neri','古き星'],
- '水晶の大魔導士':['thal mel','返す石'],
+ '水晶の大魔導士':['thal mər','石の消えぬ残響'],
  'コウモリ伯爵':['neth thur','静かな影'],
- '黄金のファラオ':['umer vael','大いなる砂'],
+ '黄金のファラオ':['umer ŋær','砂に刻まれた運命'],
  '氷の女王':['khai vael','大いなる氷'],
  '吹雪の老魔導士':['khai neri','古き氷'],
  '溶岩の角魔王':['zar vael','大いなる炎'],
  '土星の魔女':['esh rakh','縛る星'],
- 'ブラックホールの使者':['ora vor','虚ろな核'],
+ 'ブラックホールの使者':['ora kɯl','核の閉ざされた深層'],
  '双子の魔女':['ish en','鏡たち'],
  '仮面の奇術師':['ish khel','裂ける鏡'],
 };
 // Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
-const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch'.split(' ');
-const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-z]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
+const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep æ ø ə ɯ ŋ ɬ'.split(' ');
+const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning]=NEVRA_TRUE_NAMES[name];return {glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning};}return {glyph:name,system:null};}
 
 const API = {OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_MARKS,OUTER_NAMES,NEVRA_TRUE_NAMES,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
