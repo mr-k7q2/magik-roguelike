@@ -660,7 +660,7 @@ function labEnemyOpts(c){
 }
 function labEnter(){
   if(!DEV||Battle.active||Battle.B||gateGo)return;close();
-  if(!labSession)labSession={cfg:{course:'forest',layer:1,target:'dummy',enemy:'rush',count:3,hp:50000,open:true,hard:false,auto:false,god:true,char:'',ionMode:'power',small:false,bomb:'meteor_legend',orbs:[labOrbDefaults()]},edit:0,seed:628315,epoch:0,prevFloor:MUS.floor};
+  if(!labSession)labSession={cfg:{course:'forest',layer:1,target:'dummy',enemy:'rush',count:3,hp:50000,open:true,hard:false,auto:false,god:true,char:'',ionMode:'power',small:false,bomb:'meteor_legend',bombCount:'10',orbs:[labOrbDefaults()]},edit:0,seed:628315,epoch:0,prevFloor:MUS.floor};
   labMenu();
 }
 function labStop(){if(labSession)labSession.epoch++;Battle.stop();ADAPT.stop();if(window.RAREBGM)RAREBGM.stop();MUS.stop();MUS.heat(0);}
@@ -676,6 +676,7 @@ function labMenu(keepScroll=false){
   const colorN=Math.max(0,C.MAXEL-baseAttrs.length);
   const field=(n,id,val,opts)=>`<label>${n}${labChoice(id,val,opts)}</label>`,yes=[['1','ON'],['0','OFF']],levels=Array.from({length:10},(_,i)=>[i+1,'Lv'+(i+1)]);
   page(`<div class="top"><h1>実験室 <small>DEV</small></h1><button class="round" id="labExit" aria-label="タイトルへ">${rimg('bt_back')}</button></div><p class="lab-notice">本編・図鑑・実績・セーブには一切反映されません。好きな構成を何度でも試せます。</p>
+   <section class="lab-panel lab-bombs"><h2>爆弾の実験</h2><div class="lab-fields">${field('爆弾の種類','labBomb',c.bomb,[['','通常爆弾'],...Object.entries(D.BOMBS).map(([k,q])=>[k,q.name+(q.ch?'（キャラ専用）':'')])])}${field('所持数','labBombCount',c.bombCount||'10',[['1','1個'],['3','3個'],['10','10個'],['unlimited','無制限']])}<div class="lab-preview">${rimg(c.bomb?D.bombImg(c.bomb):'ic_bomb')}<div><b>${c.bomb?D.BOMBS[c.bomb].name:'通常爆弾'}</b><small>${c.bomb?D.BOMBS[c.bomb].desc:'周囲の敵に爆発ダメージ'}</small><small>戦闘開始後、右下の爆弾ボタンを押して設置できます。</small></div></div></div></section>
    <section class="lab-panel"><h2>玉の構成</h2><div class="lab-slots">${c.orbs.map((q,i)=>{const z=labOrb(q);return `<button class="lab-orb" id="labSlot${i}" aria-pressed="${i===labSession.edit}">${rimg(C.ballImg(z))}<b>${C.ballName(z)}</b><small>Lv${z.lv}</small></button>`;}).join('')}</div><div class="row grow"><button class="btn" id="labAdd" ${c.orbs.length>=C.MAXSLOTS?'disabled':''}>＋ 玉を追加</button><button class="btn" id="labRemove" ${c.orbs.length===1?'disabled':''}>選択中の玉を外す</button></div>
    <div class="lab-fields">${field('種類','labMode',d.mode,[['basic','基本・自由合成'],['evo','進化玉'],['secret','秘伝合成'],['ult','極み玉']])}
    ${d.mode==='basic'?field('形・基本属性','labBase',d.base,labEltOpts):d.mode==='secret'?field('秘伝','labJ',d.j,Object.entries(D.JACKPOTS).map(([k,q])=>[k,q.name])):field('進化','labEvo',d.e,d.mode==='ult'?labEvoOpts.filter(([i])=>labOtherEvo(i).length):labEvoOpts)}
@@ -688,7 +689,7 @@ function labMenu(keepScroll=false){
    ${c.target==='dummy'?field('ダミーのHP','labHp',c.hp,[[500,'500'],[5000,'5,000'],[50000,'50,000'],[1000000000,'10億（長時間用）']]):field('敵の種類','labEnemy',enemy.some(([k])=>String(k)===String(c.enemy))?c.enemy:enemy[0]?.[0],enemy)}
    ${['dummy','normal'].includes(c.target)?field('敵の数','labCount',c.count,Array.from({length:6},(_,i)=>[i+1,i+1+'体'])):''}
    ${field('地形','labWalls',c.open?'1':'0',[['1','障害物なし（外壁のみ）'],['0','通常の障害物・地形']])}${field('難易度','labHard',c.hard?'1':'0',[['0','通常'],['1','高難易度']])}
-   ${field('キャラクター','labChar',c.char,D.CHARS.map(q=>[q.id,q.name]))}${field('イオンの姿','labIonMode',c.ionMode||'power',[['normal','幼少期のイオン'],['power','イオン']])}${field('爆弾','labBomb',c.bomb,[['','通常爆弾'],...Object.entries(D.BOMBS).map(([k,q])=>[k,q.name])])}
+   ${field('キャラクター','labChar',c.char,D.CHARS.map(q=>[q.id,q.name]))}${field('イオンの姿','labIonMode',c.ionMode||'power',[['normal','幼少期のイオン'],['power','イオン']])}
    ${field('自動発射','labAuto',c.auto?'1':'0',yes)}${field('自機無敵','labGod',c.god?'1':'0',yes)}${field('月の小玉','labSmall',c.small?'1':'0',yes)}
    </div></section><button class="btn main" id="labStart">実験を開始</button>`,'page lab-page');
   $('labExit').onclick=labExit;$('labStart').onclick=labStart;
@@ -702,7 +703,8 @@ function labMenu(keepScroll=false){
   bind('labEvo',v=>{d.e=+v;reset();if(d.mode==='ult')d.e2=labOtherEvo(d.e)[0]?.[0];});bind('labEvo2',v=>{d.e2=+v;reset();});bind('labLv',v=>d.lv=+v);bind('labFormRank',v=>d.fr=+v);
   for(let i=0;i<colorN;i++)bind('labColor'+i,v=>d.colors[i]=v);
   bind('labCo',v=>{c.course=v;c.enemy=labEnemyOpts(c)[0]?.[0];});bind('labLayer',v=>{c.layer=+v;c.enemy=labEnemyOpts(c)[0]?.[0];});bind('labTarget',v=>{c.target=v;c.enemy=labEnemyOpts(c)[0]?.[0];});
-  for(const [id,k] of [['labEnemy','enemy'],['labChar','char'],['labIonMode','ionMode'],['labBomb','bomb']])bind(id,v=>c[k]=v,false);
+  for(const [id,k] of [['labEnemy','enemy'],['labChar','char'],['labIonMode','ionMode']])bind(id,v=>c[k]=v,false);
+  bind('labBomb',v=>c.bomb=v);bind('labBombCount',v=>c.bombCount=v);
   for(const [id,k] of [['labHp','hp'],['labCount','count']])bind(id,v=>c[k]=+v,false);
   for(const [id,k] of [['labWalls','open'],['labHard','hard'],['labAuto','auto'],['labGod','god'],['labSmall','small']])bind(id,v=>c[k]=v==='1',false);
   scr.scrollTop=y;
@@ -710,11 +712,11 @@ function labMenu(keepScroll=false){
 function labStart(){
   if(!DEV||!labSession)return;close();labStop();const ss=labSession,c=ss.cfg,epoch=++ss.epoch;
   // 元のrunを参照も変更もしない。戦闘は通常のspec・derive・Battle.startを使う。
-  const r=C.newRun(c.course,ss.seed,c.hard);r.layer=+c.layer;r.char=c.char;if(r.char==='ion')r.ionMode=c.ionMode||'power';r.bomb=c.bomb||null;r.balls=c.orbs.map(labOrb);r.perkSnapshot={};r.items=[];const p=C.derive(r,{});if(!c.small)p.small=0;r.hp=p.maxHp;
+  const r=C.newRun(c.course,ss.seed,c.hard);r.layer=+c.layer;r.char=c.char;if(r.char==='ion')r.ionMode=c.ionMode||'power';r.bomb=c.bomb||null;r.balls=c.orbs.map(labOrb);r.perkSnapshot={};r.items=[];const p=C.derive(r,{});p.bombs=c.bombCount==='unlimited'?10:C.clamp(+c.bombCount||10,1,10);if(!c.small)p.small=0;r.hp=p.maxHp;
   const type=['elite','boss'].includes(c.target)?c.target:'battle',n={type,r:0,id:'lab'},options=labEnemyOpts(c),enemy=options.some(([k])=>String(k)===String(c.enemy))?c.enemy:options[0]?.[0];
   const tray=$('tray');tray.innerHTML=r.balls.map(b=>`<span class="slot">${rimg(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('');tray.style.setProperty('--n',r.balls.length>8?6:Math.max(6,r.balls.length));tray.classList.toggle('many-orbs',r.balls.length>8);page('<p class="say" style="margin:auto">実験室を準備中…</p><button class="btn" id="labCancel">設定に戻る</button>');$('labCancel').onclick=()=>{labStop();labMenu();};
   document.body.classList.add('lab-active');$('devBtn').textContent='LAB';MUS.floor=r.layer;MUS.heat(0);MUS.play(type==='boss'?'boss_'+r.course:type==='elite'&&r.course!=='overworld'?'elite':'battle_'+r.course);
-  Battle.start({run:r,node:n,P:p,seed:ss.seed,set:{...set,auto:c.auto},big:type==='battle'?-1:+enemy,lab:{target:c.target,enemy,count:c.count,hp:c.hp,open:c.open},onSeen:()=>{},onEnd:result=>{if(labSession===ss&&ss.epoch===epoch)labResult(result);}}).then(()=>{if(labSession===ss&&ss.epoch===epoch&&Battle.B?.run===r)Battle.B.god=c.god;}).catch(e=>{if(labSession!==ss||ss.epoch!==epoch)return;labStop();labMenu();say('実験室の素材の読み込みに失敗しました');console.error(e);});
+  Battle.start({run:r,node:n,P:p,seed:ss.seed,set:{...set,auto:c.auto},big:type==='battle'?-1:+enemy,lab:{target:c.target,enemy,count:c.count,hp:c.hp,open:c.open,unlimitedBombs:c.bombCount==='unlimited'},onSeen:()=>{},onEnd:result=>{if(labSession===ss&&ss.epoch===epoch)labResult(result);}}).then(()=>{if(labSession===ss&&ss.epoch===epoch&&Battle.B?.run===r)Battle.B.god=c.god;}).catch(e=>{if(labSession!==ss||ss.epoch!==epoch)return;labStop();labMenu();say('実験室の素材の読み込みに失敗しました');console.error(e);});
 }
 function labStats(r){return weaponResults({...r,fightStats:{taken:r.taken,bombs:r.bombs,dodges:r.dodges}});}
 function labResult(result){if(!labSession)return;labStop();document.body.classList.remove('lab-active');devLabel();page(`<div class="top"><h1>実験結果</h1></div><p class="lab-notice">本編への記録・報酬はありません。</p><p class="say">${result.win?'撃破完了':'実験終了'}　最大 ${result.combo||0} HIT</p>${labStats(result)}<div class="row grow"><button class="btn main" id="labRetry">同じ条件で再試行</button><button class="btn" id="labConfigure">条件を変更</button></div><button class="btn" id="labLeave">実験室を終了</button>`);$('labRetry').onclick=labStart;$('labConfigure').onclick=labMenu;$('labLeave').onclick=labExit;}

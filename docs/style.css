@@ -575,3 +575,6 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 }
 .soft .grand-clear *, .soft .grand-clear .victory-party .victory-hero{animation:none!important}
 @media(prefers-reduced-motion:reduce){.grand-clear *, .grand-clear .victory-party .victory-hero{animation:none!important}}
+
+/* 実験中は爆弾ボタンを明示（アイコン＋個数はそのまま） */
+.lab-active.inbattle #btnBomb::before{content:'爆弾を置く';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#382817;color:#fff8e9;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:900;pointer-events:none}
