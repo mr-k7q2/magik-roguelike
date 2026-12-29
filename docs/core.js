@@ -49,9 +49,27 @@ function makeMap(seed, layer = 1){
   }
   rows[ROWS - 1].forEach(n => n.next = ['boss']);
   rows.push([{id: 'boss', r: ROWS, c: 2, type: 'boss', next: []}]);
+  if (layer === 3) finalShop(rows); // 最終層はどの道でも、休憩→ショップ→ボス
   rows.flat().forEach(n => { delete n.done; delete n.fixed; });
   return rows;
 }
+// 既存の最終休憩マスを残し、そのすべてを1つのショップに接続する。
+function finalShop(rows){
+  const last = rows[rows.length - 1], boss = last[0], prev = rows[rows.length - 2];
+  if (!boss || boss.id !== 'boss' || !prev || prev.some(n => n.type !== 'rest')) return false;
+  if (rows.some(row => row.some(n => n.id === 'final-shop'))) return false;
+  const shop = {id: 'final-shop', r: boss.r, c: 2, type: 'shop', next: ['boss']};
+  prev.forEach(n => { n.next = ['final-shop']; });
+  boss.r++;
+  rows.splice(rows.length - 1, 0, [shop]);
+  return true;
+}
+// 旧版の途中セーブは選んだ道や報酬を変えずにショップだけ追加。既に最終ボスへ入っていたらその戦いを維持。
+function upgradeMap(run){
+  if (!run || run.layer !== 3 || !run.map || run.node === 'boss' || run.pos === 'boss') return false;
+  return finalShop(run.map);
+}
+const totalRooms = run => (ROWS + 1) * D.LAYERS.length + ((run.layer || 1) < 3 || run.map.length > ROWS + 1 ? 1 : 0);
 const node = (run, id) => run.map.flat().find(n => n.id === id);
 function choices(run){ // いま選べるノード
   if (run.phase === 'node' || run.phase === 'reward') return [run.node];
@@ -222,6 +240,6 @@ const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp
 function enter(run, id){ run.phase = 'node'; run.node = id; }
 function nextLayer(run){ run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
 function leave(run){ run.pos = run.node; run.path.push(run.node); run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; }
-const API = {whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
