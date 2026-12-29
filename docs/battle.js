@@ -951,11 +951,40 @@ function skStep(e, dt){
   if (e.sks.includes('blink') && !e.under) { if (e.bkW) { if (B.t >= e.bkW) { e.bkW = 0; e.bkC = rnd(4, 6) / pw; for (let i = 0; i < 30; i++) { const x = p.x + rnd(-4.5, 4.5), y = p.y + rnd(-4.5, 4.5), d = hyp(x - p.x, y - p.y); if (d > 2.2 && d < 4.5 && x > 1.2 && x < CO - 1.2 && y > 1.2 && y < RO - 1.2 && bodyClear(x, y, e.br)) { landEnemy(e, x, y); break; } } fx('fx_dark', e.x, e.y - .4, 1, .4); se('appear'); } }
     else if ((e.bkC -= dt) <= 0) { e.bkW = B.t + .6; fx('fx_dark', e.x, e.y - .4, 1, .5); se('vanish'); } } /* 0.6秒の予告のあと、近くへ */
 }
-/* ボスの波（開発用の案）: 予告のあと、ボスから広がる輪。走っては逃げきれない。くるっと回る（当たらない時間）でぬける */
+/* ボスの衝撃波。青白の破線は無害な予告、ちょうど1秒後に同心・同速度で赤橙の実波。
+   予告から実波の出発点・速度・幅を共有するので、ボスが移動しても予告と判定がずれない。 */
+const WAVE_LEAD = 1, WAVE_START = .6, WAVE_MAX = 22;
 function waveStep(e, dt){
   if (!B.T || !B.T.wave || !e.boss || e.dead || e.down > B.t) return;
-  if (e.wvW) { if (B.t >= e.wvW) { e.wvW = 0; if ((B.hard || B.co.strictDepth) && e.big && !e.rare) e.waveClear = B.t + .65; B.rw = B.rw || []; B.rw.push({x: e.x, y: e.y, r: .6, v: (B.T.wave.v || 6.5)*(e.apexRage?1.16:1), dmg:e.apexRage?18:14, th: .55, hit: false}); se('sp_go'); B.shake = Math.max(B.shake, .2); } return; }
-  e.wvC = (e.wvC ?? 5) - dt*(e.apexRage?1.35:1); if (e.wvC <= 0 && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) { e.wvC = rnd(6.5, 8.5) / (B.T.wave.f || 1); e.wvW = B.t + 1; se('tel'); e.hit = .25; glare('#ffd0a0', .2, .4); } /* 予告は光と音だけ */
+  if (e.wvW) return; // 実波の発射時に解除。予告中は新しい波を予約しない
+  e.wvC = (e.wvC ?? 5) - dt*(e.apexRage?1.35:1);
+  if (e.wvC <= 0 && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
+    e.wvC = rnd(6.5, 8.5) / (B.T.wave.f || 1); e.wvW = B.t + WAVE_LEAD;
+    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(B.T.wave.v||6.5)*(e.apexRage?1.16:1),dmg:e.apexRage?18:14,th:.55,hit:false,live:false});
+    se('tel'); e.hit = .25;
+  }
+}
+function waveAdvance(dt){
+  if (!B.rw) return;
+  const p=B.p;
+  for(const w of B.rw){
+    // 発射前に倒された・ブレイクされたときは予告ごと消す。実波は既発射の弾と同じ扱い。
+    if(!w.live && (w.owner.dead || w.owner.down > B.t)){w.owner.wvW=0;w.cancel=true;continue;}
+    w.age+=dt;w.previewR=WAVE_START+w.v*w.age;
+    if(w.age+1e-9<WAVE_LEAD)continue; // 予告ではダメージ・無敵消費・回避成功判定を一切行わない
+    if(!w.live){
+      w.live=true;w.owner.wvW=0;
+      if((B.hard||B.co.strictDepth)&&w.owner.big&&!w.owner.rare)w.owner.waveClear=B.t+.65;
+      se('sp_go');B.shake=Math.max(B.shake,.2);
+    }
+    w.r=WAVE_START+w.v*Math.max(0,w.age-WAVE_LEAD);
+    if(!w.hit && Math.abs(hyp(p.x-w.x,p.y-w.y)-w.r)<w.th){
+      w.hit=true;
+      if(!(p.inv>0))damage(w.dmg||14,null);
+      else if(p.roll){if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.5,t:0,v:'貫通！',w:1});se('dodge');if(!p.roll.dg){p.roll.dg=1;justBurst();nkShadow();}}
+    }
+  }
+  B.rw=B.rw.filter(w=>!w.cancel&&w.r<WAVE_MAX);
 }
 function stepEnemy(e, dt){
   if (e.eyeOf) { e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.eyeOf.dead && !e.dead) { e.dead = true; } return; } /* 四つ眼の術師の眼: 術師が動かす */
@@ -1298,13 +1327,13 @@ function tick(dt){
   for (const b of B.eb) { if (B.stopT > 0) continue; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
     if (b.t > b.l) b.dead = true; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
-  if (B.rw) { for (const w of B.rw) { w.r += w.v * dt; const dd = hyp(p.x - w.x, p.y - w.y); if (!w.hit && Math.abs(dd - w.r) < w.th) { w.hit = true; if (!(p.inv > 0)) damage(w.dmg||14, null); else if (p.roll) { if (B.txt.length < 40) B.txt.push({x: p.x, y: p.y - 1.5, t: 0, v: '貫通！', w: 1}); se('dodge'); if (!p.roll.dg) { p.roll.dg = 1; justBurst(); nkShadow(); } } } } B.rw = B.rw.filter(w => w.r < 22); } /* ボスの波 */
+  waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
   for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) damage(h.dmg, h); if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
   killChainStep();
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
-  if (B.state === 'play' && !B.en.length && !B.warn.length){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; hud(); } }
+  if (B.state === 'play' && !B.en.length && !B.warn.length){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rw = []; hud(); } }
   trayHud();
 }
 function finish(win){ const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; const f = B.o.onEnd; f(r); }
@@ -1510,6 +1539,33 @@ function terrainShadows(){
     g.save();g.globalAlpha=fade;g.fillStyle='rgba(15,11,13,.16)';g.beginPath();g.ellipse(X(x+.55),Y(y+.81),T*.53,T*.28,0,0,TAU);g.fill();g.fillStyle='rgba(12,8,10,.21)';g.beginPath();g.ellipse(X(x+.51),Y(y+.76),T*.44,T*.19,0,0,TAU);g.fill();g.restore();
   }
 }
+// 視認性を守るために、床や光る味方の技より上に直接描く。線の中心＝実際の当たり判定の中心。
+function waveDraw(){
+  if(B.state!=='play'||!B.rw?.length)return;
+  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.lineCap='butt';
+  g.beginPath();g.rect(X(1),Y(1),(CO-2)*T,(RO-2)*T);g.clip();
+  for(const w of B.rw){
+    const circle=r=>{g.beginPath();g.arc(X(w.x),Y(w.y),r*T,0,TAU);};
+    const line=(col,width)=>{g.strokeStyle=col;g.lineWidth=Math.max(1,width*T);g.stroke();};
+    // 明るい床でも暗い床でも破線と判別できるように不透明な濃色の縁をつける。
+    if(w.previewR<WAVE_MAX){
+      g.setLineDash([Math.max(6,T*.34),Math.max(4,T*.21)]);circle(w.previewR);
+      line('#142b3b',.18);line('#b7f7ff',.095);
+      g.setLineDash([]);
+    }
+    if(w.live){
+      circle(w.r);
+      // 広い色は薄い範囲の目印だけ。判定半幅は元の0.55のまま。
+      line('rgba(255,67,35,.22)',2*w.th);
+      line('#48152b',.32);line('#ff573e',.23);line('#fff4cb',.065);
+    }else{
+      // 予告が通り過ぎた起点でも、残り時間が円で読める。文字や派手な全画面点滅は不要。
+      circle(.38);line('#142b3b',.1);
+      g.beginPath();g.arc(X(w.x),Y(w.y),.38*T,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,w.age/WAVE_LEAD));line('#b7f7ff',.065);
+    }
+  }
+  g.restore();
+}
 function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれても何もしない
   const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H); overworldFlow(); g.translate(sx, sy); if(B.terrain)terrainShadows(); const p = B.p;
   // 床の予告
@@ -1549,7 +1605,6 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
   const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = B.terrain?null:mir ? tint(B.co.id + '_wall', 'rgba(40,70,150,.12)') : B.L.wall ? tint(B.co.id + '_wall', B.L.wall) : wi;
   for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++]); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v) continue; const im = B.terrain?terrainImage(x,y,v):v === WALL ? wt : bi; if(!B.terrain){g.fillStyle = B.co.base; g.globalAlpha = .8; g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1;} const [w,h]=B.terrain?terrainSize(im,v,x,y):[T*(mir?1.1:1.24),T*(mir?1.42:v===WALL?1.2:1.06)], k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = !B.terrain&&(C.hash(x, y) & 1); g.save(); g.translate(X(x+.5+(B.terrain?(x===0?-.11:x===CO-1?.11:0):0)),Y(y+(B.terrain?(y===0?.92:y===RO-1?1.10:1.01):1.06))); g.scale(flip ? -1 : 1, 1 - j); const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y), ow=B.morph?.overworld, ek=er?clamp(B.morph.t/(B.morph.eraseW||1.05),0,1):0; if(er){g.globalAlpha=ow&&set.soft?.6:1-ek*.68;if(!(ow&&set.soft))g.scale(1,1-ek*.18);} g.drawImage(im, -w / 2, -h, w, h); if(ow&&!er&&!set.soft&&x>0&&x<CO-1&&y>0&&y<RO-1){g.globalAlpha=.055+.055*Math.sin(B.t*(.8+B.li*.22)+x*.61+y*.47);g.drawImage(tint(B.terrain?terrainName(x,y,v):B.co.id+(v===WALL?'_wall':'_brk'),'rgba(178,238,203,.28)'),-w/2,-h,w,h);} g.restore(); if (mir && v === WALL) glint(x, y); if(er){shDraw('fx_wallwarn_sheet',ow&&set.soft?3:Math.min(5,Math.floor(ek*6)),ow?'#d2b5f0':'#97edff',X(x+.5),Y(y+.5),T/.84,.5,.5,0,.85);g.save();g.strokeStyle=ow?'#e0cafa':'#a6f4ff';g.globalAlpha=.8;g.lineWidth=T*.05;g.beginPath();g.moveTo(X(x+.18),Y(y+.2));g.lineTo(X(x+.82),Y(y+.8));g.moveTo(X(x+.82),Y(y+.2));g.lineTo(X(x+.18),Y(y+.8));g.stroke();g.restore();} } }
   while (ai < act.length) actor(act[ai++]);
-  if(B.rw)for(const w of B.rw) artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#ffb070',w.x,w.y,w.r,.85,.89,1.76);
   /* バリアの絵だけを乗せる。プレイヤーの当たり判定・無敵は変えない。 */
   if (B.p.orbBarrier && B.state === 'play' && IMG.fx_barrier_active) {
     const w = T * 2.05, im = IMG.fx_barrier_active; g.save(); g.globalAlpha = .72;
@@ -1578,6 +1633,7 @@ function draw(){ if (!B) return; // 戦闘が終わったあとに呼ばれて�
     sprAt(String(v), Math.round(T * 1.05), cbCol(v), T * .2, -T * .7, 0); sprAt('HIT', Math.round(T * .5), '#fff', T * .14, T * .05, T * .12, 'left'); if (n >= 100 && !bg) sprAt(n>=300?'覚醒 MAX':n>=200?'覚醒 II':'覚醒 I', Math.round(T*.3), cbCol(n), T*.09, 0, -T*.95); if (n >= 3) sprAt('威力 ×' + (1 + Math.min(n, 40) * .01).toFixed(2), Math.round(T * .32), '#ffe27a', T * .1, 0, T * .68, 'center', '#2b1a12', 'system-ui,sans-serif'); { const dd = n >= 3 ? Math.round(B.cbD || 0) : e && e.d; if (dd >= 30) sprAt('合計 ' + dd.toLocaleString(), Math.round(T * (n >= 3 ? .42 : .55)), dd >= 1000 ? '#ff9a3a' : '#fff', T * .12, 0, T * (n >= 3 ? 1.12 : 1.05)); } g.restore(); } }
   if (B.state==='play' && limitOn()) { sprAt('限界突破 '+Math.ceil(B.limitUntil-B.t)+'秒', Math.round(T*.42), '#ffacdc', T*.12, X(B.p.x), Y(B.p.y-1.5)); }
   if (B.glare){ const q = B.glare, k = 1 - q.t / q.l; g.globalAlpha = q.a * k * k; g.fillStyle = q.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  g.save();g.translate(sx,sy);waveDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
   if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
   if (B.rare) rareDrawOver();
   pinchDraw();
