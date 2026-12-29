@@ -463,7 +463,7 @@ const PRE_ITEMS=['ward','twin','whistle','fuse','springs','scope','quick','catal
 const pendingItems=run=>[...new Set((Array.isArray(run?.preItems)?run.preItems:[]).filter(k=>PRE_ITEMS.includes(k)))];
 function preItemPlan(run,it,retry=false){
  const k=it?.p;
- if(!PRE_ITEMS.includes(k))return {ok:false,reason:'戦闘中に使用（タイミング・対象を選ぶ道具）'};
+ if(!PRE_ITEMS.includes(k))return {ok:false,reason:'戦闘中に使用'};
  if(!canPreDrink(run,retry))return {ok:false,reason:'マップや安全な部屋で準備できます'};
  const queued=pendingItems(run);
  if(queued.includes(k))return {ok:false,reason:'次の戦闘に準備済み（追加は戦闘中に使用）'};
