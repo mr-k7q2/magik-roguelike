@@ -23,6 +23,23 @@ for g in d['groups']:
         frames = [im.crop((i*w,0,(i+1)*w,h)) for i in range(8)]
         assert all(f.getchannel('A').getbbox() for f in frames)
         assert len(set(f.tobytes() for f in frames)) == 8
+        # The still and wind artwork must share the physical feet and scale. This
+        # is independent of the DOM rectangle, and catches a visible jump when a
+        # slow network swaps the still to a newly decoded wind sheet.
+        scale,dx,dy=g['windFit']
+        def opaque(img): return img.getchannel('A').point(lambda x:255 if x>128 else 0)
+        def foot_x(mask,bb):
+            data=mask.crop((0,bb[3]-70,mask.width,bb[3]))
+            pts=[i%mask.width for i,v in enumerate(data.getdata()) if v]
+            return sum(pts)/len(pts)
+        with Image.open(MOTION/(g['wait']+'.webp')) as still:
+            a=opaque(still); sa=a.getbbox()
+        b=opaque(frames[0]);wb=b.getbbox()
+        assert abs(wb[1]*scale+dy-sa[1])<5,(g['id'],'head',sa,wb)
+        assert abs(wb[3]*scale+dy-sa[3])<4,(g['id'],'feet',sa,wb)
+        # For the trio, a 3%-wide residual is needed to prevent clipping the
+        # outer cape in the strongest wind frames. All feet remain grounded.
+        assert abs(foot_x(b,wb)*scale+dx-foot_x(a,sa))< (14 if g['id']=='trio' else 6),g['id']
         if g['id']=='blue':
             # The previously mismatched still/sheet had a noticeably different height
             # and foot position. Constant display-only fit anchors these to the still.

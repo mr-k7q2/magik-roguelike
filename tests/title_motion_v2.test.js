@@ -71,6 +71,21 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
    assert.ok(R.asset(q.wait).includes('title-motion-v2/'));
  }
  assert.ok(fs.existsSync(path.join(assetDir,'hero_title_broom.webp')));
+ // A delayed wind sheet must not replace the original still with a mid-gust.
+ let resolveWind;const pendingWind=new Promise(ok=>resolveWind=ok);
+ readyLater.set('c_pair_wait_wind_sheet',{p:pendingWind});
+ const initial=setup();await Promise.resolve();advance(16,640);
+ const initialPair=initial.box.children[1],windCanvas=initialPair.children.find(x=>x.className==='wind');
+ assert.equal(initialPair.classList.contains('windy'),false);
+ assert.ok(visible(initialPair));resolveWind();await Promise.resolve();tick(672);
+ assert.equal(windCanvas.dataset.frame,'0');assert.equal(windCanvas.dataset.inbetween,'0');
+ assert.ok(initialPair.classList.contains('windy'));
+ // An audio unlock can restart the atmospheric intro at t=0; character
+ // phase remains absolute, rather than jumping back to the initial pose.
+ advance(688,980);const oldFrame=windCanvas.dataset.frame;
+ R.start(initial.cv,{soft:false});tick(996);
+ assert.ok(windCanvas.dataset.frame===oldFrame || windCanvas.dataset.frame===String((+oldFrame+1)%8));
+ readyLater.clear();
  const {sc,box}=setup();await Promise.resolve();
  const windSets=box.children.map(()=>new Set()), windMids=box.children.map(()=>new Set());
  advance(16,2368,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined){windSets[i].add(+c.dataset.frame);windMids[i].add(+c.dataset.inbetween);}}));

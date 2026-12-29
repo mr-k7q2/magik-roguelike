@@ -21,8 +21,8 @@ const RIT = (() => {
     // 主人公だけは風に踏ん張る。箒を地上でキャッチしてから騎乗する。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
     // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
     {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 770, broomTarget: {x:30,y:242,w:322,tilt:7}, poses: [[350,'hero_title_ground_reach'], [770,'hero_title_ground_catch'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
-    {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
-    {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
+    {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, windFit: [1.08,-49,-30], poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
+    {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, windFit: [1.03,-24,-4], poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
   const ASSET = n => typeof D!=='undefined'&&D.assetUrl ? D.assetUrl('title-motion-v2/'+n) : `assets/title-motion-v2/${n}.webp`;
   const poseAt = (q, el) => q.poses.reduce((name, [at, pose]) => el >= at ? pose : name, q.wait);
@@ -84,7 +84,8 @@ const RIT = (() => {
     }));
     return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, groundFit, mr: b.mr, depth: y => depthAt(b, y/groundFit), groups};
   }
-  function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
+  function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(), w=Math.round(r.width*d), h=Math.round(r.height*d); // 初期読み込み時の同一寸法の resize で canvas を消さない。
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;} x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
   // 拍: 曲が鳴っていれば曲の時計、鳴っていなければ同じ速さの自前の時計
   function beat(now){ const m = window.MUS && MUS.pos ? MUS.pos() : null; if (m !== null && m !== undefined) return m / 4; return (now - t0) / 1000 * BPM / 60; }
   function glow(c, x, y, r, col, a){ if (a <= 0 || r <= 0) return; const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, a); c.fillStyle = q; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
@@ -136,7 +137,7 @@ const RIT = (() => {
     // 鏡のまわりの光の粒: 白金色で、ゆっくり昇って消える
     const wantM = soft ? 8 : 22; while (motes.length < wantM) motes.push({x: A.c[0] + rnd(-1.3, 1.3) * A.gw * .7, y: A.c[1] + rnd(-.4, 1.1) * A.gh * .6, v: rnd(6, 16), l: rnd(2, 5), r: rnd(1.2, 2.8) * Math.max(.7, A.s), a: rnd(.25, .5), ph: rnd(0, 6)});
     for (const p of motes){ p.y -= p.v * dt; p.x += Math.sin(t + p.ph) * .15; p.l -= dt; glow(g, p.x, p.y, p.r * 2.6, '#fff3cf', Math.min(1, p.l) * p.a * open); } motes = motes.filter(p => p.l > 0);
-    if (!go && !soft && winds.length && now - windT > 15){ windT = now; for (const w of winds) if (w.el.isConnected) w.step(t); }
+    if (!go && !soft && winds.length && now - windT > 15){ windT = now; for (const w of winds) if (w.el.isConnected) w.step(now/1000); }
     if (go){
       const k = clamp01(el / go.d), sc = cv.parentNode, [cx, cy] = A.c;
       if (!soft){
@@ -171,9 +172,9 @@ const RIT = (() => {
   }
   /* Image要素そのものを先読み/デコード。古いsrcを上書きして空白になる経路をなくす。
      未接続のImageのdecodeは描画の前に済ませ、読み込み失敗時は古い絵を維持する。 */
-  function preload(name, im = new Image()){
+  function preload(name, im = new Image(), priority='low'){
     const a = {im, ready: false};
-    im.alt = '';
+    im.alt = '';if(!im.getAttribute('src')){im.fetchPriority=priority;im.decoding='async';}
     const loaded = () => {
       if (!im.naturalWidth) return;
       if (im.decode) im.decode().then(() => a.ready = true, () => {/* 次のロードで再試行 */});
@@ -188,10 +189,10 @@ const RIT = (() => {
     const base = el.querySelector('img');
     el._pre = {[q.wait]: preload(q.wait, base)};
     if (soft) return;
+    wind(el,q); // 静止画・風シートを優先。入場用の中割りはその後、低優先度で先読み。
     for (const [, name] of q.poses) el._pre[name] ||= preload(name);
     for(let i=0;i<q.poses.length;i++)for(const j of [1,2]){const n=betweenName(q,i,j);el._pre[n]=preload(n);}
     if (q.id === 'blue') el._pre.hero_title_broom = preload('hero_title_broom');
-    wind(el, q);
   }
   /* 次の絵への入れ替えは、デコード済みImageのDOM交換を同一フレームで行う。
      準備ができるまでは今の画像（もしくは風のコマ）がそのまま見える。
@@ -227,8 +228,8 @@ const RIT = (() => {
     f.broom.style.opacity='1';f.broom.style.zIndex=p.u<.78?'3':'0';
   }
   function restore(sc){ const box = sc.querySelector('#cast'); if (box) box.classList.remove('diving');
-    for (const f of go.cast){ if (f.broom) f.broom.remove(); swap(f, f.gr.wait); f.el.classList.remove('launched'); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity');
-      if (f.el._wind && !soft) { f.el._wind.reset(); f.el._wind.step((performance.now() - t0) / 1000); } }
+    for (const f of go.cast){ if (f.broom) f.broom.remove(); swap(f, f.gr.wait); f.el.classList.remove('launched'); f.el.dataset.titleRelayout='1'; f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity');
+      if (f.el._wind && !soft) { f.el._wind.reset(true); f.el._wind.step(performance.now()/1000); } }
     sc.style.removeProperty('--suck'); sc.style.removeProperty('--rush'); sc.style.removeProperty('--cam'); sc.style.removeProperty('--fade'); { const w = document.getElementById('wflash'); if (w) w.remove(); } go = null; dispatchEvent(new Event('resize')); }
   function collectCast(){ const box = cv.parentNode.querySelector('#cast'); if (!box) return []; box.classList.add('diving');
     return [...box.querySelectorAll('span[data-g]')].map((el, i) => { const gr = GROUPS.find(q => q.id === el.dataset.g), im = el.querySelector('img'), d = A.groups[gr.id] ? A.depth(A.groups[gr.id][1]) : 1;
@@ -238,18 +239,22 @@ const RIT = (() => {
      4480/5280/5840pxのシートを巨大DOMレイヤーにせず、小さい表示サイズに直接描く。 */
   function wind(el, q){
     const cvs = document.createElement('canvas'); cvs.className = 'wind'; cvs.setAttribute('aria-hidden', 'true'); el.appendChild(cvs);
-    const a = preload(q.wind), between=[null,preload('inbetween/'+q.id+'_wind_1'),preload('inbetween/'+q.id+'_wind_2')], ctx = cvs.getContext('2d'); let ix = -1;
+    const a = preload(q.wind,new Image(),'auto'), between=[null,preload('inbetween/'+q.id+'_wind_1'),preload('inbetween/'+q.id+'_wind_2')], ctx = cvs.getContext('2d'); let ix = -1, beganAt=null;
     const step = t => {
       if (!a.ready || a.im.naturalWidth !== q.size[0] * 8 || a.im.naturalHeight !== q.size[1]) return;
       const d = Math.min(1.5, devicePixelRatio || 1), w = Math.round(el.offsetWidth * d), h = Math.round(el.offsetHeight * d); if (w < 4 || h < 4) return;
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; ix = -1; }
-      const {i,j,n}=windSample(q,t), mid=between[j], use=mid?.ready&&Math.abs(mid.im.naturalWidth/8-q.size[0]*.65)<=1&&Math.abs(mid.im.naturalHeight-q.size[1]*.65)<=1, im=use?mid.im:a.im, cell=use?i:n, key=use?8*j+i:n;
+      // デコードの早さやタップによる演出時計リセットに関係なく、最初は
+      // 待機画に最も近い0コマから始める。位相差は0.8秒で滑らかに導入。
+      if(beganAt===null)beganAt=t;
+      const elapsed=Math.max(0,t-beganAt), phase=q.phase*Math.min(1,elapsed/.8);
+      const {i,j,n}=windSample({...q,phase},elapsed), mid=between[j], use=mid?.ready&&Math.abs(mid.im.naturalWidth/8-q.size[0]*.65)<=1&&Math.abs(mid.im.naturalHeight-q.size[1]*.65)<=1, im=use?mid.im:a.im, cell=use?i:n, key=use?8*j+i:n;
       if (ix !== key){ const [scale,dx,dy]=q.windFit||[1,0,0]; ctx.clearRect(0, 0, w, h); const sw=im.naturalWidth/8,sh=im.naturalHeight; ctx.drawImage(im, cell * sw, 0, sw,sh, dx*w/q.size[0], dy*h/q.size[1], w*scale, h*scale); ix = key; cvs.dataset.frame = String(n);cvs.dataset.inbetween=String(use?j:0); }
       el.classList.add('windy');
     };
-    const w = {el, step, reset: () => { ix = -1; }}; el._wind = w; winds.push(w); return w;
+    const w = {el, step, reset: (restart=false) => { ix = -1;if(restart)beganAt=null; }}; el._wind = w; winds.push(w); return w;
   }
-  function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); fg = o.fg || null; gf = fg ? fg.getContext('2d') : null; soft = !!o.soft || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); first = o.first !== false; fit(); t0 = performance.now(); last = 0; dust = []; fore = []; motes = []; bolt = null; nextBolt = first ? 2.2 : 1.2; go = null; lastBar = -1; winds = winds.filter(w => w.el.isConnected); addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
+  function start(c, o = {}){ stop(); cv = c; g = cv.getContext('2d'); fg = o.fg || null; gf = fg ? fg.getContext('2d') : null; soft = !!o.soft || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); first = o.first !== false; fit(); t0 = performance.now(); last = 0; windT=0; dust = []; fore = []; motes = []; bolt = null; nextBolt = first ? 2.2 : 1.2; go = null; lastBar = -1; winds = winds.filter(w => w.el.isConnected); addEventListener('resize', fit); raf = requestAnimationFrame(frame); }
   /* 鏡に入ったあとの光。画面の外（body）に置くので、次の画面に切りかわっても残る */
   function flashEl(){ let w = document.getElementById('wflash'); if (!w) { w = document.createElement('div'); w.id = 'wflash'; w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); } w.style.transition = 'none'; w.style.pointerEvents = 'auto'; return w; }
   function flashOut(){ const w = document.getElementById('wflash'); if (!w) return;
@@ -272,6 +277,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done) finishEntry(thisGo); }, go.d + 250);
   }
-  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; if(cv&&!go) { const r=cv.getBoundingClientRect(); A=geometry(r.width,r.height); } }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; if(cv&&!go) fit() }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;

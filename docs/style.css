@@ -902,3 +902,7 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .course.overworld .lab b{font-size:clamp(18px,5.65vw,28px);max-width:100%;line-height:1.1}
 .course.overworld .lab b .course-word{display:inline-block;white-space:nowrap;font:inherit;color:inherit}
 @media(min-width:640px){.cards:has(>.card-wrap:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.card-wrap>.card{width:100%;flex:1 1 auto}}
+
+/* タイトルはアドレスバーの出入りで縦に押し縮めない。最初から同じ舞台寸法。
+   画面回転・実際の端末サイズ変更は自然に再計算。古いブラウザは従来の100%を使う。 */
+@supports(height:100svh){.title.rit.scene-ground{height:min(100%,100svh)}#screen:has(>.title.rit.scene-ground){background:#211b24}}
