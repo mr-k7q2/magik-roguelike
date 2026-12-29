@@ -328,7 +328,7 @@ function resumeStoryClear(){
 function fight(){
   const pending=C.storyKind(meta,run,'beforeBoss');
   if(pending){const r=run,id=run.node;return storyScene(pending,()=>{if(run!==r||run.node!==id)return;C.finishStory(meta,pending);saveMeta();fight();});}
-  const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join(''); $('tray').style.setProperty('--n', run.balls.length>8?6:Math.max(6,run.balls.length)); $('tray').classList.toggle('many-orbs',run.balls.length>8); page('<p class="say" style="margin:auto">準備中…</p>');
+  const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join(''); $('tray').style.setProperty('--n', run.balls.length>8?6:Math.max(6,run.balls.length)); $('tray').classList.toggle('many-orbs',run.balls.length>8); page('<p class="say" style="margin:auto">準備中…</p>');
   if (n.type === 'boss' && run.arts.includes('neck')) run.hp = P().maxHp; /* ボスの首飾り */
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
   if (DEV && dev.ra) run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
@@ -540,7 +540,7 @@ const victoryParty = (ch,m=null) => {
   return `<div class="party victory-party"><i class="sun"></i><i class="victory-halo"></i><div class="party-cast">${cast}</div>${rimg(D.heroImg(ch,'_cheer'),'hop victory-hero')}<span class="victory-ribbon">VICTORY</span></div>`;
 };
 const medals = (s,t0)=>{const m=new Map();for(const [k,t,b] of s.got||[]){const a=m.get(k);m.set(k,{t:Math.max(t,a?.t||0),b:Math.min(b??t-1,a?.b??Infinity)});}return m.size?`<p class="say gott">獲得実績</p><div class="gots">${[...m].map(([k,{t,b}],i)=>{const a=D.ACH.find(x=>x.k===k);if(!a)return '';return '<div class="gmd" style="--d:'+(t0+Math.min(i,8)*160)+'ms">'+img(a.img)+'<b>'+'★'.repeat(t)+'</b><span>'+a.name+'</span><small>'+a.t(a.per*t)+'</small>'+C.rewardUnlocks(k,b,t).map(q=>'<small class="unlock-got">'+q.kind+'解放：'+q.name+'</small>').join('')+'</div>';}).join('')}</div>`:'';};
-const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join('')}</div>`;
+const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('')}</div>`;
 const boom = win => { // それぞれの「ドン」に火花を合わせる
   scr.querySelectorAll('.slam').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 130, () => { const [x, y] = FX.mid(e); FX.burst(x, y, {n: 12, v: 300, c: win ? FX.RC[3] : FX.RC[0]}); FX.quake(); })); scr.querySelectorAll('.gmd').forEach(e => FX.at(parseInt(e.style.getPropertyValue('--d')) + 330, () => { const [x, y] = FX.mid(e.firstChild); if (y < innerHeight + 40) { FX.burst(x, y, {n: 18, v: 330}); FX.ring(x, y, '#ffe27a', 90); } })); };
 function over(s, r){ endCh = s.char || ''; SFX.play('lose'); MUS.play('over');
@@ -689,7 +689,7 @@ function labStart(){
   // 元のrunを参照も変更もしない。戦闘は通常のspec・derive・Battle.startを使う。
   const r=C.newRun(c.course,ss.seed,c.hard);r.layer=+c.layer;r.char=c.char;r.bomb=c.bomb||null;r.balls=c.orbs.map(labOrb);r.perkSnapshot={};r.items=[];const p=C.derive(r,{});if(!c.small)p.small=0;r.hp=p.maxHp;
   const type=['elite','boss'].includes(c.target)?c.target:'battle',n={type,r:0,id:'lab'},options=labEnemyOpts(c),enemy=options.some(([k])=>String(k)===String(c.enemy))?c.enemy:options[0]?.[0];
-  const tray=$('tray');tray.innerHTML=r.balls.map(b=>`<span class="slot">${rimg(C.ballImg(b))}${dots(b)}<em>${b.lv}</em></span>`).join('');tray.style.setProperty('--n',r.balls.length>8?6:Math.max(6,r.balls.length));tray.classList.toggle('many-orbs',r.balls.length>8);page('<p class="say" style="margin:auto">実験室を準備中…</p><button class="btn" id="labCancel">設定に戻る</button>');$('labCancel').onclick=()=>{labStop();labMenu();};
+  const tray=$('tray');tray.innerHTML=r.balls.map(b=>`<span class="slot">${rimg(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('');tray.style.setProperty('--n',r.balls.length>8?6:Math.max(6,r.balls.length));tray.classList.toggle('many-orbs',r.balls.length>8);page('<p class="say" style="margin:auto">実験室を準備中…</p><button class="btn" id="labCancel">設定に戻る</button>');$('labCancel').onclick=()=>{labStop();labMenu();};
   document.body.classList.add('lab-active');$('devBtn').textContent='LAB';MUS.floor=r.layer;MUS.heat(0);MUS.play(type==='boss'?'boss_'+r.course:type==='elite'&&r.course!=='overworld'?'elite':'battle_'+r.course);
   Battle.start({run:r,node:n,P:p,seed:ss.seed,set:{...set,auto:c.auto},big:type==='battle'?-1:+enemy,lab:{target:c.target,enemy,count:c.count,hp:c.hp,open:c.open},onSeen:()=>{},onEnd:result=>{if(labSession===ss&&ss.epoch===epoch)labResult(result);}}).then(()=>{if(labSession===ss&&ss.epoch===epoch&&Battle.B?.run===r)Battle.B.god=c.god;}).catch(e=>{if(labSession!==ss||ss.epoch!==epoch)return;labStop();labMenu();say('実験室の素材の読み込みに失敗しました');console.error(e);});
 }

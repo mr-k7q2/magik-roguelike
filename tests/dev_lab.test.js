@@ -32,10 +32,10 @@ function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
  b=boot(true);const initial=b.snapshot(),initialRun=clone(b.UI.run),initialMeta=clone(b.UI.meta),initialSettings=clone(b.UI.set),writes=b.writes.length;
  assert(b.screen().includes('id="labEntry"'));b.click('labEntry');assert.match(b.screen(),/実験室/);assert.match(b.screen(),/本編・図鑑・実績・セーブ/);
  // First slot a secret level-10 shockwave. Second slot a named evolution with an additional color.
- b.change('labMode','secret');b.change('labJ','rootquake');b.change('labLv',10);assert.match(b.screen(),/根脈の地鳴り/);assert.match(b.screen(),/140%/);
+ b.change('labMode','secret');b.change('labJ','rootquake');b.change('labLv',10);b.change('labFormRank',3);assert.match(b.screen(),/根脈の地鳴り/);assert.match(b.screen(),/140%/);
  b.click('labAdd');b.change('labMode','evo');b.change('labEvo',0);b.change('labLv',7);b.change('labColor0','wind');
  b.change('labTarget','dummy');b.change('labCount',3);b.change('labHp',5000);b.change('labAuto',0);b.change('labGod',1);b.click('labStart');let B=await ready(b);
- assert.notEqual(B.run,b.UI.run);assert.equal(B.run.balls.length,2);assert.equal(B.run.balls[0].lv,10);assert.equal(C.jackpotKey(B.run.balls[0]),'jackpot_rootquake');assert.equal(B.run.balls[1].lv,7);assert(C.els(B.run.balls[1]).includes('wind'));assert.equal(B.slots[0].s.form,'quake');assert.equal(B.slots[0].s.rangeScale,1.4);assert.equal(B.small.length,0);assert(B.god);
+ assert.notEqual(B.run,b.UI.run);assert.equal(B.run.balls.length,2);assert.equal(B.run.balls[0].lv,10);assert.equal(C.formRank(B.run.balls[0]),3);assert.equal(C.jackpotKey(B.run.balls[0]),'jackpot_rootquake');assert.equal(B.run.balls[1].lv,7);assert(C.els(B.run.balls[1]).includes('wind'));assert.equal(B.slots[0].s.form,'quake');assert.equal(B.slots[0].s.formRank,3);assert.equal(B.slots[0].s.rangeScale,1.4);assert.equal(B.small.length,0);assert(B.god);
  ticks(b,180);assert.equal(B.en.length,3);assert(B.en.every(e=>e.labDummy&&e.hp===5000));assert(B.m.slice(1,-1).every(row=>row.slice(1,-1).every(v=>v===0)));
  // Aim the actual slot at the central dummy, using actual engine input via launch queue.
  const t=B.en[1];B.aim=Math.atan2(t.y-B.p.y,t.x-B.p.x);B.q=[B.slots[0]];B.qT=0;ticks(b,120);assert(B.en.some(e=>e.hp<e.max),'actual attack damaged dummy');assert.equal(B.eb.length,0);if(native&&process.env.OUT){fs.mkdirSync(process.env.OUT,{recursive:true});b.Battle.draw();fs.writeFileSync(path.join(process.env.OUT,'lab-combat.png'),b.canvas.toBuffer('image/png'));}

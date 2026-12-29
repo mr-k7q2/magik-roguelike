@@ -27,3 +27,12 @@ const k='jackpot_prism', group=u=>u.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g
  els.get('fu').onclick();assert(!els.get('modal').innerHTML.includes('合成大成功！'));assert(!sounds.includes('jackpot'));
 }
 console.log('OK real fusion UI hidden recipe, discovery animation once, persistent encyclopedia and known preview after reload');
+
+{
+ const {ui,els}=boot();const r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('wave',2),C.mk('wave',3)];ui.run=r;
+ ui.balls(noop,[0,1]);assert.match(els.get('modal').innerHTML,/形Ⅱに進化/);assert.match(els.get('modal').innerHTML,/形を進化させる/);
+ els.get('fu').onclick();assert.match(els.get('modal').innerHTML,/形の進化成功/);assert.equal(C.formRank(ui.run.balls[0]),2);
+ const saved=JSON.parse(mem.get('mahoudama.run'));assert.equal(saved.balls[0].fr,2);assert(JSON.parse(mem.get('mahoudama.meta')).z.evoform_wave_2);
+ const entry=ui.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='形の進化')[1].find(x=>x.k==='evoform_wave_2');assert(entry.ok);
+ console.log('OK real shape fusion preview, saved rank and encyclopedia');
+}
