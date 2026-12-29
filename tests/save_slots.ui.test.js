@@ -61,3 +61,9 @@ mem.set('mahoudama.selectedSlot','3');b=boot();assert.equal(b.ui.slot,3);assert.
 const normalBefore=clone([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')));
 b=boot(true);assert.equal(b.ui.slot,1);assert.equal(C.opened(b.ui.meta),D.COURSES.length);b.slot(2);assert.equal(b.ui.slot,2);b.ui.run={...C.newRun('forest',555),char:'',phase:'map'};b=boot(true);assert.equal(b.ui.slot,2);assert.equal(b.ui.run.seed,555);assert.equal(get('mahoudama.dev.selectedSlot'),2);assert.deepEqual([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')),normalBefore);
 console.log('OK three independent save slots: legacy, UI creation, character selection resume, reload, isolated progress/perks/dex/audio, global settings, quota, corrupt records, DEV isolation');
+
+// An existing developer save from before Overworld was introduced unlocks new content automatically.
+mem.set('mahoudama.dev.selectedSlot','1');
+mem.set('mahoudama.dev.meta',JSON.stringify({c:{w_forest:8,w_mirror:1},tut:true}));
+b=boot(true);assert.equal(C.opened(b.ui.meta),D.COURSES.length);assert.equal(b.ui.meta.c.w_forest,8);assert.equal(b.ui.meta.c.w_overworld,1);assert.deepEqual([...mem].filter(([k])=>!k.startsWith('mahoudama.dev.')),normalBefore);
+console.log('OK old developer save gets new course access without modifying normal saves');

@@ -40,6 +40,8 @@ const freshMeta=()=>DEV?{c:Object.fromEntries(D.COURSES.map(c=>['w_'+c.id,1])),t
 let run=null,meta=freshMeta(),set=Object.assign({auto:true,perm:true,hard:false,shake:true,sound:true,music:true,mvol:.6,soft:matchMedia('(prefers-reduced-motion:reduce)').matches},read(K.set,{}));
 function loadSlot(q){
  slotLoading=true;slotReadIssue=q.bad;slotWriteFailures.clear();run=q.run;meta=Object.assign(freshMeta(),q.meta||{});
+ // 旧DEVセーブの c が新コースの初期開放を上書きしていた。通常セーブには影響させない。
+ if(DEV&&!slotReadIssue){meta.c||={};for(const c of D.COURSES){const k='w_'+c.id;meta.c[k]=Math.max(1,Number(meta.c[k])||0);}}
  if(run?.char){meta.z||={};meta.z['ch_'+run.char]=1;}C.normalizeMeta(meta);
  // 読込不良なら元データを保存し直さない。正常な旧セーブだけ従来の移行処理を適用。
  if(!slotReadIssue){write(K.meta,meta);if(C.migrateRun(run,meta,set.perm))write(K.run,run);if(C.normalizeHexes(run))write(K.run,run);if(C.upgradeMap(run))write(K.run,run);}
