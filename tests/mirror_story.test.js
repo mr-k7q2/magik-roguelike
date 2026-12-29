@@ -26,7 +26,7 @@ function harness(m,r,soft=false){
    page:(h)=>{html=h;nodes=h.includes('id="storyScene"')?{storyScene:{},storySkip:{}}:{};},
    $:id=>nodes[id]||null,setTimeout:(f,t)=>{const id=++serial;tm.set(id,{f,t:now+t});return id;},clearTimeout:id=>tm.delete(id),
    save:()=>{savedRun=JSON.parse(JSON.stringify(ctx.run));},saveMeta:()=>{savedMeta=JSON.parse(JSON.stringify(ctx.meta));},
-   cleared:(...a)=>clears.push(a), over:noop, oathCut:noop, P:()=>C.derive(ctx.run), R:x=>C.rng(22),
+   cleared:(...a)=>clears.push(a), over:noop, oathCut:noop, perm:()=>({}), say:noop, P:()=>C.derive(ctx.run), R:x=>C.rng(22),
    ach:(k,n=1)=>{C.count(ctx.meta,k,n);savedMeta=JSON.parse(JSON.stringify(ctx.meta));}, console});
  vm.runInContext(scene+fight+ended+reward,ctx);
  return {ctx,html:()=>html,meta:()=>JSON.parse(JSON.stringify(savedMeta)),run:()=>JSON.parse(JSON.stringify(savedRun)),clears,sounds,
