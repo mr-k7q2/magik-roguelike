@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader', '--autoplay-policy=no-user-gesture-required'])
     g=b.new_context(viewport={'width':390,'height':844}).new_page(); g.on('pageerror',lambda e:bad.append(str(e)))
     g.goto(U); g.wait_for_timeout(600)
-    n0=g.evaluate("()=>__g.D.ELITES.length")
+    n0=g.evaluate("()=>__g.D.ELITE_LAYERS[2].length")
     for c in (sys.argv[1:] or ['forest','cave','desert','glacier','volcano','space','mirror']):
         for k in range(4):
             g.evaluate("(c)=>{const {UI,C,Battle}=__g;try{Battle.stop()}catch(e){};const r=C.newRun(c,5);r.layer=3;r.map=C.makeMap(5,3);r.phase='map';r.balls=[C.mk('fire',2)];UI.run=r;UI.map()}",c); g.wait_for_timeout(300)

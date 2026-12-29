@@ -273,6 +273,32 @@ const ELITES = [
   {id:'mirror', name:'鏡の令嬢',       pats:['bouncers','warpfan'], hp:.9, gim:'reflect'},
   {id:'bomber', name:'爆弾っ子',       pats:['lob','charge'], hp:1, gim:'trail'},
 ];
+// Common elites now belong to exactly one layer; keep the original eight only in L1.
+for (const e of ELITES) Object.assign(e, {layer:1, img:'el_'+e.id, hp:+(e.hp*1.10).toFixed(3)});
+const ELITE_LAYERS = [
+  ELITES,
+  [
+    {id:'l2_bell', name:'鐘鳴らしの番人', hp:1.14, gim:'armor', gim2:'thorns', pats:['bell_echo','slam','ring'], note:'鐘の響きが時間差で広がる。鎧が開く打ち鳴らしの直後が狙い目。'},
+    {id:'l2_lantern', name:'逆さ灯の狩人', hp:1.05, gim:'trail', gim2:'front', pats:['lamp_path','beam','charge'], note:'歩いた跡に火を残し、足場に予告された灯を並べて狩る。'},
+    {id:'l2_spindle', name:'糸車の蜘蛛', hp:1.03, gim:'guard', gim2:'regen', pats:['thread_cross','summon','bouncers'], note:'離れた糸の交点を狙い、護衛と跳ね返る糸玉で進路を塞ぐ。'},
+    {id:'l2_mask', name:'二面の仮面師', hp:1.02, gim:'reflect', gim2:'thorns', pats:['mask_duet','clones','warpfan'], note:'ふたつの面が交互に弾幕を放つ。分身と反射の切れ目を見極める。'},
+    {id:'l2_waxcrab', name:'封蝋の巨蟹', hp:1.19, gim:'front', gim2:'enrage', pats:['seal_press','charge','fan3'], note:'正面は厚い封蝋の盾。鋏で左右を押さえ、逃げ道を狭める。'},
+    {id:'l2_candlebird', name:'蝋燭の修道鳥', hp:1.03, gim:'regen', gim2:'trail', pats:['candle_wind','rain','home3'], note:'灯火を羽根のように散らす。追い続けなければ蝋が再生する。'},
+    {id:'l2_compass', name:'羅針盤の旅人', hp:1.09, gim:'thorns', gim2:'phase', pats:['compass_rose','spiral','home3'], note:'方位を基準に針を放ち、向きの違う二つの波で追いつめる。'},
+    {id:'l2_jarserpent', name:'壺呑みの大蛇', hp:1.10, gim:'enrage', gim2:'front', pats:['jar_burst','lob','pull'], note:'壺からはね返る破片を吐く。傷つくと怒り、動きが速くなる。'},
+  ],
+  [
+    {id:'l3_chapel', name:'歩く小聖堂', hp:1.10, gim:'guard', gims:['guard','armor'], pats:['chapel_chime','summon','prism'], note:'鐘楼が呼び出す子分と二重の守り。十字の光を避け、鎧が開く隙を狙う。'},
+    {id:'l3_door', name:'喰らう扉', hp:1.07, gim:'phase', gims:['phase','trail'], pats:['door_hunger','warpfan','pull'], note:'扉の両脇から迫る弾を放つ。姿を消し、跡に呪いの床を残す。'},
+    {id:'l3_hourglass', name:'砂時計の執行者', hp:1.10, gim:'regen', gims:['regen','front'], pats:['sand_count','rain','beam'], note:'時間差のある砂の輪が道を遮る。正面を避け、回復する前に追撃を。'},
+    {id:'l3_hands', name:'百指の番兵', hp:1.14, gim:'thorns', gims:['thorns','guard'], pats:['hundred_fingers','fan5','slam'], note:'指ごとにずれた角度で弾を放つ。護衛を壊し、反撃弾を見切る。'},
+    {id:'l3_chainbeast', name:'鎖喰らいの魔獣', hp:1.14, gim:'enrage', gims:['enrage','front'], pats:['chain_pounce','charge','ring'], note:'鎖を引くような時間差の突進と弾。前盾を避け、怒りで加速する前に削る。'},
+    {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
+    {id:'l3_organ', name:'沈黙のパイプオルガン', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'管の音列から順番に弾が飛ぶ。鎧が開く隙に、足跡の危険床を避けて近づく。'},
+    {id:'l3_sphere', name:'欠けた天球儀', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'中心を欠いた軌道弾が二方向から巡る。護衛が回り、半分の体力で加速する。'},
+  ]
+];
+for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.assign(e,{layer:i+1,img:'el_'+e.id});
 const BOSSES = {
   forest: [{name:'森の古木ドルイド', pats:['rain','ring','summon']}, {name:'キノコの王さま', pats:['lob','bouncers','summon']}],
   cave:   [{name:'水晶の大魔導士', pats:['fan5','rain','bouncers']}, {name:'コウモリ伯爵', pats:['warpfan','charge','home3']}],
@@ -549,6 +575,8 @@ const ELITE_C = {
   mirror: [{id:'c_fairy', from:'fairy', name:'合わせ鏡の妖精', pats:['ring','home3'], hp:.9, gim:'reflect'}, {id:'c_hand', from:'hand', name:'よろい手鏡', pats:['bouncers','fan3'], hp:1.05, gim:'guard'}, {id:'c_shadow', from:'shadow', name:'影の本体', pats:['clones','warpfan'], hp:.95, gim:'split'}, {id:'c_clown', from:'clown', name:'笑う仮面の道化', pats:['lob','warpfan'], hp:.95, gim:'phase'}],
 };
 for (const [c, l] of Object.entries(ELITE_C)) for (const e of l){ const x = EXTRA[c].find(q => q.id === e.from); e.id = c + '_' + e.from; e.img = `en_${c}_${e.from}`; e.layer = x.layer; e.course = c; e.base = x.name; }
+// The same pool is used by actual battle selection AND the debug picker.
+function elitePool(course, layer){ return [...(ELITE_LAYERS[layer-1] || ELITES), ...(ELITE_C[course] || []).filter(e=>e.layer<=layer)]; }
 // ボスのギミックと必殺技 [ギミック, 必殺技の型, 必殺技の名前]
 const BSP = {'星の杖の魔女':['reflect','meteor','星降りの杖'], '森の古木ドルイド':['regen','flood','根っこの大地'], '大きな花の精':['regen','nova','花ふぶき'], '花の女王':['guard','cage','いばらの檻'], 'キノコの王さま':['thorns','flood','胞子の海'], '古い森の悪魔':['phase','army','悪魔の影武者'], '知恵のあるフクロウの王':['reflect','cross','知恵の十字光'],
   '水晶の大魔導士':['reflect','cross','水晶の十字'], '宝石商の魔導士':['guard','meteor','宝石の雨'], '鉱石のゴーレム':['armor','stampede','岩なだれ突進'], '光るスライムの母':['regen','flood','スライムの海'], 'コウモリ伯爵':['phase','stampede','夜の急降下'], '地底の盲目竜':['enrage','nova','地鳴りの咆哮'],
@@ -586,6 +614,7 @@ const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダ�
 const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
-const API = {LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,BOSSES,NODES,ACH,EVENTS,pct};
+for (const e of ELITE_LAYERS.slice(1).flat()) NOTE[e.img]=e.note;
+const API = {LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -115,7 +115,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
     if (li >= 1 && o.P.hunted) B.waves[B.waves.length - 1].push('thief', 'thief'); /* 狩られる者 */
     if (li >= 1 && row > 0) { if (R() < .4) B.waves[B.waves.length - 1].push('thief'); if (R() < .35) B.waves[0].push('glutton'); } /* 盗っ人と食いしんぼうは2層目から */
     if (row === 0) B.waves = [[...(hard ? ['shot', 'rush', 'shot', 'rush', 'shot', 'rush', 'shot'] : ['shot', 'rush', 'shot', 'rush', 'shot']), ...(D.EXTRA[co.id] || []).filter(q => q.layer === li + 1).map(q => 'x:' + q.id).sort(() => R() - .5).slice(0, li === 0 ? 0 : 2)]]; /* 最初の戦闘は、その層の新しい敵を2種だけ（1層目は出さない） */
-  } else if (kind === 'elite') { const pool = [...D.ELITES, ...(D.ELITE_C[co.id] || []).filter(q => q.layer <= li + 1)], pk = pool[o.big >= 0 ? o.big % pool.length : Math.floor(R() * pool.length)]; B.waves = [[{big: pk, img: pk.img || null}]]; }
+  } else if (kind === 'elite') { const pool = D.elitePool(co.id,li+1), pk = pool[o.big >= 0 ? o.big % pool.length : Math.floor(R() * pool.length)]; B.waves = [[{big: pk, img: pk.img || null}]]; }
   else { const bl = D.BL[co.id][li], n = bl.length, i0 = Math.floor(R() * n), i = o.big >= 0 ? o.big % n : i0, bb = bl[i]; B.waves = [[{big: bb, img: bb.img, boss: true}]]; } // 2・3層のボスは絵が届くまで、今のボスを強くしたもの
   { /* 低確率の強敵（全コース共通）。1回の冒険でそれぞれ1回まで。開発用: run.forceRare で必ず出す */ const rs = run.rareSeen || {}, rr = C.rng(C.hash(run.seed, run.node || 'n', 'rare', li)), want = run.forceRare;
     for (const q of Object.values(D.RARE)) { if (rift || q.layer !== li + 1 || q.at !== kind) continue; if (want ? want !== q.id : (rs[q.id] || o.big >= 0 || (kind === 'battle' && row === 0) || rr() >= q.p)) continue;
@@ -135,7 +135,7 @@ function spawnWave(){
 }
 /* 3層目のエリートは、ギミックをもう1つ持つ。組み合わせは毎回くじで、相性の悪いもの（分裂と再生など）は避ける */
 const GIM_NG = {split: ['regen', 'phase'], regen: ['split'], phase: ['split', 'guard'], guard: ['phase']};
-function gims2(b, boss){ const a = [b.gim]; if (boss || ((B.run && B.run.layer) || 1) < (B.T && B.T.gim2 ? 2 : 3)) return a; /* うしろのコースは2層から ギミック2つ */ const ks = Object.keys(D.GIM).filter(k => k !== b.gim && !(GIM_NG[b.gim] || []).includes(k)); a.push(ks[Math.floor(Math.random() * ks.length)]); return a; }
+function gims2(b, boss){ if(b.gims)return [...b.gims]; const a = [b.gim]; if (boss || ((B.run && B.run.layer) || 1) < (B.T && B.T.gim2 ? 2 : 3)) return a; /* うしろのコースは2層から ギミック2つ */ if(b.gim2)return [b.gim,b.gim2]; const ks = Object.keys(D.GIM).filter(k => k !== b.gim && !(GIM_NG[b.gim] || []).includes(k)); a.push(ks[Math.floor(Math.random() * ks.length)]); return a; }
 function addEnemy(s, x, y, minion){
   const co = B.co, e = {id: ++uid, x, y, vx: 0, vy: 0, face: 1, t: rnd(1), born: 0, cd: rnd(.8, 2), goal: null, gT: 0, burn: 0, burnT: 0, poi: 0, poiD: 0, poiT: 0, slow: 0, slowK: 0, frz: 0, hit: 0, hc: new Map(), kx: 0, ky: 0, act: null, pi: 0, lean: 0, minion};
   if (typeof s === 'object'){
@@ -683,6 +683,25 @@ const PAT = {
   prism:{w:1.05, dur:.5, multi: [-.62, 0, .62], wind(e, a){ a.a = toP(e); }, line: 2, tick(e, a){ for (const m of this.multi) { const q = B.p, c = Math.cos(a.a + m), s = Math.sin(a.a + m), dx = q.x - e.x, dy = q.y - e.y; if (dx * c + dy * s > 0 && Math.abs(dy * c - dx * s) < .5) damage(15, e); } }},
   clones:{w:.6, go(e){ // 鏡像: 左右を入れかえた場所に、こわれやすい分身が出る
     const n = Math.min(2, 4 - B.en.length); fx('fx_dark', e.x, e.y, 1.6, .4); for (let i = 0; i < n; i++){ let x = CO - e.x, y = i ? RO - e.y : e.y; if (solid(x, y) || hyp(x - B.p.x, y - B.p.y) < 2.4 || hyp(x - e.x, y - e.y) < 1.2) [x, y] = freeSpot(3); const q = addEnemy('shot', x, y, true); q.img = e.img; q.h = 2.3; q.r = .55; q.ghost = true; q.hp = q.max = 30 * B.sc; q.cd = 1 + i * .4; fx('fx_dark', q.x, q.y, 1.6, .4); } hud(); }},
+  // Fixed signature attacks for layer-exclusive common elites.
+  // No instant damage here: normal bullets, existing zone warnings, or a telegraphed rush;
+  // modest counts, deliberate gaps, and locked target points give readable escape windows.
+  bell_echo:{w:.75,dur:.8,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.58)){const n=9,o=a.a+(a.n%2)*TAU/n/2;for(let i=1;i<n;i++)shoot(e.x,e.y,o+i*TAU/n,2.65,{dmg:8});}}},
+  lamp_path:{w:.65,go(e){const a=toP(e);for(let i=1;i<=4;i++){const x=e.x+Math.cos(a)*i*1.25,y=e.y+Math.sin(a)*i*1.25;if(!solid(x,y))zone(x,y,.72,.8+i*.15,.55,9,'fire');}}},
+  thread_cross:{w:.7,dur:.65,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.5))for(const d of [-1,0,1])for(const q of [-1,1])shoot(e.x,e.y,a.a+q*(.5+d*.26)+(a.n-1)*.25,3.3,{dmg:8,l:4});}},
+  mask_duet:{w:.58,dur:.7,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.55)){const sign=a.n===1?-1:1;for(let i=0;i<5;i++)shoot(e.x,e.y,a.a+sign*(.18+i*.24),3.1,{dmg:8});}}},
+  seal_press:{w:.65,go(e){const a=toP(e),p=B.p;for(const k of [-1,1])for(const d of [0,1]){const x=p.x+Math.cos(a+Math.PI/2)*k*(1.5+d*.8),y=p.y+Math.sin(a+Math.PI/2)*k*(1.5+d*.8);if(!solid(x,y))zone(x,y,.85,.95+d*.25,.3,11,'smoke');}}},
+  candle_wind:{w:.7,dur:1.2,tick(e,a){if(every(a,.4)){const an=toP(e)+(a.n%2?.2:-.2);for(const d of [-.35,.35])shoot(e.x,e.y,an+d,3.1,{wv:.25,l:4,dmg:8});}}},
+  compass_rose:{w:.7,dur:.85,tick(e,a){if(every(a,.7)){for(let i=0;i<4;i++)shoot(e.x,e.y,(i+(a.n%2)*.5)*Math.PI/2,3.8,{r:.17,dmg:9,bn:1,l:4});}}},
+  jar_burst:{w:.7,go(e){const a=toP(e);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a+i*.32,3.0,{bn:2,r:.18,dmg:9,l:5});}},
+  chapel_chime:{w:.85,dur:1.1,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.5)){const n=8;for(let i=1;i<n;i++)shoot(e.x,e.y,a.a+i*TAU/n+(a.n-1)*.17,2.7,{dmg:8});}}},
+  door_hunger:{w:.8,dur:.9,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.4))for(const q of [-1,1])shoot(e.x,e.y,a.a+q*(.9-a.n*.2),3.0,{home:.6,dmg:8,l:4});}},
+  sand_count:{w:.7,go(e){const p=B.p,a=toP(e);for(let i=0;i<5;i++){const t=a+(i-2)*TAU/7,x=p.x+Math.cos(t)*1.8,y=p.y+Math.sin(t)*1.8;if(!solid(x,y))zone(x,y,.7,.85+i*.22,.4,9,'smoke');}}},
+  hundred_fingers:{w:.65,dur:1.25,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.32))for(let i=-1;i<=1;i++)shoot(e.x,e.y,a.a+i*.34+Math.sin(a.n*1.5)*.24,3.5,{dmg:8,l:4});}},
+  chain_pounce:{w:.8,dur:.6,line:1,wind(e,a){a.a=toP(e)},tick(e,a,dt){move(e,Math.cos(a.a)*8.2*dt,Math.sin(a.a)*8.2*dt,e.br);if(every(a,.32))for(const d of [-1.1,1.1])shoot(e.x,e.y,a.a+d,2.75,{dmg:8,l:3});}},
+  raven_flock:{w:.8,dur:1.2,tick(e,a){if(every(a,.5)){const an=toP(e);for(const d of [-.68,.68])shoot(e.x,e.y,an+d,2.8,{home:1.15,r:.15,dmg:8,l:4});}}},
+  organ_chord:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.35))for(let i=0;i<3;i++)shoot(e.x,e.y,a.a+(i-1)*.47+(a.n%2?.16:-.16),3.25,{dmg:9,l:4});}},
+  sphere_orbit:{w:.75,dur:1.4,tick(e,a){if(every(a,.25)){const t=a.n*.75;for(let i=0;i<2;i++)shoot(e.x,e.y,t+i*Math.PI,2.9,{wv:.2,dmg:8,l:4.5});}}},
   // ---- ボスの必殺技（名前を出してから、長めにためて撃つ）
   sp_meteor:{w:1.5, dur:3.2, tick(e, a){ if (every(a, .16)) { const x = clamp(B.p.x + rnd(-3.2, 3.2), 1.5, CO - 1.5), y = clamp(B.p.y + rnd(-3.2, 3.2), 1.5, RO - 1.5); zone(x, y, 1.05, 1, .3, 13, hzK()); } }},
   sp_cross:{w:1.5, dur:3.4, tick(e, a){ if (every(a, .09)) { const t = (a.t - a.w) * 1.3; for (let k = 0; k < 4; k++) shoot(e.x, e.y, t + k * Math.PI / 2, 3.1, {dmg: 9}); } }},

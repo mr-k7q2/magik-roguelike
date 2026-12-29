@@ -5,7 +5,7 @@ const ui = fs.readFileSync(__dirname + '/../docs/ui.js', 'utf8'); let ok = 0; co
 t(!/絵はまだ|音が出ます/.test(ui), '注意書きを出さない');
 t(!/<small>[^<]*(ご注意|注意してください|音が出)/.test(ui), '小さな注意書きを出さない');
 for (const c of D.COURSES) { for (const k of ['shot', 'rush']) t(A.has(`en_${c.id}_${k}`), '敵 ' + c[k].name); for (const q of D.EXTRA[c.id] || []) t(q.tmp || A.has(D.exImg(c.id, q)), '敵 ' + q.name); }
-for (const e of [...D.ELITES.map(e => ({...e, img: 'el_' + e.id})), ...Object.values(D.ELITE_C).flat()]) t(e.tmp || A.has(e.img), 'エリート ' + e.name);
+for (const e of [...D.ELITE_LAYERS.flat(), ...Object.values(D.ELITE_C).flat()]) t(e.tmp || A.has(e.img), 'エリート ' + e.name);
 for (const l of Object.values(D.BL)) for (const L of l) for (const b of L) t(A.has(b.img), 'ボス ' + b.name);
 D.EVOS.forEach((e, i) => t(e.tmp || A.has('evo_' + i), '進化 ' + e.name));
 for (const a of Object.values(D.ARTS)) t(a.tmp || A.has(a.img), 'アーティファクト ' + a.name);
