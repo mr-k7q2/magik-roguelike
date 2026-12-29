@@ -190,6 +190,30 @@ function itemName(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {name: '？
 function itemDesc(run, it){ if (!isPot(it)) return (D.ITEMS[it.p] || {desc: ''}).desc; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p]; return [...new Set(ks.map(k => known(run, k) ? `飲む： ${D.POTIONS[k].drink}／投げる： ${D.POTIONS[k].thr}` : '未鑑定'))].join('<br>'); }
 const itemCol = (run, it) => !isPot(it) ? null : it.p === 'mix' ? potCol(run, it.a)[1] : potCol(run, it.p)[1];
 function identify(run, it){ if (!isPot(it)) return []; const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], n = ks.filter(k => !known(run, k)); run.known = [...new Set([...(run.known || []), ...ks])]; return n; }
+// 戦闘前の薬: 鑑定済みだけ。回復・毒はその場で反映し、時限効果は次の戦闘1回分として保存する。
+const PRE_BUFFS = ['power', 'haste', 'ice', 'thunder', 'fire', 'magnet', 'mist', 'giant'];
+const pendingDrinks = run => [...new Set((Array.isArray(run.preDrinks) ? run.preDrinks : []).filter(k => PRE_BUFFS.includes(k)))];
+const canPreDrink = (run, retry = false) => run.phase === 'map' || run.phase === 'reward' || (run.phase === 'node' && ['shop', 'rest', 'chest', 'workshop', 'altar', 'rift'].includes(node(run, run.node)?.type) && !(node(run, run.node)?.type === 'rift' && run.st?.riftAccepted)) || (retry && run.phase === 'node' && ['battle','elite','boss'].includes(node(run, run.node)?.type));
+function preDrinkPlan(run, it, pm = {}, retry = false){
+  if (!it || !isPot(it)) return {ok: false, reason: '薬ではありません'};
+  const ks = it.p === 'mix' ? [it.a, it.b] : [it.p];
+  if (ks.some(k => !D.POTIONS[k] || !known(run, k))) return {ok: false, reason: '未鑑定（戦闘で使うか、鑑定する）'};
+  if (!canPreDrink(run, retry)) return {ok: false, reason: 'マップや安全な部屋で飲めます'};
+  const p = derive(run, pm), queued = pendingDrinks(run), added = [], effects = []; let hp = run.hp;
+  for (const k of ks) {
+    if (k === 'heal') { const old = hp; hp = Math.min(p.maxHp, hp + Math.round(p.maxHp * .3 * p.heal)); effects.push('HP +' + (hp - old)); }
+    else if (k === 'poison') { const old = hp; hp = Math.max(1, hp - 12); effects.push('HP -' + (old - hp)); }
+    else if (!queued.includes(k)) { queued.push(k); added.push(k); effects.push('次の戦闘：' + D.POTIONS[k].drink); }
+  }
+  if (hp === run.hp && !added.length && !ks.includes('poison')) return {ok: false, reason: ks.includes('heal') ? 'HP全快・効果なし' : '次の戦闘に準備済み'};
+  if (hp === run.hp && !added.length && ks.includes('poison') && !ks.includes('heal')) return {ok: false, reason: 'これ以上HPは減りません'};
+  return {ok: true, hp, queued, effects, keys: ks, poison: ks.includes('poison')};
+}
+function drinkBeforeBattle(run, k, pm = {}, retry = false){
+  const it = (run.items || [])[k], q = preDrinkPlan(run, it, pm, retry); if (!q.ok) return q;
+  run.hp = q.hp; run.preDrinks = q.queued; run.items.splice(k, 1); return q;
+}
+function takePreDrinks(run){ const q = pendingDrinks(run); delete run.preDrinks; return q; }
 function mix(run, i, j){ const a = run.items[i], b = run.items[j], pi = run.items.findIndex(x => x.p === 'pot'); if (i === j || !a || !b || !isPot(a) || !isPot(b) || a.p === 'mix' || b.p === 'mix' || pi < 0) return null; const z = {p: 'mix', a: a.p, b: b.p}; run.items = run.items.filter((x, k) => k !== i && k !== j && k !== pi); run.items.push(z); return z; }
 function newRun(cid, seed, hard = false){
   return {v: 1, hard, curses: [], course: cid, seed, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
@@ -332,6 +356,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXSLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

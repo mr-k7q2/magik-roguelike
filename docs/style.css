@@ -341,3 +341,8 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 秘伝合成：既存の粘土素材を金色の祝福で引き立てる */
 .jackpot-forge{background:radial-gradient(ellipse,#fff6cd88 4%,#f2ab4880 36%,transparent 72%);border-radius:24px}.jackpot-forge .mz{filter:drop-shadow(0 0 18px #ffbb38)}.jackpot-note{display:block;color:#a8680c;margin:.65em 0}
+
+/* アイテムの場所・操作と、次の戦闘で使う薬を明示する。 */
+.bagLabel{background:#f4ddb7}.prepared{background:#dcead4;color:#36542d}.preparedList,.itemHelp{margin:0;padding:8px 10px;border-radius:12px;background:#eaf0db;font-size:13px;color:#36542d;line-height:1.5}.prepReason{padding:4px 0;font-size:12px;color:var(--soft)}
+#items{align-items:center;gap:6px}#items:empty{display:none}.itemHint{color:#fff;background:#3a2418e6;border-radius:9px;padding:3px 6px;text-align:center;line-height:1.15;font-size:12px;pointer-events:none}.itemHint small{font-size:10px}#items button{border-radius:14px;flex-direction:column;gap:0;height:52px;width:54px;touch-action:manipulation}#items button img{width:29px;max-height:29px}#items button span{font-size:10px;line-height:1.1;font-weight:900}#itemPop .itemGuide{padding:7px;border-radius:8px;background:#f4e5cc}
+@media(orientation:landscape) and (max-height:500px){#items{bottom:calc(92px + var(--sab));flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:min(280px,40vw)}.itemHint{flex-basis:100%;margin-left:auto;width:auto;max-width:108px}#items button{width:45px;height:45px}}
