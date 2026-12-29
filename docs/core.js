@@ -132,7 +132,7 @@ function achievementBattle(run,r){
   for(const n of [100,200,300])if(r.combo>=n)add('combo'+n);
   for(const a of Object.values(r.weaponStats||{})){add('dot',a.dot||0);for(const k of D.ELS)if(k!=='barrier'&&a.key===ballStat(mk(k,1)).key)add('wd_'+k,a.damage||0);}
   if(r.rareFled)add('rare_flee');
-  if(r.win){add('wins');if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}
+  if(r.win){add('wins');if(r.boss&&r.rareBoss&&D.BOSS_RARE.some(q=>q.id===r.rareBoss))add('rare_boss_'+r.rareBoss);if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}
   return list;
 }
 function achievementClear(run){const list=[['allclear',1],['char_'+(run.char||'hero'),1]];if(run.hard)list.push(['charhard_'+(run.char||'hero'),1]);if((run.curses||[]).length>=3)list.push(['clear3curse',1]);const ids=ascIds(run.ascension);if(ids.length){list.push(['asc_'+run.course,1]);for(const k of ids)list.push(['asc_mod_'+k,1]);for(const n of [1,3,6])if(ids.length>=n)list.push(['asc_level_'+n,1]);}return list;}

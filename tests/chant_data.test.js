@@ -5,6 +5,7 @@ global.window = {}; global.document = {fonts: {load: () => Promise.resolve([])}}
 let ok = 0; const bad = []; const t = (c, m) => { if (c) ok++; else bad.push(m); };
 const W = new Set('nash thal umer khai zar esh ish neth lun mor ves mira ora velin vel drun rakh suul orva vor mel sha khel ren leth hara veir vael neri shel zura meni thur mi ti en ka na du ne il ir'.split(' '));
 for (const [c, ls] of Object.entries(D.BL)) for (const L of ls) for (const b of L) { t(T[b.name] && T[b.name].sp && T[b.name].g, 'ボスの台本がない: ' + b.name); t(chantOf(b.name, 'sp', c, b.gim), 'ボスの必殺技の詠唱: ' + b.name); }
+for(const b of D.BOSS_RARE){t(T[b.name]?.sp&&T[b.name]?.g,'稀少ボスの台本 '+b.name);t(chantOf(b.name,'sp','forest',b.gim),'稀少ボスの詠唱 '+b.name);}
 for (const e of [...D.ELITE_LAYERS.flat(), ...Object.values(D.ELITE_C).flat()]) t(T[e.name] && T[e.name].g, 'エリートの台本がない: ' + e.name);
 const sps = new Set(); for (const [nm, v] of Object.entries(T)) for (const k of ['sp', 'g']) { const c = v[k]; if (!c) continue; if (Array.isArray(c)) { for (const w of c[0].split(' ')) t(W.has(w.replace(/-en$/, '')), `辞書にない語 ${w}（${nm}）`); const g = NEVRA.enc(c[0]); t([...g.replace(/ /g, '')].every(ch => ch.charCodeAt(0) >= 0xE100 && ch.charCodeAt(0) <= 0xE119), '字形の範囲 ' + nm); t(c[1] && c[1].length, '意味がない ' + nm); } else t(c.length <= 20, `セリフが長い（20字まで）: ${nm}`); if (k === 'sp') { const key = JSON.stringify(c); t(!sps.has(key), '必殺技の詠唱がかぶっている: ' + nm); sps.add(key); } }
 t(NEVRA.read('zar orva ka') === 'ザル・オルヴァ・カ', '読み: ' + NEVRA.read('zar orva ka'));

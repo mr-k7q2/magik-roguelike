@@ -1,7 +1,7 @@
 'use strict';
 // ゲームの数字と言葉はここにまとめる（ブラウザと node のテストの両方で読む）
 (function (root) {
-const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.26.1';
+const TITLE = 'リトルヘックス', SUB = 'LITTLE HEXES', /* 2026-12-27 春さんの決めた正式タイトル（保存データの鍵・リポジトリ名・URLは前のまま） */ VERSION = '0.27.0';
 // 見た目の順（合成シートの色の並びと同じ）
 const OLD_ELS = ['fire','ice','thunder','pierce','split','bomb','poison','star','rainbow','moon']; // 合成の絵（f_a_b）があるのはこの10種だけ
 const NEW_ELS = ['vamp','accel','laser','bug','rang','blade','grav','wind','mirror','seed','barrier'];
@@ -326,13 +326,17 @@ const ELITE_LAYERS = [
     {id:'l3_raven', name:'黒羽の戴冠者', hp:1.04, gim:'phase', gims:['phase','thorns'], pats:['raven_flock','clones','home3'], note:'黒羽の群れが追尾し、分身も出現する。消える直前と出現直後に注意。'},
     {id:'l3_organ', name:'響きの雲霊', hp:1.15, gim:'armor', gims:['armor','trail'], pats:['organ_chord','beam','bouncers'], note:'雲に浮かぶ管から音列の弾が順番に飛ぶ。雲の守りが開く隙を狙い、残留する危険床を避ける。'},
     {id:'l3_sphere', name:'形なき深淵', hp:1.08, gim:'guard', gims:['guard','enrage'], pats:['sphere_orbit','spiral','prism'], note:'形を失った液滴が二方向から巡る。護衛が回り、半分の体力で加速する。'},
-    {id:'l3_exile', name:'首なしの亡命者', hp:1.12, gim:'phase', gims:['phase','regen'], pats:['exile_shed','clones','charge'], note:'牢獄を抜け出した器を寄生する火が動かしている。追いすがる胞子弾と突進に注意。姿を消す間に再生する。'},
-    {id:'l3_towerknight', name:'塔に喰われた剣士', hp:1.16, gim:'armor', gims:['armor','thorns'], pats:['tower_slash','fan5','slam'], note:'登り続けた塔に魂を奪われた剣士。三段に変化する斬撃の隙間を読み、攻撃直後を狙う。'},
-    {id:'l3_nighthunter', name:'永夜の狩人', hp:1.09, gim:'enrage', gims:['enrage','trail'], pats:['night_whip','bouncers','home3'], note:'終わらない夜を生き延び、蔓と呪具に喰われた狩人。扇状に薙ぐ蔓の予告を見て背後へ回ろう。'},
-    {id:'l3_storykeeper', name:'木彫りの語り部', hp:1.13, gim:'guard', gims:['guard','regen'], pats:['cabin_capture','summon','bouncers'], note:'古いカメラで命を写し取り、駒に変える語り部。撮られた位置とその反対側に時間差の呪印が現れる。駒を呼ぶ前に追撃を。'},
   ]
 ];
 for (let i=1;i<ELITE_LAYERS.length;i++) for(const e of ELITE_LAYERS[i]) Object.assign(e,{layer:i+1,img:'el_'+e.id});
+// Rare third-layer bosses: one mutually exclusive draw, 1% each (4% total), all courses.
+const RARE_BOSS_RATE=.01;
+const BOSS_RARE = [
+  {id:'l3_exile',name:'首なしの亡命者',img:'el_l3_exile',layer:3,rareBoss:true,hp:1.15,gim:'phase',gims:['phase','regen'],pats:['exile_shed','exile_parry','clones'],sp:{t:'rebirth',name:'終わらない蘇生'},bgm:'rare_exile',note:'死ぬたびに別の器を使い、過去の身体が亡霊になった。突進と反撃、残された器からの時間差攻撃。'},
+  {id:'l3_towerknight',name:'塔に喰われた剣士',img:'el_l3_towerknight',layer:3,rareBoss:true,hp:1.18,gim:'armor',gims:['armor','thorns'],pats:['tower_slash','tower_whirl','slam'],sp:{t:'demon',name:'悪魔化・限界突破'},bgm:'rare_towerknight',note:'登り続けた塔に魂を奪われた剣士。悪魔化するたびに斬撃が強まり、旋風が重なる。鎧の隙を狙え。'},
+  {id:'l3_nighthunter',name:'永夜の狩人',img:'el_l3_nighthunter',layer:3,rareBoss:true,hp:1.14,gim:'enrage',gims:['enrage','trail'],pats:['night_whip','night_cross','night_rain'],sp:{t:'endless',name:'夜明けなき武器進化'},bgm:'rare_nighthunter',note:'夜を生き延びた果てに死神の役目を引き継いだ狩人。横薙ぎの鞭、十字の反射弾、聖なる雨が進化して重なる。'},
+  {id:'l3_storykeeper',name:'木彫りの語り部',img:'el_l3_storykeeper',layer:3,rareBoss:true,hp:1.16,gim:'guard',gims:['guard','regen'],pats:['cabin_capture','cabin_beasts','cabin_scale'],sp:{t:'moontrial',name:'最後の月の試練'},bgm:'rare_storykeeper',note:'カメラで命を写し取り、獣の札へ閉じ込めた語り部。獣を生贄にし天秤を傾ける。最後の月は大きな光と弾幕を放つ。'},
+];
 const BOSSES = {
   forest: [{name:'森の古木ドルイド', pats:['rain','ring','summon']}, {name:'キノコの王さま', pats:['lob','bouncers','summon']}],
   cave:   [{name:'水晶の大魔導士', pats:['fan5','rain','bouncers']}, {name:'コウモリ伯爵', pats:['warpfan','charge','home3']}],
@@ -573,6 +577,11 @@ const BL = {
   mirror: [[{"name": "双子の魔女", "pats": ["clones", "fan5", "warpfan"], "img": "boss_mirror_1_0"}, {"name": "仮面の奇術師", "pats": ["warpfan", "prism", "home3"], "img": "boss_mirror_1_1"}], [{"name": "ガラスの蝶", "pats": ["spiral", "ring", "home3"], "img": "boss_mirror_2_0"}, {"name": "動く大鏡", "pats": ["prism", "bouncers", "ring"], "img": "boss_mirror_2_1"}], [{...BOSSES.mirror[0], img:'boss_mirror_0'}]],
 };
 
+// The explicit developer picker lists rare bosses only in the final layer.
+function bossPool(course,layer){const normal=BL[course]?.[layer-1]||[];return layer===3?[...normal,...BOSS_RARE]:normal.slice();}
+function pickBoss(course,layer,baseRoll,rareRoll,forced=-1){const normal=BL[course][layer-1];if(forced>=0){const pool=bossPool(course,layer);return pool[forced%pool.length];}
+  if(layer===3&&rareRoll>=0&&rareRoll<RARE_BOSS_RATE*BOSS_RARE.length)return BOSS_RARE[Math.min(BOSS_RARE.length-1,Math.floor(rareRoll/RARE_BOSS_RATE))];
+  return normal[Math.min(normal.length-1,Math.floor(baseRoll*normal.length))];}
 // エリートとボスのギミック（1体に1つ）。ボスはそれに加えて必殺技を持つ
 const GIM = {
   armor:  {col:'#c8d0d8', name:'鎧',     desc:'通常時は被ダメージ半減。技の直後に鎧が無防備になる'},
@@ -586,7 +595,7 @@ const GIM = {
   trail:  {col:'#e0b050', name:'足あと', desc:'移動した跡に危険床を残す'},
   front:  {col:'#ffe27a', name:'前盾',   desc:'正面からの攻撃を50%軽減'},
 };
-const SPECIAL = {meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚'};
+const SPECIAL = {meteor:'空から連続して降り注ぐ', cross:'旋回しながら十字に光線を放つ', nova:'隙間のある弾の輪を何重にも放つ', cage:'周囲を囲み、閉じ込める', vortex:'引き寄せながら渦状に弾を放つ', stampede:'連続突進', flood:'床一面に危険領域を展開。安全地帯はごく一部', army:'多数の分身を召喚',rebirth:'以前の器が出現し、複数方向から時間差で襲う',demon:'悪魔化で斬撃が強まり、隙間のある旋風刃が何度も広がる',endless:'鞭・聖なる雨・十字の進化武器が段階的に重なる',moontrial:'大きな月を呼び、獣の札と月光の弾幕で囲む'};
 /* 長期戦の調整（2026-12-27 春さん「戦闘が双方短期決戦すぎる」。数字は仮）。層ごと [1層, 2層, 3層]
    hit: 敵の1発のダメージの倍率（大技 big はこれより重いまま） / hp: 敵のHPの倍率 / cd: 攻撃の回数の倍率 / cnt: 敵の数の倍率 */
 const LONG = {hit: [.8, .62, .55], big: [.95, .85, .8], hp: [1.15, 1.4, 1.5], cd: [1.1, 1.12, 1.15], cnt: [1, 1.06, 1.1]}; /* 2026-12-28 測定: 攻撃の回数と数を増やしすぎると連続の被弾が増えたので、少し戻した */
@@ -648,7 +657,7 @@ const CURSE_INV = {heart:'最大HP +30', chain:'移動速度 +18%', eye:'被ダ�
 const MOVE = {'': {kind: 'ride', bob: [.045, 2.6], fx: 'dust'}, mocha: {kind: 'ride', bob: [.04, 1.8], sway: .04}, kinoko: {kind: 'ride', bob: [.06, 2.0]}, luna: {kind: 'ride', bob: [.05, 1.4], sway: .05}, goggle: {kind: 'ride', bob: [.03, 7], fx: 'puff'},
   yuki: {kind: 'skate', run: 6, k: 1.04, fps: [6, 11], bob: [.012, 3], fx: 'trail'}, hoshi: {kind: 'run', run: 6, k: 1.05, fps: [7, 12], bob: [0, 0]}, neko: {kind: 'float', run: 6, k: 1.03, fps: [5, 8], bob: [.09, 1.5], fly: true}, curse: {kind: 'float', run: 6, k: 1.025, fps: [5, 8], bob: [.08, 1.2], fly: true}};
 const heroImg = (ch, pose = '') => 'hero' + (ch ? '_' + ch : '') + pose; // pose: '' / '_hurt' / '_down' / '_cheer' / '_heal'
-for (const e of ELITE_LAYERS.slice(1).flat()) NOTE[e.img]=e.note;
+for (const e of [...ELITE_LAYERS.slice(1).flat(),...BOSS_RARE]) NOTE[e.img]=e.note;
 
 // 個別装着。旧13項目のキーと報酬はそのまま維持する。
 const LEGACY_ACH = ACH.map(a=>a.k);
@@ -696,6 +705,7 @@ medal('work_done','色を編む者','魔法工房で属性を加工',[1,10,30],'
 medal('rift_win','異界の踏破者','異界の裂け目の試練に勝利',[1,5,20],'rooms','ar_rift_prism','atk');
 medal('altar_paid','代償の覚悟','代償の祭壇で供物を捧げる',[1,5,20],'rooms','node_altar','hp');
 for(const q of Object.values(RARE)) medal('rare_'+q.id,q.name+'の討伐',q.name+'を撃破',[1,3,8],'rooms',q.img,'luck');
+for(const q of BOSS_RARE)medal('rare_boss_'+q.id,q.name+'の討伐',q.name+'を撃破',[1],'combat',q.img,'atk',.03);
 medal('rare_flee','異界からの帰還','放浪者から離脱成功',[1,3,8],'rooms','node_rift','spd');
 medal('clear3curse','呪いを越える者','カースを3つ以上持ってコースクリア',[1,3,8],'character','hero_curse','hp');
 const ASCENSION = [
@@ -708,6 +718,6 @@ const ASCENSION = [
 ];
 for(const q of ASCENSION) medal('asc_mod_'+q.id,q.name+'の突破',q.name+'を有効にしてコースクリア',[1,3,8],'challenge',q.img,'gold0');
 for(const n of [1,3,6]) medal('asc_level_'+n,'アセンション '+n,'アセンション'+n+'以上でコースクリア',[1,3,8],'challenge','ic_trophy','hp');
-const API = {BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
