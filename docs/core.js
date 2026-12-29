@@ -12,7 +12,7 @@ const finalLayer=run=>typeof run==='string'?D.courseFinalLayer(run):run?.legacyF
 
 // ---- 枝分かれマップ: rows[0] が入口、rows[ROWS] がボス。node = {id,r,c,type,next[]}
 function makeMap(seed, layer = 1, cid){
-  if(layer===4&&cid==='overworld')return [[{id:'prep-rest',r:0,c:0,type:'rest',next:['boss']},{id:'prep-shop',r:0,c:2,type:'shop',next:['boss']},{id:'prep-workshop',r:0,c:4,type:'workshop',next:['boss']}],[{id:'boss',r:1,c:2,type:'boss',next:[]}]];
+  if(layer===4&&cid==='overworld')return finalPrepMap();
   const R = rng(layer > 1 ? hash(seed, 'map', layer) : hash(seed, 'map')), at = Array.from({length: ROWS}, () => Array(COLS).fill(null)), edges = Array.from({length: ROWS}, () => []);
   const get = (r, c) => at[r][c] || (at[r][c] = {id: r + '-' + c, r, c, type: 'battle', next: []});
   const starts = [];
@@ -72,12 +72,26 @@ function finalShop(rows){
   rows.splice(rows.length - 1, 0, [shop]);
   return true;
 }
+// 最終層は休憩→ショップ→魔法工房→ボス。以前の選択式マップからの移行では
+// 既に訪問した部屋を先頭に残し、未訪問の準備だけを後ろに並べる。
+const PREP_ROOMS=['prep-rest','prep-shop','prep-workshop'];
+function finalPrepMap(prefix=[]){
+  const ids=[...new Set([...prefix.filter(id=>PREP_ROOMS.includes(id)),...PREP_ROOMS]),'boss'];
+  return ids.map((id,r)=>[{id,r,c:2,type:id==='boss'?'boss':id.slice(5),next:r<ids.length-1?[ids[r+1]]:[]}]);
+}
+function upgradeFinalPrep(run){
+  if(run?.course!=='overworld'||run.layer!==4||run.map?.length!==2||run.map[0]?.length!==3)return false;
+  // 戦闘に入った後（時戻しの記録を含む）は既存のルートを維持。
+  if(run.node==='boss'||run.pos==='boss'||run.rewindCheckpoint||run.rewindPending||run.rewindRetry||run.rewindUsed)return false;
+  run.map=finalPrepMap([...(run.path||[]),run.pos,run.node]);
+  return true;
+}
 // 旧版の途中セーブは選んだ道や報酬を変えずにショップだけ追加。既に最終ボスへ入っていたらその戦いを維持。
 function upgradeMap(run){
-  let changed=ascMap(run);if(run?.course==='overworld'&&run.layer===3&&D.courseFinalLayer('overworld')===4&&!run.legacyFinalLayer&&(run.rewindCheckpoint||run.rewindPending||run.rewindUsed)){run.legacyFinalLayer=3;changed=true;}if(!run||run.layer!==3||!run.map||run.node==='boss'||run.pos==='boss')return changed;
+  let changed=ascMap(run);if(upgradeFinalPrep(run))changed=true;if(run?.course==='overworld'&&run.layer===3&&D.courseFinalLayer('overworld')===4&&!run.legacyFinalLayer&&(run.rewindCheckpoint||run.rewindPending||run.rewindUsed)){run.legacyFinalLayer=3;changed=true;}if(!run||run.layer!==3||!run.map||run.node==='boss'||run.pos==='boss')return changed;
   return finalShop(run.map)||changed;
 }
-const totalRooms = run => (ROWS + 1) * 3 + ((run.layer || 1) < 3 || run.layer===4 || run.map.length > ROWS + 1 ? 1 : 0) + (finalLayer(run)===4?2:0);
+const totalRooms = run => (ROWS + 1) * 3 + ((run.layer || 1) < 3 || run.layer===4 || run.map.length > ROWS + 1 ? 1 : 0) + (finalLayer(run)===4?(run.layer===4?run.map.length:4):0);
 const node = (run, id) => run.map.flat().find(n => n.id === id);
 function choices(run){ // いま選べるノード
   if (run.phase === 'node' || run.phase === 'reward') return [run.node];

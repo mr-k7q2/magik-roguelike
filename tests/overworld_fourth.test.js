@@ -42,7 +42,15 @@ const old=run3();old.node='boss';old.phase='node';old.rewindCheckpoint=C.rewindC
 D.NORMAL_FINAL_BOSSES.overworld=normal;assert.equal(C.finalLayer('overworld'),3,'one missing finale must never activate an unfinished fourth floor');D.HARD_FINAL_BOSSES.overworld=hard;
 assert.equal(C.finalLayer('overworld'),4);for(const c of D.COURSES.filter(c=>c.id!=='overworld'))assert.equal(C.finalLayer(c.id),3);assert.deepEqual(D.COURSES.flatMap(c=>[1,2,3].map(l=>JSON.stringify(C.makeMap(169,l,c.id)))),baseline);
 assert(C.upgradeMap(old));assert.equal(C.finalLayer(old),3);assert(C.rewindLoss(old,old.rewindPending));const restored=C.restoreRewind(old);assert.equal(C.finalLayer(restored),3);assert(restored.rewindUsed);
-const go4=C.makeMap(77,4,'overworld');assert.deepEqual(go4.map(row=>row.map(n=>n.type)),[['rest','shop','workshop'],['boss']]);assert(go4[0].every(n=>n.next.join('')==='boss'));assert.deepEqual(go4[1][0].next,[]);
+const go4=C.makeMap(77,4,'overworld');assert.deepEqual(go4.map(row=>row.map(n=>n.type)),[['rest'],['shop'],['workshop'],['boss']]);assert.deepEqual(go4.map(row=>row[0].next),[['prep-shop'],['prep-workshop'],['boss'],[]]);
+// Migration of any previous preparation choice preserves visited/current room and inventory.
+const oldPrep=()=>[[{id:'prep-rest',r:0,c:0,type:'rest',next:['boss']},{id:'prep-shop',r:0,c:2,type:'shop',next:['boss']},{id:'prep-workshop',r:0,c:4,type:'workshop',next:['boss']}],[{id:'boss',r:1,c:2,type:'boss',next:[]}]];
+for(const id of ['prep-rest','prep-shop','prep-workshop']){
+ const r=run3();r.layer=4;r.map=oldPrep();r.path=[id];r.pos=id;r.gold=91;r.hp=17;r.st={sold:['art0']};
+ assert(C.upgradeMap(r));assert.equal(r.map[0][0].id,id);assert.equal(r.map.length,4);assert.equal(r.gold,91);assert.equal(r.hp,17);assert.deepEqual(r.st,{sold:['art0']});assert.deepEqual(r.path,[id]);assert.notEqual(C.choices(r)[0],'boss');assert(!C.upgradeMap(r));
+ const pending=run3();pending.layer=4;pending.map=oldPrep();pending.path=[];pending.pos=null;pending.node=id;pending.phase='node';pending.st={sold:['art0']};assert(C.upgradeMap(pending));assert.deepEqual(C.choices(pending),[id]);assert.deepEqual(pending.st,{sold:['art0']});
+}
+const oldFight=run3();oldFight.layer=4;oldFight.map=oldPrep();oldFight.path=['prep-workshop'];oldFight.pos='prep-workshop';oldFight.node='boss';oldFight.phase='node';assert(!C.upgradeMap(oldFight));assert.equal(C.totalRooms(oldFight),33);
 async function killBoss(b){const B=b.Battle.B;B.god=true;B.boss.gOff=B.t+20;b.Battle.hurt(B.boss,1e12,{dot:true,src:C.ballStat(B.run.balls[0])});ticks(b,240);}
 (async()=>{
  for(const mode of [false,true]){
@@ -51,15 +59,16 @@ async function killBoss(b){const B=b.Battle.B;B.god=true;B.boss.gOff=B.t+20;b.Ba
   let b=boot(false);const r=run3(mode);if(mode)r.ascension=['hp'];b.UI.run=r;const initialClear=b.UI.meta.c.w_overworld||0,initialAsc=b.UI.meta.c.asc_overworld||0;
   b.UI.enter(bossId(r));let B=await ready(b);ticks(b,240);assert(D.BL.overworld[2].includes(B.boss.big));assert(!r.rewindCheckpoint);const sc=B.sc,dmg=B.dmg,hp=B.hp;
   if(!mode)failWrites=true;await killBoss(b);if(!mode){assert.match(b.screen(),/保存を再試行/);const retained=b.UI.run.gold;failWrites=false;b.click('finalSaveRetry');assert.equal(b.UI.run.gold,retained);}assert(!b.Battle.active);assert.equal(b.UI.run.layer,4);assert.equal(b.UI.run.hp,hp);assert.equal(b.UI.meta.c.w_overworld||0,initialClear);assert.equal(b.UI.meta.c.asc_overworld||0,initialAsc);assert(!C.charUnlocked(b.UI.meta,'ion'));assert.equal(b.UI.meta.c.boss_overworld_3,1);
-  assert.match(b.screen(),/第4層/);assert.equal(C.totalRooms(b.UI.run),33);assert(!b.UI.run.reward);const carried=b.UI.run.gold;assert(carried>137);
-  b=boot(false,b.mem);assert.equal(b.UI.run.layer,4);assert.equal(b.UI.run.gold,carried);b.click('go');assert.match(b.screen(),/第4層/);assert.deepEqual(b.can(),['prep-rest','prep-shop','prep-workshop']);
-  b.node('prep-rest');assert.match(b.screen(),/休憩/);b.click('a');assert.equal(b.UI.run.path.length,1);assert(b.UI.run.hp>=hp);b.click('nx');assert.deepEqual(b.can(),['boss']);const after=b.UI.run.hp;b.UI.enter('prep-shop');assert.equal(b.UI.run.hp,after);assert.equal(b.UI.run.path.length,1);
+  assert.match(b.screen(),/第4層/);assert.equal(C.totalRooms(b.UI.run),35);assert(!b.UI.run.reward);const carried=b.UI.run.gold;assert(carried>137);
+  b=boot(false,b.mem);assert.equal(b.UI.run.layer,4);assert.equal(b.UI.run.gold,carried);b.click('go');assert.match(b.screen(),/第4層/);assert.deepEqual(b.can(),['prep-rest']);
+  b.node('prep-rest');assert.match(b.screen(),/休憩/);b.click(mode?'prepSkip':'a');assert.equal(b.UI.run.path.length,1);assert(b.UI.run.hp>=hp);b.click('nx');assert.deepEqual(b.can(),['prep-shop']);const after=b.UI.run.hp;b.UI.enter('boss');assert.equal(b.UI.run.hp,after);assert.equal(b.UI.run.path.length,1);
+  b.node('prep-shop');assert.match(b.screen(),/ショップ/);const stock=clone(b.UI.run.st.cs);b=boot(false,b.mem);b.click('go');assert.match(b.screen(),/ショップ/);assert.deepEqual(clone(b.UI.run.st.cs),stock);b.click('nx');assert.deepEqual(b.can(),['prep-workshop']);b.node('prep-workshop');assert.match(b.screen(),/魔法工房/);b.click('nx');assert.deepEqual(b.can(),['boss']);assert.deepEqual(clone(b.UI.run.path),['prep-rest','prep-shop','prep-workshop']);
   b.node('boss');B=await ready(b);ticks(b,240);assert.strictEqual(B.boss.big,mode?hard:normal);assert.equal(B.depth,4);assert.equal(B.li,2);assert(Math.abs(B.sc-sc)<1e-6&&Math.abs(B.dmg-dmg)<1e-6,'short map must not reduce boss scaling');assert(b.UI.run.rewindCheckpoint);
-  if(mode){b.Battle.force(false);ticks(b,120);assert.match(b.screen(),/時を戻す/);b.click('rewindYes');b.click('rewindFight');B=await ready(b);ticks(b,240);assert.strictEqual(B.boss.big,hard);}
+  if(mode){b.Battle.force(false);ticks(b,120);assert.match(b.screen(),/時を戻す/);b.click('rewindYes');b.click('rewindFight');B=await ready(b);B.god=true;ticks(b,240);assert.strictEqual(B.boss.big,hard);}
   await killBoss(b);assert(!b.Battle.active);assert.equal(b.UI.run,null);assert.equal(b.UI.meta.c.w_overworld,initialClear+1);assert.equal(b.UI.meta.c.boss_overworld_4,1);assert(C.charUnlocked(b.UI.meta,'ion'));assert.equal(b.UI.meta.c.h_overworld||0,mode?1:0);assert.equal(b.UI.meta.c.asc_overworld||0,initialAsc+(mode?1:0));
  }
  // Apex final boss keeps all late-floor mechanics and finite scale; 4F nonboss entry rejects before allocating a battle.
- let b=boot(false);const r=run3(true);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.pos='prep-rest';r.path=['prep-rest'];r.ascension=D.ASCENSION.map(q=>q.id);b.UI.run=r;b.UI.enter('boss');const B=await ready(b);B.god=true;ticks(b,240);assert(B.apex&&B.depth===4&&B.li===2&&Number.isFinite(B.sc)&&Number.isFinite(B.dmg));assert(C.ascPts(r.ascension)>=30);assert(!b.UI.meta.c.asc_overworld_30hard);B.boss.apexPassed=99;await killBoss(b);assert.equal(b.UI.meta.c.asc_overworld_30hard,1);
+ let b=boot(false);const r=run3(true);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.pos='prep-workshop';r.path=['prep-rest','prep-shop','prep-workshop'];r.ascension=D.ASCENSION.map(q=>q.id);b.UI.run=r;b.UI.enter('boss');const B=await ready(b);B.god=true;ticks(b,240);assert(B.apex&&B.depth===4&&B.li===2&&Number.isFinite(B.sc)&&Number.isFinite(B.dmg));assert(C.ascPts(r.ascension)>=30);assert(!b.UI.meta.c.asc_overworld_30hard);B.boss.apexPassed=99;await killBoss(b);assert.equal(b.UI.meta.c.asc_overworld_30hard,1);
  assert(!D.bossPool('forest',4).length);assert(!D.elitePool('overworld',4).length);
- console.log('PASS Overworld 4F feature gate, legacy rewind, 3F ordinary boss -> one prep -> fixed normal/hard 4F, reload, clear/unlock and 4F rewind, apex scale');
+ console.log('PASS Overworld 4F feature gate, legacy rewind, 3F ordinary boss -> all three prep rooms -> fixed normal/hard 4F, reload, clear/unlock and 4F rewind, apex scale');
 })().catch(e=>{console.error(e);process.exitCode=1});

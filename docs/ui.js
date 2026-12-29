@@ -407,7 +407,7 @@ function ended(r,abandoned=false){
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.levelCap(run)); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
     save(); SFX.play('jackpot'); return done(`異界のプリズム ${rank === 1 ? 'を手に入れた' : 'が強化された'}！<br><small>段階 ${rank}/3　${C.prismDescription(rank)}<br>戦闘金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer']);
   }
-  // Overworld Layer 3 now leads directly to a single preparation choice. No extra card/art roll or automatic layer heal.
+  // Overworld Layer 3 now leads directly to three consecutive preparation rooms. No extra card/art roll or automatic layer heal.
   if(r.boss&&run.course==='overworld'&&run.layer===3&&C.finalLayer(run)===4){
     oathCut();const gold=Math.round((60+r.coins)*p.gold*(run.hard?D.HARD.gold:1)*C.hexRewardGold(run,true)*C.curseEliteGold(run));run.gold=Math.max(0,run.gold+gold);C.leave(run);C.nextLayer(run);return finalDescent(gold,curseLoss);
   }
@@ -442,7 +442,7 @@ function artPick(){
 }
 function finalDescent(gold,curseLoss){
   if(!save()){page('<p class="say">第4層へ進む記録を保存できませんでした。</p><button class="btn main" id="finalSaveRetry">保存を再試行</button>');$('finalSaveRetry').onclick=()=>finalDescent(gold,curseLoss);return;}
-  MUS.play('map');SFX.play('descend3');page(`<div class="deep L4 overworld"><p class="dn">オーバーワールド</p><h1>第4層<br>${D.OW_FINAL_ZONE}</h1><p class="say">最後の戦いへ。<br>休憩・ショップ・魔法工房から一つを選ぶ。<br><small>金貨 +${gold}${curseLoss?'／金貨 -'+curseLoss:''}</small></p><button class="btn main" id="nx">進む</button></div>`);$('nx').onclick=map;
+  MUS.play('map');SFX.play('descend3');page(`<div class="deep L4 overworld"><p class="dn">オーバーワールド</p><h1>第4層<br>${D.OW_FINAL_ZONE}</h1><p class="say">最後の戦いへ。<br>休憩・ショップ・魔法工房を経て進む。<br><small>金貨 +${gold}${curseLoss?'／金貨 -'+curseLoss:''}</small></p><button class="btn main" id="nx">進む</button></div>`);$('nx').onclick=map;
 }
 // 層のボスを倒したあと: 減ったHPの75%を回復して、ひとつ深い層へ
 function deeper(){

@@ -31,7 +31,7 @@ function boot(dev,stored){
 async function ready(b){for(let i=0;i<1000&&!b.Battle.B?.ready;i++)await new Promise(r=>setTimeout(r,4));assert(b.Battle.B?.ready,'actual lab Battle.start completed');b.Battle.B.manual=true;return b.Battle.B;}
 function ticks(b,n){for(let i=0;i<n&&b.Battle.B;i++)b.Battle.tick(1/60);}
 
-function finalRun(){const r=C.newRun('overworld',913);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.balls=[C.mk('fire',2)];r.hp=70;r.char='';r.phase='map';r.pos='prep-rest';r.path=['prep-rest'];return r;}
+function finalRun(){const r=C.newRun('overworld',913);r.layer=4;r.map=C.makeMap(r.seed,4,'overworld');r.balls=[C.mk('fire',2)];r.hp=70;r.char='';r.phase='map';r.pos='prep-workshop';r.path=['prep-rest','prep-shop','prep-workshop'];return r;}
 function bossId(r){return r.map.flat().find(n=>n.type==='boss').id;}
 function openDetail(b){b.UI.dex(2,'overworld');b.detail(fixture.img);}
 function noPast(b){assert(!b.modal().includes('dexPast'));assert(!b.modal().includes('TEST PAST DIARY'));assert(!b.modal().includes('TEST PAST</h1>'));}
