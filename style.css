@@ -499,3 +499,5 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 9-11枠では小さく潰さず、2行に並べる。 */
 @media(orientation:portrait){#tray.many-orbs{flex-wrap:wrap;width:calc(var(--s)*6 + 35px);max-width:calc(100vw - 104px)}}
+
+.ball small .orb-range{display:inline;font-size:inherit;color:#4a772f;font-weight:800}
