@@ -860,7 +860,7 @@ const OUTER_SOUND_VALUES=[
 const OUTER_SOUNDS=OUTER_SOUND_VALUES.map(([cp,ipa,kana],i)=>({id:String(i+1).padStart(2,'0'),glyph:String.fromCharCode(cp),ipa,kana}));
 const OUTER_ALPHABET=Object.fromEntries(OUTER_SOUNDS.map(q=>[q.id,q.glyph]));
 const outerRead=glyph=>{const units=Array.from(glyph).map(g=>OUTER_SOUNDS.find(q=>q.glyph===g)).filter(Boolean);return {reading:units.map(q=>q.ipa).join('·'),kana:units.map(q=>q.kana).join('・')};};
-const OUTER_MARK_GROUPS=[{name:'共通',marks:['存在','異相','融合','時間','逆転','概念','終端']},{name:'上位・エリート',marks:['捕食','屈折','記憶','群体','矛盾','因果']},{name:'極位・ボス',marks:['創生','境界支配','支配','法則','原初','事象終結']}];
+const OUTER_MARK_GROUPS=[{name:'共通',marks:['存在','異相','融合','時間','逆転','概念','終端']},{name:'上位・エリート',marks:['浸蝕','屈相','残滓','共生','相克','縁起']},{name:'極位・ボス',marks:['胎動','彼我','万相','理','始原','寂滅']}];
 const OUTER_MARKS=Object.fromEntries(OUTER_MARK_GROUPS.flatMap(q=>q.marks).map((name,i)=>[name,String.fromCharCode(i===0?0xE201:0xE21B+i)]));
 const OUTER_NAME_SIGNS={
  '晶膜の漂流者':[3,28,5], '歩く境界線':[4,31,6],
