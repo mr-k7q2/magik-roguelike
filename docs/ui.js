@@ -723,7 +723,7 @@ const victoryParty = (ch,m=null,course='forest',mode='power') => {
     let pos=i<rear?[rear===1?50:11+i*78/(rear-1),25]:[front===1?23:front===2?[22,78][i-rear]:(i-rear)<Math.ceil(front/2)?13+(i-rear)*17:70+(i-rear-Math.ceil(front/2))*17,53];
     return `<span class="party-member" style="--px:${pos[0]}%;--py:${pos[1]}%;--delay:${.45+i*.085}s"><img src="${D.assetUrl(D.heroImg(c.id, '_cheer'))}" alt="${statEsc(c.name)}"></span>`;
   }).join('');
-  return `<div class="party victory-party" style="--stage-art:url('${D.assetUrl('terrain_'+course+'_L3')}')"><i class="sun"></i><i class="victory-halo"></i><i class="grand-arch"></i><i class="grand-floor"></i><div class="grand-lights" aria-hidden="true"><i></i><i></i><i></i></div><div class="grand-trophy">${rimg('ic_trophy')}<i></i></div><div class="party-cast">${cast}</div>${rimg(D.heroImg(ch,'_cheer',mode),'hop victory-hero')}<span class="victory-ribbon">VICTORY</span><div class="grand-stars" aria-hidden="true">${[0,1,2,3,4,5,6,7].map(i=>`<i style="--i:${i};--sx:${4+i*13}%;--sy:${12+(i%3)*9}%"></i>`).join('')}</div></div>`;
+  return `<div class="party victory-party" style="--stage-art:url('${D.assetUrl('terrain_'+course+'_L3')}')"><i class="sun"></i><i class="victory-halo"></i><i class="grand-arch"></i><i class="grand-floor"></i><div class="grand-lights" aria-hidden="true"><i></i><i></i><i></i></div><div class="grand-trophy">${rimg('ic_trophy')}<i></i></div><div class="party-cast">${cast}</div>${rimg(D.heroImg(ch,'_cheer',mode),'hop victory-hero')}<span class="victory-ribbon">VICTORY</span><div class="grand-reveal" aria-hidden="true"><div class="grand-gate grand-gate-left"><i></i><i></i><i></i></div><div class="grand-gate grand-gate-right"><i></i><i></i><i></i></div><div class="grand-bigword"><span>完全</span><span>踏破！</span></div><div class="grand-crest">${rimg('ic_trophy')}<i></i></div></div><div class="grand-stars" aria-hidden="true">${[0,1,2,3,4,5,6,7].map(i=>`<i style="--i:${i};--sx:${4+i*13}%;--sy:${12+(i%3)*9}%"></i>`).join('')}</div></div>`;
 };
 const medals = (s,t0)=>{const m=new Map();for(const [k,t,b] of s.got||[]){const a=m.get(k);m.set(k,{t:Math.max(t,a?.t||0),b:Math.min(b??t-1,a?.b??Infinity)});}return m.size?`<p class="say gott">獲得実績</p><div class="gots">${[...m].map(([k,{t,b}],i)=>{const a=D.ACH.find(x=>x.k===k);if(!a)return '';return '<div class="gmd" style="--d:'+(t0+Math.min(i,8)*160)+'ms">'+img(a.img)+'<b>'+'★'.repeat(t)+'</b><span>'+a.name+'</span><small>'+a.t(a.per*t)+'</small>'+C.rewardUnlocks(k,b,t).map(q=>'<small class="unlock-got">'+q.kind+'解放：'+q.name+'</small>').join('')+'</div>';}).join('')}</div>`:'';};
 const ballRow = s => `<div class="row">${s.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join('')}</div>`;
@@ -736,24 +736,30 @@ function over(s, r){ endCh = s.char || '';endIonMode=C.ionPower(s)?'power':'norm
 function cleared(s, r, nw, nh, newChar=null){
   endCh=s.char||'';endIonMode=C.ionPower(s)?'power':'normal';SFX.play('clear');MUS.play('clear');
   const co=C.course(s.course),quiet=!!set.soft||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-  page(`<section id="grandOpening" class="grand-opening"><div class="grand-heading"><span class="grand-kicker">✦　COURSE COMPLETE　✦</span><div class="plate">${img('ui_clear')}<h1>${co.name}<strong>完全踏破！</strong></h1></div><p class="grand-verdict">${s.hard?'<b>高難易度</b>':''}${r.rareBoss?'<b>稀少ボス</b>':''}${enemyName(r.name)}を撃破！</p></div>${victoryParty(endCh,meta,s.course,endIonMode)}<button class="grand-details-btn" id="grandDetailsBtn">戦闘記録を見る <span>↓</span></button></section>
+  page(`<section id="grandOpening" class="grand-opening${quiet?' grand-settled':' grand-sequence'}"><div class="grand-heading"><span class="grand-kicker">✦　COURSE COMPLETE　✦</span><div class="plate">${img('ui_clear')}<h1>${co.name}<strong>完全踏破！</strong></h1></div><p class="grand-verdict">${s.hard?'<b>高難易度</b>':''}${r.rareBoss?'<b>稀少ボス</b>':''}${enemyName(r.name)}を撃破！</p></div>${victoryParty(endCh,meta,s.course,endIonMode)}<div class="grand-actions"><button class="grand-details-btn" id="grandDetailsBtn">戦闘記録を見る <span>↓</span></button>${quiet?'':'<button class="grand-skip-btn" type="button" id="grandSkip">演出をスキップ</button>'}</div></section>
   <section id="grandDetails" class="grand-results"><header class="grand-result-head"><span>THE ADVENTURE</span><h2>冒険の記録</h2></header>${results(s,1650)}</section>${nw ? `<div class="unlock"><span class="uc">${img('card_' + nw.id, 'c')}<em class="${nw.name.length > 3 ? 'ln' : ''}">${nw.name}</em><i>？</i>${img('ar_key', 'ukey')}</span><p class="say new">新コース解放<br><b>「${nw.name}」${nw.name.length > 3 ? '<br>' : ''}が開いた！</b>${nw.id==='overworld'?'<br><small>世界の外側。異なる命、次元、概念の境界が溶け合う混沌の地。</small>':''}</p></div>` : ''}${nh ? '<p class="say new nh"><b>高難易度</b>解放（全コース）</p>' : ''}${newChar?`<div class="story-unlock">${rimg(D.heroImg(newChar),'story-unlock-hero')}<div><small>新しい仲間が解放されました</small><b>${D.CHARS.find(c=>c.id===newChar).name}</b><span>${newChar==='ion'?'世界の境界を越え、外界から同行する者。<br>':''}次の冒険から選択できます</span></div></div>`:''}${medals(s,nw?2750:2400)}${weaponResults(s)}${ballRow(s)}<div class="row ends"><button class="btn main" id="a">次のコースへ</button><button class="btn" id="b">タイトルへ</button></div>`, 'page show win fin grand-clear');
   // ボタンは演出の終了を待たず、最初から有効。統計・解放・保存は従来通り。
-  $('a').onclick=()=>{FX.clear();courses();};$('b').onclick=()=>{FX.clear();title();};
-  $('grandDetailsBtn').onclick=()=>{FX.clear();$('grandDetails').scrollIntoView({behavior:quiet?'instant':'smooth',block:'start'});};
-  const stage=()=>{const e=scr.querySelector('.victory-party');if(!e)return null;const r=e.getBoundingClientRect();return r.bottom>80&&r.top<innerHeight-100?e:null;};
+  let skipped=false;
+  const settle=()=>{skipped=true;FX.stop();FX.clear();const e=$('grandOpening');e.classList.remove('grand-sequence');e.classList.add('grand-settled');const skip=$('grandSkip');if(skip)skip.hidden=true;};
+  $('a').onclick=()=>{settle();courses();};$('b').onclick=()=>{settle();title();};
+  if(!quiet)$('grandSkip').onclick=settle;
+  $('grandDetailsBtn').onclick=()=>{settle();$('grandDetails').scrollIntoView({behavior:quiet?'instant':'smooth',block:'start'});};
+  const stage=()=>{if(skipped)return null;const e=scr.querySelector('.victory-party');if(!e)return null;const r=e.getBoundingClientRect();return r.bottom>80&&r.top<innerHeight-100?e:null;};
   const cue=(t,fn)=>FX.at(t,()=>{const e=stage();if(e)fn(...FX.mid(e));});
   // 音楽の小節頭に合わせて、三段階の花火と冠。画面を離れたら新しい花火は出さない。
   const marks=MUS.clearMarks||[80,1808,3536,5264,6992,8720,10448,12176];
   const palette=['#fff5bc','#ffe086','#ffb64d','#f18e90','#9ce8ee','#ffffff'];
   if(!quiet){
     cue(marks[0],(x,y,w,h)=>{FX.flash('#fff5cf',.32,.46);FX.rays(x,y-h*.18,'#ffe4a0',Math.min(540,w*1.26),1.2);FX.confetti(180,{rain:.7});FX.ring(x,y-h*.18,'#ffefb0',w*.46,.85);});
-    cue(marks[1],(x,y,w,h)=>{for(const d of [-1,1])FX.burst(x+d*w*.34,y-h*.24,{n:42,v:270,s:8,l:1.3,c:palette,g:150});FX.ring(x,y-h*.2,'#fff4cb',w*.34,1);});
+    // 扉が開いた後、中央から浮き上がる金の紋章とトロフィー。最初の3小節で決める。
+    cue(marks[1],(x,y,w,h)=>{for(const d of [-1,1])FX.burst(x+d*w*.34,y-h*.24,{n:42,v:290,s:9,l:1.3,c:palette,g:150});FX.ring(x,y-h*.2,'#fff4cb',w*.48,1);FX.rays(x,y-h*.2,'#ffd378',w*.85,1.1);FX.quake();});
+    cue(marks[2],(x,y,w,h)=>{FX.flash('#fff4ca',.27,.45);FX.rays(x,y-h*.18,'#ffdb8a',Math.min(650,w*1.4),1.25);FX.confetti(190,{rain:.85});for(const d of [-1,1])FX.burst(x+d*w*.27,y-h*.10,{n:46,v:380,s:10,l:1.3,c:palette,g:180});FX.quake();});
     cue(marks[3],(x,y,w,h)=>{FX.burst(x,y-h*.30,{n:54,v:360,s:9,l:1.2,c:palette,g:180});FX.rays(x,y-h*.28,'#ffe6ae',w*.84,.9);});
     cue(marks[4],(x,y,w,h)=>{FX.rays(x,y-h*.12,'#ffdc88',Math.min(650,w*1.5),1.7);FX.confetti(150,{rain:1.2});for(const d of [-1,1]){FX.burst(x+d*w*.31,y-h*.18,{n:36,v:360,s:9,l:1.3,c:palette,g:160});FX.pillar(x+d*w*.32,'#ffce79',w*.065,1.2);}FX.quake();});
     cue(marks[6],(x,y,w,h)=>{for(const d of [-1,1])FX.burst(x+d*w*.32,y-h*.26,{n:60,v:400,s:10,l:1.5,c:palette,g:150});FX.ring(x,y-h*.25,'#fff4b8',w*.42,1.25);});
     cue(marks[7],(x,y,w,h)=>{FX.rays(x,y-h*.24,'#fff0a8',Math.min(620,w*1.35),1.6);FX.confetti(200,{rain:1.25});FX.burst(x,y-h*.28,{n:76,v:440,s:10,l:1.45,c:palette,g:150});FX.ring(x,y-h*.25,'#ffe27a',w*.62,1.4);FX.quake();});
     boom(true);
+    FX.at(marks[7]+3500,()=>{if(!skipped)settle();});
   } else {
     cue(marks[0],(x,y,w,h)=>FX.burst(x,y-h*.23,{n:22,v:120,s:7,l:.7,c:palette,g:100}));
   }

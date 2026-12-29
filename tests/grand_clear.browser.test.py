@@ -35,13 +35,23 @@ with sync_playwright() as pw:
   assert page.evaluate("localStorage.getItem('mahoudama.meta').includes('w_'+%s)"%json.dumps(course))
   assert page.locator('h1').inner_text().endswith('完全踏破！')
   assert page.locator('.party-member').count()==page.evaluate("D.CHARS.filter(c=>c.id!=='goggle'&&C.charUnlocked(__g.UI.meta,c.id)).length")
+  assert page.locator('.grand-sequence' if not soft else '.grand-settled').count()==1
   assert page.locator('.grand-trophy img').get_attribute('src').endswith('ic_trophy.webp')
   assert page.locator('.weapon-results').inner_text().find('111,328')!=-1
   assert page.locator('.grand-verdict').inner_text().find('高難易度')!=-1
   assert page.locator('#a').is_enabled() and page.locator('#b').is_enabled()
   if course=='mirror': assert '外界' in page.locator('.unlock').inner_text() or 'オーバーワールド' in page.locator('.unlock').inner_text()
   if course=='overworld': assert '新しい仲間が解放されました' in page.locator('.story-unlock').inner_text()
-  page.wait_for_timeout(1650)
+  if not soft:
+   assert page.locator('#grandSkip').is_enabled()
+   page.wait_for_timeout(470)
+   page.screenshot(path=str(out/f'{w}x{h}-clay-letters.png'))
+   page.wait_for_timeout(1650)
+   page.screenshot(path=str(out/f'{w}x{h}-clay-crest.png'))
+  else:
+   assert page.locator('#grandSkip').count()==0
+   assert page.evaluate("getComputedStyle(document.querySelector('.grand-reveal')).display==='none'")
+  if not soft: page.wait_for_timeout(1500)
   # No viewport clipping of the main stage, trophy, or the initial keyboard focus target.
   stage=page.locator('.victory-party').bounding_box()
   assert stage['x']>=-1 and stage['x']+stage['width']<=w+1,stage
@@ -62,6 +72,11 @@ with sync_playwright() as pw:
    assert data['clip']==0 and -24<20*__import__('math').log10(data['peak'])<0,data
    (out/'course-clear-fanfare.wav').write_bytes(base64.b64decode(data.pop('wav')))
    print('Audio:',json.dumps(data))
+  if not soft:
+   page.locator('#grandSkip').click()
+   assert page.locator('.grand-settled').count()==1
+   assert page.evaluate("getComputedStyle(document.querySelector('.grand-reveal')).display==='none'&&FX.n===0")
+   assert not page.locator('#grandSkip').is_visible()
   page.locator('#grandDetailsBtn').click()
   page.wait_for_timeout(700)
   assert page.evaluate("document.getElementById('screen').scrollTop>100")

@@ -11,14 +11,14 @@ function harness(course,layer=C.finalLayer(course),soft=false){
  run.weaponStats={};C.recordDamage(run.weaponStats,C.ballStat(run.balls[0]),87211);C.recordDamage(run.weaponStats,C.ballStat(run.balls[1]),24117);C.enter(run,'boss');
  const meta=C.normalizeMeta({c:Object.fromEntries(D.COURSES.slice(0,D.COURSES.findIndex(q=>q.id===course)).map(c=>['w_'+c.id,1])),tut:true});if(C.course(course).lv>5)meta.c.boss_mirror_1=1;
  let html='',cls='',now=0,saved=null,metaSave=null,timers=[],events=[],nodes={},stageVisible=true,nav='',cleared=false;
- const noop=()=>{},rec=(key)=>(...args)=>events.push({key,args,t:now}),makeEl=()=>({onclick:null,scrollIntoView:o=>{nav='details';stageVisible=false;events.push({key:'scroll',args:[o],t:now});}});
+ const noop=()=>{},rec=(key)=>(...args)=>events.push({key,args,t:now}),makeEl=()=>({onclick:null,hidden:false,classList:{add:noop,remove:noop},scrollIntoView:o=>{nav='details';stageVisible=false;events.push({key:'scroll',args:[o],t:now});}});
  const stage={getBoundingClientRect:()=>stageVisible?{top:160,bottom:610,width:362,height:450}:{top:-700,bottom:-250,width:362,height:450}};
  const img=(n,c='')=>`<img src="assets/${n}.webp" class="${c}">`;
  const ctx=vm.createContext({C,D,run,meta,set:{soft},DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),endCh:'',img,rimg:img,omenInfo:()=>'',dots:()=>'',innerWidth:390,innerHeight:844,
   scr:{querySelector:k=>k==='.victory-party'&&cls.includes('grand-clear')?stage:null,querySelectorAll:()=>[]},
   $:k=>nodes[k]||(nodes[k]=makeEl()),
   page:(h,c)=>{html=h;cls=c;timers=[];nodes={};},
-  FX:{mid:()=>[195,385,362,450],at:(t,f)=>timers.push({t:now+t,f}),clear:rec('clearFX'),flash:rec('flash'),rays:rec('rays'),confetti:rec('confetti'),ring:rec('ring'),burst:rec('burst'),pillar:rec('pillar'),quake:rec('quake'),RC:[[],[],[],[]]},
+  FX:{mid:()=>[195,385,362,450],at:(t,f)=>timers.push({t:now+t,f}),clear:rec('clearFX'),stop:()=>{timers=[];},flash:rec('flash'),rays:rec('rays'),confetti:rec('confetti'),ring:rec('ring'),burst:rec('burst'),pillar:rec('pillar'),quake:rec('quake'),RC:[[],[],[],[]]},
   SFX:{play:rec('sfx')},MUS:{play:rec('music'),clearMarks:MUS.clearMarks},Battle:{stop:noop},ADAPT:{stop:noop},
   P:()=>C.derive(ctx.run),perm:()=>({}),R:()=>C.rng(22),oathCut:noop,ach:(k,n=1)=>C.count(ctx.meta,k,n),save:()=>{saved=JSON.parse(JSON.stringify(ctx.run));},saveMeta:()=>{metaSave=JSON.parse(JSON.stringify(ctx.meta));},reward:()=>{nav='reward'},rareReward:noop,resumeStoryClear:()=>{nav='story'},courses:()=>{nav='courses';cls='page';timers=[];},title:()=>{nav='title';cls='title';timers=[];}});
  vm.runInContext(body+ended,ctx);
@@ -34,17 +34,17 @@ for(const co of ['forest','mirror','overworld']){
  if(co==='mirror')assert(html.includes('オーバーワールド')&&html.includes('hero_curse.webp'));
  if(co==='overworld')assert(html.includes('hero_ion.webp'));
  for(const [,file] of html.matchAll(/(?:src="assets\/|url\('assets\/)([^"'()]+)\.webp/g))assert(fs.existsSync(path.resolve(__dirname,'../docs/assets',file+'.webp')),file);
- assert.equal(typeof h.nodes().a.onclick,'function');assert.equal(typeof h.nodes().b.onclick,'function');assert.equal(typeof h.nodes().grandDetailsBtn.onclick,'function');
+ assert.equal(typeof h.nodes().a.onclick,'function');assert.equal(typeof h.nodes().b.onclick,'function');assert.equal(typeof h.nodes().grandDetailsBtn.onclick,'function');assert.equal(typeof h.nodes().grandSkip.onclick,'function');assert(html.includes('grand-gate-left')&&html.includes('grand-bigword')&&html.includes('grand-crest'));
  h.step(14000);
- const flash=h.events.filter(e=>e.key==='flash');assert.equal(flash.length,1);assert.equal(flash[0].t,MUS.clearMarks[0]);
- const conf=h.events.filter(e=>e.key==='confetti');assert.deepEqual(conf.map(e=>e.t),[MUS.clearMarks[0],MUS.clearMarks[4],MUS.clearMarks[7]]);
+ const flash=h.events.filter(e=>e.key==='flash');assert.deepEqual(flash.map(e=>e.t),[MUS.clearMarks[0],MUS.clearMarks[2]]);
+ const conf=h.events.filter(e=>e.key==='confetti');assert.deepEqual(conf.map(e=>e.t),[MUS.clearMarks[0],MUS.clearMarks[2],MUS.clearMarks[4],MUS.clearMarks[7]]);
  assert(conf.at(-1).args[0]>conf[0].args[0]);assert(h.events.filter(e=>e.key==='burst').length>=7);
  h.nodes().grandDetailsBtn.onclick();assert.equal(h.nav(),'details');h.nodes().b.onclick();assert.equal(h.nav(),'title');
 }
 for(const layer of [1,2]){const h=harness('forest',layer);h.ctx.ended(R);assert.equal(h.nav(),'reward');assert(!h.cls().includes('grand-clear'));assert(h.ctx.run);}
 {const h=harness('forest');h.ctx.ended({...R,win:false});assert(!h.cls().includes('grand-clear'));assert(h.html().includes('ゲームオーバー'));}
 {const h=harness('forest',3,true);h.ctx.ended(R);h.step(15000);assert(!h.events.some(e=>['flash','confetti','rays','pillar','quake'].includes(e.key)));assert.equal(h.events.filter(e=>e.key==='burst').length,1);h.nodes().grandDetailsBtn.onclick();assert.equal(h.nav(),'details');}
-{const h=harness('forest');h.ctx.ended(R);h.step(150);h.nodes().grandDetailsBtn.onclick();h.step(16000);assert.equal(h.events.filter(e=>e.key==='confetti').length,1,'no fireworks over stats');h.nodes().a.onclick();assert.equal(h.nav(),'courses');}
+{const h=harness('forest');h.ctx.ended(R);h.step(150);h.nodes().grandSkip.onclick();h.step(16000);assert(h.nodes().grandSkip.hidden);assert.equal(h.events.filter(e=>e.key==='confetti').length,1,'explicit skip cancels future celebration');assert.equal(h.nav(),'');h.nodes().grandDetailsBtn.onclick();h.step(16000);assert.equal(h.events.filter(e=>e.key==='confetti').length,1,'no fireworks over stats');h.nodes().a.onclick();assert.equal(h.nav(),'courses');}
 // Musical structure and exact timing: one-off, 8 bars at 12 steps, low end only intentional impacts.
 const events=MUS.trace('clear',8),bar=b=>events.filter(e=>e.bar===b);
 assert.deepEqual(MUS.clearMarks,[80,1808,3536,5264,6992,8720,10448,12176]);
