@@ -35,7 +35,7 @@ function loop(now){
     if (p.k === 'conf') { g.scale(1, Math.cos(p.t * 11 + p.s)); g.fillRect(-p.s * .6, -p.s * .9, p.s * 1.2, p.s * 1.8); } else if (p.k === 'star') { g.scale(p.s, p.s); g.fill(star); } else if (p.k === 'img') { const s = p.s * Math.min(1.1, p.t * 8); if (IM[p.im] && IM[p.im].naturalWidth) g.drawImage(IM[p.im], -s, -s, s * 2, s * 2); } else { g.beginPath(); g.arc(0, 0, p.s * .5 * (1 - k * .6), 0, TAU); g.fill(); } g.restore(); }
   g.globalAlpha = 1; P = P.filter(p => p.x === p.x); L = L.filter(o => o.t < o.l); raf = P.length || L.length ? requestAnimationFrame(loop) : 0; if (!raf) g.clearRect(0, 0, W, H);
 }
-for (const n of ['ic_heart', 'ic_coin']) { IM[n] = new Image(); IM[n].src = `assets/${n}.webp`; }
+for (const n of ['ic_heart', 'ic_coin']) { IM[n] = new Image(); IM[n].src = D.assetUrl(n); }
 // 画面が変わったら、まだ始まっていない演出は取りやめる
 const at = (ms, f) => timers.push(setTimeout(f, ms)), stop = () => { timers.forEach(clearTimeout); timers = []; };
 // クリア画面のボタンで演出を飛ばす場合だけ、発生済みの紙吹雪も止める。

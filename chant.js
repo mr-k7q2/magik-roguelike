@@ -112,4 +112,5 @@ function chantOf(name, kind, course, gim){
   return {n: r, m: `${CH_NN[n] || '影'}よ、${v[1]}`, g: NEVRA.enc(r)};
 }
 let ok = false; try { document.fonts.load('40px Nevra', '\uE100').then(f => { ok = f.length > 0; }).catch(() => {}); } catch (e) {} /* 読めないときはローマ字 */
-window.CHANT = {NEVRA, T: CH_T, chantOf, get fontOk(){ return ok; }};
+const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ',en:'複数',na:'〜の／と',du:'〜の中に',ne:'否定'};
+window.CHANT = {NEVRA, LEXICON: NEVRA_LEXICON, T: CH_T, chantOf, get fontOk(){ return ok; }};
