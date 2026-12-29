@@ -1,0 +1,9 @@
+# v0.32: Artifact effect review and hard-mode level cap
+
+Reviewed all 47 artifact definitions (45 standard and 2 special) against actual core, map reward, and combat handlers. Changes are targeted; existing good effects were retained.
+- Normal: max Lv6. Hard: max Lv10. All reward/upgrade/fusion/rest/egg/map item/curse/event/developer paths use the run's cap. The standard base damage is 10 × (1 + .34 × (Lv - 1)) before attributes, evolutions and stats, so Lv6 = 27; Lv10 = 40.6. Attribute-specific quantities continue scaling.
+- Pouch: +1 slot, +1 level when acquiring a new regular/evolution orb.
+- Legendary bag: +2 slots (global cap11); next map opens two separate saved selections from new Lv3 orbs. When no room or choices remain, choose an existing orb +2 or receive 100 gold if no upgrade is possible. Old bag ownership gets the bonus once.
+- Hunter's mark: native elite treasure has a guaranteed unowned legendary option where possible; this does not grant extra treasure to elite-world converted regular fights.
+- Moon charm: 60% revive and bullet clear. Mirror shield: up to two nearby shots every 3s. Twin spark: second damaging blast at 75% force and 80% radius. Twin bells: 30% and now works on shape weapons too. Gear also counts/applies to shape attacks. First feather: first three main-weapon hits guaranteed critical. Thorn armor: 25 base × attack. Death scythe now applies at exactly 10% HP too.
+- Lv10 tested in final hard Overworld 30pt, with all achievements max/equipped, two seeds, three bot profiles, three consecutive elites and boss. After cap change before tuning, all 6 routes cleared. Fixed final-layer apex-only HP multiplier: boss 1.75, elite 1.45; not linked to player level. After tuning: ordinary inputs 0/2, precise strong build 1/2 (39HP), specialized expert 2/2. These are scripted encounter routes, not human win rates; normal/hard lower challenges unaffected.
