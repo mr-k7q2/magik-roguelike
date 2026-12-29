@@ -28,3 +28,12 @@ for(let seed=0;seed<80;seed++){
  assert(ids.every(k=>!screen.innerHTML.includes('assets/b_'+k+'.webp')));
 }
 console.log('OK starter snapshot gating and locked codex entries with requirement');
+// Codex must not split small inventories into redundant headings, or list migrated bosses as elites.
+const all=ui.dexTabs(), tab=n=>all.find(t=>t[0]===n)[1], flatten=x=>x.flatMap(g=>g[1]);
+assert.equal(tab('カース').length,1);assert.equal(flatten(tab('カース')).length,Object.keys(D.CURSES).length);
+assert.equal(tab('アーティファクト').filter(g=>g[0].startsWith('アイテム')).length,1);
+assert.equal(tab('アーティファクト').find(g=>g[0]==='アイテム')[1].length,Object.keys(D.ITEMS).length);
+const rare=tab('ボス').find(g=>g[0]==='稀少ボス（全コース）')[1];
+assert.equal(rare.length,4);for(const q of D.BOSS_RARE){assert(rare.some(r=>r.k===q.img));assert(!flatten(tab('エリート')).some(r=>r.k===q.img));}
+const allkeys=all.flatMap(t=>flatten(t[1])).map(r=>r.k);assert.equal(new Set(allkeys).size,allkeys.length);
+console.log('OK flat curse/items groups, rare bosses listed exactly once with no codex ID duplication');
