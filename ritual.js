@@ -20,7 +20,7 @@ const RIT = (() => {
   const GROUPS = [
     // 主人公だけは風に踏ん張る。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
     // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
-    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 650, poses: [[150,'hero_title_crouch'], [330,'hero_title_push'], [480,'hero_title_rise'], [650,'hero_title_reach_broom'], [820,'hero_title_catch_broom'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
+    {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 820, broomTarget: {x:28,y:237,w:288,tilt:17}, poses: [[150,'hero_title_crouch'], [330,'hero_title_push'], [480,'hero_title_rise'], [650,'hero_title_reach_broom'], [820,'hero_title_catch_broom'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
     {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
@@ -194,21 +194,26 @@ const RIT = (() => {
     f.el.classList.remove('windy');
     return true;
   }
-  /* 箒を左奥から主人公に向けて飛ばす。reach以降の原画にはすでに箒が描いてある。
-     時刻でなく実際の姿の交換成功を境界にするので、2本の箒を描画しない。 */
+  /* 左手を後ろに伸ばすreachまでは箒を別に飛ばす。catchの中割り2枚目で初めて絵に箒が入る。
+     実際に描画できた絵を境界にするので、デコードが遅れても箒が瞬間消失したり二重にならない。 */
+  function hasCaughtBroom(f){
+    return ['hero_title_catch_broom','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)||f.frame==='inbetween/blue_pose4_2';
+  }
+  function broomArrival(q){const i=q.poses.findIndex(([,n])=>n==='hero_title_catch_broom');const a=q.poses[i-1][0],b=q.poses[i][0];return a+(b-a)*2/3;}
+  function broomPoint(q,el,k,x){
+    const u=clamp01((el-q.broomStart)/(broomArrival(q)-q.broomStart)),sm=1-Math.pow(1-u,1.7),dest=q.broomTarget;
+    const startX=-x-340*k;
+    return {u,w:k*(300+(dest.w-300)*sm),x:startX+(dest.x*k-startX)*sm,y:k*(40+(dest.y-40)*sm-32*Math.sin(Math.PI*u)),tilt:-14+(dest.tilt+14)*sm};
+  }
   function flyBroom(f, el){
-    if (['hero_title_reach_broom','hero_title_catch_broom','hero_title_mount_broom','hero_title_c_title_dive'].includes(f.pose)||f.frame==='inbetween/blue_pose3_2') { if (f.broom) f.broom.remove(); f.broom = null; return; }
-    const from=f.gr.broomStart??0, to=f.gr.broomReach??590; if (el < from) return;
+    if (hasCaughtBroom(f)) { if (f.broom) f.broom.remove(); f.broom = null; return; }
+    if (el < f.gr.broomStart) return;
     const a = f.pre.hero_title_broom;
     if (!f.broom && a && a.ready) { f.broom = a.im; f.broom.className = 'broom'; f.el.appendChild(f.broom); }
     if (!f.broom) return;
-    const u = clamp01((el - from) / (to - from)), sm = 1 - Math.pow(1-u, 1.7);
-    /* 最後の位置・向き・大きさをreachの箒に合わせる。移動中は主人公の絵より後ろ。 */
-    f.broom.style.width = f.k * (300 + 30 * sm) + 'px';
-    const startX=-f.x-340*f.k; f.broom.style.left = (startX+(20*f.k-startX)*sm) + 'px';
-    f.broom.style.top = f.k * (40 + 105 * sm - 32 * Math.sin(Math.PI * u)) + 'px';
-    f.broom.style.transform = `rotate(${(-14 + 18 * sm).toFixed(2)}deg)`;
-    f.broom.style.opacity = '1'; f.broom.style.zIndex = u < .78 ? '3' : '0';
+    const p=broomPoint(f.gr,el,f.k,f.x);
+    f.broom.style.width = p.w+'px';f.broom.style.left = p.x+'px';f.broom.style.top=p.y+'px';f.broom.style.transform = `rotate(${p.tilt.toFixed(2)}deg)`;
+    f.broom.style.opacity='1';f.broom.style.zIndex=p.u<.78?'3':'0';
   }
   function restore(sc){ const box = sc.querySelector('#cast'); if (box) box.classList.remove('diving');
     for (const f of go.cast){ if (f.broom) f.broom.remove(); swap(f, f.gr.wait); f.el.classList.remove('launched'); f.el.style.removeProperty('transform'); f.el.style.removeProperty('opacity');
@@ -256,6 +261,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done) finishEntry(thisGo); }, go.d + 250);
   }
-  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; }, ART, GROUPS, MIR, MIRROR, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;
