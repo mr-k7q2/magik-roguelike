@@ -4028,7 +4028,7 @@ function earlyTerrain(){
 }
 // 火山の初期層: 地熱噴出口の予告。マークは固定で、既存の大技や衝撃波と重ねない。
 // 熱い床を横へ抜ける到達可能な経路が存在する場合のみ追加の噴出口を置く。
-const MAGMA_VENTS=[{at:3.6,cd:4.8,warn:1.35,r:1.72,dur:1.12,dmg:12},{at:3.8,cd:4.3,warn:1.35,r:1.84,dur:1.22,dmg:14}];
+const MAGMA_VENTS=[{at:3.3,cd:4.0,warn:1.35,r:1.85,dur:1.65,dmg:14},{at:3.5,cd:3.8,warn:1.4,r:2.0,dur:1.75,dmg:16}];
 function magmaVents(){
   const q=B.co.id==='volcano'&&!B.run.hard&&!B.apex&&MAGMA_VENTS[B.li],p=B.p;
   if(!q||B.lab||B.rift||B.rare||B.t<(B.magmaVentAt??q.at)||!B.en.some(e=>!e.dead&&!e.under&&!e.peace))return;
@@ -4041,6 +4041,7 @@ function magmaVents(){
   const marks=[[p.x,p.y]],a=Math.hypot(p.svx||0,p.svy||0)>.15?Math.atan2(p.svy,p.svx):(B.magmaVentN||0)*Math.PI/2;
   const [x,y]=[p.x+Math.cos(a)*2.55,p.y+Math.sin(a)*2.55];
   if(bodyClear(x,y,.3)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.35))marks.push([x,y]);
+  if(B.li===1){const b=a+((B.magmaVentN||0)%2?1:-1)*Math.PI*.5,m=[p.x+Math.cos(b)*2.55,p.y+Math.sin(b)*2.55];if(bodyClear(...m,.3)&&safe.some(([sx,sy])=>[...marks,m].every(z=>hyp(sx-z[0],sy-z[1])>q.r+.35)))marks.push(m);}
   for(const [mx,my] of marks){zone(mx,my,q.r,q.warn,q.dur,q.dmg,'fire',{kind:'magmaVent'});const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);}
   B.magmaVentN=(B.magmaVentN||0)+1;
 }
