@@ -123,6 +123,15 @@ const soft=new Set(['ring','fan3','fan5','home3','spiral','bouncers','rift_tide'
  assert(longShots>0&&lateEchoFrames>0&&trialShared>0&&fractureCount>0);
  console.log('PASS long-pressure actual shots',longShots,'delayed echo frames',lateEchoFrames,'fracture co-existence frames',trialShared);
  for(const hard of [false,true]){
+   const r=C.configureRun(C.newRun('forest',1,hard),{c:{},perks:[]});
+   const n=r.map.flat().find(q=>q.type==='rift');assert(n);C.enter(r,n.id);assert.equal(C.riftEnemy(r),null);assert(C.riftAccept(r));
+   const B=await start(r,n);assert(!B.riftElite&&B.total>1&&B.waves.every(w=>w.every(s=>typeof s==='string')));Bt.stop();
+ }
+ const expanded={c:{w_forest:1,h_desert:1},perks:[]},origins=new Set([...D.RIFT_ORIGIN_PAIRS.forest,...D.RIFT_ORIGIN_PAIRS.desert]);let found=new Map();
+ for(let seed=1;seed<1000&&found.size<4;seed++){const r=C.configureRun(C.newRun('forest',seed,true),expanded),n=r.map.flat().find(q=>q.type==='rift');if(!n)continue;C.enter(r,n.id);const q=C.riftEnemy(r);assert(origins.has(q.id));found.set(q.id,{r,n});}
+ assert.equal(found.size,4,'both cleared courses appear in replay forest');const {r:cross,n:crossNode}=found.get(D.RIFT_ORIGIN_PAIRS.desert[0]);assert(C.riftAccept(cross));const crossB=await start(cross,crossNode);assert(crossB.riftElite.id===D.RIFT_ORIGIN_PAIRS.desert[0]);Bt.stop();
+ console.log('PASS initial uncleared forest keeps ordinary trials and desert origin appears in replay forest after another course clear');
+ for(const hard of [false,true]){
    let r=C.configureRun(C.newRun('forest',1,hard),{c:{[hard?'h_forest':'w_forest']:1},perks:[]});
    const n=r.map.flat().find(q=>q.type==='rift');assert(n);C.enter(r,n.id);
    assert(D.RIFT_ORIGIN_PAIRS.forest.includes(C.riftEnemy(r).id));assert(C.riftAccept(r));const B=await start(r,n);
