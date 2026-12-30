@@ -3462,7 +3462,24 @@ function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
   }
   if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of (B.co.id==='desert'&&B.li<2&&!B.hard?(B.li===0&&!B.lab&&!B.rift?[-1.05,-.70,-.35,0,.35,.70,1.05]:[-.70,-.35,0,.35,.70]):[-.28,0,.28])) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
   if (m === 'slow') { shoot(e.x, e.y, a, 2.7, {slow: 1, r: .17}); shoot(e.x, e.y, a + rnd(-.5, .5), 3.3, {slow: 1});if(B.co.id==='glacier'&&B.li<2&&!B.hard)for(const d of [-.92,-.60,-.30,.30,.60,.92])shoot(e.x,e.y,a+d,2.65,{slow:1,dmg:7}); } if (m === 'burst') e.burst = {n: 3, t: 0}; if (m === 'twin') { shoot(e.x, e.y, a, 3.3, {l: 6}); shoot(e.x, e.y, Math.PI - a, 3.3, {bn: 1, l: 6}); } if (m === 'home') shoot(e.x, e.y, a, 2.6, {home: 1.3, r: .16, l: 5}); if (m === 'trap') { zone(clamp(B.p.x + rnd(-.6, .6), 1.5, CO - 1.5), clamp(B.p.y + rnd(-.6, .6), 1.5, RO - 1.5), .95, 1.0, .3, 10, hzK()); shoot(e.x, e.y, a, 2.9); } }
+function abyssFlankGoal(e){
+  if(!B.abyss||!Number.isInteger(e.abyssIndex))return false;
+  const mate=B.abyssEnemies[1-e.abyssIndex];if(!mate||mate.dead)return false;
+  const p=B.p,sign=e.abyssIndex===0?-1:1,reach=flow(e.x,e.y),mx=mate.x-p.x,my=mate.y-p.y,ml=hyp(mx,my)||1;
+  const goal=mate.goal||[mate.x,mate.y],gx=goal[0]-p.x,gy=goal[1]-p.y,gl=hyp(gx,gy)||1;
+  let best=null,score=-1e9;
+  for(const [x,y] of floorSpots(e.br)){
+    const d=hyp(x-p.x,y-p.y),path=reach[Math.floor(y)*CO+Math.floor(x)];if(d<3.0||d>7.4||path<0)continue;
+    const dx=x-p.x,dy=y-p.y,sep=hyp(x-mate.x,y-mate.y),goalSep=hyp(x-goal[0],y-goal[1]);
+    // Prefer the other side of both the mate and its intended destination. If arena edge blocks left/right, angular separation provides a reachable alternative.
+    const cos=(dx*mx+dy*my)/(d*ml),cosGoal=(dx*gx+dy*gy)/(d*gl),v=2.8*sign*dx/d-2.5*Math.max(0,cos+.15)-1.9*Math.max(0,cosGoal+.1)-1.4*Math.max(0,2.6-sep)-.8*Math.max(0,2.4-goalSep)-Math.abs(d-(B.hard?3.9:4.4))*.88-path*.20+(los(x,y,p.x,p.y)?2:0);
+    if(v>score){score=v;best=[x,y];}
+  }
+  if(!best)return false;
+  e.goal=best;e.gf=flow(best[0],best[1]);e.gT=(B.hard?1.20:1.45)/e.fast;e.abyssFlankGoal=best;B.abyssFlankN=(B.abyssFlankN||0)+1;return true;
+}
 function newGoal(e){ // 撃ちやすい場所へ動く
+  if(abyssFlankGoal(e))return;
   let b = null, bs = -1e9; for (let i = 0; i < 14; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (solid(x, y)) continue; const d = hyp(x - B.p.x, y - B.p.y), s = -Math.abs(d - (e.big ? 5 : 5.5)) - hyp(x - e.x, y - e.y) * .35 + (los(x, y, B.p.x, B.p.y) ? 2 : 0) + rnd(1.5); if (s > bs) { bs = s; b = [x, y]; } }
   e.goal = b; e.gT = rnd(1.8, 3.4) / e.fast; e.gf = b ? flow(b[0], b[1]) : null;
 }
@@ -3866,24 +3883,54 @@ function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play'
 // Any unfamiliar attack is treated as a major threat, not guessed safe.
 const ABYSS_BARRAGES=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord']);
 const abyssBarrage=a=>!!a&&ABYSS_BARRAGES.has(a.k);
+const abyssLong=()=>!!B.abyss&&B.t>=(B.hard?15:20);
+function abyssVolleySafe(x,y,rays,warn){
+  const p=B.p,reach=flow(p.x,p.y),spd=B.P.spd*(p.slow>0?.6:1),limit=warn*spd*.80,bullets=B.eb.filter(b=>!b.dead&&[b.x,b.y,b.vx,b.vy].every(Number.isFinite)),pending=B.abyssEnemies.map(e=>e?.act&&!e.act.went?e.act.abyssVolley:null).filter(Boolean);
+  return floorSpots(.30).some(([sx,sy])=>{
+    const d=hyp(sx-p.x,sy-p.y),steps=reach[Math.floor(sy)*CO+Math.floor(sx)];
+    if(steps<0||steps>3||d>limit||B.hz.some(h=>!h.mine&&!h.dead&&hyp(sx-h.x,sy-h.y)<=h.r+.36)||B.abyssEnemies.some(e=>e&&!e.dead&&hyp(sx-e.x,sy-e.y)<=e.r+.45))return false;
+    if(rays.some(q=>segD(sx,sy,x,y,q.x2,q.y2)<=.40)||pending.some(q=>q.rays.some(z=>segD(sx,sy,q.x,q.y,z.x2,z.y2)<=.40))||bullets.some(b=>segD(sx,sy,b.x,b.y,b.x+b.vx*warn,b.y+b.vy*warn)<=b.r+.34))return false;
+    const n=Math.ceil(d/.16);for(let i=1;i<n;i++){const xx=p.x+(sx-p.x)*i/n,yy=p.y+(sy-p.y)*i/n,t=d*i/n/Math.max(.1,spd);if(!bodyClear(xx,yy,.28)||bullets.some(b=>hyp(xx-b.x-b.vx*t,yy-b.y-b.vy*t)<=b.r+.34))return false;}
+    return true;
+  });
+}
+function abyssVolleyWind(e,a){
+  if(!abyssLong()||!abyssBarrage(a)||B.eb.length>150||e.abyssVolleyAt>B.t)return;
+  const x=e.x,y=e.y,angle=toP(e),warn=Math.max(a.w,.95),speed=B.hard?3.7:3.4,range=B.hard?7:6.5;
+  const rays=[-.235,0,.235].map(d=>{const z=angle+d,L=Math.min(range,quakeWall(x,y,z,range));return {angle:z,x2:x+Math.cos(z)*L,y2:y+Math.sin(z)*L,len:L};}).filter(q=>q.len>.30);
+  if(!rays.length||!abyssVolleySafe(x,y,rays,warn))return;
+  a.w=warn;a.abyssVolley={x,y,rays,speed,range};e.abyssVolleyAt=B.t+(B.hard?3.2:3.8);
+}
+function abyssVolleyGo(e,a){
+  const q=a.abyssVolley;if(!q||e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)return;
+  // When displaced by the player or a wall, the tell cancels; never move its fixed origin or ricochet beyond the advertised rays.
+  const v=q.speed*B.P.ebul*B.asc.bullet*(B.T?.ebs||1);if(!(v>0))return;
+  for(const ray of q.rays){const reach=Math.min(ray.len,quakeWall(q.x,q.y,ray.angle,ray.len));if(reach<=.30)continue;const before=B.eb.length;shoot(q.x,q.y,ray.angle,q.speed,{r:.14,dmg:B.hard?8:7,l:reach/v,ex:{bn:0,abyssVolley:true}});if(B.eb.length>before)B.abyssVolleyShots=(B.abyssVolleyShots||0)+1;}
+}
+function abyssVolleyDraw(){
+  if(!B.abyss)return;
+  for(const e of B.abyssEnemies){const a=e?.act,q=a?.abyssVolley;if(!q||a.went||e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)continue;
+    for(const ray of q.rays){const reach=Math.min(ray.len,quakeWall(q.x,q.y,ray.angle,ray.len));if(reach<=.30)continue;const x=X(q.x),y=Y(q.y),xx=X(q.x+Math.cos(ray.angle)*reach),yy=Y(q.y+Math.sin(ray.angle)*reach);g.save();g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.strokeStyle='#352039';g.lineWidth=T*.09;g.stroke();g.strokeStyle='#ffe0f4';g.lineWidth=T*.043;g.setLineDash([T*.22,T*.13]);g.stroke();g.restore();}
+  }
+}
 function abyssMayAct(e){
   if(!B.abyss||!Number.isInteger(e.abyssIndex))return true;
   const soft=ABYSS_BARRAGES.has(e.big.pats[e.pi%e.big.pats.length]),other=B.abyssEnemies.find(q=>q&&q!==e&&!q.dead&&q.act),fracture=B.hz.filter(h=>h.art?.kind==='abyssRift'&&!h.dead);
   if(e.gone>B.t||B.t<(B.abyssAttackAt||0)||B.t-B.abyssStartAt<.70||other&&(!soft||!abyssBarrage(other.act))||fracture.some(h=>!soft||h.t<.70))return false;
   const designated=B.abyssEnemies[B.abyssTurn];
-  if(designated&&designated!==e&&!designated.dead&&!(designated.down>B.t)&&!(designated.gone>B.t)&&!(designated.orbSealUntil>B.t)&&!(designated.stun>0)&&!(designated.frz>0))return false;
+  if(designated&&designated!==e&&!designated.dead&&!(designated.down>B.t)&&!(designated.gone>B.t)&&!(designated.orbSealUntil>B.t)&&!(designated.stun>0)&&!(designated.frz>0)&&!(abyssLong()&&soft&&designated.cd>.40&&B.t-B.abyssStartAt>=1.1))return false;
   // Let fixed enemy floor tells finish in the immediate vicinity before another large attack.
   return !B.hz.some(h=>!h.mine&&!h.dead&&h.art?.kind!=='abyssTrail'&&(!soft||h.art?.kind!=='abyssRift')&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.1);
 }
 function stepBig(e, dt, k, d){
   gimStep(e, dt);
   const a = e.act, half = e.hp < e.max / 2; let mx = 0, my = 0;
-  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+.6); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2); } } }
+  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); if(B.abyss)abyssVolleyGo(e,a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+(abyssLong()&&abyssBarrage(a)?.35:.6)); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2);if(abyssLong()&&abyssBarrage(a))e.cd*=B.hard?.62:.72; } } }
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
     const avoidWave=(spacePulseFight(e)||desertWave(e)||hardPulse(e)||entryWave(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
-    if (!avoidWave && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssStartAt=B.t;e.act.abyssBorn=B.t;B.abyssActN=(B.abyssActN||0)+1;} }
+    if (!avoidWave && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssStartAt=B.t;e.act.abyssBorn=B.t;B.abyssActN=(B.abyssActN||0)+1;abyssVolleyWind(e,e.act);} }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
   }
@@ -4036,9 +4083,11 @@ function owWakeEcho(){
 function abyssFracture(){
   const q=D.ABYSS_RULES,p=B.p,live=B.abyssEnemies.filter(e=>e&&!e.dead);
   if(!q||!live.length||B.t<(B.abyssFissureAt??4.0)||B.t-B.abyssStartAt<.70||live.some(e=>e.act&&!abyssBarrage(e.act))||B.hz.some(h=>!h.mine&&!h.dead&&(h.art?.kind==='abyssRift'||hyp(h.x-p.x,h.y-p.y)<h.r+1.15)))return;
-  const released=B.abyssDefeated>0,warn=q.warning,r=q.width,interval=q.interval*(B.li===2?.72:.85)*(B.hard?.90:1)*(released?.73:1),reach=flow(p.x,p.y),speed=warn*B.P.spd*(p.slow>0?.6:1)*.80;
+  const released=B.abyssDefeated>0,warn=q.warning,r=q.width,interval=q.interval*(B.li===2?.72:.85)*(B.hard?.90:1)*(released?.73:1)*(abyssLong()?(B.hard?.72:.78):1),reach=flow(p.x,p.y),speed=warn*B.P.spd*(p.slow>0?.6:1)*.80;
   B.abyssFissureAt=B.t+interval;
+  const pending=live.map(e=>e.act?.abyssVolley).filter(Boolean);
   const safe=floorSpots(.30).filter(([x,y])=>{
+    if(pending.some(q=>q.rays.some(z=>segD(x,y,q.x,q.y,z.x2,z.y2)<=.40)))return false;
     const steps=reach[Math.floor(y)*CO+Math.floor(x)],dist=hyp(x-p.x,y-p.y);if(steps<0||steps>3||dist>speed||dist<=r+.36||!live.every(e=>hyp(x-e.x,y-e.y)>e.r+.45)||B.hz.some(h=>!h.mine&&!h.dead&&hyp(x-h.x,y-h.y)<=h.r+.36))return false;
     // Reject endpoints in current projectile paths, and a body-width walking segment obstructed by existing shots.
     // This is conservative for bouncing/homing bullets; future throws are still separately telegraphed.
@@ -4751,7 +4800,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   cometDraw();
   amb('under');
   for(const w of B.warn) spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
-  for(const e of B.en)whiteAttackTell(e);
+  for(const e of B.en)whiteAttackTell(e);abyssVolleyDraw();
   for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?(e.whiteCore?'#f7efdc':'#ffce85'):'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?(B.co.id==='overworld'&&B.depth===3?.96:.88):(B.co.id==='overworld'&&B.depth===3?.82:.48),on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
     else if(e.act&&e.act.k==='dash'&&e.act.t<e.act.w){const a=e.act.a;shLine('fx_ebeam_sheet',2,'#ff594c',e.x,e.y,e.x+Math.cos(a)*3.7,e.y+Math.sin(a)*3.7,.5,.52,.48);} else if(e.act&&e.act.k==='warp') spawnRift(e.act.x,e.act.y,.65,.8);
   // 割れ目の破片: 実際に生成する弾の固定方位。射線は壁で止まる。
