@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const base = path.join(__dirname,'../docs'), D = require('../docs/data.js');
 const calls=[], strokes=[], stack=[];
 const canvas = () => ({getContext:()=>ctx,addEventListener(){}, width:320,height:320});
-const ctx = new Proxy({globalAlpha:1,save(){stack.push(this.globalAlpha)},restore(){this.globalAlpha=stack.pop()},drawImage(im,...args){assert(im && im.width>0);assert(args.every(Number.isFinite),'invalid image geometry: '+args);calls.push({im,args,alpha:this.globalAlpha})},stroke(){strokes.push(1)},createRadialGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:()=>{}}});
+const ctx = new Proxy({globalAlpha:1,save(){stack.push(this.globalAlpha)},restore(){this.globalAlpha=stack.pop()},drawImage(im,...args){assert(im && im.width>0);assert(args.every(Number.isFinite),'invalid image geometry: '+args);calls.push({im,args,alpha:this.globalAlpha})},stroke(){strokes.push(1)},createRadialGradient(){return {addColorStop(){}}},createLinearGradient(){return {addColorStop(){}}}}, {get(o,k){return k in o?o[k]:()=>{}}});
 const env={console,D,C:{clamp:(x,a,b)=>Math.max(a,Math.min(b,x))},location:{search:''},document:{getElementById:canvas,createElement:canvas,addEventListener(){}},addEventListener(){}};
 env.window=env;vm.createContext(env);
 let source=fs.readFileSync(path.join(base,'battle.js'),'utf8');
@@ -29,7 +29,7 @@ const B={t:1,shLog:{},p:{x:5,y:8},co:{id:'forest'},fm:[
 ]};
 t.init(B);
 t.formDraw();assert.equal(strokes.length,0,'player beam/aura must not use primitive strokes with art loaded');
-assert(B.shLog.fx_beam_sheet&&B.shLog.fx_beam_end_sheet&&B.shLog.fx_aura_sheet);
+assert(B.shLog.fx_beam_sheet&&B.shLog.laser_light&&B.shLog.laser_reflect&&B.shLog.fx_clay_spark&&B.shLog.fx_aura_sheet);
 const before=calls.length;t.shLine('fx_ebeam_sheet',4,null,0,0,20,0,1,.8,.9);
 assert.equal(calls.length-before,3,'long beam should use at most three tiles');
 for(const k of ['forest','cave','desert','glacier','volcano','space','mirror','overworld']){B.co.id=k;assert(t.ebul({x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog['eb_'+k]);}

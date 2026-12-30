@@ -2946,10 +2946,72 @@ function satDrawNode(n){
   if(im){g.save();g.translate(x,y);if(blade)g.rotate(B.t*24+(n.lane||0)*.9);fsp(im,n.r*2.25);g.restore();}
 }
 function satColorDraw(){if(B.state!=='play')return;for(const q of B.satColors||[])if(q.node&&satNodeActive(q.node))satDrawNode(q.node);}
+// プレイヤーの実射レーザー：白熱する細い芯と属性色の柔らかい光。
+// 方向・反射・幅は既存の pts と beamHalfWidth に従う。敵の予告とは別の描画。
+// 小さな帯を色ごとに再利用（端末負荷・一時メモリを増やさない）。
+const laserLightCache=new Map();
+function laserLightStrip(col,after){
+ const key=col+'|'+after;let im=laserLightCache.get(key);if(im)return im;
+ if(laserLightCache.size>=40)laserLightCache.delete(laserLightCache.keys().next().value);
+ im=document.createElement('canvas');im.width=8;im.height=96;const c=im.getContext('2d'),gr=c.createLinearGradient(0,0,0,96);
+ for(const [u,v] of [[0,'transparent'],[.12,col+'20'],[.32,col+'a8'],[.43,col],[.485,after?col:'#fffdf5'],[.515,after?col:'#fffdf5'],[.57,col],[.68,col+'a8'],[.88,col+'20'],[1,'transparent']])gr.addColorStop(u,v);
+ c.fillStyle=gr;c.fillRect(0,0,8,96);laserLightCache.set(key,im);return im;
+}
+function laserLight(x,y,xx,yy,width,col,alpha,frame,after){
+ const len=hyp(xx-x,yy-y);if(len<.001)return;
+ // The older handmade strand gives the edge an irregular luminous grain.
+ // Its opacity is subdued; the actual center is a continuous optical strip.
+ if(!set.soft&&IMG.fx_beam_sheet?.width)shLine('fx_beam_sheet',frame,col,x,y,xx,yy,width,alpha*(after?.33:.36),1);
+ const im=laserLightStrip(col,after),w=len*T,h=width*T;
+ g.save();g.translate(X(x),Y(y));g.rotate(Math.atan2(yy-y,xx-x));g.globalAlpha*=Math.min(1,alpha*(after?.74:1.46));
+ g.drawImage(im,0,-h/2,w,h);g.restore();
+}
+function laserFlash(x,y,col,size,alpha,angle,hit=false){
+ const px=X(x),py=Y(y),sz=T*size;
+ warningMistPx(px,py,sz*.7,sz*.7,col,alpha*.44);
+ warningSparkPx(px,py,sz*.78,'#fffdf5',alpha,angle);
+ if(set.soft)return;
+ // Small handmade flecks around the real reflection/contact, never dummy endpoints.
+ for(let i=0;i<(hit?3:2);i++){
+   const a=angle+(i%2?1:-1)*(1.05+i*.29),d=sz*(.24+i*.12);
+   warningSparkPx(px+Math.cos(a)*d,py+Math.sin(a)*d,sz*(.20+i*.04),col,alpha*.70,a);
+ }
+}
+function laserFormDraw(f,k){
+ const col=/^#[0-9a-f]{6}$/i.test(f.s.col||'')?f.s.col:'#ffffff',range=f.range||1,after=f.s.radiationBeam&&!f.echoReplay&&f.t>(f.beamLive||.6),
+   alpha=(after?.48:f.echoReplay?.52:f.mini?.36:.72)*(.3+.7*k),
+   frame=set.soft?2:Math.min(5,Math.floor(f.t/f.l*6)),
+   width=Math.max(f.s.sword?beamHalfWidth(f)*2:0,(f.s.radiationBeam?.68:f.echoReplay?.44:f.mini?.28:.44)*range);
+ if(!f.pts?.length)return;warningLog('laser_light');
+ for(let j=1;j<f.pts.length;j++){
+   const [x,y]=f.pts[j-1],[xx,yy]=f.pts[j],len=hyp(xx-x,yy-y);if(len<.001)continue;
+   const angle=Math.atan2(yy-y,xx-x);
+   laserLight(x,y-LIFT,xx,yy-LIFT,width,col,alpha,frame,after);
+   // Only a genuine turn or a blocked endpoint flashes. No star at a free range cutoff.
+   const next=f.pts[j+1],turn=next&&hyp(next[0]-xx,next[1]-yy)>.001,
+     wall=typeof solid==='function'&&B.m&&solid(xx+Math.cos(angle)*.18,yy+Math.sin(angle)*.18);
+   if(!after&&(turn||wall)){laserFlash(xx,yy-LIFT,col,width*1.20,alpha,angle);warningLog('laser_reflect');}
+ }
+ // Hit-cooldown is written only by the actual beam hit loop. Use its current
+ // target and closest real segment, instead of decorating arbitrary spots.
+ if(!after&&f.hc&&typeof f.hc.entries==='function'){
+   let count=0;for(const [e,until] of f.hc.entries()){
+     if(e.dead||e.under||until<=B.t||count>=(set.soft?3:7))continue;
+     let q=null,dist=Infinity;
+     for(let j=1;j<f.pts.length;j++){
+       const [ax,ay]=f.pts[j-1],[bx,by]=f.pts[j],dx=bx-ax,dy=by-ay,u=clamp(((e.x-ax)*dx+(e.y-ay)*dy)/(dx*dx+dy*dy||1),0,1),
+         x=ax+dx*u,y=ay+dy*u,d=hyp(e.x-x,e.y-y);
+       if(d<dist){dist=d;q=[x,y,Math.atan2(dy,dx)];}
+     }
+     if(!q||dist>=(e.r||0)+Math.max(beamHalfWidth(f),f.s.radiationBeam?.34*range:0))continue;
+     laserFlash(q[0],q[1]-LIFT,col,width*1.08,alpha*.9,q[2],true);warningLog('laser_hit');count++;
+   }
+ }
+}
 function formDraw(){
   if (!B.fm) return; const p = B.p;
   for (const f of B.fm) { const c = f.s.col, range=f.range||1, k = 1 - f.t / f.l; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (f.k === 'beam') { const after=f.s.radiationBeam&&!f.echoReplay&&f.t>(f.beamLive||.6),a=(after?.48:f.echoReplay?.52:f.mini?.36:.72)*(.3+.7*k), i=Math.min(5,Math.floor(f.t/f.l*6)); for(let j=1;j<f.pts.length;j++){const [x,y]=f.pts[j-1],[xx,yy]=f.pts[j]; shLine('fx_beam_sheet',i,c,x,y-LIFT,xx,yy-LIFT,Math.max(f.s.sword?beamHalfWidth(f)*2:0,(f.s.radiationBeam?.68:f.echoReplay?.44:f.mini?.28:.44)*range),a,.92); shDraw('fx_beam_end_sheet',Math.floor((1-k)*4),c,X(xx),Y(yy-LIFT),T*(f.mini?.34:.55)*range,.5,.5,0,a); } }
+    if (f.k === 'beam') laserFormDraw(f,k);
     else if (f.k === 'bolt') boltDraw(f);
     else if (f.k === 'spin' && IMG.fx_blade) { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); fsp(IMG.fx_blade, 1.0 * (f.sc || 1)*range); }
     else if (f.k === 'spin') { g.translate(X(f.x), Y(f.y - LIFT)); g.rotate(f.t * 22); g.strokeStyle = c; g.lineWidth = T * .12 * range; for (let i = 0; i < 2; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(-T * .4*range, 0); g.lineTo(T * .4*range, 0); g.stroke(); } }
