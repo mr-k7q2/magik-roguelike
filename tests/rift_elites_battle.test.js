@@ -88,5 +88,24 @@ const soft=new Set(['ring','fan3','fan5','home3','spiral','bouncers','rift_tide'
   for(let i=0;i<60*55;i++){advance();const acts=B.en.filter(e=>e.act);for(const e of acts)if(e.act.k===e.big.id)casts.add(e.big.id);if(acts.length===2){overlap++;assert(acts.every(e=>soft.has(e.act.k)));assert(Math.abs(acts[0].act.abyssBorn-acts[1].act.abyssBorn)>=.69);}if(acts.some(e=>!soft.has(e.act.k)))major++;if(B.hz.some(h=>h.art?.kind==='abyssRift')){assert(acts.every(e=>soft.has(e.act.k)));fractures++;}}
   assert.equal(casts.size,2);assert(B.abyssFlankN>0&&major>0&&fractures>0);const [a,b]=B.abyssEnemies;Bt.hurt(a,1e12,{sub:true,src:C.otherStat('fixture','検証','ic_bomb')});assert(!b.dead&&B.state==='play'&&B.abyssDefeated===1);Bt.hurt(b,1e12,{sub:true,src:C.otherStat('fixture','検証','ic_bomb')});advance(150);assert(result?.win&&result.abyssDefeated===2);assert.equal(C.abyssComplete(r,result),'abyss_core');Bt.stop();console.log('PASS abyss',layer,hard,pairIndex,'distinct cast',casts.size,'ordinary overlap',overlap,'fissure frames',fractures);
  }
+ // Layer-1 adjustment only; all other elite HP factors are exactly the pre-existing rule.
+ let longShots=0,lateEchoFrames=0,trialShared=0,fractureCount=0;
+ for(const hard of [false,true])for(const layer of [1,2,3]){
+   const id=layer===3?'rift_lens':'rift_frost';const {r,n}=fixture(id,layer,hard,hard?2:0),B=await start(r,n);advance(130);
+   const e=B.boss,baseHp=780*e.big.hp*B.sc*(B.P.wrath?1.2:1)*(B.P.wrathI?.88:1)*(B.P.hexEliteHp||1)*(B.T?.bigHp||1)*D.LONG.hp[B.li];
+   assert(Math.abs(e.max/baseHp-(layer===1?.70:1))<1e-9,'only first-layer dedicated HP factor');
+   const threshold=hard?15:20;let photo=false;
+   for(let i=0;i<60*65;i++){advance();
+      if(B.t<threshold)assert(!B.riftVolleyShots);
+      const a=e.act,q=a?.abyssVolley;
+      if(q){assert(B.t-a.t>=threshold-.02&&a.w>=1.05);assert(soft.has(a.k));if(q.delay>0&&!q.done&&a.went){lateEchoFrames++;if(!photo){capture('long-pressure-'+layer+'-'+hard);photo=true;}}}
+      for(const b of B.eb)if(b.abyssVolley)assert.equal(b.bn,0);
+      const fracture=B.hz.filter(h=>h.trial&&!h.dead);if(fracture.length&&a){assert(soft.has(a.k));assert(B.t>=threshold);trialShared++;}
+   }
+   longShots+=B.riftVolleyShots||0;fractureCount+=B.trialFractureN||0;
+   console.log('PASS long pressure',layer,hard,'shots',B.riftVolleyShots||0,'fractures',B.trialFractureN||0);Bt.stop();
+ }
+ assert(longShots>0&&lateEchoFrames>0&&trialShared>0&&fractureCount>0);
+ console.log('PASS long-pressure actual shots',longShots,'delayed echo frames',lateEchoFrames,'fracture co-existence frames',trialShared);
  const {r,n}=fixture('rift_molt',2,false);const unaccepted=clone(r);unaccepted.st={};await assert.rejects(()=>start(unaccepted,n));r.st.riftEncounter.id='invalid';await assert.rejects(()=>start(r,n));console.log('PASS rejects corrupted stored encounter');
 })().catch(e=>{console.error(e);process.exitCode=1});
