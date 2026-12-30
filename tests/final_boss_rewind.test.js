@@ -67,14 +67,14 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  assert.deepEqual(saveRun(b).preDrinks,['power'],'paid potion preserved across retry reload');assert.deepEqual(saveRun(b).preItems,['ward','twin']);
  b.Battle.stop();b=boot(false,b.mem);b.UI.enter('boss');B=await ready(b);assert.equal(B.bossKey,key);assert(B.run.rewindUsed);assert.deepEqual(clone(B.run.preDrinks),['power']);ticks(b,240);assert.deepEqual([B.boss.x,B.boss.y],startPos);assert.equal(B.boss.hp,initialHp);
 
- const before2=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.combo300,before2.combo300);
+ const before2=clone(b.UI.meta.c);die(b);assert(!b.Battle.active);assert.match(b.screen(),/旅の終わり/);assert(!b.screen().includes('rewindYes'));assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.combo300,before2.combo300);
  // New adventure may rewind again; choose abandon after a high-difficulty Overworld loss, once only.
  b.UI.title();r=makeRun('overworld',true);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);B.justN=3;const d=b.UI.meta.c.dodge||0;die(b);assert.match(b.screen(),/時を戻す/);
- b=boot(false,b.mem);b.click('rewindNo');assert.match(b.screen(),/ゲームオーバー/);assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.dodge,d+3);b=boot(false,b.mem);assert.equal(b.UI.meta.c.dodge,d+3);
+ b=boot(false,b.mem);b.click('rewindNo');assert.match(b.screen(),/旅の終わり/);assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.dodge,d+3);b=boot(false,b.mem);assert.equal(b.UI.meta.c.dodge,d+3);
  // A successful second attempt awards exactly one victory; the failed timeline's achievements remain uncounted.
  r=makeRun('forest',false);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);B.cbMax=300;const victories=b.UI.meta.c.w_forest||0,combos=b.UI.meta.c.combo300||0;die(b);b.click('rewindYes');b.click('rewindFight');B=await ready(b);ticks(b,240);B.god=true;B.boss.gOff=B.t+20;b.Battle.hurt(B.boss,1e12,{dot:true,src:C.ballStat(B.run.balls[0])});ticks(b,240);assert(!b.Battle.active);assert.equal(saveRun(b),null);assert.equal(b.UI.meta.c.w_forest,victories+1);assert.equal(b.UI.meta.c.combo300||0,combos);
  // Earlier floor loses normally; no rewind checkpoint even in DEV; lab save state remains independent.
- r=makeRun('forest',false,2);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);assert(!r.rewindCheckpoint);die(b);assert.match(b.screen(),/ゲームオーバー/);assert(!b.screen().includes('rewindYes'));
+ r=makeRun('forest',false,2);b.UI.run=r;b.UI.enter(bossId(r));B=await ready(b);ticks(b,240);assert(!r.rewindCheckpoint);die(b);assert.match(b.screen(),/旅の終わり/);assert(!b.screen().includes('rewindYes'));
  let dev=boot(true,b.mem);dev.UI.title();const prior=dev.snapshot();dev.click('labEntry');dev.change('labCo','overworld');dev.change('labLayer',C.finalLayer('overworld'));dev.change('labTarget','boss');dev.click('labStart');B=await ready(dev);ticks(dev,240);assert(!B.run.rewindCheckpoint);die(dev);assert.match(dev.screen(),/実験結果/);dev.click('labLeave');assert.deepEqual(dev.snapshot(),prior);
 
  // Outcome commit must be idempotent if any one of its independent storage writes fails.

@@ -33,7 +33,10 @@ with sync_playwright() as pw:
   page.wait_for_selector('.grand-clear',timeout=18000)
   assert page.evaluate("__g.UI.run===null && localStorage.getItem('mahoudama.run')===null")
   assert page.evaluate("localStorage.getItem('mahoudama.meta').includes('w_'+%s)"%json.dumps(course))
-  assert page.locator('h1').inner_text().endswith('完全踏破！')
+  assert page.locator('h1').inner_text().endswith({'forest':'森を抜けた','mirror':'鏡を越えた','overworld':'境界の先へ'}[course])
+  assert page.locator('.grand-bigword').inner_text().replace('\n','')=={'forest':'森を抜けた','mirror':'鏡を越えた','overworld':'境界の先へ'}[course]
+  assert page.locator('#grandDetailsBtn').inner_text().startswith('旅の記録を見る')
+  assert page.locator('#a').inner_text()=='次の旅へ'
   assert page.locator('.party-member').count()==page.evaluate("D.CHARS.filter(c=>c.id!=='goggle'&&C.charUnlocked(__g.UI.meta,c.id)).length")
   assert page.locator('.grand-sequence' if not soft else '.grand-settled').count()==1
   assert page.locator('.grand-trophy img').get_attribute('src').endswith('ic_trophy.webp')
@@ -41,7 +44,7 @@ with sync_playwright() as pw:
   assert page.locator('.grand-verdict').inner_text().find('高難易度')!=-1
   assert page.locator('#a').is_enabled() and page.locator('#b').is_enabled()
   if course=='mirror': assert '外界' in page.locator('.unlock').inner_text() or 'オーバーワールド' in page.locator('.unlock').inner_text()
-  if course=='overworld': assert '新しい仲間が解放されました' in page.locator('.story-unlock').inner_text()
+  if course=='overworld': assert '新しい仲間！' in page.locator('.story-unlock').inner_text()
   if not soft:
    assert page.locator('#grandSkip').is_enabled()
    page.wait_for_timeout(470)
