@@ -1,0 +1,7 @@
+# Snellvul + Poppo title frame stabilization
+Published 0.36.4 (2039694) and the recovered candidate used byte-identical pair still, wind sheet, and pair_wind_1/2 files. Inspected every one of the 8 authored wind drawings, 16 generated idle optical-flow intermediates, 4 authored entry poses, and 8 generated entry intermediates. The authored pair artwork is recognizable and complete. The optical-flow files are reduced to 65% resolution, with visible softening/warping at both faces and shoulders, especially the longer motion phases. The published title doesn't perform the restored entry flight, so idle interpolation is the relevant suspect; no device-specific reproduction claimed.
+
+Change isolated to the pair: select all original 8 wind drawings; no intermediate optical-flow samples in idle or entry, and no preloading those now-unused files. Preserve authored poses, fixed anchor transforms, all timings, separate entry arc, other characters, landscape and gate. No original art edits.
+
+Tests: title_motion_v2, title_flight, title_ground, title_stability, title_entry, title_motion_assets all pass. Regression checks verify original eight winds, no pair intermediate/frame preloads, original entry pose sequence, independent hero/trio interpolations and decode fallback.
+Native Canvas diagnostic proof uses exact deployed raster source rectangles, sampling logic and pixel anchors; before/after 4 seconds, silent. Actual full-browser reproduction unavailable because Chromium executable is not installed; proof is isolated pair rendering, not a browser recording. 

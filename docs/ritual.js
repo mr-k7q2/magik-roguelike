@@ -22,17 +22,19 @@ const RIT = (() => {
     // 主人公だけは風に踏ん張る。箒を地上でキャッチしてから騎乗する。顔まで左右に動く強い風の3〜5コマを出さず、緩い髪・服の揺れを選ぶ。
     // windFitは元の待機絵と風原画の足・頭の差を測って合わせる定数（毎コマ揺らす拡縮ではない）。
     {id: 'blue', members: [''], wait: 'hero_ground', lift: 'hero_title_rise', leap: 'hero_title_c_title_dive', leapK: 1, lag: 1050, dur: 820, size: [560, 480], heads: {'': 145}, wind: 'hero_ground_wind_sheet', period: 2.15, phase: 0, windOrder: [0,0,1,1,7,7,1,0], windFit: [1.045,-3.2,-11.8], broomStart: 70, broomReach: 770, broomTarget: {x:30,y:242,w:322,tilt:7}, poses: [[350,'hero_title_ground_reach'], [770,'hero_title_ground_catch'], [995,'hero_title_mount_broom'], [1160,'hero_title_c_title_dive']]},
-    {id: 'pair', members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, windFit: [1.08,-49,-30], poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
+    // 炎と氷の肩を貸し合う組は自動中割りで顔・肩・杖がにじむため、原画だけを使う。
+    {id: 'pair', authoredOnly: true, members: ['goggle', 'yuki'], wait: 'c_pair_wait', lift: 'c_pair_rise', leap: 'c_pair_leap', leapK: 1, lag: 590, size: [660, 500], heads: {goggle: 167, yuki: 135}, wind: 'c_pair_wait_wind_sheet', period: 1.22, phase: .31, windFit: [1.08,-49,-30], poses: [[120,'c_pair_rise'], [280,'c_pair_turn'], [480,'c_pair_push'], [590,'c_pair_leap']]},
     {id: 'trio', members: ['mocha', 'kinoko', 'neko'], wait: 'c_trio_wait', lift: 'c_trio_rise', leap: 'c_trio_leap', leapK: 1, lag: 700, size: [730, 480], heads: {mocha: 167, kinoko: 138, neko: 145}, wind: 'c_trio_wait_wind_sheet', period: 1.13, phase: .67, windFit: [1.03,-24,-4], poses: [[160,'c_trio_rise'], [330,'c_trio_turn'], [560,'c_trio_push'], [700,'c_trio_leap']]},
   ];
   const ASSET = n => window.D?.assetUrl ? window.D.assetUrl('title-motion-v2/'+n) : `assets/title-motion-v2/${n}.webp`;
   const poseAt = (q, el) => q.poses.reduce((name, [at, pose]) => el >= at ? pose : name, q.wait);
   const windFrame = (q, t) => { const n = Math.floor((t / q.period + q.phase) * 8) % 8; return q.windOrder ? q.windOrder[n] : n; };
-  const windSample = (q,t) => { const n=(t/q.period+q.phase)*8, i=Math.floor(n)%8, k=q.windOrder?q.windOrder[i]:i, next=q.windOrder?q.windOrder[(i+1)%8]:(i+1)%8,j=k===next?0:Math.floor((n-Math.floor(n))*3);return {i,j,n:k}; };
+  const windSample = (q,t) => { const n=(t/q.period+q.phase)*8, i=Math.floor(n)%8, k=q.windOrder?q.windOrder[i]:i, next=q.windOrder?q.windOrder[(i+1)%8]:(i+1)%8,j=q.authoredOnly||k===next?0:Math.floor((n-Math.floor(n))*3);return {i,j,n:k}; };
   const betweenName=(q,i,j)=>'inbetween/'+q.id+'_pose'+i+'_'+j;
   // Keep the original keyframe times, insert two real raster in-betweens in every interval.
   // The keyframe name remains independently visible for debugging and delayed decode fallback.
   function poseSample(q,el){
+    if(q.authoredOnly){const pose=poseAt(q,el);return {pose,frame:pose};}
     let prev=0,pose=q.wait;
     for(let i=0;i<q.poses.length;i++){
       const [at,next]=q.poses[i];
@@ -193,7 +195,7 @@ const RIT = (() => {
     if (soft) return;
     wind(el,q); // 静止画・風シートを優先。入場用の中割りはその後、低優先度で先読み。
     for (const [, name] of q.poses) el._pre[name] ||= preload(name);
-    for(let i=0;i<q.poses.length;i++)for(const j of [1,2]){const n=betweenName(q,i,j);el._pre[n]=preload(n);}
+    if(!q.authoredOnly)for(let i=0;i<q.poses.length;i++)for(const j of [1,2]){const n=betweenName(q,i,j);el._pre[n]=preload(n);}
     if (q.id === 'blue') el._pre.hero_title_broom = preload('hero_title_broom');
   }
   /* 次の絵への入れ替えは、デコード済みImageのDOM交換を同一フレームで行う。
@@ -241,7 +243,7 @@ const RIT = (() => {
      4480/5280/5840pxのシートを巨大DOMレイヤーにせず、小さい表示サイズに直接描く。 */
   function wind(el, q){
     const cvs = document.createElement('canvas'); cvs.className = 'wind'; cvs.setAttribute('aria-hidden', 'true'); el.appendChild(cvs);
-    const a = preload(q.wind,new Image(),'auto'), between=[null,preload('inbetween/'+q.id+'_wind_1'),preload('inbetween/'+q.id+'_wind_2')], ctx = cvs.getContext('2d'); let ix = -1, beganAt=null;
+    const a = preload(q.wind,new Image(),'auto'), between=q.authoredOnly?[null]:[null,preload('inbetween/'+q.id+'_wind_1'),preload('inbetween/'+q.id+'_wind_2')], ctx = cvs.getContext('2d'); let ix = -1, beganAt=null;
     const step = t => {
       if (!a.ready || a.im.naturalWidth !== q.size[0] * 8 || a.im.naturalHeight !== q.size[1]) return;
       const d = Math.min(1.5, devicePixelRatio || 1), w = Math.round(el.offsetWidth * d), h = Math.round(el.offsetHeight * d); if (w < 4 || h < 4) return;

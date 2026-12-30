@@ -97,10 +97,10 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  advance(16,2368,16,()=>box.children.forEach((e,i)=>{assert.ok(visible(e));const c=e.children.find(x=>x.className==='wind');if(c?.dataset.frame!==undefined){windSets[i].add(+c.dataset.frame);windMids[i].add(+c.dataset.inbetween);}}));
  // Hero uses only the gentle wind samples; pair/trio keep their original eight animated drawings.
  assert.deepEqual([...windSets[0]].sort((a,b)=>a-b),[0,1,7]);
- assert.ok(windSets.slice(1).every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s]))); assert(windMids.every(s=>s.has(0)&&s.has(1)&&s.has(2)),JSON.stringify(windMids.map(s=>[...s])));
+ assert.ok(windSets.slice(1).every(s=>s.size===8),JSON.stringify(windSets.map(s=>[...s]))); assert.deepEqual([...windMids[1]],[0],'pair must never use optical-flow mids'); assert([windMids[0],windMids[2]].every(s=>s.has(0)&&s.has(1)&&s.has(2)),JSON.stringify(windMids.map(s=>[...s])));
  assert.ok(box.children.every(e=>e.classList.contains('windy')));
  const lastDraws=box.children.map(e=>e.children.find(x=>x.className==='wind').draws.at(-1));
- for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert([R.asset(q.wind),R.asset("inbetween/"+q.id+"_wind_1"),R.asset("inbetween/"+q.id+"_wind_2")].includes(im.src));assert.equal(sx%sw,0);assert.equal(sy,0);assert.equal(sw,im.naturalWidth/8);assert.equal(sh,im.naturalHeight);
+ for(let i=0;i<3;i++){const [im,sx,sy,sw,sh,dx,dy,dw,dh]=lastDraws[i],q=R.GROUPS[i];assert((q.authoredOnly?[R.asset(q.wind)]:[R.asset(q.wind),R.asset("inbetween/"+q.id+"_wind_1"),R.asset("inbetween/"+q.id+"_wind_2")]).includes(im.src));assert.equal(sx%sw,0);assert.equal(sy,0);assert.equal(sw,im.naturalWidth/8);assert.equal(sh,im.naturalHeight);
    const c=box.children[i].children.find(x=>x.className==='wind'),fit=q.windFit||[1,0,0];
    assert.equal(dx,fit[1]*c.width/q.size[0]);assert.equal(dy,fit[2]*c.height/q.size[1]);assert.equal(dw,c.width*fit[0]);assert.equal(dh,c.height*fit[0]);}
  assert(R.GROUPS[0].period>2&&R.GROUPS[0].dur>=820);
@@ -120,7 +120,8 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
    cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
  });
  for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
- for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
+ for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].authoredOnly?0:R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
+ assert.equal(Object.keys(box.children[1]._pre).filter(x=>x.includes('inbetween/')).length,0,'pair must not preload faulty pose morphs');
  assert.ok(separate&&merged&&approach&&waited&&reached);assert.equal(done,1);
  assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
  assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[3,6,0]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
