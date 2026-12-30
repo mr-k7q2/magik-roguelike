@@ -122,7 +122,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   B = {o, run, co, kind, row, P: o.P, m: arena(R, abyss?'elite':kind), hpB: {}, t: 0, state: 'intro', st: 0, en: [], eb: [], balls: [], bombs: [], hz: [], fx: [], txt: [], coins: 0, shake: 0, hit: false, kills: 0, bombK: 0, cb: 0, cbT: 0, cbMax: 0, cbShow: 0, wave: 0, waves: [], bombs_left: o.P.bombs, aim: -Math.PI / 2, q: [], qT: 0, warn: [],
     grw: [], wT: 2.5, amb: [], p: {x: 5.5, y: 14.5, vx: 0, vy: 0, face: -1, inv: 1, hurt: 0, shield: o.P.shield, orbBarrier:!!o.P.ionPower, lean: 0, cast: 0}, hp: run.hp, hard, stop: 0, slowT: 0, later: [], glare: null, gl: {}};
   B.combatRng=Number.isInteger(o.combatSeed)?C.rng(o.combatSeed):null;
-  if(abyss){B.abyss=true;B.abyssPair=pair;B.abyssEnemies=[null,null];B.abyssDefeated=0;B.abyssTurn=0;B.abyssAttackAt=0;B.abyssFissureAt=4.5;}
+  if(abyss){B.abyss=true;B.abyssPair=pair;B.abyssEnemies=[null,null];B.abyssDefeated=0;B.abyssTurn=0;B.abyssAttackAt=0;B.abyssStartAt=-99;B.abyssFissureAt=4.0;}
   B.lab=lab;B.labUnlimitedBombs=!!lab?.unlimitedBombs;
   if(lab?.open)B.m=Array.from({length:RO},(_,y)=>Array.from({length:CO},(_,x)=>x===0||y===0||x===CO-1||y===RO-1?WALL:FLOOR));
   B.asc = C.ascFactors(run); B.apex=!!(!abyss&&hard&&co.id==='overworld'&&typeof C.ascPts==='function'&&C.ascPts(run.ascension)>=30); B.rift = rift; B.riftTrial = rift ? C.riftTrial(run) : null; B.prismRank=C.prismRank(run); B.weaponStats = {}; B.slots = run.balls.map((x, i) => ({s: {...C.spec(x, o.P), stat: C.ballStat(x,i)}, ready: true, cd: 0, i})); for (const q of B.slots) C.recordDamage(B.weaponStats, q.s.stat); if (o.P.bombs) C.recordDamage(B.weaponStats, C.bombStat(o.P.bombT)); B.small = Array.from({length: o.P.small}, () => ({s: {stat: C.otherStat('moon', '月の小玉', 'b_moon'), img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk*(!!o.P.ionPower?2:1), spd: 7.6 * o.P.bspd*(!!o.P.ionPower?1.5:1), crit: o.P.crit, r: .13*(!!o.P.ionPower?1.6:1), bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
@@ -3862,13 +3862,18 @@ function pinchDraw(){ const r = B.hp / B.P.maxHp; if (B.state !== 'play' || r >=
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(.85, a); g.drawImage(pinchCv, 0, 0); g.restore(); }
 /* 特別アーティファクト「禁呪の眼の手」: 8秒ごとに、近くの敵3体へ呪いの光 */
 function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play') return; if ((B.fbA = (B.fbA || 0) + dt) < 8) return; B.fbA = 0; const p = B.p, s = B.slots[0] ? B.slots[0].s : null, l = B.en.filter(e => !e.dead && !e.under && !e.peace).sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y)).slice(0, 3); if (!l.length) return; se('dark'); for (const e of l) { B.fx.push({k: 'bolt', x: p.x, y: p.y - .4, x2: e.x, y2: e.y - .5, t: 0, l: .3, sd: rnd(99), col: '#ff4a6a'}); hurt(e, (s ? s.dmg : 10) * 3, {sub: true, src: C.otherStat('forbid', '禁呪の眼の手', 'ar_forbid')}); } glow('#ff3a5a', p.x, p.y - .5, 1.2, .8); }
+// Only recognizable ordinary barrages may overlap after staggered starts.
+// Any unfamiliar attack is treated as a major threat, not guessed safe.
+const ABYSS_BARRAGES=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord']);
+const abyssBarrage=a=>!!a&&ABYSS_BARRAGES.has(a.k);
 function abyssMayAct(e){
   if(!B.abyss||!Number.isInteger(e.abyssIndex))return true;
-  if(e.gone>B.t||B.t<(B.abyssAttackAt||0)||B.hz.some(h=>h.art?.kind==='abyssRift'&&!h.dead)||B.abyssEnemies.some(q=>q&&q!==e&&!q.dead&&q.act))return false;
+  const soft=ABYSS_BARRAGES.has(e.big.pats[e.pi%e.big.pats.length]),other=B.abyssEnemies.find(q=>q&&q!==e&&!q.dead&&q.act),fracture=B.hz.filter(h=>h.art?.kind==='abyssRift'&&!h.dead);
+  if(e.gone>B.t||B.t<(B.abyssAttackAt||0)||B.t-B.abyssStartAt<.70||other&&(!soft||!abyssBarrage(other.act))||fracture.some(h=>!soft||h.t<.70))return false;
   const designated=B.abyssEnemies[B.abyssTurn];
   if(designated&&designated!==e&&!designated.dead&&!(designated.down>B.t)&&!(designated.gone>B.t)&&!(designated.orbSealUntil>B.t)&&!(designated.stun>0)&&!(designated.frz>0))return false;
   // Let fixed enemy floor tells finish in the immediate vicinity before another large attack.
-  return !B.hz.some(h=>!h.mine&&!h.dead&&h.art?.kind!=='abyssTrail'&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.1);
+  return !B.hz.some(h=>!h.mine&&!h.dead&&h.art?.kind!=='abyssTrail'&&(!soft||h.art?.kind!=='abyssRift')&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.1);
 }
 function stepBig(e, dt, k, d){
   gimStep(e, dt);
@@ -3878,7 +3883,7 @@ function stepBig(e, dt, k, d){
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
     const avoidWave=(spacePulseFight(e)||desertWave(e)||hardPulse(e)||entryWave(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
-    if (!avoidWave && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssActN=(B.abyssActN||0)+1;} }
+    if (!avoidWave && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssStartAt=B.t;e.act.abyssBorn=B.t;B.abyssActN=(B.abyssActN||0)+1;} }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
   }
@@ -4030,18 +4035,22 @@ function owWakeEcho(){
 }
 function abyssFracture(){
   const q=D.ABYSS_RULES,p=B.p,live=B.abyssEnemies.filter(e=>e&&!e.dead);
-  if(!q||!live.length||B.t<(B.abyssFissureAt??4.5)||live.some(e=>e.act)||B.hz.some(h=>!h.mine&&!h.dead&&(h.art?.kind==='abyssRift'||hyp(h.x-p.x,h.y-p.y)<h.r+1.15)))return;
-  const released=B.abyssDefeated>0,warn=q.warning,r=q.width,interval=q.interval*(B.li===2?.82:1)*(released?.73:1),reach=flow(p.x,p.y),speed=warn*B.P.spd*(p.slow>0?.6:1)*.80;
+  if(!q||!live.length||B.t<(B.abyssFissureAt??4.0)||B.t-B.abyssStartAt<.70||live.some(e=>e.act&&!abyssBarrage(e.act))||B.hz.some(h=>!h.mine&&!h.dead&&(h.art?.kind==='abyssRift'||hyp(h.x-p.x,h.y-p.y)<h.r+1.15)))return;
+  const released=B.abyssDefeated>0,warn=q.warning,r=q.width,interval=q.interval*(B.li===2?.72:.85)*(B.hard?.90:1)*(released?.73:1),reach=flow(p.x,p.y),speed=warn*B.P.spd*(p.slow>0?.6:1)*.80;
   B.abyssFissureAt=B.t+interval;
   const safe=floorSpots(.30).filter(([x,y])=>{
     const steps=reach[Math.floor(y)*CO+Math.floor(x)],dist=hyp(x-p.x,y-p.y);if(steps<0||steps>3||dist>speed||dist<=r+.36||!live.every(e=>hyp(x-e.x,y-e.y)>e.r+.45)||B.hz.some(h=>!h.mine&&!h.dead&&hyp(x-h.x,y-h.y)<=h.r+.36))return false;
-    const n=Math.ceil(dist/.16);for(let i=1;i<n;i++)if(!bodyClear(p.x+(x-p.x)*i/n,p.y+(y-p.y)*i/n,.28))return false;
+    // Reject endpoints in current projectile paths, and a body-width walking segment obstructed by existing shots.
+    // This is conservative for bouncing/homing bullets; future throws are still separately telegraphed.
+    const bullets=B.eb.filter(b=>!b.dead&&[b.x,b.y,b.vx,b.vy].every(Number.isFinite));
+    if(bullets.some(b=>segD(x,y,b.x,b.y,b.x+b.vx*warn,b.y+b.vy*warn)<=b.r+.34))return false;
+    const n=Math.ceil(dist/.16);for(let i=1;i<n;i++){const sx=p.x+(x-p.x)*i/n,sy=p.y+(y-p.y)*i/n,t=dist*i/n/Math.max(.1,speed/warn);if(!bodyClear(sx,sy,.28)||bullets.some(b=>hyp(sx-b.x-b.vx*t,sy-b.y-b.vy*t)<=b.r+.34))return false;}
     return true;
   });
   const marks=[[p.x,p.y]],escape=()=>safe.some(([x,y])=>marks.every(([a,b])=>hyp(a-x,b-y)>r+.36));
   if(!escape())return;
   const a=hyp(p.svx||0,p.svy||0)>.15?Math.atan2(p.svy,p.svx):((B.abyssFissureN||0)%4)*Math.PI/2;
-  const max=1+(B.li===2?1:0)+(released?1:0);
+  const max=Math.min(3,2+(B.li===2?1:0)+(released?1:0));
   for(const sign of [0,1,-1]){if(marks.length>=max)break;const dir=a+sign*Math.PI*.5,x=p.x+Math.cos(dir)*2.0,y=p.y+Math.sin(dir)*2.0;if(!bodyClear(x,y,.30))continue;marks.push([x,y]);if(!escape())marks.pop();}
   for(const [x,y] of marks){zone(x,y,r,warn,q.duration,B.hard?q.damageHard:q.damageNormal,'dark',{kind:'abyssRift'});const h=B.hz.at(-1);h.warn=Math.max(warn,h.warn);}
   B.abyssFissureN=(B.abyssFissureN||0)+1;se('tel');
