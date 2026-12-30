@@ -24,13 +24,13 @@ r=start();r.omens=[];r.arts=[];assert.deepEqual(plan(r,'a','battle'),{materialPe
 r=start();r.arts=['copybox'];r.collectorWins=2;r.node='trial';assert.equal(C.materialProgress(C.materialRewardPlan(r,res,{type:'elite',trialElite:true})).total,3);
 assert.equal(C.materialProgress({materialPending:true,materialDone:true}).remaining,0);assert.equal(C.materialProgress({materialPending:true}).total,1);
 // The new legendary is available only AFTER first ultimate fusion achievement,
-// locked old/unprogressed artifact draws preserve old candidate order and RNG.
+// locked old/unprogressed fixed-tier draws preserve old candidate order and RNG.
 const old=D.ARTS,meta={c:{},perks:[]},locked=C.configureRun(C.newRun('forest',44),meta,false);locked.char='';
 assert.deepEqual(locked.unlockedArtifacts,[]);assert(!C.artifactUnlocked(locked,'copybox'));meta.c.ultimate=1;
 assert(!C.artifactUnlocked(locked,'copybox'));const open=C.configureRun(C.newRun('forest',44),meta,false);assert(C.artifactUnlocked(open,'copybox'));assert(C.rewardUnlocks('ultimate',0,1).some(q=>q.kind==='アーティファクト'&&q.id==='copybox'));
 function oldRoll(r,R,used,max=3,min=1){const c=Object.keys(old).filter(a=>a!=='copybox'&&!old[a].sp&&!r.arts.includes(a)&&!used.has(a)&&old[a].r<=max&&old[a].r>=min);if(!c.length)return null;const w=c.map(a=>[0,6,3,1][old[a].r]);let x=R()*w.reduce((a,b)=>a+b,0),i=0;while((x-=w[i])>0&&i<c.length-1)i++;used.add(c[i]);return {k:'art',a:c[i],r:old[c[i]].r};}
 let seen=0;
-for(let seed=0;seed<500;seed++){const a=C.rng(seed),b=C.rng(seed),u=new Set(),v=new Set();for(let i=0;i<3;i++){assert.deepEqual(C.artCard(locked,a,u),oldRoll(locked,b,v));assert.equal(a(),b());}const k=C.artCard(open,C.rng(seed),new Set(),3,3);if(k.a==='copybox')seen++;}
+for(let seed=0;seed<500;seed++){const a=C.rng(seed),b=C.rng(seed),u=new Set(),v=new Set();for(let i=0;i<3;i++){assert.deepEqual(C.artCard(locked,a,u,2,2),oldRoll(locked,b,v,2,2));assert.equal(a(),b());}const k=C.artCard(open,C.rng(seed),new Set(),3,3);if(k.a==='copybox')seen++;}
 assert(seen>0);const legacy=C.newRun('forest',42);legacy.char='';C.migrateRun(legacy,meta,false);assert(!C.artifactUnlocked(legacy,'copybox'));
 assert(fs.existsSync('docs/assets/ar_copybox.webp')&&fs.existsSync('docs/assets/omen_collector.webp'));
 assert.equal(Object.keys(D.OMENS).at(-1),'collector');assert.equal(Object.keys(D.ARTS).at(-1),'copybox');
