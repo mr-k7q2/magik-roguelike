@@ -11,7 +11,7 @@ const course = id => D.COURSES.find(c => c.id === id);
 const finalLayer=run=>typeof run==='string'?D.courseFinalLayer(run):run?.legacyFinalLayer===3?3:D.courseFinalLayer(run?.course);
 
 // ---- 枝分かれマップ: rows[0] が入口、rows[ROWS] がボス。node = {id,r,c,type,next[]}
-function makeMap(seed, layer = 1, cid, abyssEnabled = false){
+function makeMap(seed, layer = 1, cid, abyssEnabled = false, riftIds = []){
   if(layer===4&&cid==='overworld')return finalPrepMap();
   const R = rng(layer > 1 ? hash(seed, 'map', layer) : hash(seed, 'map')), at = Array.from({length: ROWS}, () => Array(COLS).fill(null)), edges = Array.from({length: ROWS}, () => []);
   const get = (r, c) => at[r][c] || (at[r][c] = {id: r + '-' + c, r, c, type: 'battle', next: []});
@@ -56,17 +56,15 @@ function makeMap(seed, layer = 1, cid, abyssEnabled = false){
     if (free.length) pick(special, free).type = t;
   }
   // 独立乱数で最大1部屋。未解放・旧セーブ・外界では既存のマップを一切変えない。
-  if (abyssEnabled === true && (layer===2||layer===3) && cid && cid!=='overworld' && course(cid)){
+  if (abyssEnabled === true && eligibleRiftIds(riftIds).length>=2 && (layer===2||layer===3) && cid && cid!=='overworld' && course(cid)){
     const ar=rng(hash(seed,'abyss-room-v1')), roll=ar(), selected=ar()<D.ABYSS_RULES.layer2?2:3;
     if(roll<D.ABYSS_RULES.chance && selected===layer){
       const legal=rows.flat().filter(n=>!n.fixed&&n.type==='battle'&&n.r>=3&&n.r<=ROWS-2&&rows[n.r].length>1
         && !rows[n.r].some(q=>q.type==='rift')&& !parents(n).some(q=>q.type==='rift')
         && !n.next.some(id=>byId[id].type==='rift')&&parents(n).every(p=>p.next.some(id=>id!==n.id)));
       if(legal.length){
-        const n=pick(ar,legal),pool=D.riftElitePool(layer),ids=new Set(pool.map(e=>e.id));
-        const pairs=(D.ABYSS_PAIRS[layer]||[]).filter(pair=>pair.length===2&&pair[0]!==pair[1]&&pair.every(id=>ids.has(id)));
-        if(pairs.length){
-          const pair=pick(rng(hash(seed,cid,layer,n.id,'abyss-pair')),pairs).slice();
+        const n=pick(ar,legal),pair=pickAbyssPair(riftIds,layer,rng(hash(seed,cid,layer,n.id,'abyss-pair')));
+        if(pair){
           const arenaSeed=hash(seed,cid,layer,n.id,'abyss-arena');
           n.type='abyss';n.abyss={pair,seed:arenaSeed,combatSeed:hash(arenaSeed,'abyss-combat')};
         }
@@ -272,7 +270,7 @@ function storyKind(meta,run,event){
  return null;
 }
 function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
-function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);run.unlockedArtifacts=dev?Object.keys(D.ARTS).filter(k=>D.ARTS[k].unlock):unlockedArtifactIds(meta);run.omenLimit=omenLimitFor(meta);if(run.abyssEnabled===null)run.abyssEnabled=abyssUnlocked(meta);return run;}
+function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);run.unlockedArtifacts=dev?Object.keys(D.ARTS).filter(k=>D.ARTS[k].unlock):unlockedArtifactIds(meta);run.omenLimit=omenLimitFor(meta);if(run.riftEligible===null)run.riftEligible=riftEligible(meta);if(run.abyssEnabled===null)run.abyssEnabled=abyssUnlocked(meta);return run;}
 function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;delete run.unlockedArtifacts;delete run.omenLimit;return true;}
 function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now,before}:null;}
 // A past form is an opt-in boss data field: {img, diary, name?}. A sighting is not a defeat.
@@ -582,7 +580,7 @@ function restoreRewind(run){
   r.rewindRetry={seed:cp.seed,big:cp.big,bossKey:cp.bossKey,course:r.course,layer:r.layer,node:r.node};r.phase='rewindRetry';return r;
 }
 function newRun(cid, seed, hard = false){
-  return {v: 1, hard, curses: [], hexes: [], course: cid, seed, abyssEnabled:null, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+  return {v: 1, hard, curses: [], hexes: [], course: cid, seed, abyssEnabled:null, riftEligible:null, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0, max = 3){
   const w = [64, 27 * (1 + luck), .46 * (1 + luck * 1.6 + boost), .153 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘の3枚に、エピック以上が1枚でも入るのは約2%・レジェンドは約0.5%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
@@ -757,7 +755,7 @@ function eliteArtCards(run,R,used=new Set()){
 const price = (c, run) => shopPrice([40, 100, 230, 480][Math.min(3, c.r)] * (c.k === 'art' ? 1.3 : 1) * (run && run.arts.includes('ticket') ? .75 : 1) * (omenHas(run,'chemist')&&c.k==='item'&&isPot(c.it)?.65:1),run); // 2026-12-26 レア度で大きく上がる（数字は仮）。割引券
 const heal = (run, n, perm) => { const b = run.hp, P = derive(run, perm); run.hp = Math.min(P.maxHp, Math.round(run.hp + n * P.heal)); return run.hp - b; };
 function enter(run, id){ run.phase = 'node'; run.node = id; }
-function nextLayer(run){ if((run.layer||1)>=finalLayer(run))return false;run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; if(omenHas(run,'dawn'))run.gold+=30; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer,run.course,run.abyssEnabled===true); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; ascMap(run);return true; }
+function nextLayer(run){ if((run.layer||1)>=finalLayer(run))return false;run.past = (run.past || 0) + run.path.length; run.layer = (run.layer || 1) + 1; if(omenHas(run,'dawn'))run.gold+=30; run.room = (run.room || 0) + 1; run.map = makeMap(run.seed, run.layer,run.course,run.abyssEnabled===true,run.riftEligible); run.pos = null; run.path = []; run.node = null; run.phase = 'map'; run.reward = null; run.st = {}; ascMap(run);return true; }
 // Victory benefits are awarded once per map node, and persist when the reward screen is resumed.
 function omenVictory(run,r,pm={}){
  if(!r?.win||!run.node||!activeOmens(run).length)return {gold:0,heal:0};
@@ -808,16 +806,45 @@ const riftTrial = run => D.RIFT_TRIALS[Math.min(2, prismRank(run))];
 function riftPower(P, run) { const q = run ? riftTrial(run) : D.RIFT_TRIALS[0]; return {...P, ebul: P.ebul * q.bullet, bounce: Math.max(2, P.bounce - q.bounce)}; }
 // 承諾前は決定的な予告、承諾時は保存値を確定する。旧承諾済み（記録無し）は従来の戦闘を再開。
 const validEncounterSeed = n => Number.isInteger(n)&&n>=0&&n<=0xffffffff;
+// Source-course clears include normal and hard. Shared elites require a real discovery
+// and a cleared course in which that original elite can actually occur.
+function riftEligible(meta){
+ const cleared=D.COURSES.filter(c=>Number(meta?.c?.['w_'+c.id]||0)>0||Number(meta?.c?.['h_'+c.id]||0)>0);
+ const origins=new Set(cleared.flatMap(c=>Object.values(D.RIFT_ORIGIN_PAIRS[c.id]||[])));
+ return D.RIFT_ELITES.filter(e=>origins.has(e.id)||(meta?.z?.[e.originImg]&&D.ELITE_LAYERS.flat().some(o=>o.id===e.originId)&&cleared.some(c=>[1,2,3].some(l=>D.elitePool(c.id,l).some(o=>o.id===e.originId))))).map(e=>e.id);
+}
+function eligibleRiftIds(ids){return D.RIFT_ELITES.filter(e=>Array.isArray(ids)&&ids.includes(e.id)).map(e=>e.id);}
+function weightedRiftPick(r,choices){
+ let n=r()*choices.reduce((sum,q)=>sum+q.weight,0);
+ for(const q of choices)if((n-=q.weight)<=0)return q.value;
+ return choices.at(-1)?.value??null;
+}
+function pickRiftElite(ids,layer,r){
+ const pool=D.riftElitePool(layer),preferred=new Set(pool.map(e=>e.id));
+ return weightedRiftPick(r,eligibleRiftIds(ids).map(id=>({value:id,weight:preferred.has(id)?3:1})));
+}
+function pickAbyssPair(ids,layer,r){
+ const pool=eligibleRiftIds(ids),preferred=new Set(D.riftElitePool(layer).map(e=>e.id)),fixed=[...(D.ABYSS_PAIRS[layer]||[]),...Object.values(D.RIFT_ORIGIN_PAIRS)].map(p=>new Set(p));
+ const choices=[];
+ for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+  const a=pool[i],b=pool[j],m=Number(preferred.has(a))+Number(preferred.has(b));
+  const pair=[a,b],f=fixed.some(p=>p.has(a)&&p.has(b));
+  choices.push({value:pair,weight:(m===2?3:m===1?1.5:1)*(f?3:1)});
+ }
+ return weightedRiftPick(r,choices);
+}
 function riftEncounter(run){
   if(!run||!inRoom(run,'rift')||prismRank(run)>=3||!course(run.course)||![1,2,3].includes(run.layer))return null;
-  const pool=D.riftElitePool(run.layer);
+  const eligible=eligibleRiftIds(run.riftEligible);
   if(run.st?.riftAccepted||Object.hasOwn(run.st||{},'riftEncounter')){
     const q=run.st?.riftEncounter;
-    if(!q||!pool.some(e=>e.id===q.id)||!validEncounterSeed(q.seed)||!validEncounterSeed(q.combatSeed))return null;
+    const ids=Array.isArray(run.riftEligible)?eligible:D.RIFT_ELITES.map(e=>e.id);
+    if(!q||!ids.includes(q.id)||!validEncounterSeed(q.seed)||!validEncounterSeed(q.combatSeed))return null;
     return {id:q.id,seed:q.seed,combatSeed:q.combatSeed};
   }
+  const id=pickRiftElite(eligible,run.layer,rng(hash(run.seed,run.course,run.layer,run.node,'rift-elite-v2')));
+  if(!id)return null; // 未攻略・旧セーブの未承諾試練は従来どおり。
   const seed=hash(run.seed,run.course,run.layer,run.node,'rift-arena-v2');
-  const id=pick(rng(hash(run.seed,run.course,run.layer,run.node,'rift-elite-v2')),pool).id;
   return {id,seed,combatSeed:hash(seed,'rift-combat-v2')};
 }
 function riftEnemy(run){const q=riftEncounter(run);return q?D.RIFT_ELITES.find(e=>e.id===q.id):null;}
@@ -825,8 +852,10 @@ function riftDescription(run){const q=riftTrial(run),n=v=>Math.round((v-1)*100),
 function prismDescription(rank){rank=clamp(+rank||0,0,3);return '威力 +'+15*rank+'%・反射回数 +'+rank+'<br>'+D.PRISM_EFFECTS.slice(0,rank).map((e,i)=>'段階'+(i+1)+'・'+e.name+'：'+e.desc).join('<br>');}
 function riftAccept(run) {
   if (!inRoom(run, 'rift') || run.st.riftAccepted || prismRank(run) >= 3) return false;
-  const q=riftEncounter(run);if(!q)return false;
-  (run.st||={}).riftEncounter=q;run.st.riftAccepted = true; return true;
+  const q=riftEncounter(run);
+  if(!q&&(Object.hasOwn(run.st||{},'riftEncounter')||eligibleRiftIds(run.riftEligible).length))return false;
+  if(q)(run.st||={}).riftEncounter=q;
+  (run.st||={}).riftAccepted = true; return true;
 }
 function riftComplete(run) {
   if (!inRoom(run, 'rift') || !run.st.riftAccepted || prismRank(run) >= 3) return null;
@@ -836,20 +865,22 @@ function riftComplete(run) {
   run.riftRank = rank; leave(run); return rank;
 }
 // 深淵は過去の試練勝利を、新規冒険開始時にだけ記録する。
-function abyssUnlocked(meta){return Number(meta?.c?.rift_win||0)>0;}
+function abyssUnlocked(meta){return Number(meta?.c?.rift_win||0)>0&&riftEligible(meta).length>=2;}
 const abyssRoom = run => !!(run&&Array.isArray(run.map)&&inRoom(run,'abyss'));
 function abyssEncounter(run){
   if(!abyssRoom(run)||run.abyssEnabled!==true||![2,3].includes(run.layer)||!course(run.course)||run.course==='overworld')return null;
   const n=node(run,run.node),q=n.abyss;
-  const legal=[...(D.ABYSS_PAIRS[run.layer]||[]),...(D.LEGACY_ABYSS_PAIRS[run.layer]||[])].some(pair=>Array.isArray(q?.pair)&&pair.length===q.pair.length&&pair.every((id,i)=>id===q.pair[i]));
-  if(!legal||!Number.isInteger(q.seed)||q.seed<0||q.seed>0xffffffff||!Number.isInteger(q.combatSeed)||q.combatSeed<0||q.combatSeed>0xffffffff)return null;
-  const ids=new Set([...D.elitePool(run.course,run.layer),...D.riftElitePool(run.layer)].map(e=>e.id));
-  if(!q.pair.every(id=>ids.has(id)))return null;
+  if(!Array.isArray(q?.pair)||q.pair.length!==2||q.pair[0]===q.pair[1]||!validEncounterSeed(q.seed)||!validEncounterSeed(q.combatSeed))return null;
+  // 旧保存マスはそのまま。新しいマスは開始時に確定した候補からしか選ばれない。
+  const legal=Array.isArray(run.riftEligible)
+    ?q.pair.every(id=>eligibleRiftIds(run.riftEligible).includes(id))
+    :[...(D.ABYSS_PAIRS[run.layer]||[]),...(D.LEGACY_ABYSS_PAIRS[run.layer]||[])].some(pair=>pair.every((id,i)=>id===q.pair[i]));
+  if(!legal)return null;
   return {pair:q.pair.slice(),seed:q.seed,combatSeed:q.combatSeed};
 }
 function abyssPair(run){
   const q=abyssEncounter(run);if(!q)return [];
-  const pool=[...D.elitePool(run.course,run.layer),...D.riftElitePool(run.layer)];
+  const pool=[...D.elitePool(run.course,run.layer),...D.RIFT_ELITES];
   return q.pair.map(id=>pool.find(e=>e.id===id));
 }
 function abyssDescription(run){
@@ -951,6 +982,6 @@ function mergeFightStats(run, report) {
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
   return applyOrbGrowth(run,report);
 }
-const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftEncounter, riftEnemy, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftEligible, riftEncounter, riftEnemy, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

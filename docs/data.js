@@ -252,13 +252,30 @@ const RIFT_ELITES = [
   {id:'rift_cinder',name:'熱を喰む花冠',originId:'forest_flower',originImg:'el_forest_flower',layer:3,hp:1.12,gim:'trail',pats:['rift_cinder','beam','ring'],note:'冷たい花弁に熱が滴る。半円の予告から熱線が開き、熱の跡が残る。'},
   {id:'rift_lens',name:'空を折る巡礼',originId:'l2_compass',originImg:'el_l2_compass',layer:3,hp:1.07,gim:'phase',pats:['rift_lens','warpfan','fan5'],note:'折れた空を通して弾道が曲がる。線の予告を見て、空白へ抜ける。'},
   {id:'rift_stitch',name:'影を縫うもの',originId:'mirror_shadow',originImg:'el_mirror_shadow',layer:3,hp:1.11,gim:'enrage',pats:['rift_stitch','bouncers','charge'],note:'影を走る斜めの射線から、途中で反転する弾が放たれる。'},
-  {id:'rift_choir',name:'声だけの群生',originId:'l3_organ',originImg:'el_l3_organ',layer:3,hp:1.13,gim:'armor',pats:['rift_choir','fan5','ring'],note:'複数の喉から響きが遅れて放たれる。輪の隙間と次の声の向きを見る。'}
+  {id:'rift_choir',name:'声だけの群生',originId:'l3_organ',originImg:'el_l3_organ',layer:3,hp:1.13,gim:'armor',pats:['rift_choir','fan5','ring'],note:'複数の喉から響きが遅れて放たれる。輪の隙間と次の声の向きを見る。'},
+  {id:'rift_root',name:'空を掴む古木',originId:'forest_treant',originImg:'el_forest_treant',layer:3,hp:1.14,gim:'front',pats:['rift_root','slam','ring'],note:'浮いた根が地面の三点を順番に突き上げる。予告された根の間を抜ける。'},
+  {id:'rift_vault',name:'内側を失った宝箱',originId:'cave_mimic',originImg:'el_cave_mimic',layer:2,hp:1.10,gim:'thorns',pats:['rift_vault','lob','fan3'],note:'箱の内側から、左右の波弾が時間差で交差する。'},
+  {id:'rift_wrap',name:'ほどけ続ける隊長',originId:'desert_mummy',originImg:'el_desert_mummy',layer:3,hp:1.09,gim:'phase',pats:['rift_wrap','warpfan','fan3'],note:'二列の帯の射線が交互に開く。先に光った列の横から抜ける。'},
+  {id:'rift_wolf',name:'氷を透かす白狼',originId:'glacier_wolf',originImg:'el_glacier_wolf',layer:2,hp:1.11,gim:'enrage',pats:['rift_wolf','charge','home3'],note:'左右の異なる軌道から氷弾がすれ違う。射線を見て横へ。'},
+  {id:'rift_tail',name:'燃え尽きた尾',originId:'volcano_salamander',originImg:'el_volcano_salamander',layer:2,hp:1.10,gim:'trail',pats:['rift_tail','charge','lob'],note:'尾の残した予告地点が順番に熱を噴く。赤くなる足場から離れよう。'},
+  {id:'rift_furnace',name:'炉になった番犬',originId:'volcano_hound',originImg:'el_volcano_hound',layer:3,hp:1.14,gim:'enrage',pats:['rift_furnace','fan5','ring'],note:'炉心から隙間のある二重の弾幕が広がる。輪の隙間を見つける。'},
+  {id:'rift_orbit',name:'軌道を抱くクラゲ',originId:'space_jelly',originImg:'el_space_jelly',layer:2,hp:1.08,gim:'phase',pats:['rift_orbit','spiral','home3'],note:'周囲の浮遊器官が接線方向に弾を放つ。複数の起点の向きを見る。'},
+  {id:'rift_mass',name:'重さを失った巨人',originId:'space_golem',originImg:'el_space_golem',layer:3,hp:1.15,gim:'armor',pats:['rift_mass','slam','fan5'],note:'予告された重力の三点から弾が押し出される。空いた足場へ抜ける。'},
+  {id:'rift_jester',name:'笑いを忘れた道化',originId:'mirror_clown',originImg:'el_mirror_clown',layer:2,hp:1.08,gim:'phase',pats:['rift_jester','warpfan','bouncers'],note:'割れた仮面から角度の違う扇弾が交互に飛ぶ。予告の向きを確かめる。'},
+  {id:'rift_reverse',name:'膜の裏で育つもの',originId:'overworld_membrane',originImg:'el_overworld_membrane',layer:2,hp:1.12,gim:'trail',pats:['rift_reverse','lob','ring'],note:'膜の弧から時間差の波弾が外へ流れる。弧の外側の隙間を使う。'},
+  {id:'rift_knot',name:'ほどけない因果',originId:'overworld_fate',originImg:'el_overworld_fate',layer:3,hp:1.13,gim:'armor',pats:['rift_knot','beam','fan5'],note:'二つの固定射線が交わり、時間差で弾が走る。交点を離れて隙間へ。'}
 ].map(e=>({...e,img:'el_'+e.id,riftElite:true}));
 const riftElitePool = layer => RIFT_ELITES.filter(e=>e.layer===(layer>=3?3:2));
 // 新規マップは専用ペアだけ。保存済みの従来ペアは本人が選んだ戦闘として維持する。
 const ABYSS_PAIRS = {
   2:[['rift_molt','rift_tide'],['rift_dune','rift_frost']],
   3:[['rift_cinder','rift_lens'],['rift_stitch','rift_choir']]
+};
+// 同じコースを一度攻略したときに解放される二つの異化個体。混成ペアも抽選対象。
+const RIFT_ORIGIN_PAIRS = {
+  forest:['rift_cinder','rift_root'],cave:['rift_tide','rift_vault'],desert:['rift_dune','rift_wrap'],
+  glacier:['rift_frost','rift_wolf'],volcano:['rift_tail','rift_furnace'],space:['rift_orbit','rift_mass'],
+  mirror:['rift_stitch','rift_jester'],overworld:['rift_reverse','rift_knot']
 };
 const LEGACY_ABYSS_PAIRS = {
   2:[['l2_bell','l2_lantern'],['l2_waxcrab','l2_compass']],
@@ -1087,6 +1104,7 @@ const OUTER_NAME_SIGNS={
  '異化したウロボロス':[22,30,22,18], '重力のアトラス':[16,32,23], '影となったナルキッソス':[15,31,25], '神話の断片群体':[17,29,21,14],
  '殻を追う巨蟹':[18,36,22,2], '潮を抱く軟体':[7,34,12,2], '砂を産む白蠍':[9,35,8,23], '逆さに眠る妖精':[26,38,7,2],
  '熱を喰む花冠':[19,34,24,8], '空を折る巡礼':[4,35,13,3], '影を縫うもの':[15,39,27,13], '声だけの群生':[6,37,17,14],
+ '空を掴む古木':[8,34,13,23], '内側を失った宝箱':[7,36,25,4], 'ほどけ続ける隊長':[13,36,25,2], '氷を透かす白狼':[9,35,5,15], '燃え尽きた尾':[10,36,20,25], '炉になった番犬':[7,34,19,2], '軌道を抱くクラゲ':[17,37,12,22], '重さを失った巨人':[16,35,25,2], '笑いを忘れた道化':[15,36,25,6], '膜の裏で育つもの':[5,38,8,24], 'ほどけない因果':[27,39,14,2],
  '膜の捕食者':[5,34,24,25], '屈折する旅人':[10,35,3,21], '上書きされた記憶':[20,36,14,21], '群体の王':[17,37,27,14],
  '相反する存在':[21,38,26,2], '運命の織り手':[27,39,13,8],
  '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
@@ -1495,6 +1513,17 @@ const EN_FLAVOR = {
   el_rift_lens:"二本の針が止まったまま、周りの景色だけが折れ曲がる。地図の端には、何度も同じ印が刻まれていた。",
   el_rift_stitch:"胸にある縫い目を数えてみた。壁に映る影には、一本だけ糸が足りない。",
   el_rift_choir:"最初の音には聞き覚えがあった。最後の音が鳴るたび、ほかの管から別の声が聞こえる。",
+  el_rift_root:"枝先に、昔なら土の底にあった根が伸びている。根の先に残った土は、まだ湿っていた。",
+  el_rift_vault:"箱の内側を覗いたが、底にたどり着かなかった。以前は金貨の数を数えられたはずだ。",
+  el_rift_wrap:"ほどける包帯が床に触れることはない。端に結ばれた小さな印だけが、昔の位置に残る。",
+  el_rift_wolf:"氷の向こうの足跡は、身体の進む方向と反対を向いている。霜の上に爪の跡だけが残った。",
+  el_rift_tail:"尾の先は黒く焼けている。それでも、通った跡には乾かない小さな光が点々と続く。",
+  el_rift_furnace:"首輪の跡だけが、炉の外側に残っている。火の音に混じって、時々とぎれた鳴き声がする。",
+  el_rift_orbit:"浮いた小さな器官は、それぞれ違う周期で巡る。中心に向かうものだけが一つもない。",
+  el_rift_mass:"重い岩を持ち上げるはずの腕が、足より上を漂っている。床には深い窪みが一つだけ残った。",
+  el_rift_jester:"割れた仮面を向かい合わせても、口だけが合わない。どちらにも同じ笑いの形が刻まれている。",
+  el_rift_reverse:"膜の内側だった場所に、いまは外の光が当たる。境を確かめるように、輪郭だけが何度も震えた。",
+  el_rift_knot:"引いた糸が先に結ばれ、結んだ指はまだ動いていない。ほどけた先に何があったか、見えなくなった。",
   el_l2_bell:"山道の番人には、帰る旅人の数だけ鐘を鳴らす務めがあった。山越えの晩に聞いた音は、今も最後の一打だけ続いている。",
   el_l2_lantern:"灯の向きが逆さになるのは、足元の影に火を分けるためである。かつて帰り道を照らす灯が、今は帰る者を待ち伏せる。",
   el_l2_spindle:"蜘蛛の糸は、切れた時より結んだ時によく響く。巣には、今も解かれぬ古い糸が残る。",
@@ -1531,6 +1560,6 @@ const STAGE_GIMMICKS=[
  {id:'sg_ow_echo',co:'overworld',name:'因果の残響',img:'sg_ow_echo',where:'第3〜4層・通常難易度',desc:'因果の床が発動した後、別の地点に時間差の円が予告される。',counter:'最初の床を避けても止まらず、次に現れた円からも出る。二つ目も予告された位置から動かない。'},
  {id:'sg_ow_apex',co:'overworld',name:'極限の裂け目',img:'sg_ow_apex',where:'高い試練値の深層',desc:'足元と進路に大きな裂け目の予告が現れ、短時間だけ激しく実体化する。',counter:'1つ目と2つ目の両方の円から離れる横の逃げ道を確保する。回避は実体化に合わせる。'}
 ];
-const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,RIFT_ELITES,riftElitePool,ABYSS_RULES,ABYSS_PAIRS,LEGACY_ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,RIFT_ELITES,riftElitePool,RIFT_ORIGIN_PAIRS,ABYSS_RULES,ABYSS_PAIRS,LEGACY_ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
