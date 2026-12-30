@@ -22,10 +22,11 @@ function boot(){
  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
  return {ui:ctx.__g.UI,screen:()=>screen.innerHTML,modal:()=>get('modal').innerHTML,click:k=>get(k).click(),node:k=>{assert(handlers.has('.nd.can:'+k));handlers.get('.nd.can:'+k).click()},reports,dexClick:k=>{assert(handlers.has('.dx:not(.no):'+k));handlers.get('.dx:not(.no):'+k).click();}};
 }
-const reset=unlocked=>{mem.clear();mem.set('mahoudama.meta',JSON.stringify({tut:true,c:unlocked?{rift_win:1}:{},perks:[]}));mem.set('mahoudama.set',JSON.stringify({soft:true,sound:false,music:false}));};
+const progress=(rift=false)=>({c:{...Object.fromEntries(D.COURSES.filter(c=>c.id!=='overworld').map(c=>['w_'+c.id,1])),...(rift?{rift_win:1}:{})},z:Object.fromEntries(D.RIFT_ELITES.filter(e=>e.originImg).map(e=>[e.originImg,1])),perks:[],tut:true});
+const reset=(unlocked,eligible=unlocked)=>{mem.clear();mem.set('mahoudama.meta',JSON.stringify(eligible?progress(unlocked):{tut:true,c:unlocked?{rift_win:1}:{},perks:[]}));mem.set('mahoudama.set',JSON.stringify({soft:true,sound:false,music:false}));};
 function fixture(){
  for(let seed=1;seed<10000;seed++){
-  const r=C.configureRun(C.newRun('forest',seed),{c:{rift_win:1}},false);r.char='goggle';r.balls=[C.mk('fire',3),C.mk('wave',3)];r.phase='map';
+  const r=C.configureRun(C.newRun('forest',seed),progress(true),false);r.char='goggle';r.balls=[C.mk('fire',3),C.mk('wave',3)];r.phase='map';
   C.nextLayer(r);let n=r.map.flat().find(n=>n.type==='abyss');
   if(!n){C.nextLayer(r);n=r.map.flat().find(n=>n.type==='abyss');}
   if(!n)continue;
@@ -66,9 +67,9 @@ console.log('PASS abyss UI: hidden while locked, map warning, preaccept back/ski
 
 // Dedicated alien elites: preview does not spoil undiscovered names or artwork,
 // real onSeen keys unlock only that entry, with script, translation and diary.
-function riftFixture(){
+function riftFixture(meta=progress(false)){
  for(let seed=1;seed<10000;seed++){
-  const r=C.configureRun(C.newRun('forest',seed),{c:{}},false);r.char='goggle';r.balls=[C.mk('fire',3),C.mk('wave',3)];r.phase='map';
+  const r=C.configureRun(C.newRun('forest',seed),meta,false);r.char='goggle';r.balls=[C.mk('fire',3),C.mk('wave',3)];r.phase='map';
   C.nextLayer(r);const n=r.map.flat().find(n=>n.type==='rift'&&r.map.flat().some(q=>q.next.includes(n.id)));
   if(!n)continue;
   const parent=r.map.flat().find(q=>q.next.includes(n.id));const path=[];let p=parent;while(p){path.unshift(p.id);p=r.map.flat().find(q=>q.next.includes(p.id));}
@@ -77,8 +78,8 @@ function riftFixture(){
  throw Error('no rift found');
 }
 const [riftTemplate,rid]=riftFixture(),preview=clone(riftTemplate);C.enter(preview,rid);const encounter=C.riftEncounter(preview),foe=C.riftEnemy(preview),name=D.nameScript(foe.name);
-assert.equal(name.system,'outer');assert(D.EN_FLAVOR[foe.img]);assert.equal(D.RIFT_ELITES.length,8);assert.equal(new Set(D.RIFT_ELITES.map(e=>D.nameScript(e.name).glyph)).size,8);for(const e of D.RIFT_ELITES){assert.equal(D.nameScript(e.name).system,'outer');assert(D.EN_FLAVOR[e.img]);}
-reset(false);b=boot();b.ui.run=clone(riftTemplate);b.ui.map();b.node(rid);
+assert.equal(name.system,'outer');assert(D.EN_FLAVOR[foe.img]);assert(D.RIFT_ELITES.length>=8);assert.equal(new Set(D.RIFT_ELITES.map(e=>D.nameScript(e.name).glyph)).size,D.RIFT_ELITES.length);for(const e of D.RIFT_ELITES){assert.equal(D.nameScript(e.name).system,'outer');assert(D.EN_FLAVOR[e.img]);}
+reset(false,true);b=boot();b.ui.run=clone(riftTemplate);b.ui.map();b.node(rid);
 assert(b.screen().includes('異化エリート1体'));assert(b.screen().includes('未知の異化エリート'));assert(!b.screen().includes(foe.name));assert(!b.screen().includes(name.glyph));assert(!b.screen().includes(foe.img));
 const hidden=JSON.stringify(b.ui.dexTabs());assert(D.RIFT_ELITES.every(e=>!hidden.includes(e.img)));assert(!hidden.includes('異化エリート",['));
 fail=true;b.click('challenge');assert.equal(b.reports.length,0);assert(!save().st.riftAccepted);fail=false;b.click('challenge');assert.equal(b.reports.length,1);assert.deepEqual(save().st.riftEncounter,encounter);assert.equal(b.reports[0].seed,encounter.seed);assert.equal(b.reports[0].combatSeed,encounter.combatSeed);
@@ -88,10 +89,28 @@ assert.equal(group[1].length,1);assert.equal(group[1][0].k,foe.img);assert(group
 assert(D.RIFT_ELITES.filter(e=>e.id!==foe.id).every(e=>!JSON.stringify(tabs).includes(e.img)));
 b.ui.dex(index);assert(b.screen().includes('名前の表記'));assert(b.screen().includes(name.glyph));b.click('dexNameMode');assert(b.screen().includes(foe.name));b.dexClick(foe.img);assert(b.modal().includes(D.EN_FLAVOR[foe.img]));assert(b.modal().includes('異界語'));
 for(const e of D.RIFT_ELITES)b.reports.at(-1).onSeen(e.img);
-const allFound=b.ui.dexTabs()[index][1].find(g=>g[0]==='異化エリート')[1];assert.equal(allFound.length,8);for(const e of D.RIFT_ELITES){const d=allFound.find(x=>x.k===e.img);assert(d.n.includes(D.nameScript(e.name).glyph));assert.equal(d.plain,e.name);assert(d.t.includes(D.EN_FLAVOR[e.img]));}
-const riftWin={...R,abyss:false,coins:3,kills:1};b.reports.at(-1).onEnd(riftWin);assert.equal(b.ui.run.phase,'map');assert(b.ui.run.arts.includes('rift_prism'));assert(!b.ui.run.arts.includes('abyss_core'));assert.equal(C.prismRank(b.ui.run),1);assert(b.screen().includes('異界のプリズム'));assert(b.screen().includes('次の旅から異界の深淵'));
+const allFound=b.ui.dexTabs()[index][1].find(g=>g[0]==='異化エリート')[1];assert.equal(allFound.length,D.RIFT_ELITES.length);for(const e of D.RIFT_ELITES){const d=allFound.find(x=>x.k===e.img);assert(d.n.includes(D.nameScript(e.name).glyph));assert.equal(d.plain,e.name);assert(d.t.includes(D.EN_FLAVOR[e.img]));}
+const riftWin={...R,abyss:false,coins:3,kills:1};b.reports.at(-1).onEnd(riftWin);assert.equal(b.ui.run.phase,'map');assert(b.ui.run.arts.includes('rift_prism'));assert(!b.ui.run.arts.includes('abyss_core'));assert.equal(C.prismRank(b.ui.run),1);assert(b.screen().includes('異界のプリズム'));assert(b.screen().includes('異界の深淵が解放された'));
  // Both newly generated pair and stored pre-update pairs remain usable.
-reset(true);b=boot();const legacy=clone(template),ln=legacy.map.flat().find(n=>n.id===id);ln.abyss.pair=D.LEGACY_ABYSS_PAIRS[legacy.layer][0];b.ui.run=legacy;b.ui.map();assert(b.screen().includes('異界の深淵：危険、エリート2体'));b.node(id);assert(b.screen().includes('<b>エリート2体が同時に襲う'));assert(!b.screen().includes('<b>異化エリート2体'));b.click('challenge');assert.deepEqual(C.abyssPair(b.ui.run).map(e=>e.id),ln.abyss.pair);
+reset(true);b=boot();const legacy=clone(template);delete legacy.riftEligible;const ln=legacy.map.flat().find(n=>n.id===id);ln.abyss.pair=D.LEGACY_ABYSS_PAIRS[legacy.layer][0];b.ui.run=legacy;b.ui.map();assert(b.screen().includes('異界の深淵：危険、エリート2体'));b.node(id);assert(b.screen().includes('<b>エリート2体が同時に襲う'));assert(!b.screen().includes('<b>異化エリート2体'));b.click('challenge');assert.deepEqual(C.abyssPair(b.ui.run).map(e=>e.id),ln.abyss.pair);
 // A legacy accepted rift with no stored encounter continues the old battle.
 const legacyRift=clone(riftTemplate);C.enter(legacyRift,rid);legacyRift.st.riftAccepted=true;b.ui.run=legacyRift;b=boot();b.ui.resume();assert.equal(C.riftEnemy(b.ui.run),null);assert.equal(b.reports.length,1);assert.equal(b.reports[0].seed,C.hash(legacyRift.seed,rid,'arena',legacyRift.layer));assert.equal(b.reports[0].combatSeed,undefined);b.reports[0].onEnd(riftWin);assert.equal(b.ui.run.phase,'map');assert.equal(C.prismRank(b.ui.run),1);assert(b.ui.run.arts.includes('rift_prism'));
 console.log('PASS dedicated alien elites: hidden previews/frames/counts, deterministic Rift save/retry, exact onSeen lookup, native script/translation/diary, legacy pairs and accepted Rifts');
+
+// New restriction: first-ever forest run (candidate 0) is the original mob
+// Rift, including after accepting/reloading. No premature alien label, room
+// unlock, names or guide frame. Cleared-region state is snapshotted.
+reset(false);b=boot();const [fresh,freshId]=riftFixture({c:{}});assert.deepEqual(fresh.riftEligible,[]);assert(!fresh.abyssEnabled);b.ui.run=fresh;b.ui.map();b.node(freshId);
+assert.equal(C.riftEnemy(b.ui.run),null);assert(!b.screen().includes('異化エリート'));assert(!b.screen().includes('未知の異化'));assert(b.screen().includes('異界のプリズム'));
+assert(!b.ui.dexTabs().find(t=>t[0]==='異界')[1].some(g=>g[0]==='異化エリート'));assert(!C.abyssUnlocked(b.ui.meta));
+b.click('challenge');assert(save().st.riftAccepted);assert.equal(C.riftEnemy(save()),null);assert(!save().st.riftEncounter);
+b=boot();b.ui.resume();assert.equal(b.reports[0].seed,C.hash(fresh.seed,freshId,'arena',fresh.layer));b.reports[0].onEnd(riftWin);assert.equal(C.prismRank(b.ui.run),1);assert(!b.screen().includes('異界の深淵が解放'));assert(!C.abyssUnlocked(b.ui.meta));
+b.ui.tutorial();for(let i=0;i<6;i++)b.click('nx');assert(b.modal().includes('異界の裂け目'));assert(!b.modal().includes('姿を変えて'));assert(!b.modal().includes('異化'));b.click('nx');assert(!b.modal().includes('異界の深淵'));
+// A one-candidate stored snapshot cannot introduce a second or an early-stage
+// origin even if saved metadata gains progress in the meantime.
+reset(false,true);b=boot();const one=clone(riftTemplate);one.riftEligible=[foe.id];one.abyssEnabled=false;b.ui.run=one;b.ui.map();b.node(rid);assert.equal(C.riftEnemy(b.ui.run).id,foe.id);assert(b.screen().includes('異化エリート1体'));assert(!b.screen().includes(foe.name));b.click('challenge');const oneSeed=save().st.riftEncounter;b=boot();b.ui.resume();assert.equal(b.reports[0].seed,oneSeed.seed);assert.equal(C.riftEnemy(b.ui.run).id,foe.id);b.reports[0].onSeen(foe.img);const entry=b.ui.dexTabs().find(t=>t[0]==='異界')[1].find(g=>g[0]==='異化エリート')[1][0];assert(!entry.t.includes('原型：'));assert(!entry.t.includes(foe.originImg||'__no_origin__'));
+assert(expected.pair.every(id=>template.riftEligible.includes(id)));
+const forestOnly={c:{w_forest:1,rift_win:1},z:{}},only=C.riftEligible(forestOnly);assert.equal(only.length,2);assert(C.abyssUnlocked(forestOnly));
+let forestPair=null;for(let seed=1;seed<10000&&!forestPair;seed++){const r=C.configureRun(C.newRun('forest',seed),forestOnly,false);C.nextLayer(r);let m=r.map.flat().find(n=>n.type==='abyss');if(!m){C.nextLayer(r);m=r.map.flat().find(n=>n.type==='abyss');}if(m)forestPair=m.abyss.pair;}
+assert(forestPair&&forestPair.length===2);assert(forestPair.every(id=>only.includes(id)));
+console.log('PASS candidate zero preserves mob Rift, first forest cannot spoil or falsely unlock Abyss; one-candidate snapshot and eligible pair obey saved progress.');

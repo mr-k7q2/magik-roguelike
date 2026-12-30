@@ -352,6 +352,10 @@ function bagGiftPick(){
  $('giftHome').onclick=title;if(cs.length)on('.card',(e,i)=>choose(i));else $('giftGold').onclick=()=>choose(-1);
 }
 const alteredElites=()=>Object.values(D.RIFT_ELITES||{});
+const alteredEligible=m=>C.riftEligible?.(m)||[];
+const discoveredAltered=m=>alteredElites().some(e=>m?.z?.[e.img]);
+const riftKnown=m=>!!(m?.z?.node_rift||m?.c?.rift_win||discoveredAltered(m));
+const abyssKnown=m=>!!(m?.z?.node_abyss||C.abyssUnlocked?.(m));
 const isAlteredElite=e=>!!e&&alteredElites().some(q=>q.id===(typeof e==='string'?e:e.id));
 const alteredPair=pair=>Array.isArray(pair)&&pair.length===2&&pair.every(isAlteredElite);
 const challengeAccepted=r=>!!(C.abyssAccepted?.(r)||(r?.phase==='node'&&r.st?.riftAccepted&&C.node(r,r.node)?.type==='rift'));
@@ -364,7 +368,7 @@ const NODE_DETAILS = {
  event:'何が起きるか分からない部屋。選択によって報酬や危険が変わる。',
  shop:'玉・アイテム・アーティファクトの購入やHPの回復。',
  workshop:'玉の色を1回無料で追加・交換。形・Lv・進化は変わらない。',
- rift:'異化エリート1体と亀裂の試練。勝つと異界のプリズムを入手・強化。',
+ rift:'亀裂の試練。勝つと異界のプリズムを入手・強化。',
  abyss:'危険：異化エリート2体との同時戦闘。亀裂を避け、両方倒すと専用のアーティファクトを入手。挑戦は任意。',
  altar:'供物と引き換えに祝福を得る。何も捧げずに去ってもよい。',
  boss:'層の最後の強敵。倒すと次の層へ。最終層ならクリア。'
@@ -550,7 +554,7 @@ function applyBattleOutcome(r){
     if (!rank) { save(); return ()=>map(); } ach('rift_win',1,true); ach('visit_rift',1,true); const abyssNew=!abyssWasOpen&&!!C.abyssUnlocked?.(meta);
     oathCut(); const h = p.regen ? C.heal(run, p.regen, perm()) : 0, gold = Math.round(r.coins * p.gold * (run.hard ? D.HARD.gold : 1)) + (run.arts.includes('tree') ? 8 : 0); run.gold = Math.max(0, run.gold + gold);
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.levelCap(run)); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
-    save(); return ()=>{SFX.play('jackpot');return done(`<b>異界のプリズム</b><br>段階 ${rank}/3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank-1].name}<br><small>金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>${abyssNew?'<br><small>次の旅から異界の深淵がまれに現れる。</small>':''}`, ['sc_room_rift', 'hero_cheer'], null, fold(C.prismDescription(rank)));};
+    save(); return ()=>{SFX.play('jackpot');return done(`<b>異界のプリズム</b><br>段階 ${rank}/3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank-1].name}<br><small>金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>${abyssNew?'<br><small>異界の深淵が解放された。次の旅から第2・3層にまれに現れる。</small>':''}`, ['sc_room_rift', 'hero_cheer'], null, fold(C.prismDescription(rank)));};
   }
   // Overworld Layer 3 now leads directly to three consecutive preparation rooms. No extra card/art roll or automatic layer heal.
   if(r.boss&&run.course==='overworld'&&run.layer===3&&C.finalLayer(run)===4){
@@ -927,10 +931,10 @@ function dexTabs(){
   const commonRange = mirrorKnown ? '（森～鏡）' : '', commonDetail = mirrorKnown ? '森～鏡・' : '';
   const fu = D.OLD_ELS.flatMap(a => D.OLD_ELS.filter(b => b !== a && C.evoOf(a, b) < 0).map(b => { const x = {b: a, c: b, e: null, lv: 1}; return it(`f_${a}_${b}`, `f_${a}_${b}`, C.ballName(x), `${C.ballDesc(x)}<small>${el(a)}（形）＋ ${el(b)}（色）</small>`); }));
   const foundAltered=alteredElites().filter(e=>has(e.img)).map(e=>it(e.img,e.img,e.name,(e.note||'')+gm(e)+'<small>異界の裂け目・異界の深淵</small>'));
-  const abyssKnown=has('node_abyss'),riftKnown=has('node_rift')||C.abyssUnlocked?.(meta)||foundAltered.length>0;
+  const seenAbyssRoom=has('node_abyss'),seenRiftRoom=all||riftKnown(meta);
   const otherworldRooms=[
-    ...(riftKnown?[it('node_rift','node_rift','異界の裂け目',NODE_DETAILS.rift+'<p>亀裂の予告から離れよう。</p>',true)]:[]),
-    ...(abyssKnown?[it('node_abyss','node_abyss','異界の深淵',NODE_DETAILS.abyss+'<small>第2・3層にまれに出現</small><p>亀裂の予告を見て距離を取ろう。</p>',true)]:[])
+    ...(seenRiftRoom?[it('node_rift','node_rift','異界の裂け目',NODE_DETAILS.rift+'<p>亀裂の予告から離れよう。</p>',true)]:[]),
+    ...(seenAbyssRoom?[it('node_abyss','node_abyss','異界の深淵',NODE_DETAILS.abyss+'<small>第2・3層にまれに出現</small><p>亀裂の予告を見て距離を取ろう。</p>',true)]:[])
   ];
   return [
     ['敵', [...D.COURSES.map(c => [c.name, [1, 2, 3].flatMap(L => [...(L === 1 ? ['shot', 'rush'].map(k => it(`en_${c.id}_${k}`, `en_${c.id}_${k}`, c[k].name, D.NOTE[`en_${c.id}_${k}`] + `<small>${c.name}の1層</small>`)) : []), ...(D.EXTRA[c.id] || []).filter(q => q.layer === L).map(q => it(`en_${c.id}_${q.id}`, D.exImg(c.id, q), q.name, (D.NOTE[`en_${c.id}_${q.id}`] || D.ROLES[q.role]) + (q.origin?`<small>由来：${Object.values(D.BL).flat(2).find(b=>b.img===q.origin)?.name||'かつての覇者'}</small>`:'') + `<small>${c.name}の${L}層</small>`))]), c.id]), ['特殊敵（共通）', [it('ex_thief', 'sp_thief', '盗っ人', '接触すると金貨を奪い、5秒で逃走する。撃破すれば盗まれた金貨の2倍を取り戻せる。<small>全コース・第2層以降</small>'), it('ex_glut', 'sp_glutton', '食いしんぼう', '玉を飲み込み巨大化し、弾と共に吐き出す。玉を飲み込んでいる間は他の玉のダメージ1.5倍。<small>全コース・第2層以降</small>')], 'special']]],
@@ -1137,7 +1141,7 @@ function labPause(){
 }
 function devRun(){ // 確認に使う冒険がなければ作る
   if (run && run.phase !== 'start' && !(run.phase === 'map' && C.choices(run)[0] === 'boss')) { if (run.phase !== 'map') { run.phase = 'map'; run.node = null; run.reward = null; run.st = {}; } return; }
-  run = C.newRun(dev.co, (Math.random() * 2 ** 31) | 0, dev.hard); if ((dev.ly || 1) > 1) { run.layer = Math.min(dev.ly,C.finalLayer(run)); run.map = C.makeMap(run.seed, run.layer,run.course); } run.balls = [C.mk('fire', 3), C.mk('ice', 2)]; run.gold = 300; run.ascension=run.hard?C.ascSelection(meta,true):[]; C.prepareAscRun(run); run.phase = 'map'; run.hp = P().maxHp; save();
+  run = C.newRun(dev.co, (Math.random() * 2 ** 31) | 0, dev.hard); if(C.riftEligible){run.riftEligible=C.riftEligible(meta);run.abyssEnabled=C.abyssUnlocked(meta);} if ((dev.ly || 1) > 1) { run.layer = Math.min(dev.ly,C.finalLayer(run)); run.map = C.makeMap(run.seed, run.layer,run.course,run.abyssEnabled===true,run.riftEligible); } run.balls = [C.mk('fire', 3), C.mk('ice', 2)]; run.gold = 300; run.ascension=run.hard?C.ascSelection(meta,true):[]; C.prepareAscRun(run); run.phase = 'map'; run.hp = P().maxHp; save();
 }
 function devMenu(){
   if(labSession)return Battle.active?labPause():labMenu();
@@ -1186,7 +1190,7 @@ function settings(){
   on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; SFX.on = set.sound !== false; MUS.on = set.music !== false; if (!MUS.on) { MUS.stop(); if (window.RAREBGM) RAREBGM.stop(); } else if (inB) music(); else if(e.dataset.k==='music')MUS.play('title'); if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); $('mv').oninput = e => { set.mvol = +e.target.value; MUS.vol(set.mvol); ADAPT.setVol(set.mvol); if (window.RAREBGM) RAREBGM.setVol(set.mvol); e.target.previousElementSibling.querySelector('small').textContent = Math.round(set.mvol * 100); }; $('mv').onchange = () => write(K.set, set); $('sv').oninput = e => { set.svol = +e.target.value; SFX.vol(set.svol); e.target.previousElementSibling.querySelector('small').textContent = Math.round(set.svol * 100); }; $('sv').onchange = () => { write(K.set, set); const o = SFX.on; SFX.on = true; SFX.play('confirm'); SFX.on = o; }; /* 離したときに試しに鳴らす */ if ($('ms')) $('ms').onchange = e => { if (e.target.value && canHear('bgm_'+e.target.value) && MUS.songs.includes(e.target.value)) { if(window.RAREBGM)RAREBGM.stop(); MUS.on = true; if(MUS.titles[e.target.value]?.length&&!dexFloorHeard(e.target.value,MUS.floor||1))MUS.floor=MUS.titles[e.target.value].findIndex((_,f)=>dexFloorHeard(e.target.value,f+1))+1||1; MUS.play(e.target.value); } settings(); }; if ($('qt')) $('qt').onclick = () => confirmBox('今の冒険を終了しますか？途中の進行状況は失われます。', 'あきらめる', () => { run = null; save(); title(); });
 }
 function tutorial(then){
-  const T = [['tu_move', '移動', 'ドラッグで移動。ダブルタップか右下の回避ボタンで回避できる。回避中は無敵。<br>PC：WASDで移動。Shiftかダブルクリックで回避。'], ['tu_fire', '射撃', 'タップした方向に玉を放つ。玉は壁と敵で反射し、手元へ戻る。<br>PC：マウスで照準・射撃'], ['tu_wall', '壁を壊す', '壊せる壁は通常の玉が3回、小玉が6回当たると壊れる。爆弾なら一撃。<br>金貨やアイテムが出ることもある。外壁など丈夫な壁は壊せない。'], ['tu_fuse', '合成', 'Lv2以上の玉を2つ合成すると、新たな玉に変化'], ['tu_map', '探索', '道を選び、ボスを目指す。中断した場合は現在のマスから再開'], ['tu_item', 'アイテム', '戦闘中は右下のアイテムをタップし、飲む・投げる・使うから選ぶ。投げる場合は照準の方向へ。選択中は戦闘が止まる。<br>マップの「もちもの」から、戦闘前にも一部のアイテムを使える。']]; if(meta.z?.node_rift||C.abyssUnlocked?.(meta)||DEV)T.push(['sc_room_rift','異界の裂け目','異化エリート1体が待ち構える。亀裂の予告を避けて勝利すると、異界のプリズムを入手・強化できる。']); if(C.abyssUnlocked?.(meta)||DEV)T.push(['sc_room_abyss','異界の深淵','第2・3層にまれに出現。異化エリート2体と同時に戦う。亀裂の予告を避けよう。<br>挑戦前は引き返すか通過を選べる。勝利で専用のアーティファクト、敗北すると旅は終わる。']); let i = 0;
+  const T = [['tu_move', '移動', 'ドラッグで移動。ダブルタップか右下の回避ボタンで回避できる。回避中は無敵。<br>PC：WASDで移動。Shiftかダブルクリックで回避。'], ['tu_fire', '射撃', 'タップした方向に玉を放つ。玉は壁と敵で反射し、手元へ戻る。<br>PC：マウスで照準・射撃'], ['tu_wall', '壁を壊す', '壊せる壁は通常の玉が3回、小玉が6回当たると壊れる。爆弾なら一撃。<br>金貨やアイテムが出ることもある。外壁など丈夫な壁は壊せない。'], ['tu_fuse', '合成', 'Lv2以上の玉を2つ合成すると、新たな玉に変化'], ['tu_map', '探索', '道を選び、ボスを目指す。中断した場合は現在のマスから再開'], ['tu_item', 'アイテム', '戦闘中は右下のアイテムをタップし、飲む・投げる・使うから選ぶ。投げる場合は照準の方向へ。選択中は戦闘が止まる。<br>マップの「もちもの」から、戦闘前にも一部のアイテムを使える。']]; if(riftKnown(meta)||DEV)T.push(['sc_room_rift','異界の裂け目','亀裂の予告を避けて勝利すると、異界のプリズムを入手・強化できる。'+(alteredEligible(meta).length||discoveredAltered(meta)||DEV?'<br>一度越えた地の強敵が、姿を変えて現れることもある。複数の地に現れる強敵は、元の姿を見たものだけ。':'')]); if(abyssKnown(meta)||DEV)T.push(['sc_room_abyss','異界の深淵','裂け目で勝利し、クリア済みの地に由来する異化エリートが2種類以上になると、第2・3層にまれに現れる。同時に2体と戦う。<br>挑戦前は引き返すか通過できる。勝利で専用のアーティファクト、敗北すると旅は終わる。']); let i = 0;
   const show = () => { open(`${head('遊び方')}<img class="tut" src="${url(T[i][0])}" width="1536" height="1024" alt=""><p class="say"><b>${T[i][1]}</b><br><small>${T[i][2]}</small></p><div class="dots">${T.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><button class="btn main" id="nx">${i < T.length - 1 ? '次へ' : 'OK'}</button>`); const end = () => { close(); meta.tut = true; saveMeta(); if (then) then(); }; $('mClose').onclick = end; $('nx').onclick = () => { if (++i < T.length) show(); else end(); }; }; show();
 }
 function pause(){ if (!Battle.active) return; if(labSession)return labPause(); const challengeBattle=challengeAccepted(run); Battle.paused = true; open(`${head('一時停止')}<button class="btn main" id="a">再開</button><button class="btn" id="b">設定</button><button class="btn" id="c">${challengeBattle?'再挑戦':'マップへ戻る'}<small>この戦闘の最初から再挑戦</small></button>`); $('mClose').onclick = $('a').onclick = () => { close(); Battle.paused = false; }; $('b').onclick = settings; $('c').onclick = () => { close(); Battle.stop(); run = read(K.run, run); if(challengeBattle)room();else map(); }; }
