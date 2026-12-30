@@ -17,7 +17,7 @@ assert.match(screen.innerHTML,/class="good r0 poor" data-id="ball1"/);
 goods.get('ball1').onclick();assert.match(modal.innerHTML,/id="buy" disabled>玉の枠が満杯/);assert.equal(r.gold,gold);assert(!r.st.sold.includes('ball1'));
 const e=r.st.cs.ball[2];assert(e.e>=0);goods.get('ball2').onclick();assert.match(modal.innerHTML,/id="buy" disabled>玉の枠が満杯/);
 // The actual stale shop-upgrade crash: opening a fixed shelf after fusing away index5.
-assert.equal(r.balls[5].lv,1);const growth={};C.recordDamage(growth,C.ballStat(r.balls[5],5),30);C.mergeFightStats(r,{win:true,weaponStats:growth});const merged=C.fuse(r,4,5);assert(merged);r.st.cs.ball.push({k:'up',i:5,img:'b_wave',n:1,r:1});ui.shop();
+assert.equal(r.balls[5].lv,1);const growth={};C.recordDamage(growth,C.ballStat(r.balls[5],5),30);for(let v=0;v<3;v++)C.mergeFightStats(r,{win:true,weaponStats:growth});const merged=C.fuse(r,4,5);assert(merged);r.st.cs.ball.push({k:'up',i:5,img:'b_wave',n:1,r:1});ui.shop();
 assert.match(screen.innerHTML,/class="good r1 poor" data-id="ball3"/);goods.get('ball3').onclick();assert.match(modal.innerHTML,/id="buy" disabled>強化対象の玉がありません/);
 assert.equal(r.gold,gold);assert(!r.st.sold.includes('ball3'));
 // Buying a now-capped basic orb or obsolete index is unavailable, not a no-op purchase.
