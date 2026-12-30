@@ -62,6 +62,13 @@ function setup({deviceMemory=8,realSynth=false}={}){
  a.doc.hidden=false;a.docListen.visibilitychange();await wait();assert.equal(a.ac.state,'running');
  r.stop(true);assert.equal(r.memory,0);assert.equal(r.active,null);
 
+ // A pending buffer cannot become active while the context has no user gesture.
+ const g=setup(),gr=g.R;g.ac.state='suspended';let gestureReady=0;
+ gr.configure(CATALOG);gr.enabled=true;g.ac.resume=()=>Promise.reject(Error('gesture required'));
+ gr.play('battle_forest',1,{onReady:()=>gestureReady++});await wait();assert.equal(gr.pending,'battle_forest@1');assert.equal(gr.active,null);assert.equal(gestureReady,0);
+ g.ac.resume=()=>{g.ac.state='running';return Promise.resolve();};g.listen.pointerup();await wait();
+ assert.equal(gr.active,'battle_forest@1');assert.equal(gestureReady,1);gr.stop(true);
+
  // Truncated/invalid catalog, bounded bytes and safe stream fallback.
  const b=setup(),q=b.R;const full=CATALOG['battle_forest@1'];
  assert.equal(q.configure({'battle_forest@1':{...full,src:'https://bad.invalid/a.mp3'},'battle_cave@1':{...full,loopEndFrame:-1},'battle_space@1':{...full,bpm:0},'elite_forest':{...full,sourceRate:0}}),0);
@@ -77,12 +84,21 @@ function setup({deviceMemory=8,realSynth=false}={}){
  const low=setup({deviceMemory:2});assert.equal(low.R.limits.pcmTrack,32*1024*1024);assert.equal(low.R.limits.pcmTotal,48*1024*1024);
  const tooLong={...full,loopEndFrame:48000*200,duration:200};low.R.configure({'battle_forest@1':tooLong});low.R.enabled=true;low.R.play('battle_forest',1);await wait();assert.equal(low.R.mode,'media');assert.equal(low.fetches.length,0,'oversized decoded track should not even fetch for PCM');low.R.stop(true);
  // Serialized decode and stale pending cannot revive on next scene.
+ const f=setup(),fr=f.R;let allowFetch;f.setFetchGate(new Promise(ok=>allowFetch=ok));
+ fr.configure(CATALOG);fr.enabled=true;let cancelled=0;
+ fr.play('battle_cave',1,{onReady:()=>cancelled++});await wait();assert.equal(f.fetches.length,1);fr.stop(true);
+ assert(f.fetches[0].o.signal.aborted);allowFetch();await wait();assert.equal(f.decoded.length,0);assert.equal(cancelled,0);
  const d=setup(),x=d.R;d.setDecodeAsync(true);x.configure(CATALOG);x.enabled=true;let stale=0,fresh=0;
  x.play('battle_cave',1,{onReady:()=>stale++});await wait();assert(x.decoding&&d.pendingDecode.length===1);
  x.play('battle_cave',2,{onReady:()=>fresh++});await wait();assert.equal(d.pendingDecode.length,1);assert.equal(d.fetches.length,1);
  d.pendingDecode.shift().ok(pcm());await wait();assert.equal(stale,0);assert.equal(d.pendingDecode.length,1);assert.equal(d.fetches.length,2);
  d.pendingDecode.shift().ok(pcm());await wait();assert.equal(fresh,1);assert.equal(x.active,'battle_cave@2');
  x.play('battle_cave',3,{onReady:()=>stale++});await wait();x.stop(true);d.pendingDecode.shift().ok(pcm());await wait();assert.equal(stale,0);assert.equal(x.memory,0);assert.equal(x.active,null);
+ const budget=setup(),br=budget.R,large={...full,duration:143,loopEndFrame:143*48000};
+ br.configure({'battle_cave@1':large,'battle_cave@2':large,'battle_cave@3':large});br.enabled=true;budget.setBuffer(pcm(143*48000));
+ br.play('battle_cave',1);await wait();assert.equal(br.memory,143*48000*2*4);
+ for(const f of [2,3]){br.play('battle_cave',f);await wait();assert.equal(br.active,'battle_cave@'+f);assert.equal(br.memory,143*48000*2*4,'old fade is disposed before total PCM exceeds 96 MiB');}
+ br.stop(true);assert.equal(br.memory,0);
  // MUSA transport integration preserves existing MUS clock, floor and legacy fallback.
  const m=setup({realSynth:true}),mu=m.M,rr=m.R;const heard=[];
  mu.heard=(id,floor)=>heard.push([id,floor]);mu.form=true;rr.configure(CATALOG);mu.playBattle('forest',2,'elite');
