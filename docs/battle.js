@@ -3504,6 +3504,7 @@ const desertWave = e => B.co.id==='desert'&&B.li<2&&!B.hard&&!B.lab&&!B.rift&&!e
 // 混生圏の通常戦でも、1体だけが世界の輪を放つ。倒す・ブレイク・回避が対処法。
 const owEarlyWave=e=>B.co.id==='overworld'&&!B.hard&&B.depth===1&&B.kind==='battle'&&!B.lab&&!B.rift&&desertCaster(e)&&B.en.find(desertCaster)===e;
 function waveStep(e, dt){
+  if(B.co.id==='overworld'&&B.depth>=3&&B.rw?.some(w=>w.owTerrain&&!w.cancel&&w.r<w.maxR))return;
   const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), sandMob=sand&&!e.big&&!e.boss, pressure=hardPulse(e), entry=entryWave(e), ow=owEarlyWave(e), wave=ow?{v:5.9}:entry?{v:5.8}:pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:sandMob?5.0:(B.li===0?5.7:6.3)}:B.T?.wave;
   if (!wave || (!sand&&!pressure&&!entry&&!ow&&!B.T) || (!e.boss&&!space&&!sand&&!pressure&&!entry&&!ow) || e.dead || e.down > B.t) return;
   if (e.wvW) return;
@@ -3908,17 +3909,42 @@ function apexFracture(){
 }
 // 裂け目の試練だけの危険床。予告時間を確保し、3歩以内の逃げ先が1つは残る組み合わせだけを選ぶ。
 // 事象圏: 敵が生きている間だけ、現在地と進行先に実体化の予告。必ず近くに逃げ先を残す。
+// 事象圏・終域の法則そのものが周期的に脈動。敵の被弾・ブレイクでは止まらない
+// 地形の攻撃なので、1秒の無害な破線の後、同じ中心・速度の輪だけが当たる。
+function owTerrainPulse(){
+  if(B.co.id!=='overworld'||B.depth<3||B.apex||B.lab||B.rift||B.state!=='play'||!B.en.some(e=>!e.dead&&!e.under&&!e.peace))return;
+  const final=B.depth===4,cfg=final?(B.hard?{at:1.65,cd:4.6,v:7.1,dmg:25}:{at:1.85,cd:4.9,v:6.8,dmg:23}):(B.hard?{at:3.1,cd:6.1,v:6.8,dmg:23}:{at:2.9,cd:6.0,v:6.5,dmg:21});
+  if(B.t<(B.owTerrainAt||cfg.at))return;
+  if(B.rw?.some(w=>!w.cancel&&w.r<(w.maxR||WAVE_MAX)))return;
+  // A visible floor attack already underfoot takes precedence; do not force
+  // incompatible simultaneous evade directions.
+  const p=B.p,e=B.boss;
+  if(B.hz.some(h=>!h.mine&&h.t<h.warn+h.dur&&hyp(h.x-p.x,h.y-p.y)<h.r+1.1))return;
+  if(e?.act&&PAT[e.act.k]?.line&&e.act.t<e.act.w+.45)return;
+  let x,y;
+  if(final&&e&&!e.dead){x=e.x;y=e.y;}else{
+    const q=B.en.filter(e=>!e.dead&&!e.under&&!e.peace).sort((a,b)=>hyp(b.x-p.x,b.y-p.y)-hyp(a.x-p.x,a.y-p.y))[0];if(!q)return;[x,y]=[q.x,q.y];
+  }
+  const d=hyp(x-p.x,y-p.y);if(d<2.2){[x,y]=nearestFloor(p.x<CO/2?CO-2:2,p.y<RO/2?RO-2:2,.2);}
+  if(solid(x,y)||hyp(x-p.x,y-p.y)<1.5)return;
+  B.owTerrainAt=B.t+cfg.cd;
+  const owner={dead:false,down:0};
+  (B.rw||=[]).push({owner,x,y,age:0,r:WAVE_START,previewR:WAVE_START,v:cfg.v,dmg:cfg.dmg,owTerrain:true,th:.55,maxR:WAVE_MAX,hit:false,live:false});
+  B.owTerrainPulses=(B.owTerrainPulses||0)+1;se('tel');
+}
 function owCausalWake(){
-  if(B.apex||B.co.id!=='overworld'||!(B.depth===3||(B.hard&&B.depth===2))||B.t<(B.owWakeAt||4.5)||!B.en.some(e=>!e.dead&&!e.peace))return;
-  B.owWakeAt=B.t+(B.hard?3.6:4.8);
-  if(B.en.some(e=>!e.dead&&e.big?.id==='ow_final_threat'))return;
-  const p=B.p,r=1.45,f=flow(p.x,p.y),safe=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
+  const final=B.depth===4;
+  if(B.apex||B.co.id!=='overworld'||!(final||B.depth===3||(B.hard&&B.depth===2))||B.t<(B.owWakeAt||(final?3.6:4.5))||!B.en.some(e=>!e.dead&&!e.peace))return;
+  if(B.depth>=3&&B.rw?.some(w=>w.owTerrain&&!w.cancel&&!w.hit&&w.r<w.maxR&&(B.hard||!w.live||(hyp(w.x-B.p.x,w.y-B.p.y)-w.r)/w.v>.40)))return;
+  B.owWakeAt=B.t+(final?(B.hard?3.6:4.1):(B.hard?3.6:4.2));
+  if(!final&&B.en.some(e=>!e.dead&&e.big?.id==='ow_final_threat'))return;
+  const p=B.p,r=final?(B.hard?1.60:1.45):1.45,f=flow(p.x,p.y),safe=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
   let marks=[[p.x,p.y]];
   const canEscape=()=>safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30));
   if(!canEscape())return;
   const a=Math.atan2(p.ldy||0,p.ldx||0),dir=[Math.cos(a),Math.sin(a)];
   for(const sign of [1,-1]){const x=p.x+dir[0]*2.4*sign,y=p.y+dir[1]*2.4*sign;if(!bodyClear(x,y,.2))continue;marks.push([x,y]);if(!canEscape())marks.pop();}
-  for(const [x,y] of marks){zone(x,y,r,1.35,.44,B.hard?25:21,'dark');const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
+  for(const [x,y] of marks){zone(x,y,r,1.35,final?.52:.44,B.hard?25:21,'dark');const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
 }
 function trialFracture(){
   const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
@@ -3972,7 +3998,7 @@ function tick(dt){
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owTerrainPulse();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
