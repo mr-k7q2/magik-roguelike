@@ -69,7 +69,7 @@ const CH_T = {
   '宇宙人の船長': {sp: ['esh-en hara ka', '星々よ、集まれ'], g: ['ora shel rakh ka', '冷たい核よ、縛れ']},
   'ガラスの蝶': {sp: ['ish meni-en sha ka', '小さな鏡たちよ、降りよ'], g: ['ish mel ka', '鏡よ、返せ']},
   '動く大鏡': {sp: ['ish vael khel ka', '大いなる鏡よ、裂け'], g: ['ish mel ka', '鏡よ、返せ']},
-  '？？？': {sp: ['neth-en na ish orva ka', '鏡の影たちよ、目覚めよ'], g: ['neth sha ka', '影よ、降りよ'], fold: ['ish mel ka', '鏡よ、返せ']},
+  '？？？': {sp: ['neth-en na ish orva ka', '鏡の影たちよ、目覚めよ'], g: ['neth sha ka', '影よ、降りよ']},
   // ---- オーバーワールド: 人外と概念の詠唱 ----
   '混生の母胎': {sp:['mira-en neth-en hara ka','命も影も、ひとつに集え'],g:['mira ne vor ka','命よ、消えるな']},
   '境界の脱皮者': {sp:['ish na mira khel ka','命の境界よ、裂けよ'],g:['ish du vor','鏡の中に、消える']},

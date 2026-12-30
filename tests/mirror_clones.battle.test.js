@@ -12,7 +12,7 @@ class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert
 const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
 class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
-const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;document.fonts={load:()=>Promise.resolve([1])};if(native){nc.GlobalFonts.registerFromPath(path.join(base,'font/nevra-script.ttf'),'Nevra');nc.GlobalFonts.registerFromPath(path.join(base,'font/mirror-nevra.ttf'),'MirrorNevra');}vm.runInContext(fs.readFileSync(path.join(base,'chant.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8'),ctx);
+const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8'),ctx);
 const Bt=ctx.Battle;
 
 
@@ -30,7 +30,7 @@ async function drive(soft,forms,char,captureName){
  assert.equal(B.bossKey,'boss_mirror_0');assert.equal(B.t,0);assert.equal(live(B).length,0);assert.equal(B.warn.length,0);assert(B.mirrorTrial);
  step(35);assert.equal(B.t,0);assert.equal(B.eb.length,0);capture(captureName+'-intro');
  const initHp=B.hp,initInv=B.p.inv,initBomb=B.bombs_left,initItems=copy(B.run.items);
- until(()=>B.mirrorTrial.opening);const opening=B.mirrorTrial.opening,planned=copy(opening.clone);assert.equal(opening.chant.n,'neth-en na ish orva ka');assert(opening.chant.g.includes(String.fromCharCode(0xe10d)));
+ until(()=>B.mirrorTrial.opening);const opening=B.mirrorTrial.opening,planned=copy(opening.clone);
  assert.equal(B.state,'intro');assert.equal(B.boss,null);assert.equal(B.en.length,0);assert.equal(B.warn.length,0);
  assert(Math.hypot(opening.boss[0]-opening.clone[0],opening.boss[1]-opening.clone[1])>=2.55);
  assert.equal(B.t,0);assert.equal(B.hp,initHp);assert.equal(B.p.inv,initInv);assert.equal(B.bombs_left,initBomb);

@@ -4,7 +4,7 @@ module.exports=(Bt,B,C)=>{
  if(!B.mirrorTrial)return;
  B.god=true;
  const tick=()=>Bt.tick(1/60),src=C.otherStat('fixture','検証','ic_bomb');
- for(let i=0;B.state==='intro'&&i<360;i++)tick();
+ for(let i=0;B.state==='intro'&&i<200;i++)tick();
  for(let phase=0;phase<3;phase++){
    for(const e of B.en.filter(e=>e.mirrorClone&&!e.dead))Bt.hurt(e,1e12,{sub:true,src});
    for(let i=0;B.state==='phaseChange'&&i<180;i++)tick();

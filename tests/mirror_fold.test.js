@@ -12,7 +12,7 @@ class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert
 const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
 class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
-const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;document.fonts={load:()=>Promise.resolve([1])};if(native){nc.GlobalFonts.registerFromPath(path.join(base,'font/nevra-script.ttf'),'Nevra');nc.GlobalFonts.registerFromPath(path.join(base,'font/mirror-nevra.ttf'),'MirrorNevra');}vm.runInContext(fs.readFileSync(path.join(base,'chant.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8').replace('window.Battle = {','window.foldTest={foldConnected,foldGrid,foldBody,foldInside,foldValidate,foldPlan,foldKey};window.Battle = {'),ctx);
+const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8').replace('window.Battle = {','window.foldTest={foldConnected,foldGrid,foldBody,foldInside,foldValidate,foldPlan,foldKey};window.Battle = {'),ctx);
 const Bt=ctx.Battle;
 
 
@@ -30,7 +30,7 @@ function isolate(B){const e=B.boss;e.frz=1e9;e.act=null;e.touch=0;e.gOff=1e9;e.c
  let total=0;for(let seed=1;seed<=18;seed++){
   const B=await start(seed,seed%2===0);assert(B.mirrorFold);isolate(B);const f=B.mirrorFold;
   for(let cycle=0;cycle<3;cycle++){
-   until(()=>f.pending,1200);const q=f.pending,pre=copy(B.m),ct=count(B);assert.equal(q.chant.n,'ish mel ka');
+   until(()=>f.pending,1200);const q=f.pending,pre=copy(B.m),ct=count(B);
    assert.equal(q.cells.length,13);assert(new Set(q.cells.map(c=>c.tx+','+c.ty)).size===13);assert(F.foldValidate(q));
    // A pre-damaged breakable wall must carry its exact HP to its destination.
    const hpCell=q.cells.find(c=>B.m[c.y][c.x]===2&&(c.x!==c.tx||c.y!==c.ty));if(hpCell)B.hpB[F.foldKey(hpCell.x,hpCell.y)]=2.3;

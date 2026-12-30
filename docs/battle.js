@@ -3708,50 +3708,13 @@ function mirrorOpeningBegin(){
   const p=B.p,boss=nearestFloor(5.5,3.5,.46),legal=floorSpots(.34).filter(([x,y])=>hyp(x-boss[0],y-boss[1])>=2.55&&hyp(x-p.x,y-p.y)>3.2);
   const pool=legal.length?legal:mirrorSpots(1);
   const clone=pool.slice().sort((a,b)=>hyp(a[0]-5.5,a[1]-6.5)-hyp(b[0]-5.5,b[1]-6.5))[0];
-  B.mirrorTrial.opening={t:0,dur:set.soft?.96:2.40,boss,clone,cast:false,arrived:false,done:false,chant:window.CHANT?.chantOf('？？？','sp','mirror')||null};
+  B.mirrorTrial.opening={t:0,dur:set.soft?.64:1.60,boss,clone,cast:false,arrived:false,done:false};
 }
 function mirrorOpeningStep(dt){
   const q=B.mirrorTrial.opening;q.t=Math.min(q.dur,q.t+dt);const u=q.t/q.dur;
-  if(!q.cast&&u>=.30){q.cast=true;se('charge');}
+  if(!q.cast&&u>=.30){q.cast=true;se('tel');}
   if(!q.arrived&&u>=.63){q.arrived=true;se('appear');}
   if(u>=1){q.done=true;return true;}return false;
-}
-// Spell cue uses the authored ??? incantation and actual shard texture.
-// No new lexicon, subtitle/explanation, hexagonal sigil or geometry effect.
-function mirrorCastWords(c,x,y,a){
- if(!c||a<=0)return;const [tx,ft]=chTxt(c);if(!tx)return;
- const px=Math.min(Math.round(T*.69),Math.floor(W*.82/Math.max(4,tx.length)*1.35));g.save();g.globalAlpha=a;
- sprAt(tx,px,'#f4e5c6',px*.16,clamp(X(x),W*.35,W*.65),clamp(Y(y),H*.085,H*.72),'center','#23172e',ft);g.restore();
-}
-// The literal final boss alone has a ritual seal: explicitly authored
-// orange incantation, not a ground danger marker. Clay shards make the
-// irregular ring tangible and the actual Nevra glyphs form its inscription.
-function mirrorRitual(x,y,u,a,c){
- if(a<=0)return;const r=T*(.91+.47*u),cx=X(x),cy=Y(y),n=set.soft?12:22,sh=IMG.mirror_shard,glyph=c?.g||'';
- g.save();g.translate(cx,cy);g.scale(1,.82);g.globalAlpha=a*.88;
- // Uneven, glowing molten-clay trace rather than a CAD-perfect circle.
- for(let band=0;band<2;band++){
-   g.beginPath();for(let i=0;i<=64;i++){const k=i*TAU/64,rr=r*(1+band*.28+(Math.sin(k*7)+Math.sin(k*11+.7))*.010);const xx=Math.cos(k)*rr,yy=Math.sin(k)*rr;i?g.lineTo(xx,yy):g.moveTo(xx,yy);}g.closePath();
-   g.lineJoin='round';g.shadowColor='#ff7c21';g.shadowBlur=set.soft?0:T*.17;g.lineWidth=T*(band?.048:.085);g.strokeStyle='#c05a1f';g.stroke();g.shadowBlur=0;g.lineWidth=T*(band?.023:.038);g.strokeStyle='#ffd078';g.stroke();
- }
- if(sh?.width){const tile=tint('mirror_shard','rgba(255,142,41,.68)');for(let i=0;i<n;i++){
-   const k=i*TAU/n,rr=r*(1.1+.04*Math.sin(i*2.39)),z=T*(.06+(i%3)*.035);
-   g.save();g.translate(Math.cos(k)*rr,Math.sin(k)*rr);g.rotate(k+Math.PI*.5);g.globalAlpha=a*.68;g.drawImage(tile,-z/2,-z*tile.height/tile.width/2,z,z*tile.height/tile.width);g.restore();
- }}
- if(glyph&&window.CHANT?.fontOk){const letters=[...glyph].filter(c=>c.trim());for(let i=0;i<letters.length;i++){
-   const k=-Math.PI/2+i*TAU/letters.length,rr=r*1.12,sz=T*.20;g.save();g.translate(Math.cos(k)*rr,Math.sin(k)*rr);g.rotate(k+Math.PI*.5);g.globalAlpha=a;g.font='400 '+sz+'px Nevra';g.textAlign='center';g.textBaseline='middle';g.lineWidth=T*.022;g.strokeStyle='#7b301a';g.strokeText(letters[i],0,0);g.fillStyle='#ffd196';g.fillText(letters[i],0,0);g.restore();
- }}
- g.restore();
-}
-function mirrorGather(x,y,u,a){
- const sh=IMG.mirror_shard;if(!sh?.width||a<=0)return;
- const n=set.soft?5:10;
- for(let i=0;i<n;i++){
-   const k=(i*2.399+u*3.4),r=(.93-.77*u)*(.64+(i%3)*.16),xx=x+Math.cos(k)*r,yy=y+Math.sin(k)*r*.66,z=T*(.12+(i%3)*.06);
-   g.save();g.globalAlpha=a*(.42+(i%3)*.19);g.translate(X(xx),Y(yy));g.rotate(k*.65);g.drawImage(sh,-z/2,-z*sh.height/sh.width/2,z,z*sh.height/sh.width);g.restore();
- }
- // The light hugs the real sleeve, rather than presenting a circle or rune.
- warningSparkPx(X(x),Y(y),T*(.28+.48*u),'#ffb66c',a*.88,.8);
 }
 function mirrorOpeningDraw(q){
   const u=clamp(q.t/q.dur,0,1),[bx,by]=q.boss,[cx,cy]=q.clone,boss=IMG[B.bossKey],hero=IMG[B.hk],shard=IMG.mirror_shard;
@@ -3759,24 +3722,18 @@ function mirrorOpeningDraw(q){
   g.save();g.fillStyle='#171020';g.globalAlpha=.23*Math.min(1,u*9,(1-u)*7);g.fillRect(0,0,W,H);g.restore();
   // Original authored boss sprite is a visual subject only. Both figures sit
   // on their actual arena floor positions; no full-screen illustration warp.
-  const gathered=clamp((u-.13)/.35,0,1),released=clamp((u-.49)/.12,0,1),gesture=(set.soft?.48:1)*(Math.sin(gathered*Math.PI*.5)*.115-released*.15);
-  // One restrained forward casting gesture, feet planted: lean back as the
-  // palm charges, then lean into the release. No rhythmic sway or bob.
-  const lean=-gesture,handX=bx+.68+Math.sin(lean)*1.03,handY=by-.80+Math.sin(lean)*.68;
-  if(boss?.width&&bossA>0){reflect(boss,bx,by,2.75,-1,.24*bossA);rider(boss,bx,by,2.75,-1,lean,0,{a:bossA,up:0,sq:(set.soft?0:.024)*Math.sin(gathered*Math.PI)* (1-released)});}
-  if(u>=.12&&u<=.70){const a=Math.min(1,(u-.12)*10,(.70-u)*9)*bossA;mirrorRitual(handX+.51,handY-.14,gathered,a*.95,q.chant);mirrorGather(handX,handY,gathered,a);}
-  mirrorCastWords(q.chant,bx,by-3.05,Math.min(1,Math.max(0,(u-.18)*14),Math.max(0,(.67-u)*8))*bossA);
+  if(boss?.width&&bossA>0){reflect(boss,bx,by,2.75,-1,.24*bossA);rider(boss,bx,by,2.75,-1,0,0,{a:bossA,up:0});}
   if(hero?.width&&cloneA>0){const im=tint(B.hk,'rgba(108,167,218,.28)');reflect(hero,cx,cy,1.62,1,.22*cloneA);rider(im,cx,cy,1.62,1,0,0,{a:.85*cloneA,up:0});const first=B.mirrorTrial.build[0],orb=first&&IMG[first.img];if(orb?.width){const w=T*.36,h=w*orb.height/orb.width;g.save();g.globalAlpha=.92*cloneA;g.drawImage(orb,X(cx+.38)-w/2,Y(cy-1.62*.55)-h/2,w,h);g.restore();}}
   // Clay shards and small textured luminous flecks travel from the boss's
   // hand height to the exact new reflection, with staggered irregular arcs.
   // The effect is purely visual and never creates damage, hazards or bullets.
-  if(shard?.width&&u>=.46&&u<=.96){
-    const count=set.soft?4:12,flow=clamp((u-.46)/.37,0,1);
+  if(shard?.width&&u>=.28&&u<=.96){
+    const count=set.soft?4:12,flow=clamp((u-.28)/.50,0,1);
     for(let i=0;i<count;i++){
       const phase=clamp(flow*1.65-i*.065,0,1),a=Math.sin(phase*Math.PI)*Math.min(1,(1-u)*10);
       if(a<=0)continue;
-      const x=handX+(cx-handX)*phase+Math.sin(phase*Math.PI)*Math.sin(i*2.39)*.55;
-      const y=handY+(cy-.78-handY)*phase+Math.sin(phase*Math.PI)*Math.cos(i*2.39)*.24;
+      const x=bx+(cx-bx)*phase+Math.sin(phase*Math.PI)*Math.sin(i*2.39)*.55;
+      const y=by-1.0+(cy-.78-(by-1.0))*phase+Math.sin(phase*Math.PI)*Math.cos(i*2.39)*.24;
       const z=T*(.27+(i%3)*.08);g.save();g.translate(X(x),Y(y));g.globalAlpha=a*.94;g.rotate(set.soft?i*.22:i*.68+phase*1.5);g.drawImage(shard,-z/2,-z*shard.height/shard.width/2,z,z*shard.height/shard.width);g.restore();
       warningSparkPx(X(x),Y(y),T*.43,'#d3f0ff',a*.92,i*.7);
     }
@@ -4136,7 +4093,7 @@ function mirrorFoldTick(dt){
  }
  if((f.wait-=dt)>0)return;
  const q=foldPlan();if(!q){f.wait=.65;return;}
- f.pending=q;f.cycle++;q.chant=window.CHANT?.chantOf('？？？','fold','mirror')||null;stageSeen('sg_mirror_morph');se('tel');
+ f.pending=q;f.cycle++;stageSeen('sg_mirror_morph');se('tel');
 }
 // Rounded clay contours surround actual rotating cells, staying quarter-turn
 // symmetric at the endpoint. Never expose square tile grid seams.
@@ -6051,7 +6008,6 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   }
   if(B.state==='intro'&&B.mirrorTrial?.opening)mirrorOpeningDraw(B.mirrorTrial.opening);
   else if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
-  if(B.mirrorFold?.pending&&B.boss?.hp>0){const q=B.mirrorFold.pending,e=B.boss,u=clamp(q.t/q.warn,0,1),a=Math.sin(Math.PI*u);mirrorRitual(e.x+.85,e.y-e.h*.4,u,a*.9,q.chant);mirrorGather(e.x+.65,e.y-e.h*.4,u,a*.74);mirrorCastWords(q.chant,e.x,e.y-e.h-.42,a);}
   if (B.rare) rareDrawOver();
   pinchDraw();
   if (B.chants && B.chants.length) chantDraw();
