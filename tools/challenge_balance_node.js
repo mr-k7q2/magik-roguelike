@@ -32,10 +32,16 @@ const fight=vm.runInContext(`async ({co,hard,l,row,kind,profile,seed,cap,max,asc
    const meta={ascBest:30,c:Object.fromEntries(D.ACH.map(a=>[a.k,Math.max(...a.need)])),perks:D.ACH.map(a=>a.k),ascension:asc==='all'?D.ASCENSION.map(a=>a.id):asc==='none'?[]:asc.split(',')};
    C.configureRun(r,meta,true);
    r.phase='start';
-   const offers=C.omenDeal(r),omen=['spectrum','herbal','blast','twin','focus','solitary','trader'].find(k=>offers.includes(k));
-   if(offers.length&&!C.chooseOmen(r,omen))throw Error('invalid omen selection');
+   // Choose the start-of-run pacts before injecting the synthetic later
+   // build, honoring all earned sequential selections just like the game.
+   const prepared=r.balls;r.balls=[];
+   for(let i=0;i<3;i++){
+     const offers=C.omenDeal(r);if(!offers.length)break;
+     const omen=['spectrum','herbal','blast','twin','focus','solitary','trader'].find(k=>offers.includes(k))||offers[0];
+     if(!C.chooseOmen(r,omen))throw Error('invalid omen selection');
+   }
+   if(row!==0)r.balls=prepared;
    if(row===0){
-     r.balls=[];
      while(r.balls.length<C.initialBallCount(r)){
        const q=C.initialBallChoices(r)[0];if(!q||!C.chooseInitialBall(r,q.b))throw Error('invalid initial orb');
      }
