@@ -29,7 +29,18 @@ async function drive(soft,forms,char,captureName){
  let result,seen=[];let B=await start({soft,forms,char,done:x=>result=x,seen:x=>seen.push(x)});
  assert.equal(B.bossKey,'boss_mirror_0');assert.equal(B.t,0);assert.equal(live(B).length,0);assert.equal(B.warn.length,0);assert(B.mirrorTrial);
  step(35);assert.equal(B.t,0);assert.equal(B.eb.length,0);capture(captureName+'-intro');
- until(()=>B.state==='play');assert.equal(B.t,0);assert.equal(B.boss,null);assert.equal(B.morph,null);assert.deepEqual(copy(B.mirrorTrial.history),[1]);
+ const initHp=B.hp,initInv=B.p.inv,initBomb=B.bombs_left,initItems=copy(B.run.items);
+ until(()=>B.mirrorTrial.opening);const opening=B.mirrorTrial.opening,planned=copy(opening.clone);
+ assert.equal(B.state,'intro');assert.equal(B.boss,null);assert.equal(B.en.length,0);assert.equal(B.warn.length,0);
+ assert(Math.hypot(opening.boss[0]-opening.clone[0],opening.boss[1]-opening.clone[1])>=2.55);
+ assert.equal(B.t,0);assert.equal(B.hp,initHp);assert.equal(B.p.inv,initInv);assert.equal(B.bombs_left,initBomb);
+ step(Math.max(2,Math.floor(opening.dur*60*.22)));capture(captureName+'-summon-boss');assert(!opening.cast);
+ step(Math.floor(opening.dur*60*.35));capture(captureName+'-summon-light');assert(opening.cast);assert.equal(B.en.length,0);assert.equal(B.eb.length,0);
+ Bt.bomb();assert.equal(Bt.roll(1,0),false);Bt.useItem(0,'drink');assert.deepEqual(copy(B.run.items),initItems);assert.equal(B.bombs_left,initBomb);assert.equal(B.hp,initHp);assert.equal(B.t,0);
+ step(Math.floor(opening.dur*60*.24));capture(captureName+'-summon-arrives');assert(opening.arrived);
+ assert.equal(B.state,'intro');assert.equal(B.boss,null);assert.equal(B.en.length,0);assert.equal(B.t,0);assert.equal(B.p.inv,initInv);assert.equal(seen.length,0);
+
+ until(()=>B.state==='play');assert.equal(B.t,0);assert.equal(B.boss,null);assert.equal(B.morph,null);assert.deepEqual(copy(B.mirrorTrial.history),[1]);assert(opening.done);assert.deepEqual([B.en[0].x,B.en[0].y],planned);assert(B.st>=.25,'do not repeat cut-in');
  const hp=B.hp,bombs=B.bombs_left,coins=B.coins;
  const plan=B.mirrorTrial.build.map(q=>({form:q.form,img:q.img,els:copy(q.els)})),expected=B.slots.map(q=>({form:q.s.form,img:q.s.img,els:copy(q.s.els)}));assert.deepEqual(copy(plan),copy(expected));
  for(const [stage,n] of [1,3,5].entries()){
@@ -63,5 +74,7 @@ async function drive(soft,forms,char,captureName){
  until(()=>e.mirrorTell,240);const tell=e.mirrorTell;assert.equal(tell.form,'beam');const fixed=[tell.x,tell.y,tell.rays[0].x,tell.rays[0].y];B.bot=(_,mv)=>mv([1,0]);step(30);B.bot=null;assert.deepEqual([tell.x,tell.y,tell.rays[0].x,tell.rays[0].y],fixed);until(()=>!e.mirrorTell);assert.equal(B.hp,70,'walking away avoids actual beam');
  B.p.x=5.5;B.p.y=9.5;e.x=5.5;e.y=5.5;e.cd=0;B.mirrorTrial.next=0;B.p.inv=0;B.eb=[];B.hz=[];until(()=>e.mirrorTell,240);until(()=>!e.mirrorTell,180);assert(B.hp<70,'standing on announced ray deals real damage');Bt.stop();console.log('PASS real walking escape and stationary beam damage');
  const repeat=[];for(const soft of [false,true]){const X=await start({char:'goggle',forms:['wave','fire'],seed:77,soft});until(()=>X.state==='play');const positions=live(X).map(e=>[e.x,e.y,e.hp,e.img]);until(()=>X.mirrorTrial.casts.length,600);repeat.push({positions,first:copy(X.mirrorTrial.casts[0])});Bt.stop();}assert.deepEqual(repeat[0],repeat[1]);console.log('PASS deterministic reload and soft-mode equal first clone and attack');
+ const S=await start({seed:96,soft:false});step(24);handlers.pointerdown({pointerId:1,pointerType:'touch',clientX:195,clientY:400,preventDefault:noop});until(()=>S.mirrorTrial.opening,60);const q=S.mirrorTrial.opening;
+ step(24);handlers.pointerdown({pointerId:1,pointerType:'touch',clientX:195,clientY:400,preventDefault:noop});until(()=>S.state==='play',12);assert(q.done&&q.cast&&q.arrived);assert.equal(S.t,0);assert.equal(S.en.length,1);assert.equal(S.boss,null);assert.equal(S.eb.length,0);assert.equal(S.q.length,0);Bt.stop();console.log('PASS cut-in and summon touch skip never releases a shot');
  const run=await start({bossKey:'el_l3_exile'});assert(!run.mirrorTrial);assert(run.warn.length);Bt.stop();console.log('PASS rare replacement unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1});

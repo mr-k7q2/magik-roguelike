@@ -3563,13 +3563,57 @@ function mirrorSpots(n){
   }
   return out;
 }
+// The cut-in is followed by a field-space summoning shot, not a live enemy.
+// These positions and the cinematic clock are deliberately outside B.en/B.t.
+function mirrorOpeningBegin(){
+  const p=B.p,boss=nearestFloor(5.5,3.5,.46),legal=floorSpots(.34).filter(([x,y])=>hyp(x-boss[0],y-boss[1])>=2.55&&hyp(x-p.x,y-p.y)>3.2);
+  const pool=legal.length?legal:mirrorSpots(1);
+  const clone=pool.slice().sort((a,b)=>hyp(a[0]-5.5,a[1]-6.5)-hyp(b[0]-5.5,b[1]-6.5))[0];
+  B.mirrorTrial.opening={t:0,dur:set.soft?.64:1.60,boss,clone,cast:false,arrived:false,done:false};
+}
+function mirrorOpeningStep(dt){
+  const q=B.mirrorTrial.opening;q.t=Math.min(q.dur,q.t+dt);const u=q.t/q.dur;
+  if(!q.cast&&u>=.30){q.cast=true;se('tel');}
+  if(!q.arrived&&u>=.63){q.arrived=true;se('appear');}
+  if(u>=1){q.done=true;return true;}return false;
+}
+function mirrorOpeningDraw(q){
+  const u=clamp(q.t/q.dur,0,1),[bx,by]=q.boss,[cx,cy]=q.clone,boss=IMG[B.bossKey],hero=IMG[B.hk],shard=IMG.mirror_shard;
+  const bossA=clamp(u/.12,0,1)*(1-clamp((u-.76)/.24,0,1)),cloneA=clamp((u-.54)/.25,0,1);
+  g.save();g.fillStyle='#171020';g.globalAlpha=.23*Math.min(1,u*9,(1-u)*7);g.fillRect(0,0,W,H);g.restore();
+  // Original authored boss sprite is a visual subject only. Both figures sit
+  // on their actual arena floor positions; no full-screen illustration warp.
+  if(boss?.width&&bossA>0){reflect(boss,bx,by,2.75,-1,.24*bossA);rider(boss,bx,by,2.75,-1,0,0,{a:bossA,up:0});}
+  if(hero?.width&&cloneA>0){const im=tint(B.hk,'rgba(108,167,218,.28)');reflect(hero,cx,cy,1.62,1,.22*cloneA);rider(im,cx,cy,1.62,1,0,0,{a:.85*cloneA,up:0});const first=B.mirrorTrial.build[0],orb=first&&IMG[first.img];if(orb?.width){const w=T*.36,h=w*orb.height/orb.width;g.save();g.globalAlpha=.92*cloneA;g.drawImage(orb,X(cx+.38)-w/2,Y(cy-1.62*.55)-h/2,w,h);g.restore();}}
+  // Clay shards and small textured luminous flecks travel from the boss's
+  // hand height to the exact new reflection, with staggered irregular arcs.
+  // The effect is purely visual and never creates damage, hazards or bullets.
+  if(shard?.width&&u>=.28&&u<=.96){
+    const count=set.soft?4:12,flow=clamp((u-.28)/.50,0,1);
+    for(let i=0;i<count;i++){
+      const phase=clamp(flow*1.65-i*.065,0,1),a=Math.sin(phase*Math.PI)*Math.min(1,(1-u)*10);
+      if(a<=0)continue;
+      const x=bx+(cx-bx)*phase+Math.sin(phase*Math.PI)*Math.sin(i*2.39)*.55;
+      const y=by-1.0+(cy-.78-(by-1.0))*phase+Math.sin(phase*Math.PI)*Math.cos(i*2.39)*.24;
+      const z=T*(.27+(i%3)*.08);g.save();g.translate(X(x),Y(y));g.globalAlpha=a*.94;g.rotate(set.soft?i*.22:i*.68+phase*1.5);g.drawImage(shard,-z/2,-z*shard.height/shard.width/2,z,z*shard.height/shard.width);g.restore();
+      warningSparkPx(X(x),Y(y),T*.43,'#d3f0ff',a*.92,i*.7);
+    }
+  }
+  // Last sparks leave the exact boss position as the art fades; keep the
+  // summoned clone fully visible and ready to become the sole live enemy.
+  if(u>.76&&shard?.width){for(let i=0;i<(set.soft?3:6);i++){
+    const f=clamp((u-.76)/.24,0,1),a=i*2.399,z=T*.20;
+    g.save();g.globalAlpha=(1-f)*.75;g.translate(X(bx+Math.cos(a)*f*.55),Y(by-1.2+Math.sin(a)*f*.65));g.rotate(a);g.drawImage(shard,-z/2,-z*shard.height/shard.width/2,z,z*shard.height/shard.width);g.restore();
+  }}
+}
+
 function mirrorStartWave(stage){
   const m=B.mirrorTrial;m.stage=stage;m.next=B.t+1.2;m.bombUsed=false;m.bombAt=B.t+8;m.history.push(stage===3?0:MIRROR_COUNTS[stage]);B.p.inv=Math.max(B.p.inv,.85);
   if(stage===3){B.morph=m.morph;B.morph.wait=2.8;spawnWave();B.pT=3;B.kT=5;B.hexTrialAt=B.t+7;se('boss');return;}
-  const spots=mirrorSpots(MIRROR_COUNTS[stage]);
+  const spots=stage===0&&m.opening?[m.opening.clone]:mirrorSpots(MIRROR_COUNTS[stage]);
   for(let i=0;i<spots.length;i++){
     const [x,y]=spots[i],e=addEnemy({mirrorClone:true,index:i,stage},x,y,true);
-    e.born=.2;fx('fx_smoke',x,y-.35,1.3,.5);
+    e.born=.2;if(!(stage===0&&m.opening?.done))fx('fx_smoke',x,y-.35,1.3,.5);
   }
 }
 function mirrorBeginChange(){
@@ -5103,7 +5147,14 @@ function tick(dt){
   // unopened spawn warnings, invulnerability, shot queue and combat RNG.
   if(B.state==='intro'){
     B.st+=dt;
-    if(B.st>introT()){B.state='play';B.st=0;clearInput();if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0);
+    if(B.st>introT()){
+      // Keep intro state (and all combat clocks) frozen through the visible
+      // original boss summoning shot. It never enters the enemy roster.
+      if(B.mirrorTrial&&!B.mirrorTrial.history.length){
+        if(!B.mirrorTrial.opening){mirrorOpeningBegin();return;}
+        if(!mirrorOpeningStep(dt))return;
+      }
+      B.state='play';B.st=B.mirrorTrial?.opening?.done ? .3 : 0;clearInput();if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0);
       const ks=C.takePreDrinks(B.run),items=C.takePreItems(B.run);
       if(ks.length||items.length){if(B.o.onPreparedDrinks)B.o.onPreparedDrinks();for(const k of ks)DRINK[k]();for(const k of items){USE[k]();B.used=(B.used||[]).concat('use:'+k);if(B.o.onSeen)B.o.onSeen('it_'+k);}B.txt.push({x:B.p.x,y:B.p.y-1.6,t:0,v:ks.length&&items.length?'薬・アイテム発動！':items.length?'アイテム発動！':'薬発動！',w:1,col:'#ffe27a'});hud();}
     }
@@ -5639,7 +5690,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   // 次のノヴァの開口：緑の粘土光を、弾が出ない角度へ置く。既存の弾や壁を消す効果はない。
   for(const e of B.en){const a=e.act;if(a?.k!=='sp_ow_nova'||!Number.isFinite(a.gap))continue;const ang=a.gap+(a.n||0)*.28,len=Math.min(4,quakeWall(e.x,e.y,ang,4));if(len>.3){shLine('fx_ebeam_sheet',2,'#8cffc3',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,.18,.85,.48);}}
   // ねらいの線
-  if (B.state === 'play' || B.state === 'intro'){ let x = p.x, y = p.y, vx = Math.cos(B.aim) * .42, vy = Math.sin(B.aim) * .42, bn = 1; for (let i = 0; i < 26; i++){ let nx = x + vx, ny = y + vy; if (solid(nx, ny)) { if (bn-- <= 0) break; const a = solid(nx, y), c = solid(x, ny); if (a || !c) vx = -vx; if (c || !a) vy = -vy; continue; } x = nx; y = ny; if (i > 1) { shDraw('fx_clay_spark',0,null,X(x),Y(y-LIFT),T*.16,.5,.5,i*.27,.75*(1-i/27)); } } g.globalAlpha = 1; }
+  if (B.state === 'play' || B.state === 'intro'&&!B.mirrorTrial?.opening){ let x = p.x, y = p.y, vx = Math.cos(B.aim) * .42, vy = Math.sin(B.aim) * .42, bn = 1; for (let i = 0; i < 26; i++){ let nx = x + vx, ny = y + vy; if (solid(nx, ny)) { if (bn-- <= 0) break; const a = solid(nx, y), c = solid(x, ny); if (a || !c) vx = -vx; if (c || !a) vy = -vy; continue; } x = nx; y = ny; if (i > 1) { shDraw('fx_clay_spark',0,null,X(x),Y(y-LIFT),T*.16,.5,.5,i*.27,.75*(1-i/27)); } } g.globalAlpha = 1; }
   if (mir) { const s = IMG.mirror_shard; for (let i = 0; i < 6; i++){ const a = B.t * (.16 + i * .03) + i * 1.9, z = T * (.5 + i % 3 * .28); g.save(); g.globalAlpha = .2; g.translate(X(CO / 2 + Math.cos(a) * (2.4 + i * .3)), Y(RO / 2 + Math.sin(a * .8) * (4 + i * .5))); g.rotate(a * 2); g.drawImage(s, -z / 2, -z / 2, z, z * s.height / s.width); g.restore(); } for (const e of B.en) if (IMG[e.img] && !e.under) reflect(IMG[rarePose(e)], e.x, e.y, e.h, e.face, e.ghost ? .12 : .3); /* 読みこみ中の絵は、うつさない */ reflect(B.p.hurt > 0 ? IMG[B.hk + '_hurt']||IMG[B.hk] : IMG[B.hk], p.x, p.y, 1.62, p.face, .36); }
   if (pw('metal')) glow('#dfe8f2', B.p.x, B.p.y - .5, .9, .38 + .12 * Math.sin(B.t * 10)); if (pw('fire')) glow('#ff8a3a', B.p.x, B.p.y - .4, .8, .35); if (pw('spd')) glow('#9affc0', B.p.x, B.p.y + .1, .6, .35); if (pw('dbl')) glow('#ffd8f0', B.p.x, B.p.y - .5, .6, .3); if (B.stopT > 0) glow('#bfe6ff', B.p.x, B.p.y - .5, 1.2, .25); if (pw('star')) glow(['#ff6a6a', '#ffd84a', '#7dff9a', '#7ab8ff', '#e08aff'][Math.floor(B.t * 12) % 5], B.p.x, B.p.y - .5, .9, .32); if (pw('magnet')) glow('#ffb0d0', B.p.x, B.p.y - .3, .7, .3); if (pw('gold')) glow('#ffd24a', B.p.x, B.p.y - .5, .7, .35); if (pw('curse')) glow('#b07ae0', B.p.x, B.p.y - .3, .6, .25);
   if (B.pk) for (const h of B.pk) { const im = IMG[PK[h.k || 'heal'].img]; if (!im || (h.t > 9.5 && Math.floor(h.t * 8) % 2)) continue; if (h.k && h.k !== 'heal') glow('#fff3a0', h.x, h.y - .45, .5, .45 + .2 * Math.sin(h.t * 6)); const w = (h.k && h.k !== 'heal' ? .74 : .62) * Math.min(1, h.t * 5), hh = w * im.height / im.width, bob = Math.sin(h.t * 4) * .08; g.globalAlpha = .35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(X(h.x), Y(h.y + .1), T * .22, T * .08, 0, 0, TAU); g.fill(); g.globalAlpha = 1; g.drawImage(im, X(h.x - w / 2), Y(h.y - .2 + bob) - hh * T, w * T, hh * T); } /* 回復のハート（12秒で消える。最後は点滅） */
@@ -5701,7 +5752,8 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
     const im=IMG[k<.48?q.img:B.phase2Def.img];if(im){const h=Math.min(H*.37,W*.65,W*.84*im.height/im.width),w=h*im.width/im.height;g.globalAlpha=Math.max(.15,Math.abs(k-.48)*2);g.drawImage(im,cx-w/2,cy-h/2,w,h);}
     g.globalAlpha=1;sprAt('第二形態',Math.round(Math.min(W*.065,34)),'#fff0c8',3,cx,cy+Math.min(H*.22,W*.39));g.restore();
   }
-  if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
+  if(B.state==='intro'&&B.mirrorTrial?.opening)mirrorOpeningDraw(B.mirrorTrial.opening);
+  else if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
   if (B.rare) rareDrawOver();
   pinchDraw();
   if (B.chants && B.chants.length) chantDraw();
@@ -5865,7 +5917,7 @@ function rollTo(x, y){ if (!B) return; const wx = (x - OX) / T, wy = (y - OY) / 
 let lastTap = null, lastTap2 = null;
 function setAim(x, y){ const wx = (x - OX) / T, wy = (y - OY) / T + LIFT; if (hyp(wx - B.p.x, wy - B.p.y) > .25) B.aim = Math.atan2(wy - B.p.y, wx - B.p.x); }
 function tapAt(x, y, hold, id){ setAim(x, y); aimPt = {x, y, t0: B.t, hold, id}; if (!set.auto) volley(); }
-cv.addEventListener('pointerdown', e => { if (!B || paused) return; if(B.state==='intro'){if(B.title&&B.st>.3)B.st=Math.max(B.st,introT()-.05);e.preventDefault();return;} if(B.state!=='play')return; B.tapT = B.t; /* タップ・クリックした時刻（放浪者に「ねらって攻撃した」かの判定。マウスを動かすだけでは数えない） */ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (e.button === 0) { mouse.down = true; tapAt(e.clientX, e.clientY, false); } return; } mouse.on = false;
+cv.addEventListener('pointerdown', e => { if (!B || paused) return; if(B.state==='intro'){const q=B.mirrorTrial?.opening;if(q){if(q.t>=Math.min(.35,q.dur*.5))q.t=Math.max(q.t,q.dur-.05);}else if(B.title&&B.st>.3)B.st=Math.max(B.st,introT()-.05);e.preventDefault();return;} if(B.state!=='play')return; B.tapT = B.t; /* タップ・クリックした時刻（放浪者に「ねらって攻撃した」かの判定。マウスを動かすだけでは数えない） */ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (e.button === 0) { mouse.down = true; tapAt(e.clientX, e.clientY, false); } return; } mouse.on = false;
   if (!mv) mv = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), drag: false}; else { const now = performance.now(); if (lastTap2 && now - lastTap2.t < 420 && hyp(e.clientX - lastTap2.x, e.clientY - lastTap2.y) < 130) { lastTap2 = null; roll(0, 0); } else { lastTap2 = {t: now, x: e.clientX, y: e.clientY}; } tapAt(e.clientX, e.clientY, true, e.pointerId); } }); /* 移動しながら、2本目の指で2回タップすると回る */
 cv.addEventListener('pointermove', e => { if (!B||paused||B.state!=='play') return; if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; return; } if (mv && e.pointerId === mv.id) { mv.x = e.clientX; mv.y = e.clientY; if (!mv.drag && hyp(mv.x - mv.sx, mv.y - mv.sy) > 11) mv.drag = true; } else if (aimPt && aimPt.id === e.pointerId) { aimPt.x = e.clientX; aimPt.y = e.clientY; } });
 const up = e => { if (e.pointerType === 'mouse') { mouse.down = false; return; } if (mv && e.pointerId === mv.id) { if (!mv.drag && B && !paused && e.type === 'pointerup') { const now = performance.now(); if (lastTap && now - lastTap.t < 320 && hyp(e.clientX - lastTap.x, e.clientY - lastTap.y) < 60) { rollTo(e.clientX, e.clientY); lastTap = null; } else { lastTap = {t: now, x: e.clientX, y: e.clientY}; tapAt(e.clientX, e.clientY, false); } } mv = null; } else if (aimPt && aimPt.id === e.pointerId) aimPt.hold = false; };
