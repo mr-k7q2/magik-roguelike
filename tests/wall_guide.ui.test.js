@@ -25,7 +25,7 @@ for(const firstRun of [false,true]){
   assert(!modal.hidden);assert(modal.innerHTML.includes('<b>'+titles[i]+'</b>'),modal.innerHTML);
   assert.equal((modal.innerHTML.match(/<i class="/g)||[]).length,6);
   if(i===2){
-   for(const part of ['玉を3回','小玉なら6回','爆弾の爆発でも一度','金貨やアイテム','外壁や丈夫な壁は壊せない'])assert(modal.innerHTML.includes(part),part);
+   for(const part of ['通常の玉が3回','小玉が6回','爆弾なら一撃','金貨やアイテム','外壁など丈夫な壁は壊せない'])assert(modal.innerHTML.includes(part),part);
    assert(modal.innerHTML.includes(D.assetUrl('tu_wall')));
   }
   t.els.get('nx').onclick();

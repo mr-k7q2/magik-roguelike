@@ -34,7 +34,7 @@ with sync_playwright() as pw:
         page.locator('#nx').tap()
         assert page.locator('#modal p.say b').inner_text()=='壁を壊す'
         copy=page.locator('#modal p.say small').inner_text()
-        for phrase in ('玉を3回','小玉なら6回','爆弾の爆発でも一度','金貨やアイテム','外壁や丈夫な壁は壊せない'):
+        for phrase in ('通常の玉が3回','小玉が6回','爆弾なら一撃','金貨やアイテム','外壁など丈夫な壁は壊せない'):
             assert phrase in copy,copy
         assert page.locator('#modal .dots i').count()==6
         assert page.locator('#modal .tut').get_attribute('src').startswith('assets/tu_wall.webp')
