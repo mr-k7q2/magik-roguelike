@@ -3419,7 +3419,7 @@ function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
     else shoot(e.x,e.y,ang,3.3);
     return;
   }
-  if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of (B.co.id==='desert'&&B.li<2&&!B.hard?[-.70,-.35,0,.35,.70]:[-.28,0,.28])) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
+  if (m === 'single') shoot(e.x, e.y, a, 3.3); if (m === 'bounce') shoot(e.x, e.y, a, 3.4, {bn: 2}); if (m === 'fan') for (const d of (B.co.id==='desert'&&B.li<2&&!B.hard?(B.li===0&&!B.lab&&!B.rift?[-1.05,-.70,-.35,0,.35,.70,1.05]:[-.70,-.35,0,.35,.70]):[-.28,0,.28])) shoot(e.x, e.y, a + d, 3.1, {dmg: 8});
   if (m === 'slow') { shoot(e.x, e.y, a, 2.7, {slow: 1, r: .17}); shoot(e.x, e.y, a + rnd(-.5, .5), 3.3, {slow: 1});if(B.co.id==='glacier'&&B.li<2&&!B.hard)for(const d of [-.92,-.60,-.30,.30,.60,.92])shoot(e.x,e.y,a+d,2.65,{slow:1,dmg:7}); } if (m === 'burst') e.burst = {n: 3, t: 0}; if (m === 'twin') { shoot(e.x, e.y, a, 3.3, {l: 6}); shoot(e.x, e.y, Math.PI - a, 3.3, {bn: 1, l: 6}); } if (m === 'home') shoot(e.x, e.y, a, 2.6, {home: 1.3, r: .16, l: 5}); if (m === 'trap') { zone(clamp(B.p.x + rnd(-.6, .6), 1.5, CO - 1.5), clamp(B.p.y + rnd(-.6, .6), 1.5, RO - 1.5), .95, 1.0, .3, 10, hzK()); shoot(e.x, e.y, a, 2.9); } }
 function newGoal(e){ // 撃ちやすい場所へ動く
   let b = null, bs = -1e9; for (let i = 0; i < 14; i++){ const x = 1.5 + Math.floor(rnd(CO - 2)), y = 1.5 + Math.floor(rnd(RO - 2)); if (solid(x, y)) continue; const d = hyp(x - B.p.x, y - B.p.y), s = -Math.abs(d - (e.big ? 5 : 5.5)) - hyp(x - e.x, y - e.y) * .35 + (los(x, y, B.p.x, B.p.y) ? 2 : 0) + rnd(1.5); if (s > bs) { bs = s; b = [x, y]; } }
@@ -3507,15 +3507,15 @@ const desertWave = e => B.co.id==='desert'&&B.li<2&&!B.hard&&!B.lab&&!B.rift&&!e
 const owEarlyWave=e=>B.co.id==='overworld'&&!B.hard&&B.depth===1&&B.kind==='battle'&&!B.lab&&!B.rift&&desertCaster(e)&&B.en.find(desertCaster)===e;
 function waveStep(e, dt){
   if(B.co.id==='overworld'&&B.depth>=3&&B.rw?.some(w=>w.owTerrain&&!w.cancel&&w.r<w.maxR))return;
-  const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), sandMob=sand&&!e.big&&!e.boss, pressure=hardPulse(e), entry=entryWave(e), ow=owEarlyWave(e), wave=ow?{v:5.9}:entry?{v:5.8}:pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:sandMob?5.0:(B.li===0?5.7:6.3)}:B.T?.wave;
+  const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), sandMob=sand&&!e.big&&!e.boss, pressure=hardPulse(e), entry=entryWave(e), ow=owEarlyWave(e), wave=ow?{v:5.9}:entry?{v:5.8}:pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:sandMob?(B.li===0?5.6:5.0):(B.li===0?5.7:6.3)}:B.T?.wave;
   if (!wave || (!sand&&!pressure&&!entry&&!ow&&!B.T) || (!e.boss&&!space&&!sand&&!pressure&&!entry&&!ow) || e.dead || e.down > B.t) return;
   if (e.wvW) return;
-  e.wvC = (e.wvC ?? (ow?2.5:entry?(forestEntry()?(normal?2.0:2.4):(normal?3.3:3.5)):pressure?2.2:sand?(sandMob?2.5:2.0):space?3:5)) - dt*(e.apexRage?1.35:1);
+  e.wvC = (e.wvC ?? (ow?2.5:entry?(forestEntry()?(normal?2.0:2.4):(normal?3.3:3.5)):pressure?2.2:sand?(sandMob?(B.li===0?2.4:2.5):2.0):space?3:5)) - dt*(e.apexRage?1.35:1);
   if (e.wvC <= 0 && !((space||pressure||entry)&&(e.waveClear>B.t||e.wind>0||B.rw?.some(w=>(w.space||w.pressure||w.entry)&&!w.cancel&&w.r<(w.maxR||WAVE_MAX)))) && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
     if(ow&&(e.wind>0||e.rs||e.waveClear>B.t||(B.rw||[]).some(w=>w.ow&&!w.cancel&&w.r<w.maxR)))return;
     if(sand&&((sandMob&&(e.wind>0||e.rs||e.waveClear>B.t))||(B.rw||[]).some(w=>w.sand&&!w.cancel&&(sandMob||!w.hit)&&w.r<w.maxR)))return;
-    e.wvC = ow?6.2:entry?(forestEntry()?5.2:7.5):pressure?(normal?4.3:5.0):sand?(sandMob?4.7:B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
-    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:ow?17:entry?(forestEntry()?(normal?(B.li===0?15:18):22):(normal?(B.li===0?10:12):16)):pressure?(normal?20:27):sand?(sandMob?17:23):space?(normal?16:28):e.apexRage?18:14,space,sand,sandMob,pressure,entry,ow,th:.55,maxR:ow?12:sand?(sandMob?7.8:12):WAVE_MAX,hit:false,live:false});
+    e.wvC = ow?6.2:entry?(forestEntry()?5.2:7.5):pressure?(normal?4.3:5.0):sand?(sandMob?(B.li===0?4.2:4.7):B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
+    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:ow?17:entry?(forestEntry()?(normal?(B.li===0?15:18):22):(normal?(B.li===0?10:12):16)):pressure?(normal?20:27):sand?(sandMob?17:23):space?(normal?16:28):e.apexRage?18:14,space,sand,sandMob,pressure,entry,ow,th:.55,maxR:ow?12:sand?(sandMob?(B.li===0?10.0:7.8):12):WAVE_MAX,hit:false,live:false});
     if(sand&&!e.sandTold&&B.txt.length<40){e.sandTold=true;B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'砂嵐の輪',w:1,col:'#ffdf8c'});}
     se('tel'); e.hit = .25;
   }

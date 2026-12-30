@@ -86,7 +86,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
     Bt.tick(1/60);
     if(layer===3){assert(!B.rw?.some(w=>w.sandMob));Bt.stop();continue;}
     const w=B.rw.find(w=>w.sandMob);assert(w&&w.owner===e);assert.equal(B.rw.filter(q=>q.sandMob).length,1);
-    assert.equal(w.maxR,7.8);assert.equal(w.v,5);assert.equal(w.dmg,17);const oldHp=B.hp;
+    assert.equal(w.maxR,layer===1?10:7.8);assert.equal(w.v,layer===1?5.6:5);assert.equal(w.dmg,17);assert.equal(e.wvC,layer===1?4.2:4.7);const oldHp=B.hp;
     e.cd=0;for(let i=0;i<45;i++)Bt.tick(1/60);
     assert(!w.live);assert.equal(B.hp,oldHp);assert.equal(B.eb.length,0,'casting shooter does not also fire');Bt.draw();
     e.dead=true;e.hp=0;Bt.tick(1/60);
@@ -100,6 +100,18 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
     Bt.tick(1/60);const w=B.rw.find(q=>q.sandMob);assert(w&&w.owner===e);
     e.cd=0;for(let i=0;i<50;i++)Bt.tick(1/60);
     assert(!w.live);assert.equal(B.hz.length,0,'mortar cannot overlay a floor hazard during its wave preview');
+    Bt.stop();
+  }
+  // Desert layer-1 fan has additional outer bullets, preserving the original
+  // .35 rad gap and 8 damage. Later layers retain existing counts.
+  for(const depth of [1,2,3]){
+    const B=await start('desert',depth,false);B.en=[];const e=Bt.addEnemy('shot',5.5,5.5);
+    e.d={...e.d,pat:'fan'};e.hp=e.max=10000;e.born=3;e.wind=.001;e.cd=0;e.wvC=1000;e.goal=[e.x,e.y];e.spd=0;e.sks=[];B.t=1;
+    Bt.tick(1/60);assert.equal(B.eb.length,depth===1?7:depth===2?5:3);
+    if(depth<3){const first=Math.atan2(B.eb[0].vy,B.eb[0].vx);for(let i=1;i<B.eb.length;i++){
+      const a=Math.atan2(B.eb[i].vy,B.eb[i].vx),delta=Math.atan2(Math.sin(a-first),Math.cos(a-first));
+      assert(Math.abs(delta-i*.35)<1e-6);assert.equal(B.eb[i].dmg,8);
+    }}
     Bt.stop();
   }
   // Basic glacier snow casters gain a wider spaced 8-shot spread only in the first two normal layers.
