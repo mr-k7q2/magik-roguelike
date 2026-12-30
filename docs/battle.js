@@ -2530,6 +2530,100 @@ function satelliteGuard(b,ox,oy){
   }
   return false;
 }
+// Mirror color on a non-ball shape: use its actual live collision path, not a
+// screen-wide aura. One primary cast can cancel at most three ordinary shots.
+// Mirrors on ordinary returning balls retain their established behavior.
+const MIRROR_FORM_LIMIT=3,MIRROR_FORM_CD=.12;
+const mirrorFormEligible=f=>!!f?.s?.mirror&&!f.s.newE64&&!f.mini&&!f.rankExtra&&!f.dead;
+function mirrorFormBefore(){
+  return [...(B.fm||[]),...(B.eggs||[])].filter(mirrorFormEligible).map(f=>({f,
+    x:f.k==='wave'?(f.fx??f.ox):f.x,y:f.k==='wave'?(f.fy??f.oy):f.y,
+    rad:f.rad||0,boltStruck:!!f.boltStruck,state:f.state,t:f.t}));
+}
+function mirrorFormAfter(old){
+  // A shape spawned by another primary attack is included only on its first real
+  // movement tick, never by a speculative hitbox. Native satellite nodes remain separate.
+  B.mirrorContacts=old.filter(q=>{
+    const f=q.f;if(!mirrorFormEligible(f))return false;
+    if(f.k==='sat')return false;
+    if(f.k==='bolt')return !q.boltStruck&&f.boltStruck&&f.boltImpacts?.length;
+    if(q.t>=f.l||f.k==='beam'&&q.t>=(f.beamLive||.6))return false;
+    if(f.k==='egg')return q.state==='flight'&&Number.isFinite(f.x)&&Number.isFinite(f.y);
+    return true;
+  });
+}
+function mirrorSegDistance(ax,ay,bx,by,cx,cy,dx,dy){
+  // Segment crossing plus endpoint distances also works for stationary shots.
+  const cross=(x,y,u,v)=>x*v-y*u,u=bx-ax,v=by-ay,w=dx-cx,z=dy-cy,den=cross(u,v,w,z);
+  if(Math.abs(den)>1e-9){const i=cross(cx-ax,cy-ay,w,z)/den,j=cross(cx-ax,cy-ay,u,v)/den;if(i>=0&&i<=1&&j>=0&&j<=1)return 0;}
+  return Math.min(segD(ax,ay,cx,cy,dx,dy),segD(bx,by,cx,cy,dx,dy),segD(cx,cy,ax,ay,bx,by),segD(dx,dy,ax,ay,bx,by));
+}
+function mirrorPathTouches(b,ox,oy,ax,ay,bx,by,r){
+  if(![ax,ay,bx,by,r].every(Number.isFinite)||mirrorSegDistance(ox,oy,b.x,b.y,ax,ay,bx,by)>r+b.r)return false;
+  // Test the nearest point on each real path; do not borrow a nearby attack through a wall.
+  const d=(bx-ax)**2+(by-ay)**2,u=d?clamp(((b.x-ax)*(bx-ax)+(b.y-ay)*(by-ay))/d,0,1):0;
+  return los(ax+(bx-ax)*u,ay+(by-ay)*u,b.x,b.y);
+}
+function mirrorShapeTouches(q,b,ox,oy){
+  const f=q.f,R=f.range||orbRange(f.s),path=(a,c,d,e,r)=>mirrorPathTouches(b,ox,oy,a,c,d,e,r);
+  if(f.k==='beam'){
+    const w=beamHalfWidth(f);
+    return f.pts.some(([x,y],i)=>i>0&&path(...f.pts[i-1],x,y,w));
+  }
+  if(f.k==='bolt')return f.boltImpacts.some(p=>path(p.x,p.y,p.x,p.y,.34*R));
+  if(f.k==='aura')return path(f.x,f.y,f.x,f.y,f.r);
+  if(f.k==='quake'){
+    // Same angular ray stops as enemy damage; never across a blocked ray.
+    const count=f.rays.length,da=2*f.half/(count-1),hits=(x,y)=>{
+      const dx=x-f.ox,dy=y-f.oy,d=hyp(dx,dy),a=Math.atan2(dy,dx),off=Math.atan2(Math.sin(a-f.a),Math.cos(a-f.a));
+      const o=clamp(off,-f.half,f.half),angle=f.a+o,dr=off-o;
+      const u=clamp((o+f.half)/da,0,count-1),stop=Math.min(f.rays[Math.floor(u)],f.rays[Math.ceil(u)]),reach=Math.min(f.rad,stop);
+      if((!f.fullCircle&&Math.abs(off)>Math.PI/2)||reach<q.rad-f.th||stop===0||d>reach+f.th+b.r)return false;
+      const along=d*Math.cos(dr),side=d*Math.sin(dr),rr=clamp(along,Math.min(q.rad,reach),reach);
+      return hyp(along-rr,side)<f.th+b.r&&quakeWall(f.ox,f.oy,a,d)===Infinity&&d<=stop+b.r;
+    };
+    return [0,.25,.5,.75,1].some(t=>hits(ox+(b.x-ox)*t,oy+(b.y-oy)*t));
+  }
+  if(f.k==='wave'){
+    // Wave front, including the visible width, rather than the center of the caster.
+    const x=f.fx,y=f.fy,w=f.w;
+    if(![x,y,w].every(Number.isFinite)||solid(x,y))return false;
+    return path(x-f.vy*w,y+f.vx*w,x+f.vy*w,y-f.vx*w,.5*R);
+  }
+  if(f.k==='tornado')return path(q.x,q.y,f.x,f.y,(f.mini?.7:1.1)*R);
+  if(f.k==='chain'||f.k==='spin')return path(q.x,q.y,f.x,f.y,.45*R);
+  if(f.k==='virus'||f.k==='egg')return path(q.x,q.y,f.x,f.y,f.r||.18*R);
+  return false;
+}
+function mirrorFormAbsorb(f,b,cd=MIRROR_FORM_CD){
+  if((f.mirrorFormBlocks||0)>=MIRROR_FORM_LIMIT||(f.mirrorFormNext||0)>B.t)return false;
+  f.mirrorFormBlocks=(f.mirrorFormBlocks||0)+1;f.mirrorFormNext=B.t+cd;
+  b.dead=true;B.mirK=(B.mirK||0)+1;B.mirrorFormBlocks=(B.mirrorFormBlocks||0)+1;
+  g4Emit('absorb',f.s,f,{q:b,x:b.x,y:b.y});
+  if(f.s.reversalShield)reversalCharge(f.s,b.x,b.y);
+  if(f.s.maze){const q=nearEn(b.x,b.y,99)[0];if(q)shard(b.x,b.y,Math.atan2(q.y-b.y,q.x-b.x),1.2,f.s);}
+  if(B.fx.length<240)B.fx.push({k:'pop',x:b.x,y:b.y,t:0,l:.16,r:.30,col:'#f0d060'});
+  se('clank');return true;
+}
+function mirrorFormGuard(b,ox,oy){
+  if(B.state!=='play'||b.dead||b.orb||b.rf||b.mine)return false;
+  for(const q of B.mirrorContacts||[]){
+    const f=q.f;
+    if((f.mirrorFormBlocks||0)>=MIRROR_FORM_LIMIT||(f.mirrorFormNext||0)>B.t)continue;
+    if(mirrorShapeTouches(q,b,ox,oy)&&mirrorFormAbsorb(f,b))return true;
+  }
+  // Preserve native satellite's original four-shot budget and its .45s rate,
+  // then add the three mirror-only charges on the same existing satellite nodes.
+  if(B.satGuardNext>B.t)return false;
+  for(const n of B.satNodes||[]){
+    const f=n.owner;
+    if(f?.k!=='sat'||!mirrorFormEligible(f)||(f.blocks||0)>0||f.blockNext>B.t||(f.mirrorFormBlocks||0)>=MIRROR_FORM_LIMIT)continue;
+    if(pathTouchesNode(n,b,ox,oy)&&mirrorFormAbsorb(f,b,.45)){f.blockNext=B.t+.45;B.satGuardNext=B.t+.12;return true;}
+  }
+  return false;
+}
+const pathTouchesNode=(n,b,ox,oy)=>segD(n.x,n.y,ox,oy,b.x,b.y)<n.r+b.r&&los(n.x,n.y,b.x,b.y);
+
 /* ウイルスは魔法の胞子。感染自体は継続ダメージではなく、倒した敵を弱い味方に変える印。
    味方を敵リストに入れないので、敵のターゲット・撃破数・勝利判定を汚さない。 */
 const VIRUS_COL='#d8879d',VIRUS_MAX=24,VIRUS_ALLY_MAX=6;
@@ -4907,11 +5001,11 @@ function tick(dt){
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   riftSwarmStep();
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en) stepEnemy(e, dt);if(B.state==='phaseChange')return; bossFun(dt); for (const b of B.balls){stepBall(b,dt);if(b.dead)g4Emit('expire',b.s,b);} B.balls = B.balls.filter(b => !b.dead);if(B.state==='phaseChange')return; B.satNodes=[]; formStep(dt); eggStep(dt); satColorStep(dt); virusStep(dt); cometStep(); fiveStep(dt);g4Update(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en) stepEnemy(e, dt);if(B.state==='phaseChange')return; bossFun(dt); for (const b of B.balls){stepBall(b,dt);if(b.dead)g4Emit('expire',b.s,b);} B.balls = B.balls.filter(b => !b.dead);if(B.state==='phaseChange')return; B.satNodes=[]; const mirrorBefore=mirrorFormBefore();formStep(dt); eggStep(dt); mirrorFormAfter(mirrorBefore);satColorStep(dt); virusStep(dt); cometStep(); fiveStep(dt);g4Update(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1+(b.holeDelay||0)) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);if(B.state==='phaseChange')return; rainbowFlashStep(dt);if(B.state==='phaseChange')return;
   for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; if(ionHolePull(b,dt))continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
-    if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
+    if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||mirrorFormGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
   smStageResolve();

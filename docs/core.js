@@ -422,10 +422,23 @@ const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const namedBall = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const ballName = x => namedBall(x)+(formRank(x)>1?'・'+formLabel(x):'');
-const colDesc = (k, x) => k==='mirror'&&x&&els(x)[0]==='aura' ? 'オーラでは敵弾を消さない（鏡の効果はこの形では発動しない）' : D.BALLS[k].cdetail || D.BALLS[k].cdesc || D.BALLS[k].detail || D.BALLS[k].desc; // 「色」として足したときの説明
+const colDesc=(k,x)=>{
+ if(k==='mirror'&&x){
+  const base=els(x)[0],f=D.BALLS[base]?.form||(base==='laser'?'beam':base==='blade'?'spin':'ball');
+  if(f==='ball')return D.BALLS.mirror.desc;
+  if(evoIds(x).some(i=>D.EVOS[i]?.k==='newE64'))return '攻撃本体の近くに触れた敵弾を消す（0.45秒に1回）';
+  if(f==='sat')return '衛星の固有防御を使い切った後、触れた敵弾をさらに最大3発相殺（0.45秒に1回）';
+  if(f==='bolt')return '落雷が実際に着弾した場所の敵弾を消す（発射ごとに最大3発）';
+  if(f==='egg')return '飛んでいる卵に触れた敵弾を消す（発射ごとに最大3発、0.12秒に1回）';
+  return '攻撃の有効範囲に触れた敵弾を消す（発射ごとに最大3発、0.12秒に1回）';
+ }
+ const a=D.BALLS[k];return a.cdetail||a.cdesc||a.detail||a.desc;
+}; // 色として足した場合は、形ごとの実際の効果を説明
+
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
-const normalBallDesc = x => customEvoShape(x)?[(D.BALLS[x.shape].detail||D.BALLS[x.shape].desc),...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : (D.BALLS[k].detail||D.BALLS[k].desc)).join('／');
-const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
+const shapeDesc=(k,x)=>{const q=D.BALLS[k],v=q.detail||q.desc;return k==='aura'&&els(x).includes('mirror')?v.replace('（敵弾は防がない）',''):v;};
+const normalBallDesc = x => customEvoShape(x)?[shapeDesc(x.shape,x),...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : shapeDesc(k,x)).join('／');
+const ballDesc = x => normalBallDesc(x) + (x.e!=null&&evoIds(x).some(i=>D.EVOS[i]?.els.includes('mirror'))&&!shapeExtras(x).includes('mirror')&&['beam','spin','wave','aura','bolt','tornado','sat','quake','chain','egg','virus'].includes(D.BALLS[els(x)[0]]?.form||(els(x)[0]==='laser'?'beam':els(x)[0]==='blade'?'spin':'ball'))?'／鏡：'+colDesc('mirror',x):'') + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
   if(P.ionPower)P={...P,atk:P.atk*2,bspd:P.bspd*1.5};
