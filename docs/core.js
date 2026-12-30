@@ -422,15 +422,40 @@ const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const namedBall = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const ballName = x => namedBall(x)+(formRank(x)>1?'・'+formLabel(x):'');
+const shapeForDesc=x=>{const base=els(x)[0];return D.BALLS[base]?.form||(base==='laser'?'beam':base==='blade'?'spin':'ball');};
 const colDesc=(k,x)=>{
  if(k==='mirror'&&x){
-  const base=els(x)[0],f=D.BALLS[base]?.form||(base==='laser'?'beam':base==='blade'?'spin':'ball');
+  const f=shapeForDesc(x);
   if(f==='ball')return D.BALLS.mirror.desc;
   if(evoIds(x).some(i=>D.EVOS[i]?.k==='newE64'))return '攻撃本体の近くに触れた敵弾を消す（0.45秒に1回）';
   if(f==='sat')return '衛星の固有防御を使い切った後、触れた敵弾をさらに最大3発相殺（0.45秒に1回）';
   if(f==='bolt')return '落雷が実際に着弾した場所の敵弾を消す（発射ごとに最大3発）';
   if(f==='egg')return '飛んでいる卵に触れた敵弾を消す（発射ごとに最大3発、0.12秒に1回）';
   return '攻撃の有効範囲に触れた敵弾を消す（発射ごとに最大3発、0.12秒に1回）';
+ }
+ if(x){
+  const f=shapeForDesc(x);
+  if(k==='moon'&&f!=='ball'){
+   if(f==='sat')return '近くの敵に合わせて衛星の軌道の向きを変える';
+   if(f==='aura'||f==='bolt'||f==='quake'&&formRank(x)>1)return '命中時、追尾する小玉を1発放つ（発射ごとに1回、威力25%）';
+   if(f==='beam'||f==='quake')return '発射時、近くの敵へ照準を最大約20度補正';
+   return '進む途中で近くの敵へゆるく方向を変える';
+  }
+  if(k==='laser'){
+   if(f==='ball')return '玉の速度1.9倍・敵を貫通・威力85%';
+   if(f==='egg')return '卵の飛行を高速化（最大16マス/秒）。寄生すると貫通小卵を1つ放つ';
+   if(f==='aura')return 'オーラの連続攻撃間隔が約26%短縮。威力85%';
+   if(f==='bolt')return '落雷までの時間を短縮、再発射が約15%速くなる。威力85%';
+   if(f==='sat')return '衛星の公転速度1.6倍。相殺回数は増えない。威力85%';
+   if(f==='beam')return '高速貫通光線の性質を保つ';
+   return '攻撃の進む速さ1.9倍。射程はそのまま、威力85%';
+  }
+  if(k==='pierce'&&f!=='ball'){
+   if(f==='egg')return '最初の敵に寄生し、進行方向へ小さな貫通卵を1つ放つ。威力15%上昇';
+   if(f==='virus')return '胞子は敵2体まで命中する。威力15%上昇';
+   if(f==='chain')return '近くの敵1体にも鎖をつなぐ。威力15%上昇';
+   return '複数の敵に当たる本来の形の威力が15%上昇';
+  }
  }
  const a=D.BALLS[k];return a.cdetail||a.cdesc||a.detail||a.desc;
 }; // 色として足した場合は、形ごとの実際の効果を説明
