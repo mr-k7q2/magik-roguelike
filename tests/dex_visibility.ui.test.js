@@ -43,7 +43,7 @@ ui.dex(lang+1);assert(visible(lang+1)&&visible(lang+2));assert(b.screen().includ
 b.tab(lang+2);assert(b.screen().includes('data-e="shoot"'));assert(!b.screen().includes('data-e="kill"'));noSlots();
 ui.meta.snd.bgm_battle_overworld=1;ui.dex(lang+1);assert(b.screen().includes('O1'));assert(!b.screen().includes('O2')&&!b.screen().includes('O3')); // old saved heard-level fallback
 const d=boot(true,true,b.mem);d.ui.dex(0);assert(d.screen().includes('value="mirror"')&&d.screen().includes('value="overworld"')&&d.screen().includes('data-k="en_forest_rush"'));
-d.ui.dex(lang+1);assert(d.screen().includes('MIRROR')&&d.screen().includes('OVERWORLD')&&d.screen().includes('O3'));
+const devLang=d.ui.dexTabs().length;assert.equal(devLang,lang+1);assert(d.ui.dexTabs().some(t=>t[0]==='異界'));d.ui.dex(devLang+1);assert(d.screen().includes('MIRROR')&&d.screen().includes('OVERWORLD')&&d.screen().includes('O3'));
 const off=boot(true,false);off.ui.dex(0);assert(!off.screen().includes('value="mirror"'));off.ui.dex(lang+1);assert(!off.screen().includes('data-s="battle_mirror"'));
 console.log('OK clean/empty tabs, actual tab clicks with missing indices, NEW, modal, all collections, unlock, recorded and legacy audio layers, DEV full/off and slot namespace');
 
