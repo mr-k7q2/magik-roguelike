@@ -3935,18 +3935,27 @@ function owTerrainPulse(){
   B.owTerrainPulses=(B.owTerrainPulses||0)+1;se('tel');
 }
 function owCausalWake(){
-  const final=B.depth===4;
-  if(B.apex||B.co.id!=='overworld'||!(final||B.depth===3||(B.hard&&B.depth===2))||B.t<(B.owWakeAt||(final?3.6:4.5))||!B.en.some(e=>!e.dead&&!e.peace))return;
+  const final=B.depth===4,early=B.co.id==='overworld'&&!B.hard&&B.depth===2&&!B.lab&&!B.rift,normal=B.co.id==='overworld'&&!B.hard;
+  if(B.apex||B.co.id!=='overworld'||!(early||final||B.depth===3||(B.hard&&B.depth===2))||B.t<(B.owWakeAt||(early?4.2:final?3.6:4.5))||!B.en.some(e=>!e.dead&&!e.peace))return;
   if(B.depth>=3&&B.rw?.some(w=>w.owTerrain&&!w.cancel&&!w.hit&&w.r<w.maxR&&(B.hard||!w.live||(hyp(w.x-B.p.x,w.y-B.p.y)-w.r)/w.v>.40)))return;
-  B.owWakeAt=B.t+(final?(B.hard?3.6:4.1):(B.hard?3.6:4.2));
+  B.owWakeAt=B.t+(early?5.1:final?(B.hard?3.6:4.1):(B.hard?3.6:4.2));
   if(!final&&B.en.some(e=>!e.dead&&e.big?.id==='ow_final_threat'))return;
-  const p=B.p,r=final?(B.hard?1.60:1.45):1.45,f=flow(p.x,p.y),safe=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
+  const p=B.p,r=early?1.25:final?(B.hard?1.60:1.45):1.45,f=flow(p.x,p.y),safe=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
   let marks=[[p.x,p.y]];
   const canEscape=()=>safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30));
   if(!canEscape())return;
   const a=Math.atan2(p.ldy||0,p.ldx||0),dir=[Math.cos(a),Math.sin(a)];
-  for(const sign of [1,-1]){const x=p.x+dir[0]*2.4*sign,y=p.y+dir[1]*2.4*sign;if(!bodyClear(x,y,.2))continue;marks.push([x,y]);if(!canEscape())marks.pop();}
-  for(const [x,y] of marks){zone(x,y,r,1.35,final?.52:.44,B.hard?25:21,'dark');const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
+  for(const sign of (early?[1]:[1,-1])){const x=p.x+dir[0]*2.4*sign,y=p.y+dir[1]*2.4*sign;if(!bodyClear(x,y,.2))continue;marks.push([x,y]);if(!canEscape())marks.pop();}
+  // 通常の異相圏は短い持続床、事象圏・終域は八方向の破片を伴う
+  // 割れ目。中心だけが発射元で、床予告と同時に実際の射線を固定表示する。
+  let rayArt=null;
+  if(normal&&!early){
+    const [cx,cy]=marks[0],angles=Array.from({length:8},(_,i)=>a+Math.PI/8+i*TAU/8);
+    const viable=safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30)&&angles.every(t=>{const len=Math.min(5,quakeWall(cx,cy,t,5));return len<.15||segD(x,y,cx,cy,cx+Math.cos(t)*len,cy+Math.sin(t)*len)>.42;}));
+    if(viable)rayArt={kind:'owWakeShards',angles};
+  }
+  for(let i=0;i<marks.length;i++){const [x,y]=marks[i];zone(x,y,r,1.35,normal?(early?.76:final?1.00:.90):final?.52:.44,early?17:B.hard?25:21,'dark',i===0?rayArt:undefined);const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
+
 }
 function trialFracture(){
   const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
@@ -4031,7 +4040,7 @@ function tick(dt){
     if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
-  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
+  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if(h.art?.kind==='owWakeShards'&&!h.mine&&!solid(h.x,h.y)){for(const a of h.art.angles){if(quakeWall(h.x,h.y,a,.20)===Infinity)shoot(h.x,h.y,a,3.3,{dmg:8,r:.15,l:3.5});}B.owWakeShardN=(B.owWakeShardN||0)+1;} if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
   if(B.state==='phaseChange')return;killChainStep();if(B.state==='phaseChange')return;
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
@@ -4412,6 +4421,10 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   for(const e of B.en)whiteAttackTell(e);
   for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?(e.whiteCore?'#f7efdc':'#ffce85'):'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?(B.co.id==='overworld'&&B.depth===3?.96:.88):(B.co.id==='overworld'&&B.depth===3?.82:.48),on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
     else if(e.act&&e.act.k==='dash'&&e.act.t<e.act.w){const a=e.act.a;shLine('fx_ebeam_sheet',2,'#ff594c',e.x,e.y,e.x+Math.cos(a)*3.7,e.y+Math.sin(a)*3.7,.5,.52,.48);} else if(e.act&&e.act.k==='warp') spawnRift(e.act.x,e.act.y,.65,.8);
+  // 割れ目の破片: 実際に生成する弾の固定方位。射線は壁で止まる。
+  for(const h of B.hz)if(h.art?.kind==='owWakeShards'&&h.t<h.warn&&!solid(h.x,h.y))for(const a of h.art.angles){
+    const len=Math.min(3.6,quakeWall(h.x,h.y,a,3.6));if(len>.20)shLine('fx_ebeam_sheet',2,'#ffb3a2',h.x,h.y,h.x+Math.cos(a)*len,h.y+Math.sin(a)*len,.15,.82,.58);
+  }
   // 事象圏の弾の射線。細い粘土の残光で照準を示し、光線の当たり幅とは区別する。
   for(const e of B.en){const a=e.act,P=a&&PAT[a.k];if(!P?.projectileTell||!Number.isFinite(a.a)||e.dead)continue;const thread=a.k==='ow_thread_cross',tell=thread?(a.t<a.w||a.n>0&&a.n<3&&a.t<a.w+a.n*.5):a.fanTell;if(!tell)continue;
     for(const m of P.multi){const ang=a.a+m+(thread?(a.n||0)*.15:0),len=Math.min(6.0,quakeWall(e.x,e.y,ang,6.0));if(len>.15)shLine('fx_ebeam_sheet',2,'#ffad82',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,.21,.7,.48);}
