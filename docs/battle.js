@@ -4822,6 +4822,27 @@ function smStageDraw(){
    }
  }
 }
+function dodgeBullet(q,p,mx,my,v){
+  // Retain the existing generous near range, but require actual proximity
+  // to the hit radius or an incoming path (to the current or moving player).
+  // A wall-blocked or time-stopped projectile cannot grant a free counter.
+  if(q.dead||B.stopT>0||solid(q.x,q.y)||!los(q.x,q.y,p.x,p.y))return false;
+  const dx=q.x-p.x,dy=q.y-p.y,d=hyp(dx,dy);
+  if(d>=.75)return false;
+  const contact=(q.r||.13)+.2;
+  if(d<=contact+.10)return true;
+  const incoming=(vx,vy)=>{
+    const ss=vx*vx+vy*vy;
+    if(ss<1e-5)return false;
+    const t=-(dx*vx+dy*vy)/ss;
+    if(t<=0||t>.25)return false;
+    const near=hyp(dx+vx*t,dy+vy*t);
+    // Contact margin allows near misses and evasive movement, but not a
+    // projectile already flying away from the player at the roll start.
+    return near<=contact+.20;
+  };
+  return incoming(q.vx,q.vy)||incoming(q.vx-mx*v,q.vy-my*v);
+}
 function tick(dt){
   // The cut-in has its own visual clock. All settings enter play with the same
   // unopened spawn warnings, invulnerability, shot queue and combat RNG.
@@ -4858,7 +4879,7 @@ function tick(dt){
   const l = hyp(mx, my); if (l > 1) { mx /= l; my /= l; } p.mvA = Math.min(1, l); if (B.mv && B.mv.run && l > .15) { const f = B.mv.fps; B.anT = (B.anT || 0) + dt * (f[0] + (f[1] - f[0]) * Math.min(1, l)); } /* 移動アニメ: 速いほど早く回す */ mvFx(p, l, dt); if (l > .2) { p.ldx = mx; p.ldy = my; } p.rollCd = Math.max(0, (p.rollCd || 0) - dt); { const cdN = !!(p.roll || p.rollCd > 0); if (cdN !== B.rbCd) { B.rbCd = cdN; const rb = document.getElementById('btnRoll'); if (rb) rb.classList.toggle('cd', cdN); } } /* 回避ボタン: 回れないあいだは暗く */ const v = B.P.spd * (p.slow > 0 ? .6 : 1) * (bon('spd') ? 1.35 : 1) * (pw('spd') ? 1.4 : 1) * (pw('star') ? 1.3 : 1);
   if (B.pk && B.pk.length) { for (const h of B.pk) { h.t += dt; if (!h.got && hyp(h.x - p.x, h.y - p.y) < .7) { h.got = true; B.pkN = (B.pkN || 0) + 1; pkUse(h.k || 'heal'); } } B.pk = B.pk.filter(h => !h.got && h.t < 12); } /* ハートを拾う */
   pwStep(dt); lnStep(dt); if (window.ADAPT && ADAPT.ready) ADAPT.feed({en: B.en.filter(e => !e.dead).length, combo: B.cb, boss: B.kind === 'boss' || B.kind === 'elite', hp: B.hp / B.P.maxHp}); if (B.state === 'play' && (B.bgT = (B.bgT || 0) + dt) >= (B.P.trait === 'goggle' ? 30 : 45)) { B.bgT = 0; bombGain('time'); }
-  if (p.roll && !p.roll.dg) for (const q of B.eb) if (!q.dead && hyp(q.x - p.x, q.y - p.y) < .75) { p.roll.dg = 1; se('dodge'); B.txt.push({x: p.x, y: p.y - 1.3, t: 0, v: '回避！', w: 1}); justBurst(); nkShadow(); break; } /* 弾をくぐった手ごたえ */
+  if (p.roll && !p.roll.dg) for (const q of B.eb) if (dodgeBullet(q,p,mx,my,v)) { p.roll.dg = 1; se('dodge'); B.txt.push({x: p.x, y: p.y - 1.3, t: 0, v: '回避！', w: 1}); justBurst(); nkShadow(); break; } /* 弾をくぐった手ごたえ */
   if (p.roll) { const r = p.roll; r.t += dt; move(p, mx * v * 1.12 * dt, my * v * 1.12 * dt, .27); /* その場でくるっと回る。動きはそのまま続けられる */ if ((r.g = (r.g || 0) - dt) <= 0 && B.fx.length < 240) { r.g = .05; B.fx.push({k: 'ring', x: p.x, y: p.y + .2, t: 0, l: .25, col: 'rgba(255,240,210,.7)', r: .35}); } if (r.t >= r.dur) p.roll = null; } else {
     const patch=dgGroundAt(p);move(p,mx*v*dt,my*v*dt,.27);
     if(patch?.kind==='sand'&&dgGroundAt(p)===patch){const drift=(B.hard?.75:.52)*patch.dir*dt;move(p,patch.horiz?drift:0,patch.horiz?0:drift,.27);}
