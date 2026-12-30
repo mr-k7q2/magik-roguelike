@@ -5218,10 +5218,10 @@ function holeCosmos(v,sx,sy){
  if(lens?.width){
    if(generated)warningLog('hole_lens_generated');
    g.save();g.translate(cx,cy);g.rotate(set.soft?0:Math.sin(k*.75)*.10);g.globalAlpha=fade;
-   const w=generated?z*1.23:z,hh=w*lens.height/lens.width;
+   const w=generated?z*1.37:z,hh=w*lens.height/lens.width;
    // The two luminous lobes are separated by the foreground disk; their combined
-   // shadow center is at 49.1% x / 50.5% y on the generated transparent source.
-   g.drawImage(lens,-w*(generated?.491:.5),-hh*(generated?.505:.5),w,hh);g.restore();
+   // shadow center is at 47.8% x / 50.5% y on the generated transparent source.
+   g.drawImage(lens,-w*(generated?.478:.5),-hh*(generated?.505:.5),w,hh);g.restore();
  }else{
    // Safe material fallback, still no outline: deep shadow with softly uneven warm light.
    warningMistPx(cx,cy-z*.11,z*.23,z*.16,'#ffad4c',fade*.65);
