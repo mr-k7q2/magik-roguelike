@@ -32,7 +32,10 @@ function savedRouteOK(r){
  if(!['start','node','map','reward','rewindRetry'].includes(r.phase))return false;
  if(r.pos!=null&&!ids.has(r.pos)||r.node!=null&&!ids.has(r.node))return false;
  if(['node','reward','rewindRetry'].includes(r.phase)&&!ids.has(r.node))return false;
- if(r.phase==='reward'&&(!record(r.reward)||!Array.isArray(r.reward.cards)))return false;
+ if(r.phase==='reward'){
+   const w=r.reward,direct=record(w)&&w.directDescent===true&&w.boss===true&&r.hard===true&&r.course==='overworld'&&r.layer===3&&r.node==='boss';
+   if(!record(w)||(!Array.isArray(w.cards)&&!direct))return false;
+ }
  return true;
 }
 const outcomeCopy=v=>JSON.parse(JSON.stringify(v));
@@ -641,9 +644,9 @@ function applyBattleOutcome(r){
   }
   // Overworld Layer 3 now leads directly to three consecutive preparation rooms. No extra card/art roll or automatic layer heal.
   if(r.boss&&run.course==='overworld'&&run.layer===3&&C.finalLayer(run)===4){
-    oathCut();const gold=Math.round((60+r.coins)*p.gold*(run.hard?D.HARD.gold:1)*C.hexRewardGold(run,true)*C.curseEliteGold(run));run.gold=Math.max(0,run.gold+gold);if(run.hard&&C.hexPool(run).length){run.phase='reward';run.reward={boss:true,directDescent:true,gold,curseLoss};save();return ()=>reward(true);}C.leave(run);C.nextLayer(run);save();return ()=>finalDescent(gold,curseLoss);
+    oathCut();const gold=Math.round((60+r.coins)*p.gold*(run.hard?D.HARD.gold:1)*C.hexRewardGold(run,true)*C.curseEliteGold(run));run.gold=Math.max(0,run.gold+gold);if(run.hard&&C.hexPool(run).length){run.phase='reward';run.reward={boss:true,directDescent:true,gold,curseLoss};run.reward.hexChoices=C.bossHexChoices(run);save();return ()=>reward(true);}C.leave(run);C.nextLayer(run);save();return ()=>finalDescent(gold,curseLoss);
   }
-  if (r.boss && (run.layer || 1) < C.finalLayer(run)) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * C.curseEliteGold(run)); oathCut(); run.gold = Math.max(0,run.gold+gold); run.phase = 'reward'; run.reward = {gold, curseLoss, h: 0, boss: true, ...C.materialRewardPlan(run,r,n), growth, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } if(story==='lunaRescue')run.reward.story=story; /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return ()=>reward(true); } // 層のボス: いい報酬をもらって次の層へ
+  if (r.boss && (run.layer || 1) < C.finalLayer(run)) { const rr = R('boss'), gold = Math.round((60 + r.coins) * p.gold * (run.hard ? D.HARD.gold : 1) * C.hexRewardGold(run,true) * C.curseEliteGold(run)); oathCut(); run.gold = Math.max(0,run.gold+gold); run.phase = 'reward'; run.reward = {gold, curseLoss, h: 0, boss: true, ...C.materialRewardPlan(run,r,n), growth, nodmg: r.nodmg, cards: C.cards(run, rr, C.ascRewardCount(run), {luck: p.luck + .5, min: 2, boost: 1, curse: D.HARD.curseElite, force: DEV ? dev.rar : -1})}; { const u = new Set(run.reward.cards.filter(c => c.k === 'art').map(c => c.a)), as = []; for (let k = 0; k < 3; k++) { const a = C.artCard(run, rr, u, 3, 2) || C.artCard(run, rr, u); if (a) as.push(a); } if (as.length) run.reward.arts = as; } if(story==='lunaRescue')run.reward.story=story;run.reward.hexChoices=C.bossHexChoices(run); /* 層のボス: エピック以上のカードを1枚と、エピックかレジェンドのアーティファクトを3つから1つ（春さんの決め） */ save(); return ()=>reward(true); } // 層のボス: いい報酬をもらって次の層へ
   if (r.boss) { oathCut(); const o = C.opened(meta), ho = C.hardOpen(meta); C.recordAscClear(meta,run); ach('w_' + run.course, 1, true); if (run.hard) ach('h_' + run.course, 1, true); for(const [k,n] of C.achievementClear(run))ach(k,n,true); const s = run, nw=C.opened(meta)>o?D.COURSES[C.opened(meta)-1]:null, nh=C.hardOpen(meta)&&!ho;
     if(story==='hoshi'){meta.storyPending={k:'hoshi',s,r,nw:nw?.id||null,nh};saveMeta();run=null;save();return ()=>resumeStoryClear();}
     run=null;save();return ()=>cleared(s,r,nw,nh,['curse','ion'].includes(story)?story:null); }
@@ -655,18 +658,20 @@ function rareReward(r, rr){ const q = D.RARE[r.rareWin], w = run.reward; if (!q)
 /* 灰の誓い: 戦闘勝利のたびに最大HP -4。30より下がらない */
 function oathCut(){ if (!(run.curses || []).includes('oath')) return; if (run.char === 'curse') { run.oathUp = Math.min(20, (run.oathUp || 0) + 1); return; } /* 呪いの子: 灰の誓いの反転 */ const m = P().maxHp; if (m > 30) { run.stats.hp -= Math.min(4, m - 30); run.hp = Math.min(run.hp, P().maxHp); } }
 function bossHexPick(){
- const w=run.reward,h=C.bossHexOffer(run);if(!h)return reward();
- page(`<div class="plate">${img('ui_clear')}<b>ボス撃破！</b></div><h3>ヘックスを受ける？</h3>${hexFace(h)}<p class="say">受けなくても通常の報酬はもらえます。</p><button class="btn main" id="hexAccept">ヘックスを受ける</button><button class="btn" id="hexSkip">受けずに進む</button>`,'page',roomKey('bossHex'));
- const choose=id=>{if(busy||run.reward!==w)return;const prior=outcomeCopy(run);if(!C.chooseBossHex(run,id,perm()))return;if(!save()){run=prior;bossHexPick();return;}if(id)SFX.play('curse');reward();};
- $('hexAccept').onclick=()=>choose(h);$('hexSkip').onclick=()=>choose(null);
+ const w=run.reward,choices=C.bossHexChoices(run);if(!choices.length)return reward();
+ const quiet=!!set.soft||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ page(`<section class="hex-curse-page${quiet?' hex-curse-quiet':''}"><div class="hex-residue" aria-hidden="true">${rimg('title_c_clouddark','hex-fog hex-fog-back')}${img('hero_hurt','hex-residue-hero')}${rimg('title_c_cloudlight','hex-fog hex-fog-front')}</div><div class="hex-curse-content"><h1>呪いが宿った</h1><p class="say">ヘックスを1つ選ぶ</p><div class="hex-choice-list">${choices.map((h,i)=>`<button class="hex-choice" id="hexChoice${i}" aria-label="${D.HEXES[h].name}を選ぶ">${hexFace(h)}</button>`).join('')}</div><small>この冒険中は解除できない</small></div></section>`,'page',roomKey('bossHex'));
+ if(!quiet)SFX.play('dark');
+ const choose=id=>{if(busy||run.reward!==w)return;const prior=outcomeCopy(run);if(!C.chooseBossHex(run,id,perm()))return;if(!save()){run=prior;bossHexPick();return;}SFX.play('curse');reward();};
+ choices.forEach((h,i)=>{$('hexChoice'+i).onclick=()=>choose(h);});
 }
 function reward(show){
+  if(C.bossHexChoices(run).length)return bossHexPick();
   if(run.reward?.story==='lunaRescue'){
     const r=run,w=run.reward,done=()=>{if(run!==r||run.reward!==w)return;C.finishStory(meta,'lunaRescue');delete w.story;w.rescuedLuna=true;saveMeta();save();reward(show);};
     if(!meta.storySeen?.lunaRescue)return storyScene('lunaRescue',done);
     delete w.story;w.rescuedLuna=true;save();
   }
-  if(C.bossHexOffer(run))return bossHexPick();
   if(run.reward?.directDescent){const w=run.reward,prior=outcomeCopy(run);C.leave(run);C.nextLayer(run);if(!save()){run=prior;page('<p class="say">進行を保存できませんでした。</p><button class="btn main" id="hexRetry">再試行</button>');$('hexRetry').onclick=()=>reward();return;}return finalDescent(w.gold,w.curseLoss);}
   const w = run.reward, lose = w.art && !run.arts.includes(w.art); if (lose) { C.apply(run, {k: 'art', a: w.art, r: 1}, perm()); save(); } /* 前のセーブ: 自動でもらうアーティファクト */
   if(w.cardDone&&w.materialPending&&!w.materialDone)return materialPick();

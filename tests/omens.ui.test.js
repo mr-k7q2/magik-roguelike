@@ -163,11 +163,16 @@ reset({});b=boot();b.ui.run=shrine(true);b.ui.resume();b.on('.cards .btn',eventB
 reset({});b=boot();b.ui.run=shrine(false);b.ui.resume();assert(!b.screen().includes('ヘックス'));assert(!C.eventHexOffer(b.ui.run,'shrine'));
 console.log('PASS event offers only on hard, visible terms, accept or leave, save rollback and reload');
 function boss(hard,course='forest',layer=1){const r=C.newRun(course,71,hard);r.char='';r.balls=[C.mk('fire',3)];r.layer=layer;r.map=C.makeMap(r.seed,layer,course);r.node=r.map.flat().find(n=>n.type==='boss').id;r.phase='reward';r.reward={boss:true,gold:60,h:0,cards:[{k:'ball',b:'ice',n:1,r:0}]};return r;}
+
 reset({});b=boot();b.ui.run=boss(true);b.ui.resume();
-const bh=C.bossHexOffer(b.ui.run);assert(bh);assert(b.screen().includes('ヘックスを受ける？'));assert(b.screen().includes(D.HEXES[bh].name));assert(!b.screen().includes('報酬を1つ選ぶ'));
-fail=true;b.click('hexAccept');assert.equal(C.hexes(b.ui.run).length,0);fail=false;b.click('hexAccept');assert.deepEqual(C.hexes(b.ui.run),[bh]);assert(b.ui.run.reward.hexDone);assert(b.screen().includes('報酬を1つ選ぶ'));
-b=boot();b.click('go');assert.deepEqual(C.hexes(b.ui.run),[bh]);assert(!b.screen().includes('ヘックスを受ける？'));assert(!C.chooseBossHex(b.ui.run,bh));
-reset({});b=boot();b.ui.run=boss(true);b.ui.resume();b.click('hexSkip');assert(C.hexes(b.ui.run).length===0&&b.ui.run.reward.hexDone);assert(b.screen().includes('報酬を1つ選ぶ'));
-reset({});b=boot();b.ui.run=boss(false);b.ui.resume();assert(!b.screen().includes('ヘックスを受ける？'));assert(b.screen().includes('報酬を1つ選ぶ'));
-reset({});b=boot();const direct=boss(true,'overworld',3);direct.reward.directDescent=true;delete direct.reward.cards;b.ui.run=direct;b.ui.resume();assert(b.screen().includes('ヘックスを受ける？'));b.click('hexAccept');assert.equal(b.ui.run.layer,4);assert.equal(C.hexes(b.ui.run).length,1);assert.equal(b.ui.run.phase,'map');assert(b.screen().includes('第4層'));
-console.log('PASS boss explicit optional Hex before unchanged ordinary reward, skip, reload, save retry, normal exclusion, OW3 direct descent');
+const pack=C.bossHexChoices(b.ui.run),bh=pack[1];assert.equal(pack.length,3);assert.equal(new Set(pack).size,3);assert(b.screen().includes('呪いが宿った'));assert(b.screen().includes('title_c_clouddark'));assert(b.screen().includes('hex-curse-quiet'));assert(!b.screen().includes('hexSkip'));assert(!b.screen().includes('報酬を1つ選ぶ'));
+for(const id of pack){assert(b.screen().includes(D.HEXES[id].name));assert(b.screen().includes(D.HEXES[id].good));assert(b.screen().includes(D.HEXES[id].bad));}
+assert(!C.chooseBossHex(b.ui.run,null));assert(!C.chooseBossHex(b.ui.run, Object.keys(D.HEXES).find(q=>!pack.includes(q))));
+b=boot();b.click('go');assert.deepEqual(C.bossHexChoices(b.ui.run),pack);assert(b.screen().includes('呪いが宿った'));
+fail=true;b.click('hexChoice1');assert.equal(C.hexes(b.ui.run).length,0);assert.deepEqual(C.bossHexChoices(b.ui.run),pack);fail=false;b.click('hexChoice1');assert.deepEqual(C.hexes(b.ui.run),[bh]);assert(b.ui.run.reward.hexDone);assert(b.screen().includes('報酬を1つ選ぶ'));
+b=boot();b.click('go');assert.deepEqual(C.hexes(b.ui.run),[bh]);assert(!b.screen().includes('呪いが宿った'));assert(!C.chooseBossHex(b.ui.run,bh));
+for(let n=0;n<=8;n++){const r=boss(true);r.hexes=Object.keys(D.HEXES).slice(0,n);r.reward.hexChoices=['invalid',r.hexes[0],r.hexes[0]];const q=C.bossHexChoices(r);assert.equal(q.length,Math.min(3,8-n));assert.equal(new Set(q).size,q.length);assert(q.every(h=>!r.hexes.includes(h)));assert.deepEqual(C.bossHexChoices(clone(r)),q);assert(!C.chooseBossHex(r,null));if(q.length){assert(C.chooseBossHex(r,q[0]));assert.equal(C.hexes(r).length,n+1);assert(!C.chooseBossHex(r,q.at(-1)));}}
+reset({});b=boot();b.ui.run=boss(false);b.ui.resume();assert(!b.screen().includes('呪いが宿った'));assert(b.screen().includes('報酬を1つ選ぶ'));
+const final=boss(true,'forest',3);assert.deepEqual(C.bossHexChoices(final),[]);
+reset({});b=boot();const direct=boss(true,'overworld',3);direct.reward.directDescent=true;delete direct.reward.cards;b.ui.run=direct;b.ui.resume();assert(b.screen().includes('呪いが宿った'));assert.equal(C.bossHexChoices(b.ui.run).length,3);b.click('hexChoice2');assert.equal(b.ui.run.layer,4);assert.equal(C.hexes(b.ui.run).length,1);assert.equal(b.ui.run.phase,'map');assert(b.screen().includes('第4層'));
+console.log('PASS boss mandatory 3 distinct Hexes, no skip, fewer eligible fallback, reload and failed save, hard-only, final exemption, OW3 direct descent');

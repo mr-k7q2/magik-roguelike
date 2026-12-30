@@ -60,7 +60,7 @@ for(const [co,word] of Object.entries(words))for(const hard of [false,true]){
  assert.equal(html.includes('<b>稀少ボス</b>'),hard);
  h.nodes().a.onclick();assert.equal(h.nav(),'courses');
 }
-for(const hard of [false,true]){const h=harness('overworld',3,false,hard);h.ctx.ended(R);assert.equal(h.nav(),'descent');assert.equal(h.ctx.run.layer,4);assert(!h.cls().includes('grand-clear'));}
+for(const hard of [false,true]){const h=harness('overworld',3,false,hard);h.ctx.ended(R);if(hard){assert.equal(h.nav(),'reward');assert.equal(h.ctx.run.layer,3);assert(h.ctx.run.reward.directDescent);assert(!h.ctx.run.reward.cards);const choices=C.bossHexChoices(h.ctx.run);assert.equal(choices.length,3);assert.deepEqual(h.save().reward.hexChoices,choices);assert(!C.chooseBossHex(h.ctx.run,null));assert(C.chooseBossHex(h.ctx.run,choices[0]));assert.equal(C.hexes(h.ctx.run).length,1);}else{assert.equal(h.nav(),'descent');assert.equal(h.ctx.run.layer,4);}assert(!h.cls().includes('grand-clear'));}
 // Musical structure and exact timing: one-off, 8 bars at 12 steps, low end only intentional impacts.
 const events=MUS.trace('clear',8),bar=b=>events.filter(e=>e.bar===b);
 assert.deepEqual(MUS.clearMarks,[80,1808,3536,5264,6992,8720,10448,12176]);
