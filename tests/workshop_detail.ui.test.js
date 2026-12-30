@@ -42,3 +42,12 @@ assert.equal(JSON.stringify(r),before);
 r.balls[0]={...C.mk('fire',3),c:'ice',growthXP:123};ui.workshop();click('.balls:not(.room-preview) .ball',0);assert(screen.innerHTML.includes('氷を交換'));assert(screen.innerHTML.includes('色を追加'));click('[data-at]','2');click('[data-color]','wave');assert(screen.innerHTML.includes('加工前 → 加工後'));assert.equal(r.balls[0].growthXP,123);
 const aura={...C.mk('aura',3),c:'mirror'};assert(C.ballDesc(aura).includes('鏡の効果はこの形では発動しない'));assert(!C.ballDesc(aura).includes('接触した敵弾を消す'));assert(C.colDesc('mirror',C.mk('fire',3)).includes('接触した敵弾を消す'));
 console.log('OK actual workshop and fusion selection, independent popup buttons and inert templates, no consume');
+// Curse reversal and catalyst must appear in the actual preview, not only after fusion.
+r.char='curse';r.curses=['shackle'];r.fuseUp=1;r.balls=[C.mk('fire',3),C.mk('wave',3)];
+ui.balls(noop);click('#modal button.ball',0);click('#modal button.ball',1);
+const preview=modal.innerHTML.match(/id="mixPreview"[^]*?<\/div>/)[0];assert.match(preview,/Lv5/);
+const copy=JSON.parse(JSON.stringify(r)),plan=C.fusionPreview(r,r.balls[0],r.balls[1]);assert.equal(plan.orb.lv,5);assert.deepEqual(C.fuse(copy,0,1),plan.orb);assert.equal(copy.fuseUp,0);assert.equal(r.fuseUp,1);
+// Direct evolution card must identify the actual replaced item and inherited level.
+r.balls=[C.mk('bomb',3),C.mk('fire',5)];const idx=D.EVOS.findIndex(e=>e.a==='fire'&&e.b==='bomb'),ev={k:'evo',e:idx,r:3};
+assert.match(C.cardInfo(r,ev).tag,/炎玉 Lv5 → 進化 Lv5/);C.apply(r,ev,{});assert.equal(r.balls.length,2);assert.equal(r.balls[1].e,idx);assert.equal(r.balls[1].lv,5);
+console.log('PASS exact fusion preview and direct evolution replacement level');

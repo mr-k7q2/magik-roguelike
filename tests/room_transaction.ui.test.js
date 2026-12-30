@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../docs/core'),D=require('../docs/data');
+const ui=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8'),clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{};
+function harness(r,room){
+ const els=new Map(),handlers=new Map(),goods=new Map(),achievements=[],marked=[];let html='',saved=null,doneMsg='',maps=0,fail=false;
+ const ctx=vm.createContext({C,D,run:r,busy:false,outcomeCopy:clone,roomKey:x=>x,page:x=>html=x,img:()=>'',pimg:()=>'',url:()=>'',scene:()=>'',head:()=>'',card:(c,o={})=>'<button class="card" '+(o.dis?'disabled':'')+'>'+C.cardInfo(ctx.run,c).name+(o.reason||'')+'</button>',P:()=>C.derive(ctx.run),R:s=>C.rng(C.hash(ctx.run.seed,ctx.run.node,s)),luck:()=>0,ballBtn:()=>'',orbPeekBtn:()=>'',chips:()=>'',on:(k,f)=>handlers.set(k,f),save:()=>fail?false:(saved=clone(ctx.run)),$:k=>{if(!els.has(k))els.set(k,{});return els.get(k)},SFX:{play:noop},MUS:{play:noop},pick:(e,r,nx)=>nx(),map:()=>maps++,leaveTracked:()=>C.leave(ctx.run),deal:noop,balls:cb=>cb(),fixCards:noop,perm:()=>({}),ach:k=>achievements.push(k),seen:ks=>marked.push(...ks),say:noop,done:t=>doneMsg=t,open:()=>{},close:noop,FX:{at:noop,hearts:noop,mid:()=>[0,0,1]},scr:{querySelector:()=>({classList:{add:noop}}),querySelectorAll:()=>[...html.matchAll(/data-id="([^"]+)"/g)].map(m=>{const e={dataset:{id:m[1]}};goods.set(m[1],e);return e;})}});
+ const code=ui.slice(ui.indexOf('function chest(){'),ui.indexOf('// ---------- 玉と合成 ----------'));
+ vm.runInContext(code+';'+room+'()',ctx);
+ return {ctx,get run(){return ctx.run},els,handlers,goods,achievements,marked,view:()=>html,saved:()=>saved,done:()=>doneMsg,maps:()=>maps,fail:v=>fail=v};
+}
+const make=room=>{const r=C.newRun('forest',1);r.char='';r.gold=1000;r.balls=['fire','ice','wind','moon','poison'].map(k=>C.mk(k,2));r.phase='map';C.enter(r,r.map.flat().find(n=>n.type===room).id);return r;};
+let r=make('chest');r.arts=['key'];r.st={cs:C.cards(r,C.rng(2),3,{luck:.3,min:1}),left:2};
+let h=harness(r,'chest'),i=r.st.cs.findIndex(c=>c.b==='barrier');assert(i>=0);let before=clone(h.run);
+h.fail(true);h.handlers.get('.card')({},i);assert.deepEqual(clone(h.run),before);h.fail(false);h.handlers.get('.card')({},i);assert.equal(h.run.balls.length,6);assert.equal(h.run.st.left,1);
+i=h.run.st.cs.findIndex(c=>c.b==='aura');assert(i>=0);before=clone(h.run);h.handlers.get('.card')({},i);assert.deepEqual(clone(h.run),before);assert.match(h.view(),/玉の枠に空きがない/);assert.equal(h.done(),'');
+assert(C.fuse(h.run,0,1));h.els.get('bb').onclick();h.handlers.get('.card')({},i);assert(h.run.balls.some(b=>b.b==='aura'));assert.match(h.done(),/オーラを手に入れた/);
+r=make('chest');r.st={cs:[{k:'ball',b:'barrier',n:1,r:1}],left:1};h=harness(r,'chest');before=clone(h.run);h.fail(true);h.els.get('chestSkip').onclick();assert.deepEqual(clone(h.run),before);assert.equal(h.maps(),0);h.fail(false);h.els.get('chestSkip').onclick();assert.equal(h.maps(),1);
+r=make('shop');r.hp=10;r.st={cs:{ball:[{k:'ball',b:'barrier',n:1,r:1}],item:[],art:[]},sold:[],healed:false,sale:1};h=harness(r,'shop');before=clone(h.run);
+h.fail(true);h.goods.get('ball0').onclick();h.els.get('buy').onclick();assert.deepEqual(clone(h.run),before);h.els.get('h').onclick();assert.deepEqual(clone(h.run),before);h.els.get('nx').onclick();assert.deepEqual(clone(h.run),before);assert.deepEqual(h.achievements,[]);assert.equal(h.maps(),0);
+h.fail(false);h.goods.get('ball0').onclick();h.els.get('buy').onclick();assert(h.run.balls.some(b=>b.b==='barrier'));assert.deepEqual(h.run.st.sold,['ball0']);h.els.get('h').onclick();assert(h.run.st.healed);h.els.get('nx').onclick();assert.equal(h.maps(),1);assert.deepEqual(h.achievements,['visit_shop']);
+r=make('event');r.evForce='shrine';h=harness(r,'event');const ops=D.EVENTS.find(e=>e.id==='shrine').ops.filter(o=>!o.need||r.balls.some(b=>C.els(b).includes(o.need)));i=ops.findIndex(o=>o.go==='shrine_cu');assert(i>=0);before=clone(h.run);h.fail(true);h.handlers.get('.cards .btn')({},i);assert.deepEqual(clone(h.run),before);assert.deepEqual(h.marked,[]);assert.deepEqual(h.achievements,[]);assert.equal(h.done(),'');h.fail(false);h.handlers.get('.cards .btn')({},i);assert.equal(h.run.phase,'map');assert.equal(h.run.curses.length,1);assert.equal(h.achievements.length,1);assert(h.marked.length);assert(h.done());
+console.log('PASS actual chest capacity, fusion rescue, skip, purchase/heal/leave and event save rollback/retry without phantom rewards');
