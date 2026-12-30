@@ -358,7 +358,7 @@ const formLabel = x => formRank(x) ? '形'+['','Ⅰ','Ⅱ','Ⅲ'][formRank(x)] :
 const formRankDesc = x => formRank(x)>1 ? D.FORM_RANK_DESC[formBase(x)][formRank(x)-2] : '';
 // View of the actual slots, distinct from the recursively inherited attributes.
 function fusionParts(x){
- const raw=k=>({kind:'base',k,name:D.BALLS[k].name,img:'b_'+k,desc:D.BALLS[k].desc,ingredients:[k]});
+ const raw=k=>({kind:'base',k,name:D.BALLS[k].name,img:'b_'+k,desc:D.BALLS[k].detail||D.BALLS[k].desc,ingredients:[k]});
  const evo=i=>{const q=D.EVOS[i];return {kind:'evo',k:i,name:q.name,img:q.tmp?'b_'+q.els[0]:'evo_'+i,desc:q.desc,ingredients:q.els.slice()};};
  let a;
  if(x.e==null)a=els(x).map(raw);
@@ -389,9 +389,9 @@ const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const namedBall = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const ballName = x => namedBall(x)+(formRank(x)>1?'・'+formLabel(x):'');
-const colDesc = (k, x) => D.BALLS[k].cdesc || D.BALLS[k].desc; // 「色」として足したときの説明
+const colDesc = (k, x) => D.BALLS[k].cdetail || D.BALLS[k].cdesc || D.BALLS[k].detail || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
-const normalBallDesc = x => customEvoShape(x)?[D.BALLS[x.shape].desc,...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : D.BALLS[k].desc).join('／');
+const normalBallDesc = x => customEvoShape(x)?[(D.BALLS[x.shape].detail||D.BALLS[x.shape].desc),...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : (D.BALLS[k].detail||D.BALLS[k].desc)).join('／');
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能
@@ -453,13 +453,13 @@ function whyNot(run,x,y){
  if((run.curses||[]).includes('shackle')&&run.char!=='curse')return 'カース「枷の玉」により合成不可';
  for(const z of [x,y])if(z.lv<need)return nm(z)+'：Lv'+need+'以上が必要';
  if(sameForm(x,y)){
-   if(Math.max(formRank(x),formRank(y))>=3)return '形Ⅲは最終段階です';
+   if(Math.max(formRank(x),formRank(y))>=3)return '形Ⅲは最終段階';
    if(x.e!=null&&y.e!=null&&evoIds(x).join()!==evoIds(y).join())return '異なる進化の力は同じ形に重ねられません';
-   if(!fusedEls(x,y))return '属性上限'+MAXEL+'を超えています（同じ属性は1つにまとめる）';
+   if(!fusedEls(x,y))return '合成枠は最大'+MAXEL+'つ（同じ属性は1つにまとめる）';
  }
- if(b.some(k=>a.includes(k)))return '同一属性は重複不可';
- for(const z of [x,y])if(fusionCount(z)>=MAXEL&&!formMerge(x,y))return nm(z)+'：色枠上限に到達';
- if(fusionCount(x)+fusionCount(y)>MAXEL)return '形1＋色3の属性上限'+MAXEL+'を超えています';
+ if(b.some(k=>a.includes(k)))return '同じ属性は重ねられない';
+ for(const z of [x,y])if(fusionCount(z)>=MAXEL&&!formMerge(x,y))return nm(z)+'：色の枠に空きがない';
+ if(fusionCount(x)+fusionCount(y)>MAXEL)return '合成枠は最大'+MAXEL+'つ';
  return 'この組み合わせは合成不可';
 }
 function fusedNormal(x,y){
@@ -508,7 +508,7 @@ const canPreDrink = (run, retry = false) => run.phase === 'map' || run.phase ===
 function preDrinkPlan(run, it, pm = {}, retry = false){
   if (!it || !isPot(it)) return {ok: false, reason: '薬ではありません'};
   const ks = it.p === 'mix' ? [it.a, it.b] : [it.p];
-  if (ks.some(k => !D.POTIONS[k] || !known(run, k))) return {ok: false, reason: '未鑑定（戦闘で使うか、鑑定する）'};
+  if (ks.some(k => !D.POTIONS[k] || !known(run, k))) return {ok: false, reason: '未鑑定。戦闘で使うか鑑定しよう'};
   if (!canPreDrink(run, retry)) return {ok: false, reason: 'マップや安全な部屋で飲めます'};
   const p = derive(run, pm), queued = pendingDrinks(run), added = [], effects = []; let hp = run.hp;
   for (const k of ks) {
@@ -516,7 +516,7 @@ function preDrinkPlan(run, it, pm = {}, retry = false){
     else if (k === 'poison') { const old = hp; hp = Math.max(1, hp - 12); effects.push('HP -' + (old - hp)); }
     else if (!queued.includes(k)) { queued.push(k); added.push(k); effects.push('次の戦闘：' + D.POTIONS[k].drink); }
   }
-  if (hp === run.hp && !added.length && !ks.includes('poison')) return {ok: false, reason: ks.includes('heal') ? 'HP全快・効果なし' : '次の戦闘に準備済み'};
+  if (hp === run.hp && !added.length && !ks.includes('poison')) return {ok: false, reason: ks.includes('heal') ? 'HP満タン' : '次の戦闘に準備済み'};
   if (hp === run.hp && !added.length && ks.includes('poison') && !ks.includes('heal')) return {ok: false, reason: 'これ以上HPは減りません'};
   return {ok: true, hp, queued, effects, keys: ks, poison: ks.includes('poison')};
 }
@@ -534,7 +534,7 @@ function preItemPlan(run,it,retry=false){
  if(!PRE_ITEMS.includes(k))return {ok:false,reason:'戦闘中に使用'};
  if(!canPreDrink(run,retry))return {ok:false,reason:'マップや安全な部屋で準備できます'};
  const queued=pendingItems(run);
- if(queued.includes(k))return {ok:false,reason:'次の戦闘に準備済み（追加は戦闘中に使用）'};
+ if(queued.includes(k))return {ok:false,reason:'準備済み。追加は戦闘中に使う'};
  if(k==='twin'&&!run.balls.length)return {ok:false,reason:'複製する玉がありません'};
  return {ok:true,key:k,queued:[...queued,k],desc:D.ITEMS[k].desc};
 }
@@ -671,18 +671,18 @@ function shopBlockReason(run,c){
   if(!availableBalls(run).includes(c.b))return '未解放の玉';
   const b=c.duplicate?null:own(c.b);
   if(b&&b.lv>=levelCap(run))return '玉のレベルが上限';
-  if(!b&&full)return '玉の枠が満杯';
+  if(!b&&full)return '玉の枠に空きがない';
  }
  if(c.k==='evo'){
   const e=D.EVOS[c.e];if(!e)return '玉が見つかりません';
   if(run.balls.some(b=>evoIds(b).includes(c.e)))return '取得済みの進化玉';
-  if(!own(e.a)&&!own(e.b)&&full)return '玉の枠が満杯';
+  if(!own(e.a)&&!own(e.b)&&full)return '玉の枠に空きがない';
  }
  if(c.k==='up'){
   const b=run.balls[c.i];if(!b||(c.img&&ballImg(b)!==c.img))return '強化対象の玉がありません';
   if(b.lv>=levelCap(run))return '玉のレベルが上限';
  }
- if(c.k==='item'&&(run.items||[]).length>=itemMax(run))return 'アイテム枠が満杯';
+ if(c.k==='item'&&(run.items||[]).length>=itemMax(run))return 'アイテム枠に空きがない';
  if(c.k==='art'&&run.arts.includes(c.a))return '取得済み';
  if(c.k==='bomb'&&run.bomb===c.t)return '装備中の爆弾';
  return '';
@@ -691,12 +691,12 @@ function cardInfo(run, c){
   if(c.k==='hex'){const q=D.HEXES[c.h];if(!q)return {img:'fx_dark',name:'不明なヘックス',tag:'取得不可',desc:''};const inv=run.char==='curse';return {img:q.img,name:q.name,tag:'高難易度限定・ヘックス',good:q.good,bad:inv?q.inv:q.bad,inverted:inv,desc:q.good+'／'+(inv?q.inv:q.bad)};}
 
   if (c.k === 'curse'){ const q = D.CURSES[c.c],inv=run.char==='curse',bad=inv?D.CURSE_INV[c.c]:q.bad; return {img: q.img, name: q.name, tag: '呪いの力', good: q.good, bad, inverted:inv, desc: `${q.good}／${bad}`}; }
-  if (c.k === 'ball'){ const o = c.duplicate?null:run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: c.duplicate&&!c.gift?`形進化の素材 Lv${newOrbRewardLevel(run,c)}${run.balls.length>=slots(run)?'（枠満杯）':''}`:o ? `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}` : `新しい玉 Lv${newOrbRewardLevel(run,c)}${newOrbRewardXP(run,c,newOrbRewardLevel(run,c))?'（成長 +'+newOrbRewardXP(run,c,newOrbRewardLevel(run,c))+'）':''}`, desc: D.BALLS[c.b].desc}; }
-  if (c.k === 'up'){ const o = run.balls[c.i]; if(!o||(c.img&&ballImg(o)!==c.img))return {img:c.img||'b_moon',name:'玉の強化',tag:'強化対象の玉がありません',desc:'合成などで対象がなくなりました。'}; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}`, desc: ballDesc(o)}; }
+  if (c.k === 'ball'){ const o = c.duplicate?null:run.balls.find(q => q.b === c.b && q.c === null && q.e === null); return {img: 'b_' + c.b, name: D.BALLS[c.b].name + (D.BALLS[c.b].notama ? '' : '玉'), tag: c.duplicate&&!c.gift?`形進化の素材 Lv${newOrbRewardLevel(run,c)}${run.balls.length>=slots(run)?'（空きなし）':''}`:o ? `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}` : `新しい玉 Lv${newOrbRewardLevel(run,c)}${newOrbRewardXP(run,c,newOrbRewardLevel(run,c))?'（成長 +'+newOrbRewardXP(run,c,newOrbRewardLevel(run,c))+'）':''}`, desc: D.BALLS[c.b].desc, ...(D.BALLS[c.b].detail?{detail:D.BALLS[c.b].detail}:{})}; }
+  if (c.k === 'up'){ const o = run.balls[c.i]; if(!o||(c.img&&ballImg(o)!==c.img))return {img:c.img||'b_moon',name:'玉の強化',tag:'強化対象の玉がありません',desc:'合成などで対象の玉がなくなった。'}; return {img: ballImg(o), name: ballName(o), tag: `Lv${o.lv} → ${Math.min(levelCap(run), o.lv + c.n)}${rangeLabel(Math.min(levelCap(run),o.lv+c.n))}`, desc: ballDesc(o)}; }
   if (c.k === 'evo'){ const e = D.EVOS[c.e]; return {img: e.tmp ? 'b_' + e.els[0] : 'evo_' + c.e, name: e.name, tag: '進化玉'+(ionPower(run)?' Lv3以上':!(run.balls.some(q=>(q.b===e.a||q.b===e.b)&&q.c===null&&q.e===null))?' Lv'+(run.arts.includes('pouch')?2:1):''), desc: e.desc}; }
   if (c.k === 'art'){ const a = D.ARTS[c.a]; return {img: a.img, name: a.name, tag: 'アーティファクト', desc: a.desc}; }
-  if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（所持枠満杯）' : ''), desc: itemDesc(run, c.it)};
-  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: D.bombImg(c.t), name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れかわる）` : '爆弾', desc: b.desc}; }
+  if (c.k === 'item') return {img: itemImg(c.it, run), col: itemCol(run, c.it), name: itemName(run, c.it), tag: 'アイテム' + ((run.items || []).length >= itemMax(run) ? '（空きなし）' : ''), desc: itemDesc(run, c.it)};
+  if (c.k === 'bomb'){ const b = D.BOMBS[c.t]; return {img: D.bombImg(c.t), name: b.name, tag: run.bomb ? `爆弾（${D.BOMBS[run.bomb].name}と入れ替え）` : '爆弾', desc: b.desc}; }
   const s = D.STATS[c.s]; return {img: s.img, name: s.name, tag: 'ステータス', desc: s.t(s.v[c.r])};
 }
 function apply(run, c, perm){
