@@ -24,6 +24,8 @@ function boot(dev=false,full=true,mem=new Map()){
 
 const assertKeys=D.STAGE_GIMMICKS.map(x=>x.id);
 assert.equal(new Set(assertKeys).size,14);
+assert(D.STAGE_GIMMICKS.every(q=>!/(破線|矢印|予告の円|予告輪|白い輪)/.test(q.desc+' '+q.counter)),'dex describes actual clay cues');
+assert(D.STAGE_GIMMICKS.find(q=>q.id==='sg_ow_pulse').counter.includes('青白い光は無害'));
 for(const q of D.STAGE_GIMMICKS){assert(fs.existsSync(require('node:path').join(__dirname,'../docs/assets',q.img+'.webp')));assert(D.ASSET_REVISIONS[q.img]);}
 const old=boot(),u=old.ui;
 const ix=u.dexTabs().findIndex(q=>q[0]==='ステージギミック');

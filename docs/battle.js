@@ -2867,13 +2867,19 @@ function warningPatch(x,y,r,col,alpha=.78,on=false,kind='crack',holes=[]){
 }
 function warningWave(x,y,r,th,col,alpha){
  if(!(r>0))return;warningLog('warning_wave');
- const n=Math.min(64,Math.max(5,Math.ceil(TAU*r/.29))),seed=x*.74+y*.62;
+ const wide=th>.2,n=Math.min(set.soft?48:80,Math.max(6,Math.ceil(TAU*r/.28))),seed=x*.74+y*.62;
  for(let i=0;i<n;i++){
-   const a=(i+warningMix(seed,i)*.42)*TAU/n,
-     pr=Math.max(.02,r+(warningMix(seed,i+90)-.5)*Math.max(.035,th)*1.44),
+   const a=(i+warningMix(seed,i)*.70)*TAU/n,
+     salt=warningMix(seed,i+90),pr=Math.max(.02,r+(salt-.5)*Math.max(.04,th)*1.05),
      xx=X(x+Math.cos(a)*pr),yy=Y(y+Math.sin(a)*pr),
-     z=T*Math.min(.34,Math.max(.11,th*.72));
-   warningSparkPx(xx,yy,z,col,alpha*(.66+.34*warningMix(seed,i+32)),a+i*.49);
+     z=T*Math.min(.34,Math.max(.16,th*.61))*(.70+.51*warningMix(seed,i+32));
+   // Uneven clay-like light and mist travel with the real wave front. No
+   // geometric stroke / dash: the bright fragments are embedded in soft
+   // material, not equally spaced vector marks.
+   g.save();g.translate(xx,yy);g.rotate(a+Math.PI/2);
+   warningMistPx(0,0,T*Math.min(.72,Math.max(.30,TAU*r/n*(.94+.48*salt))),T*(wide?th*(.43+.20*salt):.10+.08*salt),col,alpha*(wide?.35:.19)*(.58+.42*salt));
+   g.restore();
+   if(warningMix(seed,i+57)>(wide?.22:.42))warningSparkPx(xx,yy,z,col,alpha*(.75+.25*salt),a+i*.49);
  }
 }
 /* World-space textured line; keep the texture aspect/thickness independent of length.
@@ -3794,7 +3800,7 @@ function skStep(e, dt){
   if (e.sks.includes('blink') && !e.under) { if (e.bkW) { if (B.t >= e.bkW) { e.bkW = 0; e.bkC = rnd(4, 6) / pw; for (let i = 0; i < 30; i++) { const x = p.x + rnd(-4.5, 4.5), y = p.y + rnd(-4.5, 4.5), d = hyp(x - p.x, y - p.y); if (d > 2.2 && d < 4.5 && x > 1.2 && x < CO - 1.2 && y > 1.2 && y < RO - 1.2 && bodyClear(x, y, e.br)) { landEnemy(e, x, y); break; } } fx('fx_dark', e.x, e.y - .4, 1, .4); se('appear'); } }
     else if ((e.bkC -= dt) <= 0) { e.bkW = B.t + .6; fx('fx_dark', e.x, e.y - .4, 1, .5); se('vanish'); } } /* 0.6秒の予告のあと、近くへ */
 }
-/* ボスの衝撃波。青白の破線は無害な予告、ちょうど1秒後に同心・同速度で赤橙の実波。
+/* ボスの衝撃波。青白い光の粒は無害な予告、ちょうど1秒後に同心・同速度で赤橙の実波。
    予告から実波の出発点・速度・幅を共有するので、ボスが移動しても予告と判定がずれない。 */
 const WAVE_LEAD = 1, WAVE_START = .6, WAVE_MAX = 22;
 // 宇宙の早い関門：軌道衝撃波。第1層ボス・第2層の通常エリートと1〜2層の通常戦で、
@@ -4481,7 +4487,7 @@ function apexFracture(){
 // 裂け目の試練だけの危険床。予告時間を確保し、3歩以内の逃げ先が1つは残る組み合わせだけを選ぶ。
 // 事象圏: 敵が生きている間だけ、現在地と進行先に実体化の予告。必ず近くに逃げ先を残す。
 // 事象圏・終域の法則そのものが周期的に脈動。敵の被弾・ブレイクでは止まらない
-// 地形の攻撃なので、1秒の無害な破線の後、同じ中心・速度の輪だけが当たる。
+// 地形の攻撃なので、1秒の無害な光の予告の後、同じ中心・速度の輪だけが当たる。
 function owTerrainPulse(){
   if(B.co.id!=='overworld'||B.depth<3||B.apex||B.lab||B.rift||B.state!=='play'||!B.en.some(e=>!e.dead&&!e.under&&!e.peace))return;
   const final=B.depth===4,cfg=final?(B.hard?{at:1.65,cd:4.6,v:7.1,dmg:25}:{at:1.85,cd:4.9,v:6.8,dmg:23}):(B.hard?{at:3.1,cd:6.1,v:6.8,dmg:23}:{at:2.9,cd:6.0,v:6.5,dmg:21});
