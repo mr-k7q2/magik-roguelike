@@ -12,7 +12,7 @@ class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert
 const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
 class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
-const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8').replace('window.Battle = {','window.openingProof={floorSpots,bodyClear,los};window.Battle = {'),ctx);
+const globalHandlers={};const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:(k,f)=>globalHandlers[k]=f,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;nc.GlobalFonts.registerFromPath(path.join(base,'font/nevra-script.ttf'),'Nevra');nc.GlobalFonts.registerFromPath(path.join(base,'font/mirror-nevra.ttf'),'MirrorNevra');document.fonts={load:()=>Promise.resolve([1])};vm.runInContext(fs.readFileSync(path.join(base,'chant.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(process.env.BATTLE_SRC||path.join(base,'battle.js'),'utf8').replace('window.Battle = {','window.openingProof={floorSpots,bodyClear,los};window.Battle = {'),ctx);
 const Bt=ctx.Battle;
 
 
@@ -24,6 +24,12 @@ const Bt=ctx.Battle;
  await Bt.start({run,node,bossKey:'boss_mirror_0',P:C.derive(run),seed:51,combatSeed:51,set:{auto:false,soft:false,shake:false},onEnd:noop});const B=Bt.B;B.manual=true;B.god=true;
  const S=ctx.openingProof;let frame=0;
  const tick=()=>Bt.tick(1/60),advance=(n=4)=>{for(let i=0;i<n;i++)tick()},render=()=>{Bt.draw();fs.writeFileSync(path.join(out,String(frame++).padStart(4,'0')+'.png'),cv.toBuffer('image/png'))};
+ if(process.env.MODE==='cast'){
+  while(!B.mirrorTrial.opening)tick();
+  while(B.state==='intro'){render();advance(5);}
+  for(let f=0;f<6;f++){render();advance(5);}
+  assert(B.en.length===1&&B.en[0].mirrorClone&&B.boss===null);console.log('cast clip frames',frame, 'combat seconds',B.t);Bt.stop();return;
+ }
  if(process.env.MODE!=='terrain'){
   while(B.state==='intro'){render();advance();}
   for(let f=0;f<35;f++){render();advance();}
