@@ -7,9 +7,10 @@ const namedFoes=[...Object.values(D.BL).flat(2),...Object.values(D.ELITE_C).flat
 const courseElites=Object.values(D.ELITE_C).flat(), commonElites=D.ELITE_LAYERS.flat(), bosses=[...Object.values(D.BL).flat(2),...D.COURSES.flatMap(c=>D.specialFinalBosses(c.id))];
 const required=D.COURSES.flatMap(c=>['shot','rush',...D.EXTRA[c.id].map(q=>q.id)].map(k=>'en_'+c.id+'_'+k))
  .concat(['ex_thief','ex_glut'],Object.values(D.RARE).map(q=>q.img),D.BOSS_RARE.map(q=>q.img),courseElites.map(q=>'el_'+q.id),commonElites.map(q=>q.img),bosses.map(q=>q.img));
-assert.equal(new Set(required).size,required.length,'enemy IDs unique');
-assert.deepEqual(Object.keys(D.EN_FLAVOR).sort(),required.sort(),'all and only relevant diary entries');
-assert.equal(new Set(Object.values(D.EN_FLAVOR)).size,required.length,'no copy-pasted entries');
+const allRequired=required.concat(D.RIFT_ELITES.map(q=>q.img));
+assert.equal(new Set(allRequired).size,allRequired.length,'enemy IDs unique');
+assert.deepEqual(Object.keys(D.EN_FLAVOR).sort(),allRequired.sort(),'all and only relevant diary entries');
+assert.equal(new Set(Object.values(D.EN_FLAVOR)).size,allRequired.length,'no copy-pasted entries');
 for(const [k,t] of Object.entries(D.EN_FLAVOR)){
  assert(t.length>=20&&t.length<=120,k+' concise and complete');
  assert(!/[<>]/.test(t),k+' plain text');
