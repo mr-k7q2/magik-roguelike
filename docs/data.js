@@ -237,6 +237,17 @@ const RIFT_TRIALS = [
   {name:'分光の試練',hp:1.18,bullet:1.40,bounce:3,count:1.10,interval:8,marks:2,warning:1.4,radius:1.2,damage:10},
   {name:'虹の試練',hp:1.25,bullet:1.50,bounce:3,count:1.20,interval:6.5,marks:3,warning:1.3,radius:1.25,damage:12},
 ];
+// 異界の深淵はプリズムの段階試練とは独立した、解放後の任意挑戦。
+const ABYSS_RULES = {
+  chance:.10, layer2:.40, hpNormal:.85, hpHard:.95,
+  interval:8, warning:1.5, duration:1, width:.75, damageNormal:8, damageHard:10,
+  resonance:{window:1.8,cooldown:3,base:24,perLevel:4,radius:2,maxTargets:4}
+};
+// 2体ともその深度で抽選される共通精鋭。再生・召喚・分裂の二重化は避ける。
+const ABYSS_PAIRS = {
+  2:[['l2_bell','l2_lantern'],['l2_waxcrab','l2_compass']],
+  3:[['l3_chainbeast','l3_organ'],['l3_hands','l3_door']]
+};
 const PRISM_EFFECTS = [
   {name:'屈折',cooldown:10,desc:'敵弾の命中を1発無効化（10秒に1回）'},
   {name:'分光',cooldown:2.5,damage:18,radius:4,desc:'本体玉の命中時、基礎18の追撃＋生存敵へ元の形・属性を継ぐ小玉1つ（2.5秒に1回。小玉は4マス以内の別の敵を優先）'},
@@ -288,6 +299,7 @@ const ARTS = {
   hmark:  {name:'狩人の印',       img:'ar_hmark', r:3, desc:'通常エリートの宝に未所持のレジェンド1つが必ず出現（未所持品が残っている場合）'},
   forbid: {name:'禁呪の眼の手',   img:'ar_forbid', r:3, sp:true, desc:'8秒ごとに近くの敵3体を呪いの光で攻撃（玉の威力×3）'}, /* 禁呪の放浪者を倒したときだけ（店や宝箱には出ない）。2026-12-27 春さん */
   rift_prism: {name:'異界のプリズム', img:'ar_rift_prism', r:3, sp:true, desc:'裂け目の試練で獲得・強化（最大3段階）。1段階につき威力 +15%・反射回数 +1。段階1：'+PRISM_EFFECTS[0].desc+'。段階2・3の特殊効果は次の試練で確認でき、効果はすべて累積する。'},
+  abyss_core: {name:'深淵の共鳴核',img:'ar_abyss_core',r:3,sp:true,desc:`異なる形の本体玉が${ABYSS_RULES.resonance.window}秒以内に同じ敵に命中すると、周囲の敵最大${ABYSS_RULES.resonance.maxTargets}体へ基礎${ABYSS_RULES.resonance.base}＋発動玉Lv×${ABYSS_RULES.resonance.perLevel}の脈動。発動は${ABYSS_RULES.resonance.cooldown}秒に1回。`},
   gear:   {name:'時計仕掛けの歯車', img:'ar_gear', r:2, desc:'10発撃つごとに次の玉の威力2倍'},
   scythe: {name:'死神の鎌',       img:'ar_scythe', r:3, desc:'HP10%以下の敵を即座に撃破'},
   bells:  {name:'双子の鈴',       img:'ar_bells', r:3, desc:'主玉発射時、30%で同じ玉を追加発射'},
@@ -491,7 +503,7 @@ const BOSSES = {
   space:  [{name:'土星の魔女', pats:['ring','beam','home3']}, {name:'ブラックホールの使者', pats:['pull','spiral','warpfan']}],
   mirror: [{name:'？？？', circle:true, pats:['fan5','clones','prism','ring','warpfan']}],
 };
-const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', workshop:'魔法工房', rift:'異界の裂け目', altar:'代償の祭壇', boss:'ボス'};
+const NODES = {battle:'戦闘', elite:'エリート', rest:'休憩', chest:'宝箱', event:'イベント', shop:'ショップ', workshop:'魔法工房', rift:'異界の裂け目', abyss:'異界の深淵', altar:'代償の祭壇', boss:'ボス'};
 // 実績: 3段階。段階ごとに per が足される
 const ACH = [
   {k:'w_forest', name:'森の葉',     cond:'森をクリア',   need:[1,3,8],  bon:'hp',    per:6,   t:v=>`最大HP +${v}`},
@@ -1493,6 +1505,6 @@ const STAGE_GIMMICKS=[
  {id:'sg_ow_echo',co:'overworld',name:'因果の残響',img:'sg_ow_echo',where:'第3〜4層・通常難易度',desc:'因果の床が発動した後、別の地点に時間差の円が予告される。',counter:'最初の床を避けても止まらず、次に現れた円からも出る。二つ目も予告された位置から動かない。'},
  {id:'sg_ow_apex',co:'overworld',name:'極限の裂け目',img:'sg_ow_apex',where:'高い試練値の深層',desc:'足元と進路に大きな裂け目の予告が現れ、短時間だけ激しく実体化する。',counter:'1つ目と2つ目の両方の円から離れる横の逃げ道を確保する。回避は実体化に合わせる。'}
 ];
-const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,ABYSS_RULES,ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);
