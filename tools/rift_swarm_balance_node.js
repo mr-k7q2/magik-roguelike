@@ -22,7 +22,7 @@ function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.dra
 const clone=o=>JSON.parse(JSON.stringify(o)),meta={c:{w_forest:1,rift_win:1},z:{},perks:[]};
 const start=async (r,n,cb=noop,seen=noop,seed=9)=>{await Bt.start({run:r,node:n,P:C.derive(r),seed,combatSeed:seed,set:{auto:true,soft:true,shake:false},big:0,onEnd:cb,onSeen:seen});const B=Bt.B;B.manual=true;B.god=true;return B;};
 function fixture(kind,layer,hard){
- for(let seed=1000;seed<10000;seed++){
+ for(let seed=Number(process.env.START_SEED||1000);seed<10000;seed++){
   const r=C.configureRun(C.newRun('forest',seed,hard),clone(meta));while(r.layer<layer)C.nextLayer(r);
   const n=r.map.flat().find(q=>q.type===kind);if(!n)continue;
   if(kind==='abyss'){const prev=r.map.flat().find(q=>q.next.includes(n.id));r.pos=prev.id;}
@@ -32,9 +32,9 @@ function fixture(kind,layer,hard){
 }
 
 (async()=>{
-for(const profile of ['upper','delayed','static']){
+for(const profile of (process.env.PROFILES||'upper,delayed,static').split(',')){
  const elite=profile==='upper',ordinary=profile==='delayed',kind='abyss';
- const {r,n}=fixture(kind,2,true);math.random=C.rng(1000);
+ const {r,n}=fixture(kind,2,true);math.random=C.rng(Number(process.env.START_SEED||1000));
  const mk=(k,v)=>C.mk(k,v),fusion=(a,b,v)=>C.fused(mk(a,v),mk(b,v));
  r.balls=[fusion('fire','bomb',4),fusion('laser','moon',3),fusion('split','ice',3),mk('vamp',3)];
  Object.assign(r.stats,{hp:0,atk:.65,def:.16,bounce:2,small:1});r.arts=['boots','glass'];r.items=[];r.hp=70;

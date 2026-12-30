@@ -69,5 +69,20 @@ function checkCore(){
   if(kind==='rift')assert.equal(C.riftComplete(r),1);else assert.equal(C.abyssComplete(r,result),'abyss_core');
   Bt.stop();console.log('PASS actual',kind,layer,hard,'cap',cap,'max concurrent',max,'fixed roster',plan.length,'cancelled remainder',plan.length-spawned);
  }
+
+ // Tightened hard fissure: actual movement with no dodge/immunity, then actual contact damage.
+ {
+  const {r,n}=fixture('abyss',2,true);r.arts=['boots'];const B=await start(r,n);advance(160);
+  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));
+  B.riftSwarm.at=Infinity;B.hz=[];B.eb=[];B.warn=[];B.p.x=5.5;B.p.y=9.5;
+  for(let j=0;j<B.en.length;j++){const e=B.en[j];e.frz=1e6;e.touch=0;e.act=null;e.gOff=1e9;e.x=2.5+j%7;e.y=2.5+Math.floor(j/7);}
+  B.god=false;B.p.inv=0;B.p.shield=false;B.p.orbBarrier=false;B.p.ward=0;B.hp=70;B.abyssStartAt=B.t-2;B.abyssFissureAt=0;advance();
+  const marks=B.hz.filter(h=>h.art?.kind==='abyssRift'),hp=B.hp;assert(marks.length);assert(marks.every(h=>h.r===1.52&&h.warn===1.05));const p=B.p,candidates=[];
+  for(let x=2;x<=8;x++)for(let y=5;y<=13;y++){const px=x+.5,py=y+.5,d=Math.hypot(px-p.x,py-p.y);if(d<=B.P.spd*1.05*.80&&marks.every(h=>Math.hypot(px-h.x,py-h.y)>h.r+.36))candidates.push([px,py,d]);}
+  candidates.sort((a,b)=>a[2]-b[2]);assert(candidates.length);const [x,y]=candidates[0];
+  B.bot=(_,move)=>{const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);move(d>.04?[dx/Math.max(d,.45),dy/Math.max(d,.45)]:[0,0]);};
+  advance(76);assert.equal(B.hp,hp);assert(marks[0].on);B.bot=null;B.p.x=marks[0].x;B.p.y=marks[0].y;B.p.inv=0;advance();assert(B.hp<hp);Bt.stop();
+  console.log('PASS hard 1.52-radius 1.05-second fissure: walking escape, actual damage');
+ }
  const {r,n}=fixture('abyss',2,true);delete r.riftMobEligible;const B=await start(r,n);advance(600);assert.equal(B.riftSwarm,undefined);assert(B.en.every(e=>!e.riftMob));Bt.stop();console.log('PASS accepted older snapshot remains unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1});
