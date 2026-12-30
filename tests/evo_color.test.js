@@ -10,7 +10,7 @@ assert.deepEqual(C.els(forward),['bug','poison','wave']);
 assert.equal(C.ballImg(forward),'evo_'+qi);assert(C.spec(forward,P).queen);
 assert.deepEqual(C.els(reverse),['wave','bug','poison']);
 assert.equal(C.ballName(reverse),'虫の女王の波・形Ⅱ');assert.equal(C.ballImg(reverse),'evoform_wave_2');
-assert.equal(C.dexKey(reverse),C.dexKey(queen));assert.equal(C.ballDots(reverse).length,2);
+assert.equal(C.dexKey(reverse),C.dexKey(queen));assert.equal(C.ballDots(reverse).length,1);
 assert(C.ballDesc(reverse).includes(D.BALLS.wave.desc)&&C.ballDesc(reverse).includes(D.EVOS[qi].desc));
 const s=C.spec(reverse,P);assert.equal(s.form,'wave');assert.equal(s.formRank,2);
 assert(s.bugP&&s.queen&&s.bug>=.7&&s.poison>0);assert.equal(s.wind,0);
@@ -29,14 +29,13 @@ assert(!C.canFuse(r,rank3,mk('wave',2)));
 assert(!C.canFuse(r,reverse,mk('poison')));
 // Actual fuse in selected order, including reverse array indices.
 for(const [i,j] of [[0,1],[1,0]]){r.balls=[queen,wave];const z=C.fuse(r,i,j);assert.equal(r.balls.length,1);assert.equal(C.spec(z,P).form,i?'wave':'ball');assert(C.spec(z,P).bugP);}
-// All evolution IDs can be used as color, when they fit in the unchanged 4-attribute cap.
+// All evolution IDs can be used as one color slot, regardless of ingredients.
 for(const [i,e] of D.EVOS.entries()){
- if(e.els.length>=C.MAXEL)continue;
  for(const k of D.ELS.filter(k=>!e.els.includes(k))){
    const material={b:e.els[0],c:e.els[1],e:i,lv:3};
    const shape=mk(k);
    assert(C.canFuse(r,shape,material));const z=C.fused(shape,material),q=C.spec(z,P);
-   assert.equal(C.els(z)[0],k);assert(C.els(z).includes(k));assert(q.evo!=null&&q.els.length<=C.MAXEL);
+   assert.equal(C.els(z)[0],k);assert(C.els(z).includes(k));assert(q.evo!=null&&C.fusionCount(z)<=C.MAXEL);
    assert(Object.values(q).every(v=>typeof v!=='number'||Number.isFinite(v)));
  }
 }

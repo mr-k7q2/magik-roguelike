@@ -301,7 +301,6 @@ const evoIds=x=>x.e==null?[]:[x.e,...(x.e2!=null?[x.e2]:[]),...(x.eMore||[])];
 const evoElements=x=>[...new Set(evoIds(x).flatMap(i=>D.EVOS[i].els))];
 const fusionCount=x=>x.e==null?els(x).length:evoIds(x).length+(x.add||[]).length;
 const evoFields=ids=>ids.length?{e:ids[0],...(ids.length>1?{e2:ids[1]}:{}),...(ids.length>2?{eMore:ids.slice(2)}:{})}:{e:null};
-const fuseTokens=x=>x.e==null?els(x):[...evoIds(x).map(i=>'evo:'+i),...(x.add||[])];
 const els = x => {const l=x.e!=null?[...evoElements(x),...(x.add||[])]:[x.b,x.c,...(x.x||[])].filter(Boolean);return x.shape&&l.includes(x.shape)?[x.shape,...l.filter(k=>k!==x.shape)]:l;};
 const customEvoShape = x => x.e!=null&&x.shape&&els(x)[0]===x.shape&&x.shape!==D.EVOS[x.e].els[0];
 const retainShape = (z,shape) => {if(z.e!=null&&els(z).includes(shape)&&D.EVOS[z.e].els[0]!==shape){z.shape=shape;z.b=shape;}return z;};
@@ -383,7 +382,7 @@ function spec(x, P){ // 玉1つの、戦闘での性能
 const evoOf = (a, b) => D.EVOS.findIndex(e => e.els.length === 2 && ((e.a === a && e.b === b) || (!e.ordered && e.a === b && e.b === a)));
 const evoSet = l => {const same=e=>e.els.length===l.length&&e.els.length>2&&e.els.every(k=>l.includes(k));const branch=D.EVOS.findIndex(e=>e.baseOnly===l[0]&&same(e));return branch>=0?branch:D.EVOS.findIndex(e=>!e.baseOnly&&same(e));}; // 明示した形分岐だけ優先。それ以外は従来の順序不問レシピ。
 const canMat = (run,x)=>!!x&&x.lv>=(run.arts.includes('scroll')?1:2)&&(fusionCount(x)<MAXEL||(formRank(x)>0&&formRank(x)<3));
-const formMerge=(x,y)=>sameForm(x,y)&&x.e2==null&&y.e2==null&&(x.e==null||y.e==null||x.e===y.e)&&Math.max(formRank(x),formRank(y))<3;
+const formMerge=(x,y)=>sameForm(x,y)&&(x.e==null||y.e==null||evoIds(x).join()===evoIds(y).join())&&Math.max(formRank(x),formRank(y))<3;
 function fusedEls(x,y){
   const a=els(x),b=els(y),ids=[...new Set([...evoIds(x),...evoIds(y)])];
   if(formMerge(x,y)){
@@ -399,7 +398,7 @@ function whyNot(run,x,y){
  for(const z of [x,y])if(z.lv<need)return nm(z)+'：Lv'+need+'以上が必要';
  if(sameForm(x,y)){
    if(Math.max(formRank(x),formRank(y))>=3)return '形Ⅲは最終段階です';
-   if(x.e2!=null||y.e2!=null||x.e!=null&&y.e!=null&&x.e!==y.e)return '異なる進化の力は同じ形に重ねられません';
+   if(x.e!=null&&y.e!=null&&evoIds(x).join()!==evoIds(y).join())return '異なる進化の力は同じ形に重ねられません';
    if(!fusedEls(x,y))return '属性上限'+MAXEL+'を超えています（同じ属性は1つにまとめる）';
  }
  if(b.some(k=>a.includes(k)))return '同一属性は重複不可';
@@ -425,7 +424,7 @@ function fused(x,y){
  if(formMerge(x,y)&&fusedEls(x,y)){
    const l=fusedEls(x,y),lv=Math.max(x.lv,y.lv),evo=[x,y].find(q=>q.e!=null),idx=evo?evo.e:(l.length===2?evoOf(l[0],l[1]):evoSet(l));
    const z={b:l[0],c:l[1]||null,x:l.slice(2),e:idx>=0&&(evo||D.EVOS[idx].els[0]===l[0])?idx:null,lv,fr:Math.max(formRank(x),formRank(y))+1};
-   if(z.e!=null)z.add=l.filter(k=>!D.EVOS[z.e].els.includes(k));
+   if(z.e!=null){if(evo)Object.assign(z,evoFields(evoIds(evo)));z.add=l.filter(k=>!evoElements(z).includes(k));}
    return retainShape(z,l[0]);
  }
  const z=fusedNormal(x,y),base=formBase(z),rank=Math.max(...[x,y].filter(q=>formBase(q)===base).map(formRank),1);
@@ -523,7 +522,7 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   }
   const opts = availableBalls(run).filter(b => !used.has(b) && (own(b) ? own(b).lv < levelCap(run) : !full));
   const ups = run.balls.map((q, i) => i).filter(i => (run.balls[i].c || run.balls[i].e !== null) && run.balls[i].lv < levelCap(run) && !used.has('u' + i));
-  const mats=full?[]:availableBalls(run).filter(k=>D.RANK_FORMS.includes(k)&&!used.has('m'+k)&&run.balls.some(b=>formBase(b)===k&&b.e2==null&&formRank(b)<3&&(own(k)||formRank(b)===2)));
+  const mats=full?[]:availableBalls(run).filter(k=>D.RANK_FORMS.includes(k)&&!used.has('m'+k)&&run.balls.some(b=>formBase(b)===k&&formRank(b)<3&&(own(k)||formRank(b)===2)));
   const w = opts.map(b => own(b) ? 2.6 : 1).concat(ups.map(() => 2.4),mats.map(()=>2.6)); if (!w.length) return null;
   let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < w.length - 1) i++;
   if (i < opts.length){ used.add(opts[i]); return {k: 'ball', b: opts[i], n: r + 1, r}; }

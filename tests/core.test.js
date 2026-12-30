@@ -38,7 +38,7 @@ D.ELITE_LAYERS.flat().forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach(a
 { const r = C.newRun('forest', 3); ['fire','ice','thunder','poison','star'].forEach(b => r.balls.push(C.mk(b, 2)));
   ok(!C.canFuse(r, r.balls[0], r.balls[0]), '同じ玉は合成しない');
   let z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 2, '2属性'); z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 3 && z.x.length === 1, '3属性');
-  z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 4, '4属性'); ok(!C.canMat(r, z), '4属性より上は重ねない');
+  z = C.fuse(r, 0, 1); ok(z && C.els(z).length === 4, '4属性'); ok(C.fusionCount(z)===1&&C.canMat(r,z),'4属性の創世進化は新しい1枠になる');
   const P = C.derive(r), one = C.spec(C.mk('fire', 2), P).dmg; ok(C.spec(z, P).dmg > one * 4, '4属性の玉は、玉4つより強い');
   const a = C.mk('fire', 2), b = C.mk('fire', 2); ok(!C.canFuse(r, a, b), '同じ属性は重ねない');
   ok(C.slots(r) === 6, '枠は6から'); r.arts.push('pouch', 'bag'); r.room = 9; ok(C.slots(r) === 18, '枠は獲得分すべて有効');
@@ -54,7 +54,7 @@ D.ELITE_LAYERS.flat().forEach(x => ok(has('el_' + x.id), x.id)); D.ACH.forEach(a
   ok(C.canFuse(run, run.balls[0], run.balls[1]), '進化どうしは合成できる'); const u = C.fuse(run, 0, 1);
   ok(u && u.e === 0 && u.e2 === 2 && C.els(u).length === 4 && C.ballName(u) === '極・溶岩雷槍玉' && C.ultKey(u) === 'u_0_2', '極み玉 ' + JSON.stringify(u));
   const P = C.derive(run), su = C.spec(u, P); ok(su.ult && su.pool && su.chain >= 3 && su.boom > 0 && su.pierce, '極み玉は2つの進化の力をもつ');
-  ok(!C.canMat(run, u), '極み玉は、もう合成の材料にならない');
+  ok(C.canMat(run,u)&&C.fusionCount(u)===2,'極み玉も残った色枠に合成できる');
   const r2 = C.newRun('forest', 1); r2.balls = [C.mk('fire', 3), C.mk('bomb', 3), C.mk('poison', 3), C.mk('fire', 3)]; C.fuse(r2, 0, 1); C.fuse(r2, 1, 2); ok(!C.canFuse(r2, r2.balls[0], r2.balls[1]), '同じ属性がある進化どうしは合成できない');
   const old = {b: 'fire', c: 'bomb', x: [], e: 0, lv: 2}; ok(C.ballName(old) === '溶岩玉' && C.els(old).length === 2, '前の版の玉も読める'); }
 for (const [k, g] of Object.entries(D.GIM)) ok(/^#[0-9a-f]{6}$/.test(g.col || ''), 'ギミックに色 ' + k);
@@ -87,7 +87,7 @@ ok(Object.keys(D.ARTS).filter(k => !D.ARTS[k].sp).length === 45 && Object.keys(D
   run.items = [1, 2, 3].map(() => ({p: 'ice'})); C.apply(run, {k: 'item', it: {p: 'heal'}, r: 0}); ok(run.items.length === 3, '持てるのは3つまで');
   let n = 0, pot = 0; for (let s = 0; s < 2000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3)) if (c.k === 'item') { n++; if (c.it.p === 'pot') pot++; ok(C.cardInfo(C.newRun('cave', s), c).name, '薬のカード'); } ok(n > 200 && pot >= 2, '報酬にアイテムが出る ' + n + ' ' + pot); }
 // 第2弾の進化14個
-ok(D.EVOS.length === 34 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo_' + D.EVOS.indexOf(e)) && e.els.every(k => D.ELS.includes(k))), '進化は34種（旧22＋新12）');
+ok(D.EVOS.length === 87 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo_' + D.EVOS.indexOf(e)) && e.els.every(k => D.ELS.includes(k))), '進化は87種（既存34＋新53）');
 { const run = C.newRun('forest', 1), P = C.derive(run), mkF = (...ks) => { run.balls = ks.map(k => C.mk(k, 3)); while (run.balls.length > 1) if (!C.fuse(run, 0, 1)) return null; return run.balls[0]; };
   for (const e of D.EVOS.slice(8)) { const z = mkF(...e.els); ok(z && D.EVOS[z.e] === e && C.spec(z, P)[e.k] && C.ballName(z) === e.name && has(C.ballImg(z)), '進化できる ' + e.name + ' ' + JSON.stringify(z)); }
   run.balls = [C.mk('fire', 3), C.mk('ice', 3), C.mk('thunder', 3)]; C.fuse(run, 0, 1); C.fuse(run, 0, 1); run.balls.push(C.mk('poison', 3)); ok(C.fuse(run, 0, 1) && C.ballName(run.balls[0]) === '創世の玉', '三重奏の玉＋毒 → 創世の玉');

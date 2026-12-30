@@ -13,12 +13,11 @@ ok(C.canFuse(run,x,b('wind'))&&z.e===ev&&z.add.join()==='wind'&&C.ballName(z)===
 ok(C.spec(z,P).wind>0&&C.spec(z,P).evo===ev&&C.dexKey(z)===C.dexKey(x)&&C.ballDots(z).length===1, '進化の力はそのまま、風の効き目と点が足される・図鑑は同じ進化');
 ok(C.canFuse(run,b('wind'),x)&&C.els(C.fused(b('wind'),x))[0]==='wind', '進化した玉も色の素材にできる');
 ok(!C.canFuse(run,x,b(D.EVOS[ev].els[0]))&&C.whyNot(run,x,b(D.EVOS[ev].els[0])).includes('同一属性'), '同じ属性は足せない');
-{let y=z;for(const k of ['moon','star','poison'].filter(k=>!C.els(y).includes(k))){if(C.els(y).length>=C.MAXEL)break;if(!C.canFuse(run,y,b(k)))break;y=C.fused(y,b(k));}ok(C.els(y).length<=C.MAXEL&&!C.canFuse(run,y,b('rainbow')), `属性は${C.MAXEL}つまで（${C.ballName(y)}）`);}
+{let y=z;for(const k of ['moon','star','poison'].filter(k=>!C.els(y).includes(k))){if(C.fusionCount(y)>=C.MAXEL)break;if(!C.canFuse(run,y,b(k)))break;y=C.fused(y,b(k));}ok(C.fusionCount(y)===C.MAXEL&&!C.canFuse(run,y,b('rainbow')), `属性は${C.MAXEL}つまで（${C.ballName(y)}）`);}
 {const r={...run,balls:[{...x},b('wind')]};const q=C.fuse(r,0,1);ok(q&&r.balls.length===1&&q.add[0]==='wind', 'fuse で実際に1つの玉になる');}
 const B=[];D.ELS.forEach(k=>B.push(b(k)));D.EVOS.forEach((e,i)=>{if(e.els.length===2)B.push(E(i))});let n=0;for(const p of B)for(const q of B)if(p!==q&&C.canFuse(run,p,q))n++;
 ok(n>1200, `合成できる組が増えた（${n}組。前は728組）`);
 {const s=C.spec(C.fused(b('laser'),b('aura')),P),m=C.spec({b:D.EVOS[0].els[0],c:D.EVOS[0].els[1],e:0,lv:3},P);ok(s.pool===true&&m.pool===true, 'オーラの色も月の進化も同じ光の輪（12/27 春さん: 強いのは魅力なので元の強さ）');}
-{const u={b:'fire',c:'bomb',x:[],e:5,e2:0,lv:3};ok(C.els(u).length>=C.MAXEL?!C.canFuse(run,u,b('wind')):true, '属性が4つの極み玉には、もう足せない');}
-{const E=D.EVOS.map((e,i)=>[e,i]).filter(([e])=>e.els.length===2).map(([e,i])=>({b:e.els[0],c:e.els[1],e:i,lv:3}));let n=0,add=0;for(const x of E)for(const y of E){if(x===y||!C.canFuse(run,x,y))continue;const z=C.fused(x,y);if(z.e2==null)continue;n++;if(C.els(z).length!==4)throw Error('4属性でない極み玉 '+C.ballName(z));for(const k of D.ELS)if(C.canFuse(run,z,b(k)))add++;}
- const exp=D.EVOS.filter(q=>q.els.length===2).reduce((sum,x,xi,arr)=>sum+arr.filter((y,yi)=>{if(xi===yi)return false;const attrs=[...x.els,...y.els];return new Set(attrs).size===4&&!D.EVOS.some(q=>q.els.length===4&&q.els.every(k=>attrs.includes(k))&&(!q.baseOnly||q.baseOnly===attrs[0]));}).length,0);
- ok(n===exp&&add===0, `極み玉 ${n}組はどれも4属性で、色は足せない`);ok(C.whyNot(run,C.fused(E[0],E[3]),b('wind')).includes('極み玉：属性上限4に到達'), '極み玉に足そうとしたら「極み玉は属性が4つでいっぱい」と出る');}
+// 進化同士の極みも素材。固定4枠の中で、各進化を色1つとして扱う。
+{const u=C.fused(E(0),E(2));ok(C.fusionCount(u)===2&&C.canFuse(run,u,b('wind')), '極み玉にも色を追加できる');
+ let y=C.fused(u,b('wind'));y=C.fused(y,b('moon'));ok(C.fusionCount(y)===4&&!C.canFuse(run,y,b('ice')),'極み玉も形1＋色3の上限を守る');}
