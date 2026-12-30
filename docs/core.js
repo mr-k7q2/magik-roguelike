@@ -152,11 +152,17 @@ function togglePerk(meta,k){normalizeMeta(meta);const a=D.ACH.find(a=>a.k===k);i
 function toggleAsc(meta,k,dev=false){normalizeMeta(meta);if(!meta.ascension.includes(k)&&!ascOpen(meta,k,dev))return false;meta.ascension=ascIds(meta.ascension.includes(k)?meta.ascension.filter(x=>x!==k):[...meta.ascension,k]);return true;}
 function unlockedBallIds(meta){return Object.entries(D.BALL_UNLOCKS||{}).filter(([id,k])=>D.ELS.includes(id)&&((meta.c||{})[k]||0)>=(D.ACH.find(a=>a.k===k)?.need[0]??Infinity)).map(([id])=>id);}
 function availableBalls(run){return D.ELS.filter(k=>!Object.hasOwn(D.BALL_UNLOCKS||{},k)||(run?.unlockedBalls||[]).includes(k));}
+// Achievement-gated artifact pool, snapshotted at departure. Existing
+// artifacts and legacy adventures retain their exact former roll order.
+function unlockedArtifactIds(meta){return Object.keys(D.ARTS).filter(k=>{const key=D.ARTS[k].unlock,a=D.ACH.find(q=>q.k===key);return key&&a&&((meta?.c||{})[key]||0)>=a.need[0];});}
+const artifactUnlocked=(run,id)=>!D.ARTS[id]?.unlock||(run?.unlockedArtifacts||[]).includes(id);
+
 // 解放した選択肢は冒険開始時に固定する。旧セーブは新規契約を勝手に適用しない。
 function unlockedOmens(meta){return Object.keys(D.OMENS).filter(k=>{const q=D.OMENS[k],a=D.ACH.find(x=>x.k===q.key);return a&&((meta.c||{})[q.key]||0)>=a.need[q.tier-1];});}
 function rewardUnlocks(k,from=0,to=Infinity){
  const out=Object.entries(D.BALL_UNLOCKS||{}).filter(([id,a])=>a===k&&from<1&&to>=1).map(([id])=>({kind:'玉',id,name:D.BALLS[id].name+(D.BALLS[id].notama?'':'玉'),img:'b_'+id,tier:1}));
  for(const [id,q] of Object.entries(D.OMENS))if(q.key===k&&from<q.tier&&to>=q.tier)out.push({kind:'旅の契約',id,name:q.name,img:q.img,tier:q.tier});
+ for(const [id,q] of Object.entries(D.ARTS))if(q.unlock===k&&from<1&&to>=1)out.push({kind:'アーティファクト',id,name:q.name,img:q.img,tier:1});
  return out;
 }
 function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '+a.need[q.tier-1]+'回（★'+q.tier+'）';}
@@ -248,8 +254,8 @@ function storyKind(meta,run,event){
  return null;
 }
 function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
-function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);run.omenLimit=omenLimitFor(meta);return run;}
-function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;delete run.omenLimit;return true;}
+function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);run.unlockedArtifacts=dev?Object.keys(D.ARTS).filter(k=>D.ARTS[k].unlock):unlockedArtifactIds(meta);run.omenLimit=omenLimitFor(meta);return run;}
+function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;delete run.unlockedArtifacts;delete run.omenLimit;return true;}
 function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now,before}:null;}
 // A past form is an opt-in boss data field: {img, diary, name?}. A sighting is not a defeat.
 function bossPast(key){
@@ -579,6 +585,31 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   if(i>=opts.length+ups.length){const b=mats[i-opts.length-ups.length];used.add('m'+b);return {k:'ball',b,n:Math.max(2,r+1),r,duplicate:true};}
   const u = ups[i - opts.length]; used.add('u' + u); return {k: 'up', i: u, img: ballImg(run.balls[u]), n: r + 1, r};
 }
+// Snapshot material selections at the genuine victory. Ordinary material
+// remains one. Ascension's transformed trialElite still counts as an elite
+// for copybox only (not for its usual rarity, gold or artifact bonus).
+function materialRewardPlan(run,r,n=node(run,run.node)){
+ if(!r?.win||!n||!['battle','elite','boss'].includes(n.type))return {materialPending:false};
+ if(r.boss||n.type==='boss'){
+   if((run.layer||1)>=finalLayer(run)||run.course==='overworld'&&run.layer===3&&finalLayer(run)===4)return {materialPending:false};
+ }
+ const base={materialPending:true};
+ if(r.lab||r.forcedWin)return base;
+ const collector=omenHas(run,'collector')&&!hasAsc(run,'silence'),box=run.arts.includes('copybox')&&(n.type==='elite'||n.type==='boss'||r.boss);
+ if(!collector&&!box)return base;
+ const key=(run.layer||1)+':'+run.node,ledger=run.materialBonusLedger||(run.materialBonusLedger={});
+ if(Object.hasOwn(ledger,key)){const q=ledger[key];return q.length?{...base,materialTotal:1+q.length,materialTaken:0,materialBonuses:q.slice()}:base;}
+ const bonuses=[];
+ if(collector){run.collectorWins=(run.collectorWins||0)+1;if(run.collectorWins%3===0)bonuses.push('collector');}
+ if(box)bonuses.push('copybox');
+ ledger[key]=bonuses.slice();
+ return bonuses.length?{...base,materialTotal:1+bonuses.length,materialTaken:0,materialBonuses:bonuses}:base;
+}
+function materialProgress(w){
+ const total=w?.materialPending?clamp(Math.floor(Number(w.materialTotal)||1),1,3):0;
+ const taken=w?.materialDone?total:clamp(Math.floor(Number(w?.materialTaken)||0),0,total);
+ return {total,taken,remaining:total-taken};
+}
 // A separate material reward after each eligible battle. Preserve the ordinary
 // rarity table and rare/elite/boss artifact reward. The new pack contains no
 // stats, relics, items, or gold; it helps the player actually complete fusions.
@@ -610,7 +641,7 @@ function materialRewardLegal(run,c){
  if(c.k==='up'){const b=run.balls[c.i];return !!b&&b.lv<levelCap(run)&&(!c.orbKey||ballStat(b).key===c.orbKey);}
  return c.k==='ball'&&!shopBlockReason(run,c);
 }
-function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !D.ARTS[a].sp && !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
+function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !D.ARTS[a].sp && artifactUnlocked(run,a) && !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
 function statCard(run, R, r, used){ const c = Object.keys(D.STATS).filter(s => !used.has(s) && r >= (D.STATS[s].min || 0)); const s = pick(R, c); used.add(s); return {k: 'stat', s, r}; }
 function cards(run, R, n, opt = {}){
   const used = new Set(), out = [];
@@ -843,6 +874,6 @@ function mergeFightStats(run, report) {
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
   return applyOrbGrowth(run,report);
 }
-const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

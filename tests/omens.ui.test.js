@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const D=require('../docs/data.js'),C=require('../docs/core.js'),src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8');
 const clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{},close=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} !== ${b}`);
 const allMeta={c:Object.fromEntries(Object.values(D.OMENS).map(q=>[q.key,D.ACH.find(a=>a.k===q.key).need[q.tier-1]])),perks:[],tut:true};
-assert.equal(C.unlockedOmens(allMeta).length,32);
+assert.equal(C.unlockedOmens(allMeta).length,33);
 for(const [id,q] of Object.entries(D.OMENS)){
  assert(fs.existsSync('docs/assets/'+q.img+'.webp'));assert(!Object.hasOwn(q,'bad')); const a=D.ACH.find(a=>a.k===q.key),n=a.need[q.tier-1];
  assert(!C.unlockedOmens({c:{[q.key]:n-1}}).includes(id));assert(C.unlockedOmens({c:{[q.key]:n}}).includes(id));
@@ -29,7 +29,7 @@ for(let seed=0;seed<500;seed++){
 }
 const legacy=C.newRun('forest',4);legacy.char='';C.migrateRun(legacy,clone(allMeta));assert.equal(C.omenDeal(legacy).length,0);
 const oldSnap=C.configureRun(C.newRun('forest',4),{c:{}},false);oldSnap.char='';delete oldSnap.unlockedOmens;assert(!C.migrateRun(oldSnap,clone(allMeta)));assert.equal(C.omenDeal(oldSnap).length,0);
-console.log('OK 32 achievement gates, existing eight mechanical effects, 500 seeded deals, twin non-overlap and old-run migration');
+console.log('OK 33 achievement gates, existing eight mechanical effects, 500 seeded deals, twin non-overlap and old-run migration');
 // Real title -> course -> character -> contract -> ball handlers, persisted localStorage with reload and failures.
 const mem=new Map();let fail=false;
 function boot(dev=false){
@@ -58,16 +58,16 @@ b.on('.card','0');assert.equal(b.ui.run.balls.length,1);assert.equal(b.ui.run.go
 // Only awakened Ion can take all. Young Ion uses the ordinary clear-based cap.
 reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionPower');b.on('.chr:not(:disabled)','ion');assert.match(b.screen(),/すべての契約で出発/);const before=b.ui.run.gold;b.click('allOmens');assert(C.omenHas(b.ui.run,'twin'));assert(C.omenHas(b.ui.run,'trader'));assert.equal(b.ui.run.gold,before+70);b=boot();b.click('go');assert.equal(b.ui.run.gold,before+70);assert.match(b.screen(),/初期玉 1 \/ 2/);
 reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionNormal');b.on('.chr:not(:disabled)','ion');assert(!b.screen().includes('allOmens'));assert.match(b.screen(),/契約 1 \/ 3/);b.on('[data-omen]','twin');assert.deepEqual(C.activeOmens(b.ui.run),['twin']);assert.match(b.screen(),/契約 2 \/ 3/);b.click('skipOmen');assert.match(b.screen(),/初期玉 1 \/ 2/);
-for(const c of D.CHARS){for(const mode of c.id==='ion'?['normal','power']:['normal']) {const run=C.configureRun(C.newRun('forest',33),clone(allMeta),false);run.char=c.id;run.ionMode=mode;const all=C.ionPower(run);const opts=C.omenDeal(run);assert.equal(opts.length,all?32:3);assert.equal(C.chooseOmen(run,'all'),all);if(all){assert.equal(C.activeOmens(run).length,32);assert(C.omenHas(run,'trader'));}else{assert(C.chooseOmen(run,opts[0]));assert.equal(C.activeOmens(run).length,1);}}}
+for(const c of D.CHARS){for(const mode of c.id==='ion'?['normal','power']:['normal']) {const run=C.configureRun(C.newRun('forest',33),clone(allMeta),false);run.char=c.id;run.ionMode=mode;const all=C.ionPower(run);const opts=C.omenDeal(run);assert.equal(opts.length,all?33:3);assert.equal(C.chooseOmen(run,'all'),all);if(all){assert.equal(C.activeOmens(run).length,33);assert(C.omenHas(run,'trader'));}else{assert(C.chooseOmen(run,opts[0]));assert.equal(C.activeOmens(run).length,1);}}}
 const silence=C.configureRun(C.newRun('forest',19,true),clone(allMeta),false);silence.char='ion';silence.ionMode='power';silence.ascension=['silence'];assert.equal(C.omenDeal(silence).length,0);
 reset({w_forest:1});b=boot();start(b);b.click('skipOmen');assert(C.omenChosen(b.ui.run));assert.equal(C.activeOmens(b.ui.run).length,0);b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
 reset({});b=boot();start(b);assert.match(b.screen(),/最初の玉を選択/);assert(!b.screen().includes('旅の契約'));b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
 reset({w_forest:1});mem.set('mahoudama.run',JSON.stringify(legacy));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
-b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/32/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('未解放'));assert(!b.screen().includes('class="dx no"'));
+b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/33/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('未解放'));assert(!b.screen().includes('class="dx no"'));
 console.log('OK real title/routing/reload: twin choice, first and second ball, repeated reload, saved map, trader one-time gold, skip, new players and legacy start, achievements and codex');
 
 // Developer mode has all contracts in its candidate pool; normal progress stays unchanged.
-reset({});mem.set('mahoudama.dev.opt',JSON.stringify({omen:'trader'}));b=boot(true);start(b);assert.equal(b.ui.run.unlockedOmens.length,32);assert.equal(C.omenDeal(b.ui.run).length,3);assert.equal(C.omenDeal(b.ui.run)[0],'trader');assert.match(b.screen(),/旅商人の証書/);assert(!mem.has('mahoudama.run'));assert.equal(C.unlockedOmens(JSON.parse(mem.get('mahoudama.meta'))).length,0);
+reset({});mem.set('mahoudama.dev.opt',JSON.stringify({omen:'trader'}));b=boot(true);start(b);assert.equal(b.ui.run.unlockedOmens.length,33);assert.equal(C.omenDeal(b.ui.run).length,3);assert.equal(C.omenDeal(b.ui.run)[0],'trader');assert.match(b.screen(),/旅商人の証書/);assert(!mem.has('mahoudama.run'));assert.equal(C.unlockedOmens(JSON.parse(mem.get('mahoudama.meta'))).length,0);
 console.log('OK DEV full pool and forced candidate isolated from normal save');
 
 
@@ -94,17 +94,17 @@ const oldSupply=C.newRun('forest',14,true);oldSupply.omen='supplies';oldSupply.p
 console.log('OK benefit-only pacts and one-time migration of preexisting HP and supply costs');
 reset({});const oldChoice=C.newRun('forest',9);oldChoice.omen='focus';oldChoice.char='';oldChoice.phase='map';oldChoice.balls=[C.mk('fire',3)];oldChoice.hp=42;mem.set('mahoudama.run',JSON.stringify(oldChoice));b=boot();assert.equal(b.ui.run.hp,50);assert.equal(b.ui.run.omenVersion,2);b=boot();assert.equal(b.ui.run.hp,50);
 console.log('OK resume and repeated reload remove old HP penalty exactly once');
-// Full real title path: awakened Ion's list remains 32 actual cards with unique
-// names; saved choice remains all 32 after reload and shape offers survive.
+// Full real title path: awakened Ion's list remains 33 actual cards with unique
+// names; saved choice remains all 33 after reload and shape offers survive.
 reset({...allMeta.c,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionPower');b.on('.chr:not(:disabled)','ion');
-assert.equal((b.screen().match(/class="omen-card"/g)||[]).length,32);for(const q of Object.values(D.OMENS))assert(b.screen().includes(q.name));
-b.click('allOmens');assert.equal(C.activeOmens(b.ui.run).length,32);assert.equal(C.initialBallChoices(b.ui.run).length,4);assert(b.ui.run.items.length<=C.itemMax(b.ui.run));const savedAll=clone(b.ui.run);
+assert.equal((b.screen().match(/class="omen-card"/g)||[]).length,33);for(const q of Object.values(D.OMENS))assert(b.screen().includes(q.name));
+b.click('allOmens');assert.equal(C.activeOmens(b.ui.run).length,33);assert.equal(C.initialBallChoices(b.ui.run).length,4);assert(b.ui.run.items.length<=C.itemMax(b.ui.run));const savedAll=clone(b.ui.run);
 b=boot();b.click('go');assert.deepEqual(C.activeOmens(b.ui.run),C.activeOmens(savedAll));assert.equal(b.ui.run.gold,savedAll.gold);assert.deepEqual(clone(b.ui.run.items),savedAll.items);
 b.on('.card','3');b=boot();b.click('go');assert.equal(b.ui.run.balls.length,1);assert.equal(C.initialBallChoices(b.ui.run).length,4);b.on('.card','3');assert.equal(b.ui.run.balls.length,2);assert.equal(b.ui.run.phase,'map');
-console.log('OK 32-card real UI, awakened Ion all, two distinct shape candidates and saved gifts through reload');
+console.log('OK 33-card real UI, awakened Ion all, two distinct shape candidates and saved gifts through reload');
 
 // Clear-based snapshot, fresh offers each round and no repeated grant.
-// All 32 unlocked for stress testing; no course/character changes during the choice.
+// All 33 unlocked for stress testing; no course/character changes during the choice.
 for(const [clear,cap] of [[{},1],[{w_mirror:1},2],[{w_overworld:1},3],[{h_overworld:1},3]]){
  for(let seed=0;seed<100;seed++){
   const m=clone({...allMeta,c:{...allMeta.c,...clear}}),r=C.configureRun(C.newRun('forest',seed),m,false);r.char='';

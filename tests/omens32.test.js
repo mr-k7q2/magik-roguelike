@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),C=require('../docs/core'),D=require('../docs/data');
 const clone=x=>JSON.parse(JSON.stringify(x)),mk=(ids,hard=false)=>{const r=C.newRun('forest',19,hard);r.char='';r.omens=ids;r.balls=[C.mk('fire',3)];return r;},near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
-const all=Object.keys(D.OMENS);assert.equal(all.length,32);
+const all=Object.keys(D.OMENS);assert.equal(all.length,33);
 const base=mk([]), P=C.derive(base);
 let r=mk(['forms']);let f=C.mk('wave',3);f.fr=2;near(C.spec(f,C.derive(r)).dmg/C.spec(f,P).dmg,1.2);f.fr=3;near(C.spec(f,C.derive(r)).dmg/C.spec(f,P).dmg,1.4);
 r=mk(['nurture']);for(let i=1;i<=3;i++)near(C.spec(C.mk('fire',i),C.derive(r)).dmg/C.spec(C.mk('fire',i),P).dmg,i<3?1.35:1);
@@ -18,10 +18,10 @@ r=C.newRun('forest',19);r.char='';r.unlockedOmens=['shapeseed'];assert(C.chooseO
 // All awakened Ion contracts stack only once, do not widen ordinary/young choice.
 for(const mode of ['normal','power']){
  const m={c:Object.fromEntries(Object.values(D.OMENS).map(q=>[q.key,D.ACH.find(a=>a.k===q.key).need[q.tier-1]]))};let r=C.configureRun(C.newRun('forest',198,true),m,false);r.char='ion';r.ionMode=mode;
- assert.equal(C.omenDeal(r).length,mode==='power'?32:3);
+ assert.equal(C.omenDeal(r).length,mode==='power'?33:3);
  if(mode==='normal'){assert(!C.chooseOmen(r,'all'));assert(C.chooseOmen(r,C.omenDeal(r)[0]));assert.equal(C.activeOmens(r).length,1);continue;}
- assert(C.chooseOmen(r,'all'));assert.equal(C.activeOmens(r).length,32);assert(r.items.length<=C.itemMax(r));const saved=clone(r);assert(!C.chooseOmen(saved,'all'));assert.deepEqual(saved,r);
+ assert(C.chooseOmen(r,'all'));assert.equal(C.activeOmens(r).length,33);assert(r.items.length<=C.itemMax(r));const saved=clone(r);assert(!C.chooseOmen(saved,'all'));assert.deepEqual(saved,r);
  let first=C.initialBallChoices(r);assert.equal(first.length,4);assert(C.chooseInitialBall(r,first[3].b));r=clone(r);let second=C.initialBallChoices(r);assert.equal(second.length,4);assert(second.every(q=>!first.some(f=>f.b===q.b)));assert(C.chooseInitialBall(r,second[3].b));assert.equal(r.phase,'map');assert.equal(r.balls.length,2);
  for(const k of D.ELS){const s=C.spec(C.mk(k,3),C.derive(r));for(const p of ['dmg','spd','r','rangeScale'])assert(Number.isFinite(s[p])&&s[p]>0&&s[p]<1000);}
 }
-console.log('PASS new core pact mechanics, persistent one-time benefits, caps, 32-all Ion, young Ion single and deterministic second pick');
+console.log('PASS new core pact mechanics, persistent one-time benefits, caps, 33-all Ion, young Ion single and deterministic second pick');
