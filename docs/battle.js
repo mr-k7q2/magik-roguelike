@@ -112,6 +112,7 @@ const LK = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (loca
 const TUNE_K = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]tune=(\w+)/) || [])[1]; return q === 'none' ? null : q || 'O5'; })(); // 難しさの案。ふつうは O5（v0.18.0 で採用）。開発用に ?debug&tune=X で切り替え、tune=none で前の値
 function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   const lab=/[?&]dev=1(&|$)/.test(location.search)&&o.lab?o.lab:null; // 開発版の実験室だけ
+  if(o.node.type==='abyss'){const encounter=C.abyssEncounter?.(o.run);if(!encounter||!C.abyssAccepted?.(o.run))return Promise.reject(new Error('異界の深淵の戦闘記録が見つからない'));o={...o,seed:encounter.seed,combatSeed:encounter.combatSeed};}
   const run = o.run, co = C.course(run.course), hard = run.hard ? D.HARD : null, kind = o.node.type === 'rift' ? 'battle' : o.node.type, R = C.rng(o.seed), depth=run.layer||1, row = depth===4&&co.id==='overworld'?C.ROWS:Math.min(C.ROWS, o.node.r); // 最終ショップを足してもボスの強さは元のまま
   if(depth===4&&(co.id!=='overworld'||D.courseFinalLayer(co.id)!==4||kind!=='boss'))return Promise.reject(new Error('第4層はボス戦のみ'));
   const abyss=kind==='abyss',pair=abyss&&C.abyssAccepted?.(run)&&C.abyssPair?.(run);
@@ -2991,7 +2992,7 @@ function unlockHit(b, e){
     if(q){const before=q.reT;q.reT=Math.max(.01,q.reT-.7);combatSupport(s.stat,8*Math.max(0,before-q.reT)/.7);note('resonance',B.p.x,B.p.y,1.3);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:B.p.x,y2:B.p.y,t:0,l:.22,sd:rnd(99)});}
   }
 }
-function abyssCoreHit(b,e,actual){
+function abyssCoreHit(b,e,actual,x=e.x,y=e.y){
   const q=D.ABYSS_RULES?.resonance;if(!B.P.abyssCore||!q||B.state!=='play'||actual<=0||b.small||e.eyeOf||e.peace)return;
   const s=b.s,owner=b.g4Owner,idx=s.stat?.growthIndex,slot=Number.isInteger(idx)?B.slots[idx]:null;
   if(!slot||slot.s.stat.key!==s.stat.key)return;
@@ -3003,9 +3004,9 @@ function abyssCoreHit(b,e,actual){
   const paired=[...hits.keys()].some(k=>k!==form);hits.set(form,B.t);
   if(!paired||B.abyssCoreAt>B.t)return;
   B.abyssCoreAt=B.t+q.cooldown;hits.clear();B.abyssCoreN=(B.abyssCoreN||0)+1;
-  const lv=B.run.balls[idx]?.lv||1,d=q.base+q.perLevel*lv,src=C.otherStat('abyss_core','深淵の核','ar_abyss_core');
-  const targets=nearEn(e.x,e.y,q.radius).filter(t=>g4Live(t)&&los(e.x,e.y,t.x,t.y)).slice(0,q.maxTargets);
-  g4Visual('ring',{col:'#e9c3ff'},e.x,e.y,q.radius,.45);se('chain');
+  const lv=B.run.balls[idx]?.lv||1,d=q.base+q.perLevel*lv,src=C.otherStat('abyss_core',D.ARTS.abyss_core.name,D.ARTS.abyss_core.img);
+  const targets=nearEn(x,y,q.radius).filter(t=>g4Live(t)&&los(x,y,t.x,t.y)).slice(0,q.maxTargets);
+  g4Visual('ring',{col:'#e9c3ff'},x,y,q.radius,.45);se('chain');
   for(const t of targets)hurt(t,d,{sub:true,noChain:true,g4Derived:true,src});
 }
 function strike(b, e){
@@ -3013,7 +3014,7 @@ function strike(b, e){
   const s = b.s, range=orbRange(s), wasFrz = e.frz > 0; let crit = battleRandom() < s.crit; if (s.sure && (b.growStage??b.n) >= s.sure) crit = true; if (B.P.first && (B.fc||0)<3 && !b.small) { crit = true; B.fc = (B.fc||0)+1; } /* 先手の羽根 */ if (s.meteor) { if (battleRandom() < meteorCritChance(b)) crit = true; } /* 加速流星玉 */ if (bon('scope') && battleRandom() < .5) crit = true;
   se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? (B.P.critDamage||2) : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb+1, 40) * .01);
   { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; e.sq = e.big ? .5 : 1; b.sq = 1; if (B.fx.length < 240) B.fx.push({k: 'pop', x: (b.x + e.x) / 2, y: (b.y + e.y) / 2, t: 0, l: crit ? .16 : .11, r: (b.small ? .32 : .5) * (crit ? 1.5 : 1), col: crit ? '#fff2a0' : '#fff'}); if (crit && !set.soft && !(B.hs > B.t)) { B.stop = .045; B.hs = B.t + .2; B.shake = Math.max(B.shake, .1); } spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
-  d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; const eggHp=s.orbEgg?e.hp:0,fiveHp=b.five?e.hp:0,g4Hp=e.hp;hurt(e, d, {crit, b});if(e.hp<g4Hp)abyssCoreHit(b,e,Math.min(g4Hp,g4Hp-e.hp));if(e.hp<g4Hp)g4Emit('hit',s,b.g4Owner||b,{e,x:e.x,y:e.y,d:Math.min(g4Hp,g4Hp-e.hp),crit,a:Math.atan2(b.vy,b.vx),raw:b}); if(b.five&&e.hp<fiveHp)fiveHit(b,e,d); unlockHit(b, e);if(s.orbEgg&&!e.dead&&e.hp<eggHp)eggColorHit(b,e);
+  d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; const eggHp=s.orbEgg?e.hp:0,fiveHp=b.five?e.hp:0,g4Hp=e.hp;hurt(e, d, {crit, b});const abyssActual=B.P.abyssCore?Math.max(0,Math.min(g4Hp,g4Hp-e.hp)):0,abyssX=e.x,abyssY=e.y;if(e.hp<g4Hp)g4Emit('hit',s,b.g4Owner||b,{e,x:e.x,y:e.y,d:Math.min(g4Hp,g4Hp-e.hp),crit,a:Math.atan2(b.vy,b.vx),raw:b}); if(b.five&&e.hp<fiveHp)fiveHit(b,e,d); unlockHit(b, e);if(s.orbEgg&&!e.dead&&e.hp<eggHp)eggColorHit(b,e);
   if(B.prismRank>=2&&!b.small&&!e.under&&!(B.prismSplitAt>B.t)){
     const q=D.PRISM_EFFECTS[1],other=nearEn(e.x,e.y,q.radius,e).find(z=>!z.peace&&!(z.gone>B.t)),valid=!e.dead&&!e.peace&&!(e.gone>B.t),target=valid?e:other;
     if(target){
@@ -3065,6 +3066,7 @@ function strike(b, e){
   if (s.genesis) for (const q of B.en) if (!q.dead && hyp(q.x - e.x, q.y - e.y) < 1.8*range + q.r) { statusSource(q, 'burn', s.dmg * .4, s.stat); q.burn = Math.max(q.burn, s.dmg * .4); q.burnT = 3; q.poi = Math.min(5, q.poi + 1); statusSource(q, 'poiD', s.dmg * .1, s.stat); q.poiD = Math.max(q.poiD, s.dmg * .1); q.poiT = 5; q.slow = 2; q.slowK = .5; if (q !== e) hurt(q, d * .3, {sub: true, src: s.stat}); }
   if (s.end && !(b.et > B.t)) { b.et = B.t + .3; for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.5*range + q.r) { if (!q.big) move(q, (e.x - q.x) * .5, (e.y - q.y) * .5, q.br); hurt(q, d * .5, {sub: true, src: s.stat}); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .3, col: '#801828', r: 2.5*range}); }
   if (s.pool && !(b.pt > B.t) && B.hz.filter(h => h.mine && h.pool).length < 24) { /* 光の輪（床）: 強さは残し、重さの安全のためだけに同時24枚まで（12/27 実測の最大は14枚、月の進化は3枚） */ b.pt = B.t + .8; B.hz.push({pool: true, col: s.col, ph: rnd(1), mine: true, x: e.x, y: e.y, r: .95*range, warn: 0, t: 0, dur: 2.4, tick: 0, dmg: s.dmg * .32, src: s.stat, k: 'fire'}); }
+  if(abyssActual>0)abyssCoreHit(b,e,abyssActual,abyssX,abyssY);
 }
 /* 属性の組み合わせ（Magickaの考え方）。敵の状態×玉の属性で、強い反応が起きる。
    凍った敵：炎でとける（濡れる）・ほかの玉で砕ける。燃えている敵＋氷：蒸気（まわりにも当たり、濡れる）。
@@ -3753,7 +3755,7 @@ function gimStep(e, dt){ // ギミックの時間の動き
   if (gh(e, 'split') && !e.split && !e.spW && e.hp < e.max * .62) { e.spW = true; chant(e, 'g'); se('wobble'); } /* 分裂の予告: 体がふるえる */
   if (gh(e, 'enrage') && !e.rage && e.hp < e.max / 2) { e.rage = true; e.spd *= 1.45; B.shake = .35; se('roar'); }
   if (e.rage && e.cd > 0) e.cd -= dt * .6;
-  if (gh(e, 'trail')) { e.trT = (e.trT || 0) - dt; const quiet=!B.abyss||(!B.hz.some(h=>h.art?.kind==='abyssRift')&&!B.abyssEnemies.some(q=>q&&q!==e&&!q.dead&&q.act)); if (quiet&&e.trT <= 0 && hyp(e.x - (e.trX ?? 0), e.y - (e.trY ?? 0)) > .6) { e.trT = B.abyss?.9:.45; e.trX = e.x; e.trY = e.y; zone(e.x, e.y, .72, B.abyss?.85:.35, 1.8, 8, hzK(),B.abyss?{kind:'abyssTrail'}:undefined); if(B.abyss)B.hz.at(-1).warn=Math.max(.85,B.hz.at(-1).warn); } }
+  if (gh(e, 'trail')) { e.trT = (e.trT || 0) - dt; const quiet=!B.abyss||(!B.hz.some(h=>h.art?.kind==='abyssRift')&&!B.abyssEnemies.some(q=>q&&!q.dead&&q.act)); if (quiet&&e.trT <= 0 && hyp(e.x - (e.trX ?? 0), e.y - (e.trY ?? 0)) > .6) { e.trT = B.abyss?.9:.45; e.trX = e.x; e.trY = e.y; zone(e.x, e.y, .72, B.abyss?.85:.35, 1.8, 8, hzK(),B.abyss?{kind:'abyssTrail'}:undefined); if(B.abyss)B.hz.at(-1).warn=Math.max(.85,B.hz.at(-1).warn); } }
   if (gh(e, 'guard')) { e.gd = e.gd || [0, 1].map(i => ({a: i * Math.PI, ok: true, t: 0})); for (const q of e.gd) { q.a += dt * 2.1; q.x = e.x + Math.cos(q.a) * 1.3; q.y = e.y - .3 + Math.sin(q.a) * .9; if (!q.ok && B.t > q.t) { q.ok = true; se('shield'); } } }
 }
 function spWant(e){ // ボスの必殺技: HPが3分の2・3分の1を切ったら
@@ -4028,7 +4030,7 @@ function owWakeEcho(){
 }
 function abyssFracture(){
   const q=D.ABYSS_RULES,p=B.p,live=B.abyssEnemies.filter(e=>e&&!e.dead);
-  if(!q||!live.length||B.t<(B.abyssFissureAt||4.5)||live.some(e=>e.act)||B.hz.some(h=>!h.mine&&!h.dead&&(h.art?.kind==='abyssRift'||hyp(h.x-p.x,h.y-p.y)<h.r+1.15)))return;
+  if(!q||!live.length||B.t<(B.abyssFissureAt??4.5)||live.some(e=>e.act)||B.hz.some(h=>!h.mine&&!h.dead&&(h.art?.kind==='abyssRift'||hyp(h.x-p.x,h.y-p.y)<h.r+1.15)))return;
   const released=B.abyssDefeated>0,warn=q.warning,r=q.width,interval=q.interval*(B.li===2?.82:1)*(released?.73:1),reach=flow(p.x,p.y),speed=warn*B.P.spd*(p.slow>0?.6:1)*.80;
   B.abyssFissureAt=B.t+interval;
   const safe=floorSpots(.30).filter(([x,y])=>{
