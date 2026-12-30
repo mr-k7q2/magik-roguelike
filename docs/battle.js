@@ -247,6 +247,7 @@ function addEnemy(s, x, y, minion){
   const co = B.co, e = {id: ++uid, x, y, vx: 0, vy: 0, face: 1, t: rnd(1), born: 0, cd: rnd(.8, 2), goal: null, gT: 0, burn: 0, burnT: 0, poi: 0, poiD: 0, poiT: 0, slow: 0, slowK: 0, frz: 0, hit: 0, hc: new Map(), kx: 0, ky: 0, act: null, pi: 0, lean: 0, minion};
   if (typeof s === 'object'){
     const b = s.big, boss = !!s.boss; Object.assign(e, {big: b, boss, img: s.img, r: boss ? .72 : .52, br: .46, h: boss ? 2.75 : 2.15, hp: (boss ? 1400*(b.hp||1) : 780 * b.hp) * B.sc, /* 柱・くす玉・ブレイクで当たりが増えたぶん、HPを上げた（2026-12-26） */ spd: boss ? 1.15 : 1.4, cd: 1.6, touch: boss ? 13 : 11, gim: b.gim, gims: b.gim ? (b.riftElite?[b.gim]:gims2(b,boss)) : null, sp: b.sp, spN: 0});
+    if(B.riftElite&&B.depth===1&&b.riftElite)e.hp*=.70; // first-layer rift only; later layers unchanged
     if(B.abyss&&Number.isInteger(s.abyssIndex)){e.abyssIndex=s.abyssIndex;e.hp*=B.hard?D.ABYSS_RULES.hpHard:D.ABYSS_RULES.hpNormal;e.cd=1.6+s.abyssIndex*1.8;e.gims=e.gims?.filter(k=>!['split','regen'].includes(k))||null;e.gim=e.gims?.[0]||null;}
     if (B.P.wrath) { e.rage = true; e.spd *= 1.3; e.hp*=1.2; } if (B.P.wrathI) e.hp *= .88; /* 怒りの残り火 */ if (B.P.maskGood && !boss) e.gOff = 1e9; /* 白い仮面 */ if (b.course) e.h = 2.35; /* コースのエリートは、雑魚の絵を大きくして光らせる */ if (b.gim && !s.clone) later(1.4, () => { if (B && !e.dead && B.txt.length < 40) B.txt.push({x: e.x, y: e.y - e.h - .3, t: 0, v: e.gims.map(k => D.GIM[k].name).join('＋'), w: 1, col: D.GIM[e.gims[0]].col}); });
   } else {
@@ -3992,32 +3993,43 @@ function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play'
 const ABYSS_BARRAGES=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord','rift_tide','rift_frost','rift_lens','rift_stitch','rift_choir']);
 const abyssBarrage=a=>!!a&&ABYSS_BARRAGES.has(a.k);
 const abyssLong=()=>!!B.abyss&&B.t>=(B.hard?15:20);
+const riftLong=()=>!!B.riftElite&&B.t>=(B.hard?15:20);
+const alteredPressure=()=>abyssLong()||riftLong();
+const volleyOwners=()=>B.abyss?B.abyssEnemies:B.riftElite?B.en.filter(e=>e.big?.riftElite):[];
+const volleyPending=a=>a?.abyssVolley&&(a.abyssVolley.delay!==undefined?!a.abyssVolley.done:!a.went);
+
 function abyssVolleySafe(x,y,rays,warn){
-  const p=B.p,reach=flow(p.x,p.y),spd=B.P.spd*(p.slow>0?.6:1),limit=warn*spd*.80,bullets=B.eb.filter(b=>!b.dead&&[b.x,b.y,b.vx,b.vy].every(Number.isFinite)),pending=B.abyssEnemies.map(e=>e?.act&&!e.act.went?e.act.abyssVolley:null).filter(Boolean);
+  const p=B.p,reach=flow(p.x,p.y),spd=B.P.spd*(p.slow>0?.6:1),limit=warn*spd*.80,bullets=B.eb.filter(b=>!b.dead&&[b.x,b.y,b.vx,b.vy].every(Number.isFinite)),pending=volleyOwners().map(e=>e?.act&&volleyPending(e.act)?e.act.abyssVolley:null).filter(Boolean);
   return floorSpots(.30).some(([sx,sy])=>{
     const d=hyp(sx-p.x,sy-p.y),steps=reach[Math.floor(sy)*CO+Math.floor(sx)];
-    if(steps<0||steps>3||d>limit||B.hz.some(h=>!h.mine&&!h.dead&&hyp(sx-h.x,sy-h.y)<=h.r+.36)||B.abyssEnemies.some(e=>e&&!e.dead&&hyp(sx-e.x,sy-e.y)<=e.r+.45))return false;
-    if(rays.some(q=>segD(sx,sy,x,y,q.x2,q.y2)<=.40)||pending.some(q=>q.rays.some(z=>segD(sx,sy,q.x,q.y,z.x2,z.y2)<=.40))||B.abyssEnemies.some(e=>e?.act?.riftRays?.some(z=>!z.done&&segD(sx,sy,z.x,z.y,z.x2,z.y2)<=z.width+.33))||bullets.some(b=>segD(sx,sy,b.x,b.y,b.x+b.vx*warn,b.y+b.vy*warn)<=b.r+.34))return false;
+    if(steps<0||steps>3||d>limit||B.hz.some(h=>!h.mine&&!h.dead&&hyp(sx-h.x,sy-h.y)<=h.r+.36)||volleyOwners().some(e=>e&&!e.dead&&hyp(sx-e.x,sy-e.y)<=e.r+.45))return false;
+    if(rays.some(q=>segD(sx,sy,x,y,q.x2,q.y2)<=.40)||pending.some(q=>q.rays.some(z=>segD(sx,sy,q.x,q.y,z.x2,z.y2)<=.40))||volleyOwners().some(e=>e?.act?.riftRays?.some(z=>!z.done&&segD(sx,sy,z.x,z.y,z.x2,z.y2)<=z.width+.33))||bullets.some(b=>segD(sx,sy,b.x,b.y,b.x+b.vx*warn,b.y+b.vy*warn)<=b.r+.34))return false;
     const n=Math.ceil(d/.16);for(let i=1;i<n;i++){const xx=p.x+(sx-p.x)*i/n,yy=p.y+(sy-p.y)*i/n,t=d*i/n/Math.max(.1,spd);if(!bodyClear(xx,yy,.28)||bullets.some(b=>hyp(xx-b.x-b.vx*t,yy-b.y-b.vy*t)<=b.r+.34))return false;}
     return true;
   });
 }
 function abyssVolleyWind(e,a){
-  if(!abyssLong()||!abyssBarrage(a)||B.eb.length>150||e.abyssVolleyAt>B.t)return;
-  const x=e.x,y=e.y,angle=toP(e),warn=Math.max(a.w,.95),speed=B.hard?3.7:3.4,range=B.hard?7:6.5;
-  const rays=[-.235,0,.235].map(d=>{const z=angle+d,L=Math.min(range,quakeWall(x,y,z,range));return {angle:z,x2:x+Math.cos(z)*L,y2:y+Math.sin(z)*L,len:L};}).filter(q=>q.len>.30);
+  if(!alteredPressure()||!abyssBarrage(a)||B.eb.length>150||e.abyssVolleyAt>B.t)return;
+  const altered=!!e.big?.riftElite,signature=altered&&!!RIFT_COL[a.k];
+  // An already dense signature needs room for its own delayed lanes; add an offset echo, never another full broad fan.
+  if(signature&&(a.riftRays?.length||0)>7)return;
+  const x=e.x,y=e.y,angle=toP(e),warn=Math.max(a.w,altered?1.05:.95),speed=B.hard?3.7:3.4,range=B.hard?7:6.5;
+  const offsets=signature?[-.47,.47]:altered?[-.44,0,.44]:[-.235,0,.235];
+  const rays=offsets.map(d=>{const z=angle+d,L=Math.min(range,quakeWall(x,y,z,range));return {angle:z,x2:x+Math.cos(z)*L,y2:y+Math.sin(z)*L,len:L};}).filter(q=>q.len>.30);
   if(!rays.length||!abyssVolleySafe(x,y,rays,warn))return;
-  a.w=warn;a.abyssVolley={x,y,rays,speed,range};e.abyssVolleyAt=B.t+(B.hard?3.2:3.8);
+  a.w=warn;a.abyssVolley={x,y,rays,speed,range,...(altered?{delay:signature?.44:0,done:false}: {})};e.abyssVolleyAt=B.t+(altered?(B.hard?2.9:3.4):(B.hard?3.2:3.8));
 }
 function abyssVolleyGo(e,a){
-  const q=a.abyssVolley;if(!q||e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)return;
+  const q=a.abyssVolley;if(!q||q.done||a.t<a.w+(q.delay||0))return;
+  if(q.delay!==undefined)q.done=true;
+  if(e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)return;
   // When displaced by the player or a wall, the tell cancels; never move its fixed origin or ricochet beyond the advertised rays.
   const v=q.speed*B.P.ebul*B.asc.bullet*(B.T?.ebs||1);if(!(v>0))return;
-  for(const ray of q.rays){const reach=Math.min(ray.len,quakeWall(q.x,q.y,ray.angle,ray.len));if(reach<=.30)continue;const before=B.eb.length;shoot(q.x,q.y,ray.angle,q.speed,{r:.14,dmg:B.hard?8:7,l:reach/v,ex:{bn:0,abyssVolley:true}});if(B.eb.length>before)B.abyssVolleyShots=(B.abyssVolleyShots||0)+1;}
+  for(const ray of q.rays){const reach=Math.min(ray.len,quakeWall(q.x,q.y,ray.angle,ray.len));if(reach<=.30)continue;const before=B.eb.length;shoot(q.x,q.y,ray.angle,q.speed,{r:.14,dmg:B.hard?8:7,l:reach/v,ex:{bn:0,abyssVolley:true}});if(B.eb.length>before){B.abyssVolleyShots=(B.abyssVolleyShots||0)+1;if(B.riftElite)B.riftVolleyShots=(B.riftVolleyShots||0)+1;}}
 }
 function abyssVolleyDraw(){
-  if(!B.abyss)return;
-  for(const e of B.abyssEnemies){const a=e?.act,q=a?.abyssVolley;if(!q||a.went||e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)continue;
+  if(!B.abyss&&!B.riftElite)return;
+  for(const e of volleyOwners()){const a=e?.act,q=a?.abyssVolley;if(!q||(q.delay!==undefined?q.done:a.went)||e.dead||solid(q.x,q.y)||hyp(e.x-q.x,e.y-q.y)>.42)continue;
     for(const ray of q.rays){const reach=Math.min(ray.len,quakeWall(q.x,q.y,ray.angle,ray.len));if(reach<=.30)continue;const x=X(q.x),y=Y(q.y),xx=X(q.x+Math.cos(ray.angle)*reach),yy=Y(q.y+Math.sin(ray.angle)*reach);g.save();g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.strokeStyle='#352039';g.lineWidth=T*.09;g.stroke();g.strokeStyle='#ffe0f4';g.lineWidth=T*.043;g.setLineDash([T*.22,T*.13]);g.stroke();g.restore();}
   }
 }
@@ -4033,12 +4045,12 @@ function abyssMayAct(e){
 function stepBig(e, dt, k, d){
   gimStep(e, dt);
   const a = e.act, half = e.hp < e.max / 2; let mx = 0, my = 0;
-  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); if(B.abyss)abyssVolleyGo(e,a); } if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+(abyssLong()&&abyssBarrage(a)?.35:.6)); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2);if(abyssLong()&&abyssBarrage(a))e.cd*=B.hard?.62:.72; } } }
+  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); if(B.abyss||B.riftElite)abyssVolleyGo(e,a); } if(a.abyssVolley?.delay>0&&!a.abyssVolley.done)abyssVolleyGo(e,a); if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+(abyssLong()&&abyssBarrage(a)?.35:.6)); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2);if(abyssLong()&&abyssBarrage(a))e.cd*=B.hard?.62:.72;else if(riftLong()&&abyssBarrage(a))e.cd*=B.hard?.66:.74; } } }
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
     const avoidWave=(spacePulseFight(e)||desertWave(e)||hardPulse(e)||entryWave(e)||((B.hard||B.co.strictDepth)&&e.boss))&&(e.wvW||e.waveClear>B.t);
-    if (!avoidWave && !(B.riftElite&&B.hz.some(h=>h.trial&&!h.dead&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.2)) && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half && !RIFT_COL[key] ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssStartAt=B.t;e.act.abyssBorn=B.t;B.abyssActN=(B.abyssActN||0)+1;if(!RIFT_COL[key])abyssVolleyWind(e,e.act);} if(RIFT_COL[key])return; }
+    if (!avoidWave && !(B.riftElite&&B.hz.some(h=>h.trial&&!h.dead&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.2&&(!riftLong()||!ABYSS_BARRAGES.has(e.big.pats[e.pi%e.big.pats.length])||h.t<.70))) && abyssMayAct(e) && (e.cd <= 0 || e.apexGate) && e.born > 1.2 && (!(e.orbSealUntil > B.t)||(e.apexGate&&B.t-e.apexGate.at>2.5))) { const key = spWant(e) || e.big.pats[e.pi++ % e.big.pats.length], P = PAT[key]; e.act = {k: key, t: 0, w: P.w * (half && !RIFT_COL[key] ? .88 : 1), ...(e.apexGate?.elite?{apexTrial:true}:{})}; if (P.wind) P.wind(e, e.act);if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssTurn=1-e.abyssIndex;B.abyssStartAt=B.t;e.act.abyssBorn=B.t;B.abyssActN=(B.abyssActN||0)+1;if(!RIFT_COL[key]||e.big?.riftElite)abyssVolleyWind(e,e.act);} else if(B.riftElite)abyssVolleyWind(e,e.act); if(RIFT_COL[key])return; }
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
   }
@@ -4212,12 +4224,19 @@ function abyssFracture(){
   for(const [x,y] of marks){zone(x,y,r,warn,q.duration,B.hard?q.damageHard:q.damageNormal,'dark',{kind:'abyssRift'});const h=B.hz.at(-1);h.warn=Math.max(warn,h.warn);}
   B.abyssFissureN=(B.abyssFissureN||0)+1;se('tel');
 }
+function riftFloorSafe(x,y,warn){
+ const p=B.p,bullets=B.eb.filter(b=>!b.dead),spd=B.P.spd*(p.slow>0?.6:1);
+ if(volleyOwners().some(e=>e.act?.riftRays?.some(q=>!q.done&&segD(x,y,q.x,q.y,q.x2,q.y2)<q.width+.33)||volleyPending(e.act)&&e.act.abyssVolley.rays.some(q=>segD(x,y,e.act.abyssVolley.x,e.act.abyssVolley.y,q.x2,q.y2)<.4)))return false;
+ if(bullets.some(b=>segD(x,y,b.x,b.y,b.x+b.vx*warn,b.y+b.vy*warn)<b.r+.34))return false;
+ const d=hyp(x-p.x,y-p.y),n=Math.ceil(d/.16);for(let i=1;i<n;i++){const xx=p.x+(x-p.x)*i/n,yy=p.y+(y-p.y)*i/n,t=d*i/n/Math.max(.1,spd);if(!bodyClear(xx,yy,.28)||bullets.some(b=>hyp(xx-b.x-b.vx*t,yy-b.y-b.vy*t)<=b.r+.34))return false;}
+ return true;
+}
 function trialFracture(){
-  const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead)||B.riftElite&&(B.en.some(e=>!e.dead&&e.act)||B.hz.some(h=>!h.mine&&!h.dead&&hyp(p.x-h.x,p.y-h.y)<h.r+1.15)))return;
-  B.trialFractureAt=B.t+q.interval;
+  const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead)||B.riftElite&&(B.en.some(e=>!e.dead&&e.act&&(!riftLong()||!abyssBarrage(e.act)||e.act.t<.70))||B.hz.some(h=>!h.mine&&!h.dead&&(h.trial||hyp(p.x-h.x,p.y-h.y)<h.r+1.15))))return;
+  B.trialFractureAt=B.t+q.interval*(riftLong()?(B.hard?.67:.75):1);
   const f=flow(p.x,p.y), reachable=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
   const marks=[[p.x,p.y]],r=q.radius;
-  const safe=()=>reachable.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&(!B.riftElite||(!B.en.some(e=>!e.dead&&hyp(x-e.x,y-e.y)<e.r+.45)&&!B.hz.some(h=>!h.mine&&!h.dead&&hyp(x-h.x,y-h.y)<h.r+.35)&&hyp(x-p.x,y-p.y)<=q.warning*B.P.spd*(p.slow>0?.6:1)*.8&&los(p.x,p.y,x,y))));
+  const safe=()=>reachable.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&(!B.riftElite||(!B.en.some(e=>!e.dead&&hyp(x-e.x,y-e.y)<e.r+.45)&&!B.hz.some(h=>!h.mine&&!h.dead&&hyp(x-h.x,y-h.y)<h.r+.35)&&hyp(x-p.x,y-p.y)<=q.warning*B.P.spd*(p.slow>0?.6:1)*.8&&los(p.x,p.y,x,y)&&(!riftLong()||riftFloorSafe(x,y,q.warning)))));
   if(!safe())return;
   const dirs=[[1,0],[0,1],[-1,0],[0,-1]],start=(B.trialFractureN||0)%4;
   for(let i=0;i<4&&marks.length<q.marks;i++){
