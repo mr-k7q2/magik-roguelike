@@ -27,7 +27,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
 
 (async()=>{
   const Bt=context.Battle, r=C.newRun('forest',1), set={auto:false,soft:true,shake:false};r.balls=[C.mk('fire',3)];
-  const node=r.map.flat().find(q=>q.type==='rift');assert(node);r.phase='map';C.enter(r,node.id);assert(C.riftAccept(r));
+  const node=r.map.flat().find(q=>q.type==='rift');assert(node);r.phase='map';C.enter(r,node.id);assert(C.riftAccept(r));delete r.st.riftEncounter; // v0.36.3 accepted legacy encounter
   const p=C.derive(r), cfg={run:r,P:p,seed:42,set,onEnd:noop,onHud:noop};
   await Bt.start({...cfg,node:{...node,type:'battle'}});let B=Bt.B;
   const sc=B.sc, count=B.total;assert(!B.rift);Bt.stop();
@@ -54,7 +54,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
   assert.equal(calls,1);Bt.stop();
   // Higher tiers get harder: compare each to the same normal encounter.
   for(const rank of [1,2]){
-    r.riftRank=rank;r.layer=rank+1;r.map=C.makeMap(r.seed,r.layer);r.path=[];r.phase='map';r.st={};const n=r.map.flat().find(q=>q.type==='rift');assert(n);C.enter(r,n.id);assert(C.riftAccept(r));
+    r.riftRank=rank;r.layer=rank+1;r.map=C.makeMap(r.seed,r.layer);r.path=[];r.phase='map';r.st={};const n=r.map.flat().find(q=>q.type==='rift');assert(n);C.enter(r,n.id);assert(C.riftAccept(r));delete r.st.riftEncounter; // v0.36.3 accepted legacy encounter
     const p=C.derive(r);await Bt.start({...cfg,run:r,node:{...n,type:'battle'},P:p});const normal={scale:Bt.B.sc,count:Bt.B.total};Bt.stop();
     await Bt.start({...cfg,run:r,node:n,P:p});const b=Bt.B,q=D.RIFT_TRIALS[rank];assert(Math.abs(b.sc/normal.scale-q.hp)<1e-9);assert.equal(b.P.ebul,p.ebul*q.bullet);assert.equal(b.P.bounce,Math.max(2,p.bounce-q.bounce));assert(b.total>normal.count);
     b.god=true;while(b.state==='intro'||!b.en.length)Bt.tick(1/60);b.t=q.interval+.1;Bt.tick(1/60);assert(b.hz.some(h=>h.trial&&h.warn>=q.warning));assert(b.hz.filter(h=>h.trial).length<=q.marks);Bt.draw();Bt.stop();

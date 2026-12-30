@@ -22,6 +22,7 @@ function fixture(layer,hard,index=0){
  for(let seed=100;seed<10000;seed++){
   const r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1}});while(r.layer<layer)C.nextLayer(r);
   const n=r.map.flat().find(q=>q.type==='abyss');if(!n||n.abyss.pair.join()!==D.ABYSS_PAIRS[layer][index].join())continue;
+  n.abyss.pair=D.LEGACY_ABYSS_PAIRS[layer][index].slice();
   const parent=r.map.flat().find(q=>q.next.includes(n.id));assert(parent);r.pos=parent.id;C.enter(r,n.id);r.balls=[C.mk('fire',3,r),C.mk('aura',3,r)];assert(C.abyssAccept(r));return {r,n};
  }throw Error('No deterministic fixture');
 }

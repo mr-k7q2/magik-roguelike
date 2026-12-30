@@ -112,7 +112,7 @@ const LK = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (loca
 const TUNE_K = (() => { const q = /[?&](dev|debug)\b/.test(location.search) && (location.search.match(/[?&]tune=(\w+)/) || [])[1]; return q === 'none' ? null : q || 'O5'; })(); // 難しさの案。ふつうは O5（v0.18.0 で採用）。開発用に ?debug&tune=X で切り替え、tune=none で前の値
 function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   const lab=/[?&]dev=1(&|$)/.test(location.search)&&o.lab?o.lab:null; // 開発版の実験室だけ
-  if(o.node.type==='rift'){const encounter=C.riftEncounter?.(o.run);if(Object.hasOwn(o.run.st||{},'riftEncounter')&&!encounter)return Promise.reject(new Error('異界の裂け目の戦闘記録が見つからない'));if(encounter)o={...o,seed:encounter.seed,combatSeed:encounter.combatSeed};}
+  if(o.node.type==='rift'){if(!lab&&C.riftEncounter&&!o.run.st?.riftAccepted)return Promise.reject(new Error('異界の裂け目の戦闘が承諾されていない'));const encounter=C.riftEncounter?.(o.run);if(Object.hasOwn(o.run.st||{},'riftEncounter')&&!encounter)return Promise.reject(new Error('異界の裂け目の戦闘記録が見つからない'));if(encounter)o={...o,seed:encounter.seed,combatSeed:encounter.combatSeed};}
   if(o.node.type==='abyss'){const encounter=C.abyssEncounter?.(o.run);if(!encounter||!C.abyssAccepted?.(o.run))return Promise.reject(new Error('異界の深淵の戦闘記録が見つからない'));o={...o,seed:encounter.seed,combatSeed:encounter.combatSeed};}
   const run = o.run, co = C.course(run.course), hard = run.hard ? D.HARD : null, kind = o.node.type === 'rift' ? 'battle' : o.node.type, R = C.rng(o.seed), depth=run.layer||1, row = depth===4&&co.id==='overworld'?C.ROWS:Math.min(C.ROWS, o.node.r); // 最終ショップを足してもボスの強さは元のまま
   if(depth===4&&(co.id!=='overworld'||D.courseFinalLayer(co.id)!==4||kind!=='boss'))return Promise.reject(new Error('第4層はボス戦のみ'));
@@ -3880,7 +3880,7 @@ function gimStep(e, dt){ // ギミックの時間の動き
   if (gh(e, 'split') && !e.split && !e.spW && e.hp < e.max * .62) { e.spW = true; chant(e, 'g'); se('wobble'); } /* 分裂の予告: 体がふるえる */
   if (gh(e, 'enrage') && !e.rage && e.hp < e.max / 2) { e.rage = true; e.spd *= 1.45; B.shake = .35; se('roar'); }
   if (e.rage && e.cd > 0) e.cd -= dt * .6;
-  if (gh(e, 'trail')) { e.trT = (e.trT || 0) - dt; const quiet=!B.abyss||(!B.hz.some(h=>h.art?.kind==='abyssRift')&&!B.abyssEnemies.some(q=>q&&!q.dead&&q.act)); if (quiet&&e.trT <= 0 && hyp(e.x - (e.trX ?? 0), e.y - (e.trY ?? 0)) > .6) { e.trT = B.abyss?.9:.45; e.trX = e.x; e.trY = e.y; zone(e.x, e.y, .72, B.abyss?.85:.35, 1.8, 8, hzK(),B.abyss?{kind:'abyssTrail'}:undefined); if(B.abyss)B.hz.at(-1).warn=Math.max(.85,B.hz.at(-1).warn); } }
+  if (gh(e, 'trail')) { e.trT = (e.trT || 0) - dt; const quiet=B.riftElite?(!B.hz.some(h=>h.trial&&!h.dead)&&!e.act):!B.abyss||(!B.hz.some(h=>h.art?.kind==='abyssRift')&&!B.abyssEnemies.some(q=>q&&!q.dead&&q.act)); if (quiet&&e.trT <= 0 && hyp(e.x - (e.trX ?? 0), e.y - (e.trY ?? 0)) > .6) { e.trT = B.abyss||B.riftElite?.9:.45; e.trX = e.x; e.trY = e.y; zone(e.x,e.y,.72,B.abyss||B.riftElite?.85:.35,1.8,8,hzK(),B.abyss?{kind:'abyssTrail'}:B.riftElite?{kind:'riftEliteTrail'}:undefined); if(B.abyss||B.riftElite)B.hz.at(-1).warn=Math.max(.85,B.hz.at(-1).warn); } }
   if (gh(e, 'guard')) { e.gd = e.gd || [0, 1].map(i => ({a: i * Math.PI, ok: true, t: 0})); for (const q of e.gd) { q.a += dt * 2.1; q.x = e.x + Math.cos(q.a) * 1.3; q.y = e.y - .3 + Math.sin(q.a) * .9; if (!q.ok && B.t > q.t) { q.ok = true; se('shield'); } } }
 }
 function spWant(e){ // ボスの必殺技: HPが3分の2・3分の1を切ったら
@@ -4213,11 +4213,11 @@ function abyssFracture(){
   B.abyssFissureN=(B.abyssFissureN||0)+1;se('tel');
 }
 function trialFracture(){
-  const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead)||B.riftElite&&B.en.some(e=>!e.dead&&e.act))return;
+  const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead)||B.riftElite&&(B.en.some(e=>!e.dead&&e.act)||B.hz.some(h=>!h.mine&&!h.dead&&hyp(p.x-h.x,p.y-h.y)<h.r+1.15)))return;
   B.trialFractureAt=B.t+q.interval;
   const f=flow(p.x,p.y), reachable=floorSpots(.30).filter(([x,y])=>{const d=f[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3;});
   const marks=[[p.x,p.y]],r=q.radius;
-  const safe=()=>reachable.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45));
+  const safe=()=>reachable.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&(!B.riftElite||(!B.en.some(e=>!e.dead&&hyp(x-e.x,y-e.y)<e.r+.45)&&!B.hz.some(h=>!h.mine&&!h.dead&&hyp(x-h.x,y-h.y)<h.r+.35)&&hyp(x-p.x,y-p.y)<=q.warning*B.P.spd*(p.slow>0?.6:1)*.8&&los(p.x,p.y,x,y))));
   if(!safe())return;
   const dirs=[[1,0],[0,1],[-1,0],[0,-1]],start=(B.trialFractureN||0)%4;
   for(let i=0;i<4&&marks.length<q.marks;i++){

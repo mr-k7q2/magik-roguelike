@@ -1,0 +1,79 @@
+'use strict';
+// Real Battle.start/tick/draw; default mock DOM/canvas, optional native renderer + actual WebP files.
+// NATIVE_CANVAS=1 OUT=/tmp/abyss-battle-proof node tests/abyss_battle.test.js
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),C=require('../docs/core'),D=require('../docs/data');
+const native=process.env.NATIVE_CANVAS==='1',nc=native?require('@napi-rs/canvas'):null,base=path.resolve(__dirname,'../docs'),out=process.env.OUT;
+const noop=()=>{},grad={addColorStop:noop,setTransform:noop},els=new Map();
+const mockCtx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='createPattern'||k==='createLinearGradient'||k==='createRadialGradient'?()=>grad:k==='getImageData'?()=>({data:new Uint8Array(1024)}):k==='measureText'?()=>({width:24}):k==='drawImage'?((im,...a)=>{assert(im.width>0);assert(a.every(Number.isFinite))}):k in t?t[k]:noop});
+const cv=native?nc.createCanvas(390,844):{getContext:()=>mockCtx};cv.addEventListener=noop;cv.style={};
+const el=()=>({style:{setProperty:noop},dataset:{},classList:{toggle:noop,add:noop,remove:noop},addEventListener:noop,getContext:()=>mockCtx,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
+els.set('cv',cv);const document={getElementById:id=>{if(!els.has(id))els.set(id,el());return els.get(id)},createElement:tag=>tag==='canvas'&&native?nc.createCanvas(1,1):el(),body:el(),querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,hidden:false};
+class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert(fs.existsSync(path.join(base,s.split('?')[0]))||(process.env.ART_PENDING==='1'&&/assets\/el_rift_/.test(s)));queueMicrotask(()=>this.onload?.())} }
+const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
+class Matrix{translate(){return this}scale(){return this}}
+const math=Object.create(Math);math.random=()=>.01;
+const ctx=vm.createContext({C,D,Math:math,document,Image:Img,DOMMatrix:native?nc.DOMMatrix:Matrix,location:{search:''},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance:{now:()=>0},setTimeout,clearTimeout,addEventListener:noop,cancelAnimationFrame:noop,requestAnimationFrame:()=>0,console});ctx.window=ctx;vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8'),ctx);
+const Bt=ctx.Battle;
+
+const dt=1/60, advance=(n=1)=>{for(let i=0;i<n;i++)Bt.tick(dt)};
+function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.draw();fs.writeFileSync(path.join(out,name+'.png'),cv.toBuffer('image/png'));}}
+
+
+const clone=o=>JSON.parse(JSON.stringify(o)),open=B=>B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));
+function fixture(id,layer,hard,rank=0){
+ for(let seed=1;seed<10000;seed++){
+  const r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1}});while(r.layer<layer)C.nextLayer(r);
+  r.riftRank=rank;if(rank)r.arts=['rift_prism'];
+  const n=r.map.flat().find(q=>q.type==='rift');if(!n)continue;C.enter(r,n.id);
+  if(C.riftEnemy(r)?.id!==id)continue;assert(C.riftAccept(r));return {r,n};
+ }throw Error(id+' fixture');
+}
+async function start(r,n,cb=noop,seen=noop,seed=9){
+ await Bt.start({run:r,node:n,P:C.derive(r),seed,combatSeed:seed,set:{auto:false,soft:true,shake:false},big:0,onEnd:cb,onSeen:seen});
+ const B=Bt.B;B.manual=true;B.god=true;return B;
+}
+const soft=new Set(['ring','fan3','fan5','home3','spiral','bouncers','rift_tide','rift_frost','rift_lens','rift_stitch','rift_choir']);
+(async()=>{
+ for(const def of D.RIFT_ELITES)for(const hard of [false,true]){
+  let {r,n}=fixture(def.id,def.layer,hard,hard?2:0);const save=clone(r),seen=[];let result;
+  let B=await start(r,n,q=>result=q,key=>seen.push(key),13);assert(B.riftElite&&B.riftElite.id===def.id);assert.equal(B.total,1);assert.equal(B.waves.length,1);const spot=B.warn.map(q=>[q.x,q.y]);advance(130);assert(seen.includes(def.img));assert.equal(B.en.length,1);assert(B.boss.big.id===def.id);assert.deepEqual([...B.boss.gims],[def.gim]);assert(Bt.IMG[def.img].width>0);assert(B.boss.max>0);
+  open(B);const e=B.boss;e.x=5.5;e.y=6.5;B.p.x=5.5;B.p.y=10.5;e.gT=100;e.goal=[e.x,e.y];e.gf=null;e.cd=-1;e.act=null;e.pi=0;e.gOff=1e9;B.eb=[];B.hz=[];B.trialFractureAt=1e6;let a,preview,shotCount=0,marks=0,beam=0,dash=false,returnShot=false;
+  for(let i=0;i<60*8;i++){
+    advance();
+    if(e.act?.k===def.id){if(a&&e.act!==a)break;a=e.act;
+      if(!a.went&&a.t>.35&&!preview){assert(a.w>=1.10);assert((a.riftRays?.length||0)+(a.riftMarks?.length||0)>0,def.id+' has scope');preview=JSON.stringify([a.riftRays,a.riftMarks]);capture(def.id+'-'+(hard?'hard':'normal'));}
+      if(a.riftDash&&a.riftDash.progress>.2)dash=true;
+      beam+=a.riftRays?.filter(q=>q.kind==='beam'&&a.t-a.w>=q.at&&a.t-a.w<q.at+.32).length||0;
+      marks+=B.hz.filter(q=>q.art?.kind==='riftEliteFloor').length;
+      if(!a.went&&preview&&a.t<2)assert.equal(JSON.stringify([a.riftRays,a.riftMarks]),preview,'fixed tell');
+    }
+    shotCount=B.riftSignatureShots||0;
+    for(const b of B.eb.filter(q=>q.riftSignature===def.id)){assert.equal(b.bn,0);if(b.riftReturn&&b.rd)returnShot=true;}
+    assert.equal(B.en.length,1,'never summon');
+  }
+  assert(preview,def.id+' actual tell');if(def.id==='rift_dune')assert(marks);else if(def.id==='rift_cinder')assert(beam);else if(def.id==='rift_molt')assert(dash&&shotCount);else assert(shotCount);if(def.id==='rift_stitch')assert(returnShot);
+  // Genuine victory and deterministic retry from accepted snapshot.
+  Bt.stop();r=clone(save);B=await start(r,n,q=>result=q,noop,777);assert.deepEqual(B.warn.map(q=>[q.x,q.y]),spot);advance(130);Bt.hurt(B.boss,1e12,{sub:true,src:C.otherStat('fixture','検証','ic_bomb')});advance(150);assert(result?.win&&!result.boss&&!result.big);assert.equal(C.riftComplete(r),hard?3:1);assert.equal(C.riftComplete(r),null);Bt.stop();
+  console.log('PASS',def.id,hard?'HARD':'NORMAL','shots',shotCount,'floor',marks,'beam',beam,'dash',dash,'return',returnShot);
+ }
+ // Use genuine damage (no god mode), same locked tell and active marked hit for every signature.
+ for(const def of D.RIFT_ELITES){
+   const {r,n}=fixture(def.id,def.layer,false);const B=await start(r,n);advance(130);open(B);const e=B.boss;
+   e.x=5.5;e.y=6.5;B.p.x=5.5;B.p.y=10.5;e.gT=100;e.goal=[e.x,e.y];e.gf=null;e.cd=-1;e.act=null;e.pi=0;e.gOff=1e9;B.eb=[];B.hz=[];B.trialFractureAt=1e6;
+   advance(30);const a=e.act;assert(a?.k===def.id&&!a.went);
+   const ray=a.riftRays[0],mark=a.riftMarks[0];assert(ray||mark);let x,y;
+   if(ray){const d=Math.min(ray.len*.65,2);x=ray.x+Math.cos(ray.angle)*d;y=ray.y+Math.sin(ray.angle)*d;}else{x=mark.x;y=mark.y;}
+   B.p.x=x;B.p.y=y;B.hp=B.P.maxHp;B.p.inv=0;B.p.shield=false;B.p.orbBarrier=false;B.p.ward=0;B.god=false;
+   const hp=B.hp;while(a.t<a.w-2*dt){advance();assert.equal(B.hp,hp,def.id+' warn no damage');}
+   for(let i=0;i<180&&B.hp===hp;i++)advance();
+   assert(B.hp<hp,def.id+' actual announced path causes damage');Bt.stop();
+ }
+ console.log('PASS all eight exact announced trajectories/floors cause actual damage only after warning');
+ for(const layer of [2,3])for(const hard of [false,true])for(let pairIndex=0;pairIndex<2;pairIndex++){
+  let r,n;for(let seed=10;seed<10000;seed++){r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1}});while(r.layer<layer)C.nextLayer(r);n=r.map.flat().find(q=>q.type==='abyss'&&q.abyss.pair.join()===D.ABYSS_PAIRS[layer][pairIndex].join());if(n)break;}
+  assert(n);const parent=r.map.flat().find(q=>q.next.includes(n.id));r.pos=parent.id;C.enter(r,n.id);assert(C.abyssAccept(r));let result;const B=await start(r,n,q=>result=q);advance(130);assert.equal(B.abyssEnemies.length,2);assert(B.abyssEnemies.every(e=>e.big.riftElite));assert.equal(B.total,2);const casts=new Set();let overlap=0,major=0,fractures=0;
+  for(let i=0;i<60*55;i++){advance();const acts=B.en.filter(e=>e.act);for(const e of acts)if(e.act.k===e.big.id)casts.add(e.big.id);if(acts.length===2){overlap++;assert(acts.every(e=>soft.has(e.act.k)));assert(Math.abs(acts[0].act.abyssBorn-acts[1].act.abyssBorn)>=.69);}if(acts.some(e=>!soft.has(e.act.k)))major++;if(B.hz.some(h=>h.art?.kind==='abyssRift')){assert(acts.every(e=>soft.has(e.act.k)));fractures++;}}
+  assert.equal(casts.size,2);assert(B.abyssFlankN>0&&major>0&&fractures>0);const [a,b]=B.abyssEnemies;Bt.hurt(a,1e12,{sub:true,src:C.otherStat('fixture','検証','ic_bomb')});assert(!b.dead&&B.state==='play'&&B.abyssDefeated===1);Bt.hurt(b,1e12,{sub:true,src:C.otherStat('fixture','検証','ic_bomb')});advance(150);assert(result?.win&&result.abyssDefeated===2);assert.equal(C.abyssComplete(r,result),'abyss_core');Bt.stop();console.log('PASS abyss',layer,hard,pairIndex,'distinct cast',casts.size,'ordinary overlap',overlap,'fissure frames',fractures);
+ }
+ const {r,n}=fixture('rift_molt',2,false);const unaccepted=clone(r);unaccepted.st={};await assert.rejects(()=>start(unaccepted,n));r.st.riftEncounter.id='invalid';await assert.rejects(()=>start(r,n));console.log('PASS rejects corrupted stored encounter');
+})().catch(e=>{console.error(e);process.exitCode=1});
