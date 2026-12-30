@@ -21,6 +21,6 @@ vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8').replace('win
  assert.equal(log[f.key].growthBySlot[1].support,20);
  B.p.orbBarrier=true;B.p.g4BarrierSource=B.slots[1].s;assert(Bt.orbBarrierGuard({x:5,y:8,dmg:12,dead:false}));
  assert.equal(log[f.key].growthBySlot[1].support,40);assert.equal(log[f.key].damage,10);
- const ups=C.mergeFightStats(r,{win:true,weaponStats:log});assert.deepEqual(ups.map(v=>[v.i,v.to]),[[1,2]]);assert.equal(r.balls[0].lv,1);assert.equal(r.balls[0].growthXP,10);assert.equal(r.balls[1].growthXP,10);
+ const ups=C.mergeFightStats(r,{win:true,weaponStats:log});assert.deepEqual(ups,[]);assert.equal(r.balls[0].lv,1);assert.equal(r.balls[0].growthXP,101);assert.equal(r.balls[1].growthXP,104);
  Bt.stop();console.log('OK actual Battle damage cap and two barrier blocks credit separate same-name orb; only true blocked bullets grant support');
 })().catch(e=>{console.error(e);process.exitCode=1;});

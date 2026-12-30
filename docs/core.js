@@ -308,7 +308,7 @@ const minOrbLevel = run => ionPower(run)?3:1;
 const acquireOrbLevel=(run,lv)=>clamp(lv,minOrbLevel(run),levelCap(run));
 function normalizeIonBalls(run){if(!ionPower(run)||!Array.isArray(run.balls))return false;let changed=false;for(const b of run.balls)if(b.lv<3){b.lv=3;changed=true;}return changed;}
 const AUTO_GROWTH_CAP=5;
-const growthNeed=lv=>lv>=AUTO_GROWTH_CAP?0:Math.round(30*2.5**Math.max(0,lv-1));
+const growthNeed=lv=>lv>=AUTO_GROWTH_CAP?0:Math.round(300*1.25**Math.max(0,lv-1));
 const growthXP=b=>Math.max(0,Number.isFinite(b?.growthXP)?b.growthXP:0);
 const growthLabel=b=>b.lv>=AUTO_GROWTH_CAP?'':('成長 '+Math.floor(growthXP(b))+' / '+growthNeed(b.lv));
 function carryGrowth(z,x,y){
@@ -783,8 +783,11 @@ function applyOrbGrowth(run,report){
  const ups=[];
  run.balls.forEach((b,i)=>{
   if(b.lv>=AUTO_GROWTH_CAP){if(b.growthXP)delete b.growthXP;return;}
-  if(!(earned[i]>0))return;
-  const before=b.lv;let xp=growthXP(b)+earned[i];
+  // Everyone carried through a real victory grows, including defensive orbs.
+  // Deep layers give more experience; contribution is a capped bonus, not raw damage.
+  const base=[100,150,220,250][clamp((run.layer||1)-1,0,3)];
+  const bonus=Math.min(10,Math.floor(earned[i]/10));
+  const before=b.lv;let xp=growthXP(b)+base+bonus;
   while(b.lv<AUTO_GROWTH_CAP&&xp>=growthNeed(b.lv)){xp-=growthNeed(b.lv);b.lv++;}
   if(b.lv>=AUTO_GROWTH_CAP)delete b.growthXP;else b.growthXP=xp;
   if(b.lv>before)ups.push({i,name:ballName(b),img:ballImg(b),from:before,to:b.lv});
