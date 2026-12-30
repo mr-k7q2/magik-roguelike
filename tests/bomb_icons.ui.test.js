@@ -25,4 +25,4 @@ for(const k of Object.keys(D.BOMBS)){
  assert(html.includes('data-k="'+id+'"'),id+' is openable');
  assert(html.includes(D.assetUrl(id)),id+' is shown in the actual encyclopedia');
 }
-console.log('OK all 14 dedicated and distinct bomb pictures rendered by encyclopedia UI');
+ui.meta.c.w_overworld=1;const revealed=ui.dexTabs().find(t=>t[0]==='キャラ')[1][0][1];assert(revealed.find(x=>x.k==='ch_ion_young').t.includes('初期爆弾：虹の閃き'));assert(revealed.find(x=>x.k==='ch_ion').t.includes('ブラックホール'));assert(D.BOMBS.rainbow_flash.ch);console.log('OK all dedicated and distinct bomb pictures and both Ion initial bombs rendered by encyclopedia UI');

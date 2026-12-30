@@ -46,5 +46,5 @@ for(const k of [null,...Object.keys(D.BOMBS)]){
  assert(Bt.IMG[k?D.bombImg(k):'ic_bomb']?.width>0);
  Bt.stop();
 }
-console.log('OK placed bomb sprite for all 14 equipped bombs and the default');
+console.log('OK placed bomb sprite for all equipped bombs and the default');
 })().catch(e=>{console.error(e);process.exitCode=1;});

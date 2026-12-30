@@ -3399,7 +3399,7 @@ function killChainStep(){
 function phaseOne(e){return !!(B.phase2Def&&B.phaseIndex===1&&e===B.boss&&e.boss);}
 function clearPhaseField(){
   // 予告中の壁／敵・残留弾・全範囲攻撃を次の形態に持ち越さない。
-  for(const k of ['eb','hz','rw','warn','grw','bombs','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Signs=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];g5TwoAReset();if(typeof g5TwoBReset==='function')g5TwoBReset();if(typeof g5FourAReset==='function')g5FourAReset();if(typeof g5FourBReset==='function')g5FourBReset();
+  for(const k of ['eb','hz','rw','warn','grw','bombs','rainbowShots','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Signs=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];g5TwoAReset();if(typeof g5TwoBReset==='function')g5TwoBReset();if(typeof g5FourAReset==='function')g5FourAReset();if(typeof g5FourBReset==='function')g5FourBReset();
   B.spc=null;B.forbid=null;B.gate=null;B.qT=0;B.virusN=0;B.later=B.later.filter(q=>q.keep&&!q.done);
   if(B.morph){B.morph.erase=[];B.morph.phase='rest';B.morph.wait=2.5;}
   // 発射済みの玉は手元へ戻す。既に消費された爆弾・薬やHPは戻さない。
@@ -3480,6 +3480,44 @@ function meteorLegendRain(){
 }
 const ionHoleRadius=()=>6*(B.P.brad||1);
 function ionHolePull(b,dt){if(!B.P.ionPower||b.dead)return false;let h=null,d=Infinity;for(const q of B.bombs)if(!q.dead&&q.type==='hole'){const r=hyp(q.x-b.x,q.y-b.y);if(r<ionHoleRadius()&&r<d){h=q;d=r;}}if(!h)return false;const v=Math.min(d,(12+Math.max(0,ionHoleRadius()-d)*2.5)*dt);if(d<.34+v){b.dead=true;B.ionAbsorbed=(B.ionAbsorbed||0)+1;if(B.fx.length<220)B.fx.push({k:'pop',x:h.x,y:h.y,t:0,l:.15,r:.3,col:'#a48de7'});}else{b.x+=(h.x-b.x)/d*v;b.y+=(h.y-b.y)/d*v;}return true;}
+// Seven actual short-lived light projectiles, separate from the ordinary blast.
+// A light is consumed by exactly one hit (or the wall/expiry); no hidden global damage.
+const RAINBOW_LIGHTS=['#f46870','#ffa451','#ffe27b','#84df94','#6dd9de','#7ea3ff','#c49aef'];
+function rainbowFlash(b){
+ const B0=B, range=7*(B.P.brad||1), candidates=B.en.filter(e=>!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&hyp(e.x-b.x,e.y-b.y)<range+e.r).sort((a,c)=>hyp(a.x-b.x,a.y-b.y)-hyp(c.x-b.x,c.y-b.y));
+ const list=B.rainbowShots||(B.rainbowShots=[]);
+ for(let i=0;i<7;i++){
+   const q=candidates.length?candidates[i%candidates.length]:null,a=q?Math.atan2(q.y-b.y,q.x-b.x)+(i-3)*.15:(B.aim||0)+i*TAU/7;
+   list.push({x:b.x,y:b.y,a,col:RAINBOW_LIGHTS[i],target:q,wait:i*.04,t:0,life:1.25,range,dmg:12*B.P.bpow*(1+.1*B.row),src:C.bombStat('rainbow_flash')});
+ }
+ B0.rainbowLightN=(B0.rainbowLightN||0)+7;
+}
+function rainbowFlashStep(dt){
+ if(!B.rainbowShots?.length)return;
+ const live=e=>e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t);
+ for(const q of B.rainbowShots){
+  if(B.state!=='play')break;
+  if(q.dead||(q.wait-=dt)>0)continue;
+  q.t+=dt;if(q.t>q.life){q.dead=true;continue;}
+  if(!live(q.target))q.target=B.en.filter(e=>live(e)&&hyp(e.x-q.x,e.y-q.y)<q.range).sort((a,b)=>hyp(a.x-q.x,a.y-q.y)-hyp(b.x-q.x,b.y-q.y))[0];
+  if(q.target){const want=Math.atan2(q.target.y-q.y,q.target.x-q.x),da=Math.atan2(Math.sin(want-q.a),Math.cos(want-q.a));q.a+=clamp(da,-dt*12,dt*12);}
+  const d=10*dt, steps=Math.max(1,Math.ceil(d/.16));
+  for(let i=0;i<steps&&!q.dead;i++){
+    q.x+=Math.cos(q.a)*d/steps;q.y+=Math.sin(q.a)*d/steps;
+    if(solid(q.x,q.y)){q.dead=true;break;}
+    const e=B.en.find(e=>live(e)&&hyp(e.x-q.x,e.y-q.y)<(e.r||.4)+.14);
+    if(e){q.dead=true;hurt(e,q.dmg,{bomb:true,sub:true,src:q.src});B.rainbowLightHits=(B.rainbowLightHits||0)+1;spark(q.x,q.y-.3,set.soft?2:5,q.col,5);}
+  }
+ }
+ if(B.state==='play')B.rainbowShots=B.rainbowShots.filter(q=>!q.dead);
+}
+function rainbowFlashDraw(){
+ for(const q of B.rainbowShots||[])if(!q.dead&&q.wait<=0){
+  const a=q.a,x=X(q.x),y=Y(q.y-.28),soft=set.soft;
+  shDraw('fx_clay_spark',0,q.col,x-T*.16*Math.cos(a),y-T*.16*Math.sin(a),T*.70,.5,.5,a,soft?.35:.68,.55);
+  shDraw('fx_clay_spark',0,q.col,x,y,T*.43,.5,.5,a,soft?.74:1,.85);
+ }
+}
 function explode(b){
   const T_ = B.P.bombT; if (T_ === 'flower') { b.dead = true; se('heal'); const h = Math.min(B.P.maxHp - B.hp, 15); B.hp += Math.max(0, h); fx('fx_heal', B.p.x, B.p.y - .6, 1.4, .6); B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .5, col: '#ffb0d0', r: 2}); hud(); return; } // 癒しの花: 爆発のかわりに回復
   if (T_ === 'hole' && !b.pulled) { b.pulled = true; b.t = .4;if(B.P.ionPower)b.holeDelay=1.4; for (const e of B.en) if (!e.dead && !e.big && hyp(e.x - b.x, e.y - b.y) < 4) move(e, (b.x - e.x) * .7, (b.y - e.y) * .7, e.br); B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .6, col: '#7a40c0', r: 4}); return; } // ブラックホール: 吸いこんでから爆発
@@ -3490,6 +3528,7 @@ function explode(b){
   if (T_ === 'thunder') { let from = {x: b.x, y: b.y}; const done = new Set(); for (let i = 0; i < 5; i++) { let t = null, td = 5; for (const q of B.en) if (!done.has(q) && !q.dead) { const l = hyp(q.x - from.x, q.y - from.y); if (l < td) { td = l; t = q; } } if (!t) break; done.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .3, sd: rnd(99)}); hurt(t, 22 * B.P.bpow, {sub: true, src: C.bombStat(T_)}); from = t; } }
   if (T_ === 'meteor') { const ts = B.en.filter(q => !q.dead && hyp(q.x - b.x, q.y - b.y) < 7); for (let i = 0; i < 6; i++) later(.12 + i * .13, () => { if (!B) return; const al = ts.filter(q => !q.dead), q = al.length ? al[i % al.length] : null, x = q ? q.x : b.x + rnd(-2, 2), y = q ? q.y : b.y + rnd(-2, 2); B.fx.push({k: 'boom', x, y, t: 0, l: .3, r: .9}); spark(x, y - .4, 10, '#ffe27a', 8); se('crit'); for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < .9 + e.r) hurt(e, 26 * B.P.bpow, {bomb: true, sub: true}); }); } /* 流星 */
   if (T_ === 'meteor_legend') meteorLegendRain();
+  if(T_==='rainbow_flash') rainbowFlash(b);
   if (T_ === 'poison') B.hz.push({mine: true, x: b.x, y: b.y, r: R * .8, warn: 0, t: 0, dur: 5, tick: 0, dmg: 6 * B.P.bpow, src: C.bombStat(T_), k: 'fire'});
   if (T_) { B.bombT = (B.bombT || {}); B.bombT[T_] = (B.bombT[T_] || 0) + 1; }
   if (B.P.shrap && !b.sub) { const sl = bestSlot(); if (sl) for (let i = 0; i < 8; i++) shard(b.x, b.y, i * TAU / 8, 1, sl.s, 100); } /* はじける破片 */
@@ -4812,7 +4851,7 @@ function tick(dt){
   riftSwarmStep();
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
   for (const e of B.en) stepEnemy(e, dt);if(B.state==='phaseChange')return; bossFun(dt); for (const b of B.balls){stepBall(b,dt);if(b.dead)g4Emit('expire',b.s,b);} B.balls = B.balls.filter(b => !b.dead);if(B.state==='phaseChange')return; B.satNodes=[]; formStep(dt); eggStep(dt); satColorStep(dt); virusStep(dt); cometStep(); fiveStep(dt);g4Update(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
-  for (const b of B.bombs) { b.t += dt; if (b.t > 1+(b.holeDelay||0)) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);if(B.state==='phaseChange')return;
+  for (const b of B.bombs) { b.t += dt; if (b.t > 1+(b.holeDelay||0)) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);if(B.state==='phaseChange')return; rainbowFlashStep(dt);if(B.state==='phaseChange')return;
   for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; if(ionHolePull(b,dt))continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
     if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
@@ -4823,7 +4862,7 @@ function tick(dt){
   if(B.state==='phaseChange')return;killChainStep();if(B.state==='phaseChange')return;
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
-  if (B.state === 'play' && !B.en.length && !B.warn.length&&(!B.abyss||B.abyssDefeated===2)){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rw = []; B.eggs=[]; hud(); } }
+  if (B.state === 'play' && !B.en.length && !B.warn.length&&(!B.abyss||B.abyssDefeated===2)){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rainbowShots=[]; B.rw = []; B.eggs=[]; hud(); } }
   trayHud();
 }
 function finish(win){ B.eggs=[]; const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', bossKey:B.bossKey||null, lab:!!B.lab, forcedWin:!!B.forcedWin, time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; if(B.abyss)Object.assign(r,{abyss:true,abyssDefeated:B.abyssDefeated,boss:false});if(B.riftSwarm)r.alteredMobs={spawned:B.riftSwarm.spawned,killed:B.riftSwarm.killed};const f = B.o.onEnd; f(r); }
@@ -5338,7 +5377,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   satColorDraw();
   for(const b of B.eb)if(b.orb&&!b.dead){const k=b.sp-b.t,i=k<.4?4+(k<.2?1:0):Math.floor(B.t*12)%4;glow('#b04aff',b.x,b.y-LIFT*.6,b.r*3,.7);shDraw('fx_forbid_orb_sheet',i,'#c070ff',X(b.x),Y(b.y-LIFT*.6),b.r*2.6*T);}
 
-  if(!hole||hole.fade<.5)amb('over'); for (const f of B.fx) {if(hole&&f.k==='ring'&&f.col==='#7a40c0'&&f.r===4&&B.bombs.some(b=>b.type==='hole'&&b.x===f.x&&b.y===f.y))continue;part(f);} g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if(!hole||hole.fade<.5)amb('over'); rainbowFlashDraw(); for (const f of B.fx) {if(hole&&f.k==='ring'&&f.col==='#7a40c0'&&f.r===4&&B.bombs.some(b=>b.type==='hole'&&b.x===f.x&&b.y===f.y))continue;part(f);} g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const t of B.txt){ // 数字は跳ねて出る。大きいダメージほど大きく、赤く
     if (t.w && !t.ch) continue; /* 2026-12-26 春さんの決め: 説明の言葉は出さない（ソウル系のように見た目で伝える）。スキルの名前の詠唱だけ出す */
     const k = t.t / .75, pw = t.d ? clamp(Math.log2(Math.max(1, t.d / 7)) / 4.2, 0, 1) : 0, x = t.x + (t.vx || 0) * t.t, y = t.y - (t.vx === undefined ? k * .7 : t.t * 3.4 - t.t * t.t * 4.6), z = t.t < .07 ? .4 + t.t / .07 : Math.max(1, 1.4 - (t.t - .07) * 4), s = (t.me || t.w ? .62 : (t.s ? .36 : .5) + pw * .4 + (t.c ? .2 : 0) + Math.min(.12, ((t.n || 1) - 1) * .03)) * (set.soft ? Math.min(1, z) * .85 : z); g.globalAlpha = 1 - k * k * k;
