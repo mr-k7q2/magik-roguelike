@@ -30,7 +30,7 @@ console.log('OK real fusion UI hidden recipe, discovery animation once, persiste
 
 {
  const {ui,els}=boot();const r=C.newRun('forest',7);r.phase='map';r.balls=[C.mk('wave',2),C.mk('wave',3)];ui.run=r;
- ui.balls(noop,[0,1]);assert.match(els.get('modal').innerHTML,/形Ⅱに進化/);assert.match(els.get('modal').innerHTML,/まだ見たことのない玉/);assert(!els.get('modal').innerHTML.includes('evoform_wave_2.webp'));assert.match(els.get('modal').innerHTML,/形を進化させる/);
+ ui.balls(noop,[0,1]);assert.match(els.get('modal').innerHTML,/形Ⅱに進化/);assert.match(els.get('modal').innerHTML,/未知の玉/);assert(!els.get('modal').innerHTML.includes('evoform_wave_2.webp'));assert.match(els.get('modal').innerHTML,/形を進化させる/);
  els.get('fu').onclick();assert.match(els.get('modal').innerHTML,/形の進化成功/);assert.equal(C.formRank(ui.run.balls[0]),2);
  const saved=JSON.parse(mem.get('mahoudama.run'));assert.equal(saved.balls[0].fr,2);assert(JSON.parse(mem.get('mahoudama.meta')).z.evoform_wave_2);
  const entry=ui.dexTabs().find(g=>g[0]==='玉')[1].find(g=>g[0]==='形の進化')[1].find(x=>x.k==='evoform_wave_2');assert(entry.ok);

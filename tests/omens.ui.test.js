@@ -47,22 +47,22 @@ const reset=c=>{mem.clear();mem.set('mahoudama.meta',JSON.stringify({c,tut:true,
 const start=b=>{b.click('nw');b.on('.course:not(.lock)','forest');b.on('.chr:not(:disabled)','');};
 reset({w_forest:1});let b=boot();start(b);assert.match(b.screen(),/旅の契約/);assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('代償'));assert(!b.screen().includes('gb bad'));
 fail=true;b.on('[data-omen]','twin');assert(!C.omenChosen(b.ui.run));fail=false;
-b.on('[data-omen]','twin');assert.match(b.screen(),/初期玉 1 \/ 2/);const first=C.initialBallChoices(b.ui.run).map(c=>c.b);
-b=boot();b.click('go');assert.deepEqual(C.initialBallChoices(b.ui.run).map(c=>c.b),first);b.on('.card','0');assert.match(b.screen(),/初期玉 2 \/ 2/);
+b.on('[data-omen]','twin');assert.match(b.screen(),/最初の玉 1 \/ 2/);const first=C.initialBallChoices(b.ui.run).map(c=>c.b);
+b=boot();b.click('go');assert.deepEqual(C.initialBallChoices(b.ui.run).map(c=>c.b),first);b.on('.card','0');assert.match(b.screen(),/最初の玉 2 \/ 2/);
 const saved=JSON.parse(mem.get('mahoudama.run'));assert.equal(saved.balls.length,1);const second=C.initialBallChoices(b.ui.run).map(c=>c.b);
-for(let j=0;j<3;j++){b=boot();b.click('go');assert.match(b.screen(),/初期玉 2 \/ 2/);assert.deepEqual(C.initialBallChoices(b.ui.run).map(c=>c.b),second);assert.equal(b.ui.run.balls.length,1);}
+for(let j=0;j<3;j++){b=boot();b.click('go');assert.match(b.screen(),/最初の玉 2 \/ 2/);assert.deepEqual(C.initialBallChoices(b.ui.run).map(c=>c.b),second);assert.equal(b.ui.run.balls.length,1);}
 b.on('.card','0');assert.equal(b.ui.run.phase,'map');assert.equal(b.ui.run.balls.length,2);assert.match(b.screen(),/契約：双星の誓い/);b=boot();b.click('go');assert.equal(b.ui.run.balls.length,2);
 reset({visit_shop:10});b=boot();start(b);const gold=b.ui.run.gold;b.on('[data-omen]','trader');assert.equal(b.ui.run.gold,gold+70);
-for(let j=0;j<3;j++){b=boot();b.click('go');assert.equal(b.ui.run.gold,gold+70);assert.match(b.screen(),/最初の玉を選択/);}
+for(let j=0;j<3;j++){b=boot();b.click('go');assert.equal(b.ui.run.gold,gold+70);assert.match(b.screen(),/最初の玉を選ぶ/);}
 b.on('.card','0');assert.equal(b.ui.run.balls.length,1);assert.equal(b.ui.run.gold,gold+70);
 // Only awakened Ion can take all. Young Ion uses the ordinary clear-based cap.
-reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionPower');b.on('.chr:not(:disabled)','ion');assert.match(b.screen(),/すべての契約で出発/);const before=b.ui.run.gold;b.click('allOmens');assert(C.omenHas(b.ui.run,'twin'));assert(C.omenHas(b.ui.run,'trader'));assert.equal(b.ui.run.gold,before+70);b=boot();b.click('go');assert.equal(b.ui.run.gold,before+70);assert.match(b.screen(),/初期玉 1 \/ 2/);
-reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionNormal');b.on('.chr:not(:disabled)','ion');assert(!b.screen().includes('allOmens'));assert.match(b.screen(),/契約 1 \/ 3/);b.on('[data-omen]','twin');assert.deepEqual(C.activeOmens(b.ui.run),['twin']);assert.match(b.screen(),/契約 2 \/ 3/);b.click('skipOmen');assert.match(b.screen(),/初期玉 1 \/ 2/);
+reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionPower');b.on('.chr:not(:disabled)','ion');assert.match(b.screen(),/すべての契約で出発/);const before=b.ui.run.gold;b.click('allOmens');assert(C.omenHas(b.ui.run,'twin'));assert(C.omenHas(b.ui.run,'trader'));assert.equal(b.ui.run.gold,before+70);b=boot();b.click('go');assert.equal(b.ui.run.gold,before+70);assert.match(b.screen(),/最初の玉 1 \/ 2/);
+reset({w_forest:1,visit_shop:10,fuse:1,w_overworld:1});b=boot();b.click('nw');b.on('.course:not(.lock)','forest');b.click('ionNormal');b.on('.chr:not(:disabled)','ion');assert(!b.screen().includes('allOmens'));assert.match(b.screen(),/契約 1 \/ 3/);b.on('[data-omen]','twin');assert.deepEqual(C.activeOmens(b.ui.run),['twin']);assert.match(b.screen(),/契約 2 \/ 3/);b.click('skipOmen');assert.match(b.screen(),/最初の玉 1 \/ 2/);
 for(const c of D.CHARS){for(const mode of c.id==='ion'?['normal','power']:['normal']) {const run=C.configureRun(C.newRun('forest',33),clone(allMeta),false);run.char=c.id;run.ionMode=mode;const all=C.ionPower(run);const opts=C.omenDeal(run);assert.equal(opts.length,all?33:3);assert.equal(C.chooseOmen(run,'all'),all);if(all){assert.equal(C.activeOmens(run).length,33);assert(C.omenHas(run,'trader'));}else{assert(C.chooseOmen(run,opts[0]));assert.equal(C.activeOmens(run).length,1);}}}
 const silence=C.configureRun(C.newRun('forest',19,true),clone(allMeta),false);silence.char='ion';silence.ionMode='power';silence.ascension=['silence'];assert.equal(C.omenDeal(silence).length,0);
-reset({w_forest:1});b=boot();start(b);b.click('skipOmen');assert(C.omenChosen(b.ui.run));assert.equal(C.activeOmens(b.ui.run).length,0);b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
-reset({});b=boot();start(b);assert.match(b.screen(),/最初の玉を選択/);assert(!b.screen().includes('旅の契約'));b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
-reset({w_forest:1});mem.set('mahoudama.run',JSON.stringify(legacy));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
+reset({w_forest:1});b=boot();start(b);b.click('skipOmen');assert(C.omenChosen(b.ui.run));assert.equal(C.activeOmens(b.ui.run).length,0);b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選ぶ/);
+reset({});b=boot();start(b);assert.match(b.screen(),/最初の玉を選ぶ/);assert(!b.screen().includes('旅の契約'));b.on('.card','0');assert.equal(b.ui.run.balls.length,1);
+reset({w_forest:1});mem.set('mahoudama.run',JSON.stringify(legacy));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選ぶ/);
 b.ui.title();b.click('ac');assert.match(b.screen(),/双星の誓い/);assert.match(b.screen(),/旅の契約 1\/33/);b.click('omenDex');assert.match(b.screen(),/双星の誓い/);assert(!b.screen().includes('未解放'));assert(!b.screen().includes('class="dx no"'));
 console.log('OK real title/routing/reload: twin choice, first and second ball, repeated reload, saved map, trader one-time gold, skip, new players and legacy start, achievements and codex');
 
@@ -135,11 +135,11 @@ assert.equal(C.omenDeal(silenceMulti).length,0);assert(!C.chooseOmen(silenceMult
 // Actual title -> course -> character -> picks. Failed save retains prior
 // selected cards, offers, one-time reward amounts. Reload at each checkpoint.
 reset({w_forest:1,w_mirror:1,w_overworld:1,visit_shop:10,fuse:1});b=boot();start(b);assert.match(b.screen(),/契約 1 \/ 3/);
-const g=b.ui.run.gold;b.on('[data-omen]','trader');assert.equal(b.ui.run.gold,g+70);assert.match(b.screen(),/契約 2 \/ 3/);assert.match(b.screen(),/取得済み 1種/);assert(!b.screen().includes('data-omen="trader"'));const offer=C.omenDeal(b.ui.run);
+const g=b.ui.run.gold;b.on('[data-omen]','trader');assert.equal(b.ui.run.gold,g+70);assert.match(b.screen(),/契約 2 \/ 3/);assert.match(b.screen(),/選んだ契約 1種/);assert(!b.screen().includes('data-omen="trader"'));const offer=C.omenDeal(b.ui.run);
 b=boot();b.click('go');assert.deepEqual(C.omenDeal(b.ui.run),offer);assert.equal(b.ui.run.gold,g+70);
 fail=true;b.on('[data-omen]','twin');fail=false;assert.deepEqual(C.activeOmens(b.ui.run),['trader']);assert.deepEqual(C.omenDeal(b.ui.run),offer);
 b.on('[data-omen]','twin');assert.match(b.screen(),/契約 3 \/ 3/);assert.equal(C.activeOmens(b.ui.run).length,2);assert.equal(b.ui.run.gold,g+70);
-b=boot();b.click('go');assert.match(b.screen(),/契約 3 \/ 3/);b.on('[data-omen]','focus');assert.match(b.screen(),/初期玉 1 \/ 2/);assert.equal(b.ui.run.gold,g+70);assert(C.initialBallChoices(b.ui.run).every(q=>q.n===3));assert.deepEqual(C.activeOmens(b.ui.run),['trader','twin','focus']);
-b=boot();b.click('go');assert.match(b.screen(),/初期玉 1 \/ 2/);assert.equal(b.ui.run.gold,g+70);
-reset({w_forest:1,w_mirror:1,visit_shop:10,fuse:1});b=boot();start(b);assert.match(b.screen(),/契約 1 \/ 2/);b.on('[data-omen]','trader');assert.match(b.screen(),/契約 2 \/ 2/);assert.match(b.screen(),/この契約で進む/);b.click('skipOmen');assert.deepEqual(C.activeOmens(b.ui.run),['trader']);assert(C.omenChosen(b.ui.run));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選択/);
+b=boot();b.click('go');assert.match(b.screen(),/契約 3 \/ 3/);b.on('[data-omen]','focus');assert.match(b.screen(),/最初の玉 1 \/ 2/);assert.equal(b.ui.run.gold,g+70);assert(C.initialBallChoices(b.ui.run).every(q=>q.n===3));assert.deepEqual(C.activeOmens(b.ui.run),['trader','twin','focus']);
+b=boot();b.click('go');assert.match(b.screen(),/最初の玉 1 \/ 2/);assert.equal(b.ui.run.gold,g+70);
+reset({w_forest:1,w_mirror:1,visit_shop:10,fuse:1});b=boot();start(b);assert.match(b.screen(),/契約 1 \/ 2/);b.on('[data-omen]','trader');assert.match(b.screen(),/契約 2 \/ 2/);assert.match(b.screen(),/この契約で進む/);b.click('skipOmen');assert.deepEqual(C.activeOmens(b.ui.run),['trader']);assert(C.omenChosen(b.ui.run));b=boot();b.click('go');assert.match(b.screen(),/最初の玉を選ぶ/);
 console.log('PASS clear-based 1/2/3 pick snapshot, 400 seeded fresh rounds, exact one-time gifts, sparse pool, old save/silence, real start UI failure-rollback & reload');

@@ -42,7 +42,7 @@ assert(!b.ui.meta.z?.b_ice);assert.deepEqual(clone(b.ui.meta.ascension),[]);asse
 // Start a real new adventure on slot2, close first-run tutorial, choose course and character.
 b.click('nw');assert.match(b.screen(),/コース選択/);assert.match(b.modal(),/遊び方/);b.click('mClose');b.course('forest');
 assert.equal(b.ui.run.phase,'start');assert.match(b.screen(),/キャラクター選択/);assert(get(rkey(2)));assert.equal(get(rkey(1)).seed,222);
-b=boot();assert.equal(b.ui.slot,2);assert.match(b.screen(),/続きから/);b.click('go');assert.match(b.screen(),/キャラクター選択/);b.char('yuki');assert.match(b.screen(),/最初の玉を選択/);assert.equal(get(rkey(2)).char,'yuki');
+b=boot();assert.equal(b.ui.slot,2);assert.match(b.screen(),/続きから/);b.click('go');assert.match(b.screen(),/キャラクター選択/);b.char('yuki');assert.match(b.screen(),/最初の玉を選ぶ/);assert.equal(get(rkey(2)).char,'yuki');
 // Independent progression and persisted choice. The actual UI writes changes when saving/switching.
 b.ui.meta.c.w_forest=2;b.ui.meta.z={b_moon:1};b.ui.meta.perks=['w_forest'];b.ui.meta.ascension=['move'];b.ui.meta.snd={bgm_map:1};
 b.ui.run={...C.newRun('forest',333),char:'',phase:'map',balls:[C.mk('moon',2)],hp:42};
@@ -52,7 +52,7 @@ b.slot(1);assert.equal(b.ui.slot,1);assert.equal(b.ui.run.hp,51);assert.equal(b.
 b.slot(2);assert.equal(b.ui.slot,2);assert.equal(b.ui.run.seed,333);assert.equal(b.ui.run.hp,42);assert.equal(b.ui.meta.c.w_forest,2);assert(!b.ui.meta.c.w_cave);assert.deepEqual(clone(b.ui.meta.perks),['w_forest']);assert.deepEqual(clone(b.ui.meta.ascension),['move']);assert(b.ui.meta.z.b_moon);assert(b.ui.meta.snd.bgm_map);
 assert(Number.isFinite(get('mahoudama.slot2.lastPlayed')));assert(Number.isFinite(get('mahoudama.slot3.lastPlayed')));
 // Failed storage writes cannot silently switch away; both persisted other slot records stay untouched.
-const prior1=mem.get(rkey(1)),prior3=mem.get(rkey(3));fail=k=>k===mkey(2);b.slot(1);assert.equal(b.ui.slot,2);assert.match(b.modal(),/現在のデータを保存できません/);assert.equal(get('mahoudama.selectedSlot'),2);assert.equal(mem.get(rkey(1)),prior1);assert.equal(mem.get(rkey(3)),prior3);fail=()=>false;
+const prior1=mem.get(rkey(1)),prior3=mem.get(rkey(3));fail=k=>k===mkey(2);b.slot(1);assert.equal(b.ui.slot,2);assert.match(b.modal(),/保存できません/);assert.equal(get('mahoudama.selectedSlot'),2);assert.equal(mem.get(rkey(1)),prior1);assert.equal(mem.get(rkey(3)),prior3);fail=()=>false;
 b.slot(1);assert.equal(b.ui.slot,1);
 // Corrupt target/current record must never be rewritten or interpreted as a fresh playable slot.
 const broken='{"v":1,"broken":';mem.set(rkey(3),broken);b.click('saveSelect');assert.match(b.modal(),/読込エラー/);assert(!b.slotButton(3));assert.equal(mem.get(rkey(3)),broken);

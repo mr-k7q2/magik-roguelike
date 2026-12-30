@@ -12,7 +12,7 @@ const ev=D.EVOS.findIndex(e=>e.els.length===2&&!e.els.includes('wind')),x=E(ev),
 ok(C.canFuse(run,x,b('wind'))&&z.e===ev&&z.add.join()==='wind'&&C.ballName(z)==='風の'+D.EVOS[ev].name, '進化した玉＋風玉 → 風の'+D.EVOS[ev].name);
 ok(C.spec(z,P).wind>0&&C.spec(z,P).evo===ev&&C.dexKey(z)===C.dexKey(x)&&C.ballDots(z).length===1, '進化の力はそのまま、風の効き目と点が足される・図鑑は同じ進化');
 ok(C.canFuse(run,b('wind'),x)&&C.els(C.fused(b('wind'),x))[0]==='wind', '進化した玉も色の素材にできる');
-ok(!C.canFuse(run,x,b(D.EVOS[ev].els[0]))&&C.whyNot(run,x,b(D.EVOS[ev].els[0])).includes('同一属性'), '同じ属性は足せない');
+ok(!C.canFuse(run,x,b(D.EVOS[ev].els[0]))&&C.whyNot(run,x,b(D.EVOS[ev].els[0])).includes('同じ属性'), '同じ属性は足せない');
 {let y=z;for(const k of ['moon','star','poison'].filter(k=>!C.els(y).includes(k))){if(C.fusionCount(y)>=C.MAXEL)break;if(!C.canFuse(run,y,b(k)))break;y=C.fused(y,b(k));}ok(C.fusionCount(y)===C.MAXEL&&!C.canFuse(run,y,b('rainbow')), `属性は${C.MAXEL}つまで（${C.ballName(y)}）`);}
 {const r={...run,balls:[{...x},b('wind')]};const q=C.fuse(r,0,1);ok(q&&r.balls.length===1&&q.add[0]==='wind', 'fuse で実際に1つの玉になる');}
 const B=[];D.ELS.forEach(k=>B.push(b(k)));D.EVOS.forEach((e,i)=>{if(e.els.length===2)B.push(E(i))});let n=0;for(const p of B)for(const q of B)if(p!==q&&C.canFuse(run,p,q))n++;

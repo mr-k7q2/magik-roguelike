@@ -960,3 +960,13 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 }
 
 .fusion-slot-count{display:block;font-size:12px;line-height:1.35;opacity:.9;margin-top:3px}
+
+/* 日本語の文字組み。中黒で名前を区切り、音節の途中では折らない。 */
+.long-character-name{display:inline-block;max-width:100%;font-size:.8em;line-height:1.42;overflow-wrap:normal;word-break:normal;text-wrap:balance}
+.long-character-name .name-part{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.chr>b:has(.long-character-name){overflow-wrap:normal}
+.say,.card .ds,.item small,.compact-detail,.meta-summary p,.set small{line-break:strict;word-break:normal;overflow-wrap:break-word}
+.chr .ctr,.chr .cbn{line-break:strict;word-break:normal;overflow-wrap:break-word;line-height:1.4}
+/* 特性は選択前に読めることを優先し、3行で切り捨てない。 */
+.chr .ctr{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:12px}
+.chr .cbn{font-size:12px}

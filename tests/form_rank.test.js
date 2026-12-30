@@ -9,7 +9,7 @@ for(const k of D.RANK_FORMS){
  assert(!C.canFuse(r,z,f(k,3)));assert(!C.canFuse(r,z,f(k,2)));assert(!C.canFuse(r,f(k,1),z));
  for(const order of [[1,2],[2,1]]){const mixed=run();mixed.balls=[f(k,order[0],3,['fire']),f(k,order[1],2,['fire','ice'])];assert(C.canFuse(mixed,...mixed.balls));const q=C.fuse(mixed,0,1);assert.equal(C.formRank(q),3);assert.equal(q.lv,3);assert.deepEqual(C.els(q),[k,'fire','ice']);assert.equal(mixed.balls.length,1);}
  const tooMany=f(k,2,2,['fire','ice','moon']);assert(!C.canFuse(r,tooMany,f(k,1,2,['star'])));
- const four=f(k,1,2,['fire','ice','moon']);assert(C.canFuse(r,four,f(k)));assert(C.canMat(r,four));assert(!C.canFuse(r,four,f(k,1,2,['star'])));assert.match(C.whyNot(r,four,f(k,1,2,['star'])),/上限4/);
+ const four=f(k,1,2,['fire','ice','moon']);assert(C.canFuse(r,four,f(k)));assert(C.canMat(r,four));assert(!C.canFuse(r,four,f(k,1,2,['star'])));assert.match(C.whyNot(r,four,f(k,1,2,['star'])),/最大4つ/);
  assert(!C.canFuse(r,f(k,1,1),f(k,1,2)));r.arts.push('scroll');assert(C.canFuse(r,f(k,1,1),f(k,1,2)));
 }
 const r=run();r.balls=[f('laser',2,3),C.mk('blade',3)];let z=C.fuse(r,0,1);assert.equal(z.e,C.evoOf('laser','blade'));assert.equal(C.formRank(z),2);r.balls.push(f('laser',2,3,['fire']));z=C.fuse(r,0,1);assert.equal(z.e,C.evoOf('laser','blade'));assert.deepEqual(C.els(z),['laser','blade','fire']);assert.equal(C.formRank(z),3);

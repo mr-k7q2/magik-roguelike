@@ -75,7 +75,7 @@ ok(Object.keys(D.ARTS).filter(k => !D.ARTS[k].sp).length === 46 && Object.keys(D
   ok(C.price({k: 'art', r: 1}, run) === Math.round(100 * 1.3 * .75), '割引券'); run.gold = 350; run.arts.push('purse'); ok(Math.abs(C.derive(run).atk - b.atk - .15) < 1e-9, '欲ばりの財布');
   run.balls = [C.mk('fire', 3), C.mk('ice', 3)]; run.arts.push('pot'); const h0 = C.derive(run).maxHp; C.fuse(run, 0, 1); ok(C.derive(run).maxHp === h0 + 3, '錬金術の釜');
   run.arts.push('journal'); run.hp = 10; C.apply(run, {k: 'ball', b: 'wind', n: 1, r: 0}); ok(run.hp === 15, '冒険者の手帳 ' + run.hp);
-  C.apply(run, {k: 'bomb', t: 'ice', r: 2}); ok(run.bomb === 'ice' && C.derive(run).bombT === 'ice' && C.cardInfo(run, {k: 'bomb', t: 'hole', r: 2}).tag.includes('入れかわる'), '爆弾を取る'); }
+  C.apply(run, {k: 'bomb', t: 'ice', r: 2}); ok(run.bomb === 'ice' && C.derive(run).bombT === 'ice' && C.cardInfo(run, {k: 'bomb', t: 'hole', r: 2}).tag.includes('入れ替え'), '爆弾を取る'); }
 { let nb = 0, low = 0; for (let s = 0; s < 3000; s++) for (const c of C.cards(C.newRun('cave', s), C.rng(s), 3, {luck: 1, min: s % 2 ? 2 : 0})) if (c.k === 'bomb') { nb++; if (c.r < 2) low++; } ok(nb > 20 && low === 0, '爆弾はエピック以上で出る ' + nb); }
 // 消耗品
 { const run = C.newRun('forest', 5); const cols = Object.keys(D.POTIONS).map(k => C.potCol(run, k)[0]); ok(new Set(cols).size === Object.keys(D.POTIONS).length, '薬の色は全部ちがう');

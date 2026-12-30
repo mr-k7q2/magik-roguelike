@@ -33,7 +33,7 @@ els.get('detailBack').onclick();assert.equal(modal.hidden,true);assert.equal(scr
 click('.room-preview .ball',1);click('.room-preview .ball',1);assert(modal.innerHTML.includes('玉の詳細')&&modal.innerHTML.includes('色：'+D.BALLS.wave.name));els.get('mClose').onclick();
 click('[data-color]','ice');click('[data-color]','ice',450);assert.equal(modal.hidden,true,'slow repeated taps should not open');
 assert.equal(JSON.stringify(r),before);
-ui.balls(noop);click('#modal button.ball',0);assert(modal.innerHTML.includes('もう1つ選択'));click('#modal button.ball',0);assert(modal.innerHTML.includes('玉の詳細'));els.get('detailBack').onclick();assert(modal.innerHTML.includes('もう1つ選択'));
+ui.balls(noop);click('#modal button.ball',0);assert(modal.innerHTML.includes('もう1つ選ぶ'));click('#modal button.ball',0);assert(modal.innerHTML.includes('玉の詳細'));els.get('detailBack').onclick();assert(modal.innerHTML.includes('もう1つ選ぶ'));
 click('#modal button.ball',1);const selected=modal.innerHTML;assert(selected.includes('id="fu"'));
 click('#modal button.ball',1,450);click('#modal button.ball',1);assert(modal.innerHTML.includes('玉の詳細'));els.get('detailBack').onclick();assert.equal(modal.innerHTML,selected);
 time+=1000;els.get('mixPreview').onclick();time+=100;els.get('mixPreview').onclick();assert(modal.innerHTML.includes('玉の詳細'));els.get('detailBack').onclick();assert.equal(modal.innerHTML,selected);

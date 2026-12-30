@@ -55,7 +55,7 @@ vm.runInContext(fs.readFileSync(require.resolve('../docs/ui.js'),'utf8').replace
  staticEls.modal.querySelectorAll('[data-drink]')[0].onclick();document.getElementById('yes').onclick();
  assert.equal(r.hp,62);assert.equal(r.items.length,2);assert.match(staticEls.screen.innerHTML,/HP 62\/70/);assert.match(staticEls.modal.innerHTML,/62 \/ 70/);
  staticEls.modal.querySelectorAll('[data-drink]')[0].onclick();document.getElementById('yes').onclick();
- assert.deepEqual(r.preDrinks,['power']);assert.equal(r.items.length,1);assert.match(staticEls.modal.innerHTML,/次の戦闘で発動/);assert.match(staticEls.screen.innerHTML,/次戦の薬 1種/);
+ assert.deepEqual(r.preDrinks,['power']);assert.equal(r.items.length,1);assert.match(staticEls.modal.innerHTML,/次の戦闘で発動/);assert.match(staticEls.screen.innerHTML,/次の戦闘：薬 1種/);
  let saved=JSON.parse(store.get('mahoudama.run'));assert.deepEqual(saved.preDrinks,['power']);assert.equal(saved.hp,62);
  document.getElementById('mClose').onclick();document.getElementById('nx').onclick();assert.equal(r.phase,'map');
  const n=r.map.flat().find(q=>q.type==='battle');UI.enter(n.id);
@@ -70,7 +70,7 @@ vm.runInContext(fs.readFileSync(require.resolve('../docs/ui.js'),'utf8').replace
  const rr=fresh();rr.balls.push(C.mk('wave',4));rr.items=[{p:'ward'},{p:'ward'},{p:'twin'}];UI.run=rr;UI.enter(rr.map.flat().find(q=>q.type==='shop').id);UI.bag();
  let ready=staticEls.modal.querySelectorAll('[data-prep-item]');assert.equal(ready.length,3);ready[0].onclick();assert.match(staticEls.modal.innerHTML,/まもりの札/);document.getElementById('no').onclick();assert.equal(rr.items.length,3);
  staticEls.modal.querySelectorAll('[data-prep-item]')[0].onclick();failPrepSave=true;document.getElementById('yes').onclick();failPrepSave=false;assert.equal(rr.items.length,3);assert(!rr.preItems);assert.equal(JSON.parse(store.get('mahoudama.run')).items.length,3);staticEls.modal.querySelectorAll('[data-prep-item]')[0].onclick();document.getElementById('yes').onclick();assert.equal(rr.items.length,2);assert.match(staticEls.modal.innerHTML,/準備済み/);
- ready=staticEls.modal.querySelectorAll('[data-prep-item]');assert.equal(ready.length,1);ready[0].onclick();document.getElementById('yes').onclick();assert.deepEqual(rr.preItems,['ward','twin']);assert.equal(rr.items.length,1);assert.match(staticEls.screen.innerHTML,/次戦のアイテム 2種/);
+ ready=staticEls.modal.querySelectorAll('[data-prep-item]');assert.equal(ready.length,1);ready[0].onclick();document.getElementById('yes').onclick();assert.deepEqual(rr.preItems,['ward','twin']);assert.equal(rr.items.length,1);assert.match(staticEls.screen.innerHTML,/次の戦闘：アイテム 2種/);
  const savedPrep=JSON.parse(store.get('mahoudama.run'));assert.deepEqual(savedPrep.preItems,['ward','twin']);assert.deepEqual(savedPrep.items,[{p:'ward'}]);document.getElementById('mClose').onclick();
  UI.run=savedPrep;UI.enter(savedPrep.map.flat().find(q=>q.type==='battle').id);await new Promise(resolve=>setImmediate(resolve));const BB=Bt.B;assert.deepEqual(BB.run.preItems,['ward','twin']);while(BB.state==='intro')Bt.tick(1/60);
  assert.equal(BB.p.ward,2);assert.equal(BB.slots.length,3);assert.equal(BB.slots.at(-1).s.stat.key,C.ballStat(savedPrep.balls[1]).key);assert(!BB.run.preItems);assert.deepEqual(JSON.parse(store.get('mahoudama.run')).items,[{p:'ward'}]);assert(!JSON.parse(store.get('mahoudama.run')).preItems);
