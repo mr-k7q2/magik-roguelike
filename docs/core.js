@@ -162,17 +162,45 @@ function rewardUnlocks(k,from=0,to=Infinity){
 function omenRequirement(q){const a=D.ACH.find(a=>a.k===q.key);return a.cond+' '+a.need[q.tier-1]+'回（★'+q.tier+'）';}
 const activeOmens=run=>[...new Set((Array.isArray(run?.omens)?run.omens:run?.omen?[run.omen]:[]).filter(k=>Object.hasOwn(D.OMENS,k)))];
 const omenHas=(run,id)=>activeOmens(run).includes(id);
-const omenChosen=run=>Object.hasOwn(run,'omens')||Object.hasOwn(run,'omen');
-function omenDeal(run){if(hasAsc(run,'silence'))return [];const xs=[...new Set((run.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))];if(ionPower(run))return xs;const R=rng(hash(run.seed,'omen')),out=[];if(xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);while(xs.length&&out.length<3)out.push(xs.splice(Math.floor(R()*xs.length),1)[0]);return out;}
+// Number of selections is a snapshot of this save slot's completed courses,
+// not of the currently selected course or any achievements gained during play.
+// A missing snapshot means a pre-multi-pact save and retains the old one pick.
+const omenLimitFor=meta=>((meta?.c?.w_overworld||meta?.c?.h_overworld)>0)?3:((meta?.c?.w_mirror||meta?.c?.h_mirror)>0)?2:1;
+const omenPool=run=>[...new Set((run?.unlockedOmens||[]).filter(k=>Object.hasOwn(D.OMENS,k)))];
+const omenLimit=run=>Math.min(omenPool(run).length,Math.max(1,Math.min(3,Math.floor(Number(run?.omenLimit)||1))));
+function omenChosen(run){
+ if(Object.hasOwn(run,'omen'))return true;
+ if(!Object.hasOwn(run,'omens'))return false;
+ // Existing saved choices (including an explicit skip) remain final.
+ if(run.omenVersion!==4||run.omenDone!==false)return true;
+ return ionPower(run)||activeOmens(run).length>=omenLimit(run)||!!run.balls?.length;
+}
+function omenDeal(run){
+ if(hasAsc(run,'silence')||omenChosen(run))return [];
+ const chosen=activeOmens(run),xs=omenPool(run).filter(k=>!chosen.includes(k));
+ if(ionPower(run))return xs;
+ const R=rng(hash(run.seed,chosen.length?'omen'+chosen.length:'omen')),out=[];
+ if(!chosen.length&&xs.includes(run.devOmen))out.push(xs.splice(xs.indexOf(run.devOmen),1)[0]);
+ // Fresh offers first; use any unchosen previous offers only when the open
+ // pool is too small to make three fresh ones. Deterministic across reload.
+ const prior=new Set(run.omenPrevious||[]),fresh=xs.filter(k=>!prior.has(k)),repeat=xs.filter(k=>prior.has(k));
+ for(const pool of [fresh,repeat])while(pool.length&&out.length<3)out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
+ return out;
+}
 function chooseOmen(run,id,pm={}){
- const options=omenDeal(run);
- const all=ionPower(run);
- if(run.phase!=='start'||!Object.hasOwn(run,'char')||omenChosen(run)||!options.length||(all?id!=='all':id!==null&&!options.includes(id)))return false;
- const hp0=derive(run,pm).maxHp;run.omens=all?options:id?[id]:[];run.omenVersion=3;
- if(omenHas(run,'trader'))run.gold+=70;
- if(omenHas(run,'supplies')){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);}
- if(omenHas(run,'herbal')){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}
- if(omenHas(run,'apothecary'))for(const p of ['haste','ice'])if((run.items||[]).length<itemMax(run)){(run.items||=[]).push({p});identify(run,{p});}
+ const options=omenDeal(run),all=ionPower(run);
+ if(run.phase!=='start'||!Object.hasOwn(run,'char')||run.balls?.length||omenChosen(run)||!options.length||(all?id!=='all':id!==null&&!options.includes(id)))return false;
+ const chosen=activeOmens(run),added=all?options:id?[id]:[],hp0=derive(run,pm).maxHp;
+ run.omens=[...chosen,...added];run.omenVersion=4;
+ run.omenDone=all||id===null||run.omens.length>=omenLimit(run);
+ if(run.omenDone)delete run.omenPrevious;else run.omenPrevious=[...options];
+ // Apply only the just-selected contracts: already granted one-time gifts
+ // survive subsequent choices and reloads without being granted again.
+ const has=k=>added.includes(k);
+ if(has('trader'))run.gold+=70;
+ if(has('supplies')){const a=artCard(run,rng(hash(run.seed,'supplies')),new Set(),1,1);if(a)run.arts.push(a.a);}
+ if(has('herbal')&&(run.items||[]).length<itemMax(run)){run.items=[...(run.items||[]),{p:'heal'}];identify(run,{p:'heal'});}
+ if(has('apothecary'))for(const p of ['haste','ice'])if((run.items||[]).length<itemMax(run)){(run.items||=[]).push({p});identify(run,{p});}
  const max=derive(run,pm).maxHp;run.hp=Math.min(max,Math.max(1,run.hp+max-hp0));return true;
 }
 // v0.32.3: earned pacts are blessings only. Refund former initial costs once on old saves,
@@ -220,8 +248,8 @@ function storyKind(meta,run,event){
  return null;
 }
 function finishStory(meta,k){if(!['hoshi','lunaPrison','lunaRescue'].includes(k))return false;normalizeMeta(meta);if(meta.storySeen[k])return false;meta.storySeen[k]=true;return true;}
-function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);return run;}
-function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;return true;}
+function configureRun(run,meta,on=true,dev=false){normalizeMeta(meta);run.perkSnapshot={...permanent(meta,on)};run.perkIds=on?[...meta.perks]:[];run.ascension=run.hard?ascSelection(meta,dev):[];run.unlockedBalls=unlockedBallIds(meta);run.unlockedOmens=unlockedOmens(meta);run.omenLimit=omenLimitFor(meta);return run;}
+function migrateRun(run,meta,on=true){if(!run||Object.hasOwn(run,'perkSnapshot'))return false;const asc=ascIds(run.ascension),unlocked=Array.isArray(run.unlockedBalls)?[...run.unlockedBalls]:[];configureRun(run,meta,on);run.ascension=asc;run.unlockedBalls=unlocked;delete run.unlockedOmens;delete run.omenLimit;return true;}
 function count(meta,k,n=1){normalizeMeta(meta);const a=D.ACH.find(x=>x.k===k);if(!a){meta.c[k]=(meta.c[k]||0)+n;return null;}const before=tier(meta,a);meta.c[k]=(meta.c[k]||0)+n;const now=tier(meta,a);return now>before?{a,tier:now,before}:null;}
 // A past form is an opt-in boss data field: {img, diary, name?}. A sighting is not a defeat.
 function bossPast(key){
@@ -815,6 +843,6 @@ function mergeFightStats(run, report) {
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
   return applyOrbGrowth(run,report);
 }
-const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

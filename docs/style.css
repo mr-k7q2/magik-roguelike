@@ -464,6 +464,10 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 
 /* 旅の契約: 実績報酬専用の3択と、冒険中の確認欄 */
+.omen-picked{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px auto;max-width:580px;color:var(--ink,#492c40)}
+.omen-picked>small{font-size:.75rem;margin-right:3px}
+.omen-picked>span{display:flex;align-items:center;gap:5px;background:#efe5ed;color:#492c40;border:1px solid #b194ad;border-radius:12px;padding:3px 8px;font-size:.78rem}
+.omen-picked img{width:27px;height:27px;object-fit:contain}
 .omen-cards{display:grid;gap:12px;margin:14px auto;max-width:580px}
 .omen-card{display:flex;text-align:left;align-items:center;gap:14px;width:100%;padding:15px;border:2px solid #926c86;border-radius:18px;background:linear-gradient(145deg,#fff8e9,#e9dfed);color:#492c40;box-shadow:0 3px 0 #b194ad;min-height:108px}
 .omen-card>img,.omen-active>img{width:74px;height:74px;object-fit:contain;flex:none}
