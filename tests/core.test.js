@@ -13,7 +13,7 @@ for (let s = 0; s < 1500; s++){
 }
 let f = 0, e = 0;
 for (const a of D.OLD_ELS) for (const b of D.OLD_ELS) if (a !== b){ const run = C.newRun('forest', 1); run.balls = [C.mk(a, 2), C.mk(b, 3)]; const z = C.fuse(run, 0, 1); f++; if (z.e !== null) e++; ok(run.balls.length === 1 && z.lv === 3 && has(C.ballImg(z)) && has(`f_${a}_${b}`), `合成 ${a}+${b}`); const sp = C.spec(z, C.derive(run)); ok(sp.dmg > 10 && Object.values(sp).every(v => typeof v !== 'number' || isFinite(v)), 'spec'); }
-ok(f === 90 && e === 14, `合成90通り・進化14通り(8種) ${f} ${e}`);
+ok(f === 90 && e === 18, `合成90通り・進化18通り ${f} ${e}`);
 { const run = C.newRun('forest', 1); run.balls = [C.mk('fire', 1), C.mk('ice', 2)]; ok(!C.fuse(run, 0, 1), 'Lv1は合成不可'); run.arts.push('scroll'); ok(C.fuse(run, 0, 1), '巻物があれば可'); }
 for (let s = 0; s < 4000; s++){ // でたらめに取り続けても壊れない
   const run = C.newRun('cave', s), R = C.rng(s); for (let k = 0; k < 14; k++){ const cs = C.cards(run, R, 3, {min: k % 3 === 0 ? 1 : 0}); ok(cs.length === 3, '3枚'); const keys = cs.map(c => JSON.stringify({...c, r: 0, n: 0})); ok(new Set(keys).size === 3, 'かぶりなし'); for (const c of cs){ const i = C.cardInfo(run, c); ok(i.name && has(i.img), 'カード ' + JSON.stringify(c)); } C.apply(run, C.pick(R, cs)); ok(run.balls.length <= C.slots(run) && run.hp <= C.derive(run).maxHp && run.balls.every(b => b.lv <= C.MAXLV), '上限'); }

@@ -13,7 +13,7 @@ for(const hard of [false,true]){
  r.balls[0].lv=max-1;assert(Array.from({length:100},(_,i)=>C.cards(r,C.rng(i),3)).flat().some(c=>c.k==='up'));
  r.balls[0].lv=max;assert(!Array.from({length:100},(_,i)=>C.cards(r,C.rng(i),3)).flat().some(c=>c.k==='up'));
 }
-let r=C.newRun('forest',31,true);r.phase='map';C.apply(r,art('pouch'));C.apply(r,card('fire'));assert.equal(r.balls[0].lv,4);assert.equal(C.slots(r),7);assert.match(C.cardInfo(r,card('ice')).tag,/Lv4/);
+let r=C.newRun('forest',31,true);r.phase='map';C.apply(r,art('pouch'));C.apply(r,card('fire'));assert.equal(r.balls[0].lv,2);assert.equal(r.balls[0].growthXP,16);assert.equal(C.slots(r),7);assert.match(C.cardInfo(r,card('ice')).tag,/Lv2/);
 C.apply(r,art('bag'));assert.equal(C.slots(r),9);assert.equal(r.bagGift,2);
 let cs=C.bagGiftCards(r),first=cs[0].b;assert(cs.length===4&&cs.every(c=>c.b!=='fire'));assert.deepEqual(C.bagGiftCards(clone(r)),cs);
 assert(C.chooseBagGift(r,0));assert(r.balls.some(b=>b.b===first&&b.lv===3));assert.equal(r.bagGift,1);r=clone(r);assert(!C.initBagGift(r));cs=C.bagGiftCards(r);assert(!cs.some(c=>c.b===first||c.b==='fire'));assert(C.chooseBagGift(r,0));assert.equal(r.bagGift,0);assert.equal(r.balls.length,3);assert(!C.chooseBagGift(r,0));C.apply(r,art('bag'));assert.equal(r.bagGift,0);

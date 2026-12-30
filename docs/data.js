@@ -906,8 +906,6 @@ for(const [k,n,c,need,img,bon] of [
  ['combo100','覚醒','100 HIT以上に到達した戦闘',[1,10,60],'b_star','crit'],
  ['combo200','OVERDRIVE','200 HIT以上に到達した戦闘',[1,5,30],'b_star','crit'],
  ['combo300','限界の向こう','300 HIT以上に到達した戦闘',[1,3,20],'b_star','crit'],
- ['combo500','超越','500 HIT以上に到達した戦闘',[1,3,10],'b_star','crit'],
- ['combo1000','神域','1000 HIT以上に到達した戦闘',[1,3,10],'evo_84','crit'],
  ['dodge','風を読む者','ジャスト回避に成功',[10,100,500],'b_wind','spd'],
  ['limit','逆境の輝き','限界突破を発動',[1,10,50],'fx_star','hp'],
  ['killchain','連鎖の魔術師','連鎖撃破を発動',[20,200,1000],'b_chain','atk'],
@@ -1471,6 +1469,9 @@ const EN_FLAVOR = {
   el_l3_sphere:"深淵の液滴は器の形を覚えない。形を与えた者の影ばかり、表面の奥へ沈んでいく。",
 };
 if(courseFinalLayer('overworld')===4)medal('boss_overworld_4','外界 第4層の覇者','オーバーワールドの第4層ボスを撃破',[1,5,15],'course','card_overworld','hp',1);
+// Append only: saved numbered perks must retain their historical indices.
+medal('combo500','超越','500 HIT以上に到達した戦闘',[1,3,10],'combat','b_star','crit');
+medal('combo1000','神域','1000 HIT以上に到達した戦闘',[1,3,10],'combat','evo_84','crit');
 for(const b of specialFinalBosses('overworld'))if(b.diary)EN_FLAVOR[b.img]=b.diary;
 const API = {EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
