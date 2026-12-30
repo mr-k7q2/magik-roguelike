@@ -34,8 +34,8 @@ async function init(co,layer,kind,hard=false){
    const [B,e]=await init(co,L,'battle',false);B.row=row;e.wvC=1e6;e.cd=0;const hp=B.hp;advance();assert.equal(e.wind,.62);const a=e.entryAim;assert(Number.isFinite(a));
    B.p.x+=1;advance(20);assert.equal(e.entryAim,a);assert.equal(B.hp,hp);assert.equal(B.eb.length,0);
    if(co==='cave'&&L===1&&row===1)capture('cave-preview');
-   for(let i=0;i<50&&!B.eb.length;i++)advance();assert.equal(B.eb.length,3);
-   for(let j=0;j<3;j++){const b=B.eb[j],d=[-.40,0,.40][j];assert(Math.abs(Math.atan2(Math.sin(Math.atan2(b.vy,b.vx)-a-d),Math.cos(Math.atan2(b.vy,b.vx)-a-d)))<1e-8);assert.equal(b.dmg,j===1?9:6);assert.equal(b.bn,co==='cave'?(j===1?2:1):0);}
+   const angles=co==='forest'?[-.64,-.32,0,.32,.64]:[-.40,0,.40];for(let i=0;i<50&&!B.eb.length;i++)advance();assert.equal(B.eb.length,angles.length);
+   for(let j=0;j<angles.length;j++){const b=B.eb[j],d=angles[j];assert(Math.abs(Math.atan2(Math.sin(Math.atan2(b.vy,b.vx)-a-d),Math.cos(Math.atan2(b.vy,b.vx)-a-d)))<1e-8);assert.equal(b.dmg,d===0?9:6);assert.equal(b.bn,co==='cave'?(d===0?2:1):0);}
    if(co==='cave'&&L===1&&row===1){advance(20);capture('cave-active');}
    assert(!Number.isFinite(e.entryAim));Bt.stop();
  }
@@ -44,10 +44,10 @@ async function init(co,layer,kind,hard=false){
  }
  // First boss learns a mild, infrequent wave, with a full one-second preview.
  for(const co of ['forest','cave'])for(const [L,kind] of [[1,'boss'],[1,'battle'],[2,'battle']]){
-  const [B,e]=await init(co,L,kind,false);advance();const w=B.rw[0];assert(w.entry);assert.equal(w.v,5.8);assert.equal(w.dmg,kind==='battle'?(L===1?10:12):16);assert.equal(w.th,.55);const hp=B.hp;e.cd=0;
+  const [B,e]=await init(co,L,kind,false);advance();const w=B.rw[0];assert(w.entry);assert.equal(w.v,5.8);assert.equal(w.dmg,co==='forest'?(kind==='battle'?(L===1?15:18):22):(kind==='battle'?(L===1?10:12):16));assert.equal(w.th,.55);const hp=B.hp;e.cd=0;
   for(let i=1;i<60;i++){advance();if(i<59){assert(!w.live);assert.equal(hp,B.hp);assert(!e.act);}if(i===30&&co==='forest'&&kind==='boss')capture('forest-boss-preview');}
   assert(w.live);assert(e.waveClear>B.t+2);while(w.r<4.65)advance();if(co==='forest'&&kind==='boss')capture('forest-boss-active');
   B.p.rollCd=0;assert(Bt.roll(0,0));while(!w.hit)advance();assert.equal(hp,B.hp);assert(B.justN>0);Bt.stop();
  }
- console.log('PASS normal Forest/Cave three-way casters with exact locked .62s preview, softer flank shots, ricochet, no starting battle/L3/hard changes.');
+ console.log('PASS normal Forest five-way/Cave three-way casters with exact locked .62s preview, softer flank shots, ricochet, no starting battle/L3/hard changes.');
 })().catch(e=>{console.error(e);process.exitCode=1});
