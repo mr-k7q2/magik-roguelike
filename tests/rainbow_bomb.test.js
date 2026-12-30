@@ -30,6 +30,11 @@ const bullet=(x,y)=>({x,y,vx:0,vy:0,t:0,l:10,dmg:10,r:.13,bn:0});
  B.eb.push(bullet(8.5,8.5));Bt.bomb();assert(B.eb[0].dead,'normal bomb blank retained');assert.equal(B.bombs_left,bombs-1);assert.equal(B.bombs[0].type,'rainbow_flash');advance(62);
  assert.equal(B.rainbowLightN,7);assert.equal(B.rainbowShots.length,7);assert.equal(new Set(B.rainbowShots.map(q=>q.col)).size,7);assert(Bt.IMG.bo_rainbow_flash);Bt.draw();
  advance(100);assert.equal(B.rainbowLightHits,7);assert.equal(B.rainbowShots.length,0);assert.equal(B.bombs_left,bombs-1);assert(Math.abs(hp-e.hp-12*7*B.P.bpow)<1e-6,'7 real hits and no generic blast at distant enemy');assert.equal(B.weaponStats['bomb:rainbow_flash'].shots,1);assert.equal(B.weaponStats['bomb:rainbow_flash'].damage,12*7*B.P.bpow);Bt.stop();
+ // In a clear arena with seven separated enemies the seven lights actually spread.
+ B=await init(normal);B.en=[];const targets=[];
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7,e=Bt.addEnemy('rush',5.5+3.6*Math.cos(a),8.5+3.6*Math.sin(a));e.hp=e.max=1e6;e.frz=999;e.born=3;targets.push(e);}
+ Bt.bomb();advance(62);assert.equal(new Set(B.rainbowShots.map(q=>q.target)).size,7);
+ advance(100);assert.equal(B.rainbowLightHits,7);assert.equal(targets.filter(e=>e.hp<e.max).length,7,'all seven separated enemies hit');Bt.stop();
  // A real floor-wall barrier stops light projectiles: no hidden direct target damage.
  B=await init(normal);e=B.en[0];e.x=5.5;e.y=3.5;e.frz=999;e.born=3;const h=e.hp;for(let x=1;x<B.m[5].length-1;x++)B.m[5][x]=1;
  Bt.bomb();advance(62);assert.equal(B.rainbowShots.length,7);advance(110);assert.equal(B.rainbowShots.length,0);assert.equal(e.hp,h);assert.equal(B.rainbowLightHits||0,0);Bt.stop();

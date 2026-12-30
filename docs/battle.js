@@ -3487,8 +3487,8 @@ function rainbowFlash(b){
  const B0=B, range=7*(B.P.brad||1), candidates=B.en.filter(e=>!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&hyp(e.x-b.x,e.y-b.y)<range+e.r).sort((a,c)=>hyp(a.x-b.x,a.y-b.y)-hyp(c.x-b.x,c.y-b.y));
  const list=B.rainbowShots||(B.rainbowShots=[]);
  for(let i=0;i<7;i++){
-   const q=candidates.length?candidates[i%candidates.length]:null,a=q?Math.atan2(q.y-b.y,q.x-b.x)+(i-3)*.15:(B.aim||0)+i*TAU/7;
-   list.push({x:b.x,y:b.y,a,col:RAINBOW_LIGHTS[i],target:q,wait:i*.04,t:0,life:1.25,range,dmg:12*B.P.bpow*(1+.1*B.row),src:C.bombStat('rainbow_flash')});
+   const q=candidates.length?candidates[i%candidates.length]:null,a=q?Math.atan2(q.y-b.y,q.x-b.x)+(i-3)*.30:(B.aim||0)+i*TAU/7;
+   list.push({x:b.x,y:b.y,a,col:RAINBOW_LIGHTS[i],target:q,wait:i*.022,t:0,life:1.25,range,dmg:12*B.P.bpow*(1+.1*B.row),src:C.bombStat('rainbow_flash')});
  }
  B0.rainbowLightN=(B0.rainbowLightN||0)+7;
 }
@@ -3500,7 +3500,7 @@ function rainbowFlashStep(dt){
   if(q.dead||(q.wait-=dt)>0)continue;
   q.t+=dt;if(q.t>q.life){q.dead=true;continue;}
   if(!live(q.target))q.target=B.en.filter(e=>live(e)&&hyp(e.x-q.x,e.y-q.y)<q.range).sort((a,b)=>hyp(a.x-q.x,a.y-q.y)-hyp(b.x-q.x,b.y-q.y))[0];
-  if(q.target){const want=Math.atan2(q.target.y-q.y,q.target.x-q.x),da=Math.atan2(Math.sin(want-q.a),Math.cos(want-q.a));q.a+=clamp(da,-dt*12,dt*12);}
+  if(q.target){const want=Math.atan2(q.target.y-q.y,q.target.x-q.x),da=Math.atan2(Math.sin(want-q.a),Math.cos(want-q.a));q.a+=clamp(da,-dt*7,dt*7);}
   const d=10*dt, steps=Math.max(1,Math.ceil(d/.16));
   for(let i=0;i<steps&&!q.dead;i++){
     q.x+=Math.cos(q.a)*d/steps;q.y+=Math.sin(q.a)*d/steps;
@@ -3514,8 +3514,9 @@ function rainbowFlashStep(dt){
 function rainbowFlashDraw(){
  for(const q of B.rainbowShots||[])if(!q.dead&&q.wait<=0){
   const a=q.a,x=X(q.x),y=Y(q.y-.28),soft=set.soft;
-  shDraw('fx_clay_spark',0,q.col,x-T*.16*Math.cos(a),y-T*.16*Math.sin(a),T*.70,.5,.5,a,soft?.35:.68,.55);
-  shDraw('fx_clay_spark',0,q.col,x,y,T*.43,.5,.5,a,soft?.74:1,.85);
+  shDraw('fx_comet_trail',0,q.col,x-T*.27*Math.cos(a),y-T*.27*Math.sin(a),T*1.35,.5,.5,a,soft?.50:.78,.62);
+  shDraw('fx_clay_spark',0,q.col,x,y,T*.65,.5,.5,a,soft?.85:1,.90);
+  shDraw('fx_clay_spark',0,'#fff4df',x,y,T*.23,.5,.5,a,soft?.55:.78,.90);
  }
 }
 function explode(b){
@@ -3523,7 +3524,7 @@ function explode(b){
   if (T_ === 'hole' && !b.pulled) { b.pulled = true; b.t = .4;if(B.P.ionPower)b.holeDelay=1.4; for (const e of B.en) if (!e.dead && !e.big && hyp(e.x - b.x, e.y - b.y) < 4) move(e, (b.x - e.x) * .7, (b.y - e.y) * .7, e.br); B.fx.push({k: 'ring', x: b.x, y: b.y, t: 0, l: .6, col: '#7a40c0', r: 4}); return; } // ブラックホール: 吸いこんでから爆発
   if (T_ === 'firework' && !b.fw) { b.fw = 1; for (let i = 1; i <= 4; i++) later(i * .3, () => { if (!B) return; const x = b.x + rnd(-1.6, 1.6), y = b.y + rnd(-1.6, 1.6); se('bomb'); B.fx.push({k: 'boom', x, y, t: 0, l: .35, r: 1.2}); for (const e of B.en) if (hyp(e.x - x, e.y - y) < 1.2 + e.r) hurt(e, 18 * B.P.bpow, {bomb: true}); }); } // 花火
   if (T_ === 'sand') B.stopT = 3; if (T_ === 'barrier') B.barT = 5;
-  const R = 2.3 * (B.P.brad || 1) * (b.big ? 1.6 : 1) * (T_ === 'starf' ? 1.6 : 1); /* 星花: 広い */ se('bomb'); b.dead = true; B.shake = .4; B.fx.push({k: 'boom', x: b.x, y: b.y, t: 0, l: .5, r: R}); fx('fx_smoke', b.x, b.y, 2.2, .6);
+  const R = 2.3 * (B.P.brad || 1) * (b.big ? 1.6 : 1) * (T_ === 'starf' ? 1.6 : 1); /* 星花: 広い */ se('bomb'); b.dead = true; B.shake = .4; if(T_==='rainbow_flash'){for(const col of RAINBOW_LIGHTS)spark(b.x,b.y-.2,set.soft?2:4,col,6);fx('fx_clay_spark',b.x,b.y-.15,.8,.24);}else{B.fx.push({k: 'boom', x: b.x, y: b.y, t: 0, l: .5, r: R});fx('fx_smoke', b.x, b.y, 2.2, .6);}
   let bh = 0; for (const e of B.en) if (hyp(e.x - b.x, e.y - b.y) < R + e.r) { bh++; hurt(e, 48 * B.P.bpow * (1 + .1 * B.row), {bomb: true}); if (T_ === 'ice') e.frz = e.big ? .8 : 2.4; if (T_ === 'stitch') { e.frz = Math.max(e.frz || 0, e.big ? 1 : 2.6); spark(e.x, e.y - .4, 8, '#3a2a4a', 6); } if (T_ === 'root') { e.slow = Math.max(e.slow, e.big ? 1.6 : 3); e.slowK = e.big ? .4 : .05; spark(e.x, e.y, 8, '#8a6a3a', 5); } if (B.P.trait === 'goggle') gogChain(e); } if (bh) later(.12, () => B && se('confirm')); /* 当たったら「決まった」 */
   if (T_ === 'thunder') { let from = {x: b.x, y: b.y}; const done = new Set(); for (let i = 0; i < 5; i++) { let t = null, td = 5; for (const q of B.en) if (!done.has(q) && !q.dead) { const l = hyp(q.x - from.x, q.y - from.y); if (l < td) { td = l; t = q; } } if (!t) break; done.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .3, sd: rnd(99)}); hurt(t, 22 * B.P.bpow, {sub: true, src: C.bombStat(T_)}); from = t; } }
   if (T_ === 'meteor') { const ts = B.en.filter(q => !q.dead && hyp(q.x - b.x, q.y - b.y) < 7); for (let i = 0; i < 6; i++) later(.12 + i * .13, () => { if (!B) return; const al = ts.filter(q => !q.dead), q = al.length ? al[i % al.length] : null, x = q ? q.x : b.x + rnd(-2, 2), y = q ? q.y : b.y + rnd(-2, 2); B.fx.push({k: 'boom', x, y, t: 0, l: .3, r: .9}); spark(x, y - .4, 10, '#ffe27a', 8); se('crit'); for (const e of B.en) if (!e.dead && hyp(e.x - x, e.y - y) < .9 + e.r) hurt(e, 26 * B.P.bpow, {bomb: true, sub: true}); }); } /* 流星 */
