@@ -3147,7 +3147,7 @@ function stepBall(b, dt){
   const d = hyp(p.x - b.x, p.y - b.y);
   if (b.slot && (b.ret || b.t > .45) && d < (b.ret ? .5 : .55)){ b.dead = true; if (b.gen === b.slot.gen && !b.slot.ready) { b.slot.ready = true; b.slot.cd = pact('recall')?0:.12; } return; } /* 前に撃った玉が戻っても、もう次を撃っていたら数えない */
   if (b.ret){ const ox=b.x,oy=b.y,v = (s.rang ? 10 : 13)*(pact('recall')?1.5:1); b.x += (p.x - b.x) / d * v * dt; b.y += (p.y - b.y) / d * v * dt; if (s.rang) for (const e of B.en) if (!e.dead && hyp(b.x - e.x, b.y - e.y) < e.r + s.r && (e.hc.get(b) || 0) <= B.t) { e.hc.set(b, B.t + .3); strike(b, e); B.rangK = (B.rangK || 0) + 1; } cometSegment(b,ox,oy,b.x,b.y); trail(b); return; }
-  for (const e of B.en) if (e.gd && !e.dead) for (const q of e.gd) if (q.ok && q.x !== undefined && hyp(b.x - q.x, b.y - q.y) < .42 + (s.r || .2)) { q.ok = false; q.t = B.t + 6; b.vx *= -1; b.vy *= -1; b.cometReflect=(b.cometReflect||0)+1;g4Emit('reflect',s,b,{phase:'enemy',e,a:Math.atan2(b.vy,b.vx)}); spark(q.x, q.y, 8, '#cfe0ff', 6); se('clank'); if (e.gd.every(w => !w.ok)) { later(.1, () => B && se('confirm')); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '盾破壊！', w: 1}); } } /* 護衛の盾 */
+  for (const e of B.en) if (gh(e,'guard')&&e.gd && !e.dead) for (const q of e.gd) if (q.ok && q.x !== undefined && hyp(b.x - q.x, b.y - q.y) < .42 + (s.r || .2)) { q.ok = false; q.t = B.t + 6; b.vx *= -1; b.vy *= -1; b.cometReflect=(b.cometReflect||0)+1;g4Emit('reflect',s,b,{phase:'enemy',e,a:Math.atan2(b.vy,b.vx)}); spark(q.x, q.y, 8, '#cfe0ff', 6); se('clank'); if (e.gd.every(w => !w.ok)) { later(.1, () => B && se('confirm')); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '盾破壊！', w: 1}); } } /* 護衛の盾 */
   { const e = bigFoe(); if (e && e.down > B.t && b.slot) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(e.y - b.y, e.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = a + clamp(da, -9 * dt, 9 * dt), v = hyp(b.vx, b.vy); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v; } } /* ブレイク中は玉がボスに吸いこまれる */
   if (s.home){ let t = null, td = 5.5*orbRange(s); for (const e of B.en){ const q = hyp(e.x - b.x, e.y - b.y); if (q < td && (b.x - e.x) * b.vx + (b.y - e.y) * b.vy < 0) { td = q; t = e; } }
     if (t){ const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(t.y - b.y, t.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = a + clamp(da, -s.home * dt, s.home * dt), v = hyp(b.vx, b.vy); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v; } }
@@ -3384,7 +3384,7 @@ function hurt(e, d, o = {}){
     if (gh(e, 'reflect') && e.bar > B.t && !o.dot) { se('deflect'); if (!(e.barTx > B.t) && B.txt.length < 40) { e.barTx = B.t + .5; B.txt.push({x: e.x, y: e.y - e.h * .8, t: 0, v: '反射', w: 1}); spark(e.x, e.y - e.h * .5, 6, '#bfe8ff', 6); } return; }
     if (gh(e, 'thorns') && o.b) { e.th = (e.th || 0) + 1; if (e.th % 5 === 4) se('tel'); /* トゲ: 次で反撃が来る */ if (e.th % 5 === 0) { se('thorn'); for (const q of [-.32, 0, .32]) shoot(e.x, e.y, toP(e) + q, 3.3); } }
     e.lastHit = B.t; }
-  const fr = ((B.boss === e||B.abyss&&Number.isInteger(e.abyssIndex)) && (e.big.shield || gh(e, 'front')) || e.shieldF) && o.b, fw = fr && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0, K = fw && e.act === null ? .55 : gh(e, 'armor') && !(e.open > B.t) ? .5 : 1; d *= K;
+  const fr = ((B.boss === e||B.abyss&&Number.isInteger(e.abyssIndex)) && ((e.big.shield&&(e.boss||gimActive(e))) || gh(e, 'front')) || e.shieldF) && o.b, fw = fr && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0, K = fw && e.act === null ? .55 : gh(e, 'armor') && !(e.open > B.t) ? .5 : 1; d *= K;
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
   if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
@@ -3887,7 +3887,7 @@ function stepRiftMob(e,dt,k,d){
   const p=B.p,shot=e.k==='shot';let mx=0,my=0,sp=e.spd*k;
   if(e.riftTell){
     const a=e.riftTell;a.t+=dt;
-    if(mobDangerActive(e)||hyp(e.x-a.x,e.y-a.y)>.42||!bodyClear(a.x,a.y,.20)){e.riftTell=null;e.cd=.7;return;}
+    if(e.mute>B.t||mobDangerActive(e)||hyp(e.x-a.x,e.y-a.y)>.42||!bodyClear(a.x,a.y,.20)){e.riftTell=null;e.cd=.7;return;}
     if(a.t>=a.w){
       const v=3.1*B.P.ebul*B.asc.bullet*(B.T?.ebs||1);
       for(const q of a.rays){const len=Math.min(q.len,quakeWall(a.x,a.y,q.angle,q.len));if(len>.3)shoot(a.x,a.y,q.angle,3.1,{dmg:6,r:.13,l:len/Math.max(.1,v),ex:{bn:0,riftMobShot:true}});}
@@ -3895,7 +3895,7 @@ function stepRiftMob(e,dt,k,d){
     }
     return;
   }
-  if(shot&&d<8&&e.cd<=0&&e.born>.9&&los(e.x,e.y,p.x,p.y)&&!mobDangerActive(e)&&B.t>=(B.riftMobAttackAt||0)&&B.eb.filter(b=>b.riftMobShot&&!b.dead).length<4&&!B.en.some(q=>q.riftTell&&!q.dead)){
+  if(shot&&!(e.mute>B.t)&&d<8&&e.cd<=0&&e.born>.9&&los(e.x,e.y,p.x,p.y)&&!mobDangerActive(e)&&B.t>=(B.riftMobAttackAt||0)&&B.eb.filter(b=>b.riftMobShot&&!b.dead).length<4&&!B.en.some(q=>q.riftTell&&!q.dead)){
     const a=toP(e),x=e.x,y=e.y,w=.90,off=e.riftMob.origin==='smokebird'?[0]:[-.20,.20],rays=off.map(off=>{const angle=a+off,len=Math.min(5.5,quakeWall(x,y,angle,5.5));return {angle,len,x2:x+Math.cos(angle)*len,y2:y+Math.sin(angle)*len};}).filter(q=>q.len>.3);
     if(rays.length&&abyssVolleySafe(x,y,rays,w)){
       e.riftTell={x,y,w,t:0,rays};B.riftMobAttackAt=B.t+1.35;fx('fx_dark',x,y-.30,1.0,w);se('tel');return;
@@ -4242,16 +4242,17 @@ function riftAttackDraw(e){
 }
 const every = (a, s) => { a.n = a.n || 0; if (a.t - a.w >= a.n * s) { a.n++; return true; } return false; };
 /* ギミックは1つか2つ（3層目のエリートは2つ） */
-const gh = (e, k) => !!e.gims && e.gims.includes(k);
+const gimActive=e=>!(e.gOff>B.t)&&!(e.orbSealUntil>B.t);
+const gh = (e, k) => gimActive(e)&&!!e.gims&&e.gims.includes(k);
 function gimStep(e, dt){ // ギミックの時間の動き
-  if (!e.gims || e.gOff > B.t || e.orbSealUntil > B.t) return;
+  if (!e.gims || !gimActive(e)) return;
   if (!e.chIn && e.born > 1 && ['armor', 'guard', 'regen', 'thorns', 'trail', 'front'].includes(e.gims[0])) { e.chIn = true; chant(e, 'g'); } /* いつも効いているギミックは、出てきたときに一度だけ */
   if (gh(e, 'regen') && !e.under && B.t - (e.lastHit || 0) > 2.5 && e.hp < e.max) { if (e.rgS !== e.lastHit) { e.rgS = e.lastHit; se('regen'); } e.hp = Math.min(e.max, e.hp + e.max * .022 * dt / (LK ? LK.hp[B.li] : 1)); if (battleRandom() < dt * 5) spark(e.x, e.y - e.h * .5, 2, '#7dff9a', 3); bossHud(); }
   if (gh(e, 'reflect')) { e.barC = (e.barC ?? 3.5) - dt; if (e.barC <= 0) { e.bar = B.t + 1.6; e.barC = 6.5; chant(e, 'g'); se('shield'); later(1.6, () => { if (B && !e.dead) se('opening'); }); } }
-  if (gh(e, 'phase')) { e.phC = (e.phC ?? 4.5) - dt; if (e.phC <= 0 && !e.act) { e.gone = B.t + 1.1; e.phC = 7.5; chant(e, 'g'); se('vanish'); fx('fx_dark', e.x, e.y - .5, 1.6, .4); later(.75, () => { if (B && !e.dead) se('appear'); }); later(1.1, () => { if (!B || e.dead) return; if(!e.whiteCore){const q = freeSpot(3, 0, e.br); landEnemy(e, q[0], q[1]);} fx('fx_dark', e.x, e.y - .5, 1.6, .4); }); } }
+  if (gh(e, 'phase')) { e.phC = (e.phC ?? 4.5) - dt; if (e.phC <= 0 && !e.act) { e.gone = B.t + 1.1; e.phC = 7.5; chant(e, 'g'); se('vanish'); fx('fx_dark', e.x, e.y - .5, 1.6, .4); later(.75, () => { if (B && !e.dead) se('appear'); }); later(1.1, () => { if (!B || e.dead || !gh(e,'phase')) return; if(!e.whiteCore){const q = freeSpot(3, 0, e.br); landEnemy(e, q[0], q[1]);} fx('fx_dark', e.x, e.y - .5, 1.6, .4); }); } }
   if (gh(e, 'enrage') && !e.rage && !e.rgW && e.hp < e.max * .62) { e.rgW = true; chant(e, 'g'); se('growl'); } /* 怒りの予告: 半分に近づくと、うなる */
   if (gh(e, 'split') && !e.split && !e.spW && e.hp < e.max * .62) { e.spW = true; chant(e, 'g'); se('wobble'); } /* 分裂の予告: 体がふるえる */
-  if (gh(e, 'enrage') && !e.rage && e.hp < e.max / 2) { e.rage = true; e.spd *= 1.45; B.shake = .35; se('roar'); }
+  if (gh(e, 'enrage') && !e.rage && e.hp < e.max / 2) { e.rage = true;e.gimRage=true; e.spd *= 1.45; B.shake = .35; se('roar'); }
   if (e.rage && e.cd > 0) e.cd -= dt * .6;
   if (gh(e, 'trail')) { e.trT = (e.trT || 0) - dt; const quiet=B.riftElite?(!B.hz.some(h=>h.trial&&!h.dead)&&!e.act):!B.abyss||(!B.hz.some(h=>h.art?.kind==='abyssRift')&&!B.abyssEnemies.some(q=>q&&!q.dead&&q.act)); if (quiet&&e.trT <= 0 && hyp(e.x - (e.trX ?? 0), e.y - (e.trY ?? 0)) > .6) { e.trT = B.abyss||B.riftElite?.9:.45; e.trX = e.x; e.trY = e.y; zone(e.x,e.y,.72,B.abyss||B.riftElite?.85:.35,1.8,8,hzK(),B.abyss?{kind:'abyssTrail'}:B.riftElite?{kind:'riftEliteTrail'}:undefined); if(B.abyss||B.riftElite)B.hz.at(-1).warn=Math.max(.85,B.hz.at(-1).warn); } }
   if (gh(e, 'guard')) { e.gd = e.gd || [0, 1].map(i => ({a: i * Math.PI, ok: true, t: 0})); for (const q of e.gd) { q.a += dt * 2.1; q.x = e.x + Math.cos(q.a) * 1.3; q.y = e.y - .3 + Math.sin(q.a) * .9; if (!q.ok && B.t > q.t) { q.ok = true; se('shield'); } } }
@@ -4976,7 +4977,7 @@ const USE = {
   rage: () => { B.hp = Math.max(1, B.hp - 10); buff('rage', 10); se('fever'); },
   soulb: () => buff('soul', 10),
   chain: () => { const e = bigFoe(); if (!e) return (B.txt.push({x: B.p.x, y: B.p.y - 1.2, t: 0, v: '拘束対象なし', w: 1}), false); e.stun = 3; fx('fx_dark', e.x, e.y - .5, 1.8, .5); },
-  seal: () => { const e = bigFoe(); if (!e) return (B.txt.push({x: B.p.x, y: B.p.y - 1.2, t: 0, v: '封印対象なし', w: 1}), false); e.gOff = B.t + 8; e.bar = 0; fx('fx_dark', e.x, e.y - .5, 1.8, .5); },
+  seal: () => { const e = bigFoe(); if (!e) return (B.txt.push({x: B.p.x, y: B.p.y - 1.2, t: 0, v: '封印対象なし', w: 1}), false); e.gOff = B.t + 8; if(e.gims?.includes('reflect'))e.bar=0;if(e.gims?.includes('phase'))e.gone=0;if(e.gimRage){e.gimRage=false;e.rage=false;e.spd/=1.45;} fx('fx_dark', e.x, e.y - .5, 1.8, .5); },
   scope: () => buff('scope', 10), quick: () => buff('quick', 10),
   stars: () => { const l = B.en.filter(e => !e.dead); if (!l.length) return false; for (let i = 0; i < 12; i++) later(i * .08, () => { if (!B) return; const e = l[i % l.length]; if (e.dead) return; fx('fx_star', e.x, e.y - .6, .8, .3); hurt(e, 9 * B.P.atk, {sub: true, src: C.otherStat('stars', '星の砂', 'b_star')}); }); },
   decoy: () => { B.decoy = {x: B.p.x, y: B.p.y, t: B.t + 8}; },
@@ -5559,7 +5560,7 @@ function gimDraw(e){ // ギミックの見た目
   if(e.apexRage)artCircle('fx_aura_sheet',set.soft?3:Math.floor(B.t*8)%8,'#ff917e',e.x,e.y-e.h*.45,e.h*.60,.65,.89,1.9);
   if(e.apexGate){artCircle('fx_aura_sheet',set.soft?3:Math.floor(B.t*9)%8,'#d6baff',e.x,e.y-e.h*.45,e.h*.72,.85,.89,1.9);artCircle('fx_ring_sheet',3,'#f4c9ff',e.x,e.y-.12,e.h*.63,.8);}
   if(e.bar>B.t) artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#bfe8ff',e.x,e.y-e.h*.45,e.h*.58,.75,.89,1.9);
-  if(e.gd)for(const q of e.gd)if(q.ok&&q.x!==undefined)shDraw('fx_forbid_orb_sheet',Math.floor(B.t*12)%4,'#7fb0ff',X(q.x),Y(q.y-.2),T*1.0);
+  if(gh(e,'guard')&&e.gd)for(const q of e.gd)if(q.ok&&q.x!==undefined)shDraw('fx_forbid_orb_sheet',Math.floor(B.t*12)%4,'#7fb0ff',X(q.x),Y(q.y-.2),T*1.0);
 }
 /* 文字は一度だけ絵にして取っておき、拡大・縮小して貼る（毎コマちがう大きさで字を描くと、スマホで字の形の作り直しが重い） */
 const SPR = new Map(); let sprT = 0;
