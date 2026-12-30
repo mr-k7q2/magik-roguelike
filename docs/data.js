@@ -257,7 +257,7 @@ const RIFT_ELITES = [
   {id:'rift_vault',name:'内側を失った宝箱',originId:'cave_mimic',originImg:'el_cave_mimic',layer:2,hp:1.10,gim:'thorns',pats:['rift_vault','lob','fan3'],note:'箱の内側から、左右の波弾が時間差で交差する。'},
   {id:'rift_wrap',name:'ほどけ続ける隊長',originId:'desert_mummy',originImg:'el_desert_mummy',layer:3,hp:1.09,gim:'phase',pats:['rift_wrap','warpfan','fan3'],note:'二列の帯の射線が交互に開く。先に光った列の横から抜ける。'},
   {id:'rift_wolf',name:'氷を透かす白狼',originId:'glacier_wolf',originImg:'el_glacier_wolf',layer:2,hp:1.11,gim:'enrage',pats:['rift_wolf','charge','home3'],note:'左右の異なる軌道から氷弾がすれ違う。射線を見て横へ。'},
-  {id:'rift_tail',name:'燃え尽きた尾',originId:'volcano_salamander',originImg:'el_volcano_salamander',layer:2,hp:1.10,gim:'trail',pats:['rift_tail','charge','lob'],note:'尾の残した予告地点が順番に熱を噴く。赤くなる足場から離れよう。'},
+  {id:'rift_tail',name:'燃え尽きた尾',originId:'volcano_salamander',originImg:'el_volcano_salamander',layer:2,hp:1.10,gim:'trail',pats:['rift_tail','charge','fan3'],note:'尾の残した予告地点が順番に熱を噴く。赤くなる足場から離れよう。'},
   {id:'rift_furnace',name:'炉になった番犬',originId:'volcano_hound',originImg:'el_volcano_hound',layer:3,hp:1.14,gim:'enrage',pats:['rift_furnace','fan5','ring'],note:'炉心から隙間のある二重の弾幕が広がる。輪の隙間を見つける。'},
   {id:'rift_orbit',name:'軌道を抱くクラゲ',originId:'space_jelly',originImg:'el_space_jelly',layer:2,hp:1.08,gim:'phase',pats:['rift_orbit','spiral','home3'],note:'周囲の浮遊器官が接線方向に弾を放つ。複数の起点の向きを見る。'},
   {id:'rift_mass',name:'重さを失った巨人',originId:'space_golem',originImg:'el_space_golem',layer:3,hp:1.15,gim:'armor',pats:['rift_mass','slam','fan5'],note:'予告された重力の三点から弾が押し出される。空いた足場へ抜ける。'},
