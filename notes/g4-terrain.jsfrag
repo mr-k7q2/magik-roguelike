@@ -1,0 +1,237 @@
+// Generation 4 terrain/aim group (#43–51). All geometry in floor units;
+// supplemental damage uses the common non-recursive attributed g4Damage path.
+function g4TerrainLive(e){return !!e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;}
+function g4TerrainClip(ax,ay,bx,by){
+  if(![ax,ay,bx,by].every(Number.isFinite)||solid(ax,ay))return null;
+  const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);
+  if(len<.025)return null;
+  const a=Math.atan2(dy,dx),r=Math.min(len,quakeWall(ax,ay,a,len));
+  if(r<.025)return null;
+  return {ax,ay,bx:ax+Math.cos(a)*r,by:ay+Math.sin(a)*r,a,len:r};
+}
+function g4TerrainNear(x,y,r,max=6){
+  if(solid(x,y))return [];
+  return B.en.filter(e=>g4TerrainLive(e)&&Math.hypot(e.x-x,e.y-y)<r+(e.r||0)&&los(x,y,e.x,e.y))
+    .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,max);
+}
+function g4TerrainLineHits(seg,w,max=8){
+  if(!seg)return [];
+  const {ax,ay,bx,by}=seg,dx=bx-ax,dy=by-ay,ll=dx*dx+dy*dy;
+  return B.en.filter(e=>{
+    if(!g4TerrainLive(e))return false;
+    const t=Math.max(0,Math.min(1,((e.x-ax)*dx+(e.y-ay)*dy)/ll)),x=ax+t*dx,y=ay+t*dy;
+    return Math.hypot(e.x-x,e.y-y)<=w+(e.r||0)&&!solid(x,y)&&los(x,y,e.x,e.y);
+  }).sort((a,b)=>Math.hypot(a.x-ax,a.y-ay)-Math.hypot(b.x-ax,b.y-ay)).slice(0,max);
+}
+// Trace only the actual, clipped path. Adjacent microsegments are bounded
+// by a per-cast distance accumulator; reflections flush/reset the chunk.
+function g4TerrainTrace(c,key,minLen,maxChunks,fn){
+  const {state}=c;
+  const v=g4TerrainClip(c.fromX,c.fromY,c.x,c.y);
+  if(!v)return;
+  const t=state[key]||(state[key]={n:0,seg:null});
+  if(t.n>=maxChunks)return;
+  const q=t.seg;
+  if(q&&Math.hypot(q.bx-v.ax,q.by-v.ay)<.10&&Math.cos(q.a-v.a)>.965){
+    q.bx=v.bx;q.by=v.by;q.len=Math.hypot(q.bx-q.ax,q.by-q.ay);
+  }else{
+    if(q&&q.len>.10&&t.n<maxChunks){t.n++;fn(q);}
+    t.seg=v;
+  }
+  if(t.seg.len>=minLen&&t.n<maxChunks){t.n++;fn(t.seg);t.seg=null;}
+}
+function g4TerrainFlush(c,key,maxChunks,fn){
+  const t=c.state[key];
+  if(t?.seg&&t.n<maxChunks&&t.seg.len>.10){t.n++;fn(t.seg);t.seg=null;}
+}
+function g4TerrainQuakePoints(c,id){
+  const {s,o,state}=c;
+  if(state[id])return;
+  state[id]=true;
+  const x=o.ox??c.x,y=o.oy??c.y,a=o.a??c.a,range=Math.min(1.6,s.rangeScale||1);
+  if(![x,y,a].every(Number.isFinite))return;
+  const reach=Math.min(o.maxR||10,7.5*range),max=Math.min(6,Math.floor(reach/1.35)),wall=quakeWall(x,y,a,reach);
+  for(let i=1;i<=max;i++){
+    const d=i*1.35;if(d+.15>=wall)break;
+    const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
+    // The actual parent reaches each location before the new terrain effect.
+    g4Later(d/(o.v||6.5),()=>{
+      if(solid(px,py)||quakeWall(x,y,a,d)!==Infinity)return;
+      if(id===43){
+        g4Visual('img',s,px,py-.2,.64,.30,{img:'fx_thunder_hammer'}); // vertical clay hammer pillar
+        g4Visual('bolt',s,px,py,.55,.24,{x2:px,y2:py-2.2,col:s.col});
+        g4Area(s,px,py,.72*range,s.dmg*.82,4,'fx_quake_sheet');g4Count(43);
+      } else {
+        // Ice is laid on this path; only this same patch can shatter.
+        g4Visual('img',s,px,py,.60*range,.56,{img:'fx_ice'});
+        for(const e of g4TerrainNear(px,py,.60*range,4)){e.slow=Math.max(e.slow||0,.60);e.slowK=e.big?.85:.55;}
+        g4Later(.52,()=>{
+          if(solid(px,py)||quakeWall(x,y,a,d)!==Infinity)return;
+          g4Area(s,px,py,.82*range,s.dmg*.75,4,'fx_quake_sheet');
+          g4Visual('img',s,px,py,.60*range,.3,{img:'fx_ice'});g4Count(49);
+        });
+      }
+    });
+  }
+}
+function g4TerrainNeedles(c){
+  const s=c.s,state=c.state;
+  return q=>g4Later(.33,()=>{
+    const line=g4TerrainClip(q.ax,q.ay,q.bx,q.by);
+    if(!line)return;
+    // A target riding a long line cannot take a hit from every microsegment.
+    const cooldown=state.g4NeedleCD||(state.g4NeedleCD=new Map());
+    g4Line(s,line.ax,line.ay,line.bx,line.by,.11,0,0,'fx_beam_sheet');
+    for(const e of g4TerrainLineHits(line,.11,5)){
+      if(cooldown.get(e)>B.t)continue;
+      cooldown.set(e,B.t+.30);g4Damage(s,e,s.dmg*.44);
+    }
+    g4Count(46);
+  });
+}
+function g4TerrainWaveEcho(c){
+  const s=c.s,state=c.state,range=Math.min(1.7,s.rangeScale||1);
+  // f.w is the native half-width. Echo follows the real centerline and has
+  // its own narrower swept band with line-of-sight from nearest point.
+  const w=Math.max(.35,Math.min(1.45*range,(c.o.w||.7*range)*.72));
+  return q=>g4Later(.43,()=>{
+    const line=g4TerrainClip(q.ax,q.ay,q.bx,q.by);
+    if(!line)return;
+    g4Line(s,line.ax,line.ay,line.bx,line.by,w,0,0,'fx_wave_sheet');
+    const hit=state.g4FluidHit,done=state.g4FluidDone||(state.g4FluidDone=new Set());
+    for(const e of g4TerrainLineHits(line,w,8)){
+      if(!hit?.has(e)||done.has(e)||done.size>=8)continue;
+      done.add(e);g4Damage(s,e,s.dmg*1.15);
+      g4Visual('ring',s,e.x,e.y,.66,.25);g4Count(50);
+    }
+  });
+}
+function g4TerrainHeat(c){
+  const {state,s,o}=c,seg=g4TerrainClip(c.fromX,c.fromY,c.x,c.y);
+  if(!seg)return;
+  const pts=state.g4CorridorOut||(state.g4CorridorOut=[]),made=state.g4CorridorMade||(state.g4CorridorMade=new Set());
+  const n=Math.max(1,Math.ceil(seg.len/.27));
+  for(let i=0;i<=Math.min(n,12);i++){
+    const u=i/n,x=seg.ax+(seg.bx-seg.ax)*u,y=seg.ay+(seg.by-seg.ay)*u;
+    if(!o.ret){
+      if(pts.length<72&&(!pts.length||Math.hypot(x-pts.at(-1).x,y-pts.at(-1).y)>=.24))pts.push({x,y});
+      continue;
+    }
+    if(made.size>=6)break;
+    const old=pts.find(p=>Math.hypot(p.x-x,p.y-y)<.34&&los(p.x,p.y,x,y));
+    if(!old||solid(old.x,old.y))continue;
+    const key=Math.floor(old.x/.75)+','+Math.floor(old.y/.75);
+    if(made.has(key))continue;
+    const list=B.g4TerrainHeat||(B.g4TerrainHeat=[]);
+    if(list.length>=32)break;
+    made.add(key);
+    list.push({x:old.x,y:old.y,r:.60*Math.min(1.6,s.rangeScale||1),until:B.t+1.5,next:B.t,s});
+    g4Count(47);
+  }
+}
+function g4TerrainTick(dt){
+  const list=B.g4TerrainHeat;if(!list)return;
+  const hitCD=B.g4TerrainHeatHit||(B.g4TerrainHeatHit=new Map());
+  for(const q of list){
+    if(q.until<=B.t||q.next>B.t||solid(q.x,q.y))continue;
+    q.next=B.t+.38;
+    // Visual area is exactly the damaging radius; overlapping patches share
+    // a target cooldown across the field even when many orbs are present.
+    g4Visual('ring',q.s,q.x,q.y,q.r,.34,{col:'#ff813d'});
+    g4Visual('img',q.s,q.x,q.y-.15,q.r*.80,.30,{img:'fx_fire'});
+    for(const e of g4TerrainNear(q.x,q.y,q.r,4)){
+      if(hitCD.get(e)>B.t)continue;
+      hitCD.set(e,B.t+.38);g4Damage(q.s,e,q.s.dmg*.28);
+    }
+  }
+  B.g4TerrainHeat=list.filter(q=>q.until>B.t&&!solid(q.x,q.y));
+  for(const [e,t] of hitCD)if(t<=B.t||!g4TerrainLive(e))hitCD.delete(e);
+}
+function g4TerrainDraw(){} // Existing common FX render each bounded footprint.
+function g4Terrain(ev,c){
+  const {s,o,state,bank,e,crit}=c,range=Math.min(1.65,s.rangeScale||1);
+  if(s.newE43&&ev==='cast'&&o.k==='quake')g4TerrainQuakePoints(c,43);
+  if(s.newE44&&ev==='reflect'&&c.phase==='wall'&&!state.g4PressureDone){
+    const x=c.x,y=c.y;
+    if(![x,y].every(Number.isFinite)||solid(x,y))return;
+    state.g4PressureDone=true;
+    g4Visual('ring',s,x,y,1.65*range,.48,{col:'#f5c4a5'});
+    g4Later(.46,()=>{if(solid(x,y))return;g4Area(s,x,y,1.65*range,s.dmg*1.35,6,'fx_boom_sheet');g4Count(44);});
+  }
+  if(s.newE45&&ev==='cast'&&o.k==='beam'&&!state.g4SailDone){
+    state.g4SailDone=true;
+    const p=(c.pts||o.pts||[]),seg=p.length>1?g4TerrainClip(...p[0],...p[1]):null;
+    if(seg){
+      // Three accelerating crests of one straight, wall-limited light sail.
+      // Each crest sweeps a larger part of the real first beam leg.
+      const r=Math.min(seg.len,8.5*range),a=seg.a,hits=new Map();
+      for(let i=1;i<=3;i++)g4Later([0,.18,.30][i-1],()=>{
+        const f=r*[.40,.73,1][i-1],ray=g4TerrainClip(seg.ax,seg.ay,seg.ax+Math.cos(a)*f,seg.ay+Math.sin(a)*f);
+        if(!ray)return;
+        g4Line(s,ray.ax,ray.ay,ray.bx,ray.by,.34*range,0,0,'fx_beam_sheet');
+        for(const e of g4TerrainLineHits(ray,.34*range,7)){
+          const n=hits.get(e)||0;if(n>=2)continue;
+          hits.set(e,n+1);g4Damage(s,e,s.dmg*(.30+.10*i));
+          if(g4TerrainLive(e))move(e,Math.cos(a)*(.24+.12*i)*(e.big?.3:1),Math.sin(a)*(.24+.12*i)*(e.big?.3:1),e.br||.25);
+        }
+        g4Count(45);
+      });
+    }
+  }
+  if(s.newE46&&(ev==='trail'||ev==='expire'||ev==='reflect')){
+    const fn=g4TerrainNeedles(c);
+    if(ev==='trail')g4TerrainTrace(c,'g4NeedleTrace',.85,16,fn);
+    else g4TerrainFlush(c,'g4NeedleTrace',16,fn);
+  }
+  if(s.newE47&&ev==='trail')g4TerrainHeat(c);
+  if(s.newE48&&ev==='hit'&&crit&&g4TerrainLive(e)){
+    const marks=bank.g4EclipseMarks||(bank.g4EclipseMarks=new Map());
+    for(const [q,t] of marks)if(t<=B.t||!g4TerrainLive(q))marks.delete(q);
+    if(!marks.has(e)&&marks.size<8){
+      marks.set(e,B.t+2.0);
+      g4Visual('img',s,e.x,e.y-.45,.44,.72,{img:'fx_star'});
+      // One delayed source mark, up to three visible adjacent recipients.
+      // No re-mark / poison-spread recursion; each target has two ticks.
+      g4Later(.72,()=>{
+        if(!g4TerrainLive(e))return;
+        g4Count(48);g4Visual('ring',s,e.x,e.y,.8,.35,{col:'#8d58ba'});
+        const foes=[e,...g4TerrainNear(e.x,e.y,1.30*range,4).filter(q=>q!==e)].slice(0,4);
+        for(const q of foes){
+          g4Visual('img',s,q.x,q.y-.25,.45,.45,{img:'fx_poison'});
+          g4Damage(s,q,s.dmg*(q===e?.66:.25));
+          g4Later(.50,()=>{if(g4TerrainLive(q)){g4Damage(s,q,s.dmg*(q===e?.42:.20));g4Visual('img',s,q.x,q.y-.25,.35,.3,{img:'fx_poison'});}});
+        }
+      });
+    }
+  }
+  if(s.newE49&&ev==='cast'&&o.k==='quake')g4TerrainQuakePoints(c,49);
+  if(s.newE50){
+    if(ev==='hit'&&g4TerrainLive(e)){const q=state.g4FluidHit||(state.g4FluidHit=new Set());if(q.size<8)q.add(e);}
+    if(ev==='trail'||ev==='expire'||ev==='reflect'){
+      const fn=g4TerrainWaveEcho(c);
+      if(ev==='trail')g4TerrainTrace(c,'g4FluidTrace',.65,18,fn);
+      else g4TerrainFlush(c,'g4FluidTrace',18,fn);
+    }
+  }
+  if(s.newE51){
+    if(ev==='hit'&&c.d>0&&!(bank.g4DawnNext>B.t)){
+      bank.g4DawnNext=B.t+.20;bank.g4DawnCharge=Math.min(5,(bank.g4DawnCharge||0)+1);
+      g4Visual('ring',s,B.p.x,B.p.y,.50+.12*bank.g4DawnCharge,.23,{col:'#fff3b0'});
+      if(bank.g4DawnCharge===5)g4Visual('img',s,B.p.x,B.p.y-.8,.75,.50,{img:'fx_blade'});
+    }
+    if(ev==='cast'&&bank.g4DawnCharge>=5&&!state.g4DawnReleased){
+      state.g4DawnReleased=true;bank.g4DawnCharge=0;
+      const a=c.a??o.a,x=c.x,y=c.y;if(![x,y,a].every(Number.isFinite))return;
+      const hits=new Map();g4Count(51);
+      g4Visual('img',s,x,y-.7,1.3,.42,{img:'fx_blade'});
+      for(const d of [-.38,0,.38]){
+        const ray=g4TerrainClip(x,y,x+Math.cos(a+d)*11*range,y+Math.sin(a+d)*11*range);if(!ray)continue;
+        g4Line(s,ray.ax,ray.ay,ray.bx,ray.by,.44*range,0,0,'fx_beam_sheet');
+        for(const e of g4TerrainLineHits(ray,.44*range,7)){
+          const n=hits.get(e)||0;if(n>=2||(!n&&hits.size>=12))continue;
+          hits.set(e,n+1);g4Damage(s,e,s.dmg*(n?1.05:2.25));
+        }
+      }
+    }
+  }
+}

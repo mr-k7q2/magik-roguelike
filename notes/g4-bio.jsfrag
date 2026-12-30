@@ -1,0 +1,255 @@
+/* Generation-four bio/plant/summon evolutions. Each unique object uses an
+   explicit lifetime and source cap; generated damage never dispatches g4 again. */
+const G4_BIO_LIMITS={
+  spore:[4,8],frost:[4,8],sporeShot:[3,6],frostShot:[3,6],ember:[2,4],egg:[3,6],bug:[6,10],fort:[2,4],bombflower:[4,8],catalyst:[4,8]
+};
+const g4BioAlive=e=>!!e&&!e.dead&&e.hp>0&&!e.under&&!e.peace&&!(e.gone>B.t);
+const g4BioInfected=e=>!!(e?.virus&&e.virus.until>B.t);
+const g4BioKey=s=>s.stat?.key||('bio:'+s.img);
+function g4BioNear(x,y,r,skip=null,predicate=null){
+  return B.en.filter(e=>e!==skip&&g4BioAlive(e)&&hyp(e.x-x,e.y-y)<r+e.r&&los(x,y,e.x,e.y)&&(!predicate||predicate(e)))
+    .sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y)||a.id-b.id);
+}
+function g4BioCooldown(bank,id,dt){
+  const key='bioNext'+id;if((bank[key]||0)>B.t)return false;bank[key]=B.t+dt;return true;
+}
+function g4BioAdd(kind,s,x,y,life,extra={}){
+  const list=B.g4BioObjects ||= [],key=g4BioKey(s),[per,max]=G4_BIO_LIMITS[kind];
+  const active=list.filter(q=>!q.dead&&q.until>B.t);
+  if(active.length>=24||active.filter(q=>q.kind===kind).length>=max||active.filter(q=>q.kind===kind&&q.key===key).length>=per)return null;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||solid(x,y))return null;
+  const q={kind,s,key,x,y,born:B.t,until:B.t+life,next:B.t+.34,dead:false,...extra};list.push(q);return q;
+}
+function g4BioArc(s,x,y,xx,yy,d=.18){
+  g4Visual('bolt',s,x,y,0.28,d,{x2:xx,y2:yy});
+}
+function g4BioStatus(s,e,scale=1){
+  if(!g4BioAlive(e))return;
+  if(s.burn){const d=s.burn*.45*scale;statusSource(e,'burn',d,s.stat);e.burn=Math.max(e.burn||0,d);e.burnT=Math.max(e.burnT||0,1.5);}
+  if(s.poison){const d=s.poison*.33*scale;statusSource(e,'poiD',d,s.stat);e.poiD=Math.max(e.poiD||0,d);e.poi=Math.min(5,(e.poi||0)+1);e.poiT=Math.max(e.poiT||0,2.5);}
+  if(s.ice){const old=e.slow>0?(e.slowK||1):1;e.slow=Math.max(e.slow||0,.65);e.slowK=Math.min(old,e.big?.83:.65);}
+  if(s.virusColor||s.form==='virus')virusMark(e,s,true);
+}
+function g4BioTransfer(s,host,x,y,n=1){
+  const candidates=g4BioNear(x,y,4.3*orbRange(s),null,g4BioInfected)
+    .filter(e=>e!==host&&!(B.g4BioObjects||[]).some(q=>q.kind==='egg'&&!q.dead&&q.host===e&&q.key===g4BioKey(s)));
+  let count=0;
+  for(const e of candidates.slice(0,n)){
+    const q=g4BioAdd('egg',s,x,y,3.2,{host:e,fromX:x,fromY:y,travel:.25,next:B.t+.55});
+    if(!q)continue;g4BioArc(s,x,y,e.x,e.y,.23);count++;
+  }
+  return count;
+}
+function g4BioBugs(s,x,y,n=2,id=29,host=null){
+  let count=0;for(let i=0;i<n;i++){
+    const a=-Math.PI/2+(i-(n-1)/2)*.65,xx=x+Math.cos(a)*.20,yy=y+Math.sin(a)*.20;
+    const q=g4BioAdd('bug',s,solid(xx,yy)?x:xx,solid(xx,yy)?y:yy,3.2,{id,sourceHost:host,vx:Math.cos(a),vy:Math.sin(a),next:B.t+.30,power:id===53?.34:.30});
+    if(q)count++;
+  }return count;
+}
+function g4BioPlant(kind,s,x,y,id,life,extra={}){
+  const q=g4BioAdd(kind,s,x,y,life,{id,...extra});
+  if(q){g4Visual('ring',s,x,y,kind==='fort'?q.r:.70*orbRange(s),.35);se('appear');}
+  return q;
+}
+// The catalytic plant responds only to positive, real lightning damage on an
+// already-poisoned enemy. One plant per reaction, with a source-wide cooldown.
+function g4BioCatalyst(e){
+  if(!g4BioAlive(e)||!(e.poi>0&&e.poiT>0))return;
+  const p=(B.g4BioObjects||[]).filter(q=>q.kind==='catalyst'&&!q.dead&&q.until>B.t&&hyp(q.x-e.x,q.y-e.y)<3.8*orbRange(q.s)+e.r&&los(q.x,q.y,e.x,e.y))
+    .sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];
+  if(!p)return;
+  const gates=B.g4BioCatalystAt ||= Object.create(null);
+  if((gates[p.key]||0)>B.t)return;gates[p.key]=B.t+.70;
+  const s=p.s,range=orbRange(s),others=g4BioNear(e.x,e.y,3.1*range,e,z=>z.poi>0&&z.poiT>0).slice(0,2);
+  g4BioArc(s,p.x,p.y,e.x,e.y,.22);g4Damage(s,e,s.dmg*.48);
+  for(const z of others){g4BioArc(s,e.x,e.y,z.x,z.y,.21);g4Damage(s,z,s.dmg*.32);}
+  g4Count(32);se('chain');
+}
+function g4Bio(ev,c){
+  const {s,o,e}=c;if(!s)return;const state=c.state||{},bank=c.bank||{};
+  const x=Number.isFinite(c.x)?c.x:e?.x,y=Number.isFinite(c.y)?c.y:e?.y,range=orbRange(s);
+  const primary=!!o&&!o.rankExtra&&!o.small&&!o.mini&&!o.dv;
+  if(ev==='kill'&&e){
+    // Source may be the original infection rather than the lethal weapon. The
+    // battle dispatcher resolves it before the host/infection is removed.
+    if((s.newE53||s.newE25)&&g4BioInfected(e)&&g4BioCooldown(bank,s.newE53?53:25,.45)){
+      const id=s.newE53?53:25,p=g4BioPlant('spore',s,e.x,e.y,id,id===53?6:5,{r:3.8*range,power:id===53?.37:.26});
+      if(p){
+        g4Count(id);
+        if(id===53){
+          // The next living infected host receives a temporary egg; if none
+          // survives, the nearest fresh host is inoculated by the spore flower.
+          let n=g4BioTransfer(s,e,e.x,e.y,1);
+          if(!n){const fresh=g4BioNear(e.x,e.y,3.8*range,e)[0];if(fresh){virusMark(fresh,s,true);n=g4BioTransfer(s,e,e.x,e.y,1);}}
+          g4BioBugs(s,e.x,e.y,2,53);
+        }
+      }
+    }
+    if(s.newE28&&g4BioCooldown(bank,28,.48)){
+      const host=(B.eggs||[]).some(q=>!q.dead&&q.host===e&&q.key===g4BioKey(s)&&q.state==='attached');
+      // Only real parent/color eggs qualify; temporary evolution transfers never
+      // feed back into another transfer. No infected neighbour means no effect.
+      if(host&&g4BioTransfer(s,e,e.x,e.y,2))g4Count(28);
+      else bank.bioNext28=0;
+    }
+  }
+  if(ev==='hit'&&g4BioAlive(e)&&primary){
+    if(s.newE26&&g4BioCooldown(bank,26,.85)){
+      if(g4BioPlant('frost',s,e.x,e.y,26,5.4,{r:4.0*range,power:.34}))g4Count(26);
+    }
+    if(s.newE27){state.bioLastX=e.x;state.bioLastY=e.y;}
+    if(s.newE30&&g4BioCooldown(bank,30,1.05)){
+      if(g4BioPlant('fort',s,e.x,e.y,30,5.8,{r:1.05*range,blocks:3,blockAt:0}))g4Count(30);
+    }
+    if(s.newE32&&g4BioCooldown(bank,3201,.95)){
+      g4BioPlant('catalyst',s,e.x,e.y,32,5.5,{r:1.1*range});
+    }
+  }
+  if(ev==='hit'&&s.newE32&&g4BioAlive(e))g4BioCatalyst(e);
+  if(ev==='damage'&&g4BioAlive(e)&&s.newE32){
+    // The actual direct source spec is supplied for real strikes. Passive DOT
+    // provides only a stat descriptor, so it cannot masquerade as lightning.
+    const src=c.source,spec=src?.stat?src:(B.slots||[]).find(z=>z.s.stat?.key===src?.key)?.s;
+    if(!c.raw?.dot&&spec&&(spec.chain>0||spec.boltColor||spec.form==='bolt'))g4BioCatalyst(e);
+  }
+  if(ev==='expire'&&s.newE27&&primary&&!state.bioBloomed){
+    state.bioBloomed=true;
+    const xx=o.k==='tornado'?x:(state.bioLastX??x),yy=o.k==='tornado'?y:(state.bioLastY??y);
+    if(g4BioCooldown(bank,27,.50)&&g4BioPlant('ember',s,xx,yy,27,3.2,{r:1.45*range,power:.38}))g4Count(27);
+  }
+  if(ev==='attach'&&s.newE29&&g4BioAlive(e)&&o&&(!o.mini||o.kind==='color')&&!o.rankExtra){
+    // Each parent attachment gets only one delayed hatch; a moved/expired egg
+    // invalidates its own scheduled hatch, including off-host movement.
+    if(state.bioHatchHost===e||!g4BioCooldown(bank,29,.80))return;
+    state.bioHatchHost=e;
+    const egg=o,host=e;
+    g4Later(1.02,()=>{
+      if(egg.dead||egg.host!==host||egg.state!=='attached'||!g4BioAlive(host))return;
+      const n=g4BioNear(host.x,host.y,4*range,host).length>0?3:2;
+      g4Visual('boom',s,host.x,host.y,.72*range,.30);
+      if(g4BioBugs(s,host.x,host.y,n,29,host)){g4Count(29);se('pop');}
+    });
+  }
+  if(ev==='trail'&&s.newE31&&primary&&o&&!solid(x,y)){
+    // Literal return path for the boomerang, final moving segment for the
+    // alternate selected shape when the evolution is used as a color.
+    const returning=o.ret===true||!!(o.k&&Number.isFinite(o.l)&&o.t>=o.l*.58);
+    if(returning&&(state.bioReturnN||0)<3&&(!(state.bioFlowerAt>B.t))&&
+      (!Number.isFinite(state.bioFlowerX)||hyp(x-state.bioFlowerX,y-state.bioFlowerY)>.9*range)){
+      if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52})){
+        state.bioFlowerAt=B.t+.15;state.bioFlowerX=x;state.bioFlowerY=y;
+        state.bioReturnN=(state.bioReturnN||0)+1;g4Count(31);
+      }
+    }
+  }
+  if(ev==='expire'&&s.newE31&&primary&&o.k&&!state.bioReturnN&&!state.bioFallback){
+    // Stationary alternate forms have no trail segment. Keep the color's
+    // once-only flower at the actual expired form, not at a fake return path.
+    state.bioFallback=true;
+    if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52}))g4Count(31);
+  }
+}
+function g4BioTick(dt){
+  if(!B.g4BioObjects?.length||B.state!=='play')return;
+  for(const q of B.g4BioObjects.slice()){
+    if(q.dead||B.t>=q.until){q.dead=true;continue;}
+    const s=q.s,range=orbRange(s);
+    if(q.kind==='egg'){
+      const e=q.host;if(!g4BioAlive(e)){q.dead=true;continue;}
+      const u=clamp((B.t-q.born)/q.travel,0,1);
+      q.x=q.fromX+(e.x-q.fromX)*u;q.y=q.fromY+(e.y-q.fromY)*u;
+      if(u<1||!los(q.x,q.y,e.x,e.y))continue;
+      if(B.t>=q.next){q.next=B.t+.47;g4Damage(s,e,s.dmg*.16);g4BioStatus(s,e,.58);g4Visual('ring',s,e.x,e.y,.42*range,.18);}
+      continue;
+    }
+    if(q.kind==='sporeShot'||q.kind==='frostShot'){
+      const e=q.target;if(!g4BioAlive(e)||!los(q.x,q.y,e.x,e.y)){q.dead=true;continue;}
+      const dx=e.x-q.x,dy=e.y-q.y,d=hyp(dx,dy);
+      if(d<e.r+.20*range){
+        if(q.kind==='sporeShot')virusMark(e,s,true);
+        g4Damage(s,e,s.dmg*q.power);g4BioStatus(s,e,.70);
+        if(g4BioAlive(e)&&q.kind==='frostShot'){
+          const old=e.slow>0?(e.slowK||1):1;
+          e.slow=Math.max(e.slow||0,1.25);e.slowK=Math.min(old,e.big?.78:.48);
+          g4Visual('img',s,e.x,e.y,.38*range,.25,{img:'fx_ice'});
+        }else g4Visual('pop',s,e.x,e.y,.34*range,.22);
+        q.dead=true;continue;
+      }
+      q.a=Math.atan2(dy,dx);const speed=(q.kind==='sporeShot'?7.2:10)*range,step=Math.min(d,speed*dt),nx=q.x+dx/d*step,ny=q.y+dy/d*step;
+      if(solid(nx,ny)||!los(q.x,q.y,nx,ny)){q.dead=true;continue;}
+      q.x=nx;q.y=ny;continue;
+    }
+    if(q.kind==='bug'){
+      // Hatchlings fan out visibly before homing, rather than immediately
+      // dying against the very host from which they hatched.
+      if(B.t-q.born<.25){move(q,q.vx*5.5*dt*range,q.vy*5.5*dt*range,.12*range);continue;}
+      const e=q.target;
+      if(!g4BioAlive(e)||B.t>=q.next){q.target=g4BioNear(q.x,q.y,5.5*range,q.sourceHost)[0]||g4BioNear(q.x,q.y,5.5*range)[0];q.next=B.t+.22;}
+      const t=q.target;if(!t||!g4BioAlive(t))continue;
+      const dx=t.x-q.x,dy=t.y-q.y,d=hyp(dx,dy)||1;
+      if(d<t.r+.25*range&&los(q.x,q.y,t.x,t.y)){
+        g4Damage(s,t,s.dmg*q.power);g4BioStatus(s,t,.55);
+        if(g4BioAlive(t)&&s.wind&&!t.big)move(t,dx/d*.34,dy/d*.34,t.br);
+        g4Visual('boom',s,t.x,t.y,.38*range,.20);q.dead=true;continue;
+      }
+      q.vx=q.vx*.75+dx/d*.25;q.vy=q.vy*.75+dy/d*.25;const v=hyp(q.vx,q.vy)||1,step=Math.min(d,5.5*dt*range);
+      move(q,q.vx/v*step,q.vy/v*step,.12*range);continue;
+    }
+    if(solid(q.x,q.y)){q.dead=true;continue;} // growing walls retire plants rather than allowing through-wall attacks.
+    if(q.kind==='fort'){
+      // Swept path before enemy bullet update. Forbidden orbs remain special.
+      for(const b of B.eb||[]){
+        if(q.blocks<=0||q.blockAt>B.t)break;
+        if(b.dead||b.orb||b.special)continue;
+        if(segD(q.x,q.y,b.x,b.y,b.x+(b.vx||0)*dt,b.y+(b.vy||0)*dt)<q.r+(b.r||.12)){
+          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);se('shield');break;
+        }
+      }
+      for(const e of g4BioNear(q.x,q.y,q.r+1.15*range).filter(e=>!e.big).slice(0,5)){
+        const dx=q.x-e.x,dy=q.y-e.y,d=hyp(dx,dy);if(d>.35)move(e,dx/d*dt*1.15,dy/d*dt*1.15,e.br);
+      }
+      continue;
+    }
+    if(q.kind==='catalyst')continue;
+    if(B.t<q.next)continue;
+    if(q.kind==='bombflower'){
+      q.dead=true;g4Area(s,q.x,q.y,q.r,s.dmg*q.power,5,'fx_boom_sheet');se('pop');continue;
+    }
+    if(q.kind==='ember'){
+      q.next=B.t+.48;g4Area(s,q.x,q.y,q.r,s.dmg*q.power,5,'fx_boom_sheet');
+      for(const e of g4BioNear(q.x,q.y,q.r).slice(0,5))g4BioStatus(s,e,.75);
+      continue;
+    }
+    if(q.kind==='spore'||q.kind==='frost'){
+      const targets=g4BioNear(q.x,q.y,q.r);
+      // Prefer uninfected enemies for the next colony. Existing infected hosts
+      // remain viable DPS targets when only one enemy is present.
+      let target=q.kind==='spore'?targets.find(e=>!g4BioInfected(e))||targets[0]:targets[0];
+      q.next=B.t+(target?(q.kind==='spore'?.65:.58):.25);
+      if(!target)continue;
+      const type=q.kind==='spore'?'sporeShot':'frostShot';
+      g4BioAdd(type,s,q.x,q.y,1.2,{target,power:q.power,a:Math.atan2(target.y-q.y,target.x-q.x)});
+    }
+  }
+  B.g4BioObjects=B.g4BioObjects.filter(q=>!q.dead&&q.until>B.t);
+}
+function g4BioDraw(){
+  if(!B.g4BioObjects?.length)return;
+  for(const q of B.g4BioObjects){
+    const s=q.s,range=orbRange(s),a=clamp((B.t-q.born)/.18,0,1),fade=clamp((q.until-B.t)/.30,0,1),kind=q.kind;
+    const key=kind==='egg'?'b_egg':kind==='bug'?'b_bug':kind==='frost'||kind==='frostShot'?'b_ice':kind==='sporeShot'?'b_virus':kind==='ember'?'fx_fire':kind==='spore'?'b_seed':kind==='fort'?'b_seed':kind==='bombflower'?'b_seed':'b_seed';
+    let im=IMG[key]||IMG[kind==='frost'||kind==='frostShot'?'fx_ice':kind==='sporeShot'?'fx_poison':kind==='egg'?'fx_star':kind==='bug'?'fx_star':'b_seed'];
+    if(!im||!im.width)continue;
+    // The sprite is existing hand-made clay art, sized separately from physical
+    // effect radius; impact area itself uses g4Visual's textured warning/impact.
+    if((kind==='spore'||kind==='catalyst'||kind==='bombflower'||kind==='fort')&&IMG[key]&&/^#[0-9a-f]{6}$/i.test(s.col||''))im=tint(key,s.col+'66');
+    const size=(kind==='sporeShot'?.27:kind==='frostShot'?.32:kind==='egg'?.44:kind==='bug'?.52:kind==='fort'?1.12:kind==='frost'?.78:kind==='ember'?.91:.82)*range;
+    const w=T*size*(.55+.45*a),h=w*im.height/im.width,x=X(q.x),y=Y(q.y-(kind==='bug'||kind==='frostShot'||kind==='sporeShot'?.55:kind==='egg'?.45:0));
+    g.save();g.globalAlpha*=fade;g.translate(x,y);if(kind==='bug')g.rotate(Math.atan2(q.vy,q.vx)+Math.PI/2);
+    if(kind==='frostShot'){g.rotate((q.a||0)+Math.PI/2);g.scale(.55,1.45);}
+    g.drawImage(im,-w/2,['bug','egg','frostShot','sporeShot'].includes(kind)?-h/2:-h,w,h);
+    if(kind==='fort'&&q.blocks>0&&IMG.fx_barrier_active){const d=T*2*q.r;g.globalAlpha*=.38+.13*q.blocks;g.drawImage(IMG.fx_barrier_active,-d/2,-d/2,d,d);}
+    g.restore();
+  }
+}
