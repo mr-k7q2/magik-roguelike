@@ -89,3 +89,11 @@ console.log('OK four oral-tradition leaders have hereditary native titles');
 const daily=[['宝石みがきの見習い','en_cave_gemapprentice','値札'],['きのこの番人','en_cave_mushkeeper','籠を分けて'],['つぼの魔法使い','en_desert_jarmage','つぼ市'],['霜の見習い','en_glacier_frostscribe','返事'],['ガラス職人','en_mirror_glasssmith','磨き直して']];for(const [n,id,w] of daily){assert(D.EN_FLAVOR[id].includes(w));assert.equal(D.nameScript(n).system,D.isMirrorNative(n)?'mirror':'nevra');const row=enemyRows.find(r=>r.k===id);assert(row?.n.includes(D.nameScript(n).glyph));}
 for(const n of ['星の杖の魔女', '灰と炎の魔法使い', '天文台の博士', '人形つかい', 'よみの占星術師'])assert.equal(D.nameScript(n).system,null);
 console.log('OK selectively names established daily residents, recent mages retain common-world names');
+
+const celestial=[['黒い星','en_space_blackstar'],['化石の星座','en_space_eyecluster'],['黒いほうき星','en_space_darkcomet'],['星座の獣','en_space_beast'],['十二星座の獣','el_space_beast']];
+ui.meta.z={};ui.dex(0,'space');for(const [n,id] of celestial){const q=D.nameScript(n),row=enemyRows.find(r=>r.k===id);assert(q.kind==='common'&&row);assert(row.n.includes(q.glyph)&&row.t.includes('ネヴラ語名の読み')&&row.t.includes(q.meaning)&&row.t.includes(q.glyph));assert(!screen().includes(q.glyph));}
+for(const [n,id] of celestial)ui.meta.z[id]=1;
+ui.dex(0,'space');
+for(const [n,id] of celestial.slice(0,4))assert(screen().includes(D.nameScript(n).glyph));
+ui.dex(1,'space');assert(screen().includes(D.nameScript(celestial.at(-1)[0]).glyph));
+console.log('OK 5 natural-language names in actual discovered dex rows only, Japanese meaning and glyph details');

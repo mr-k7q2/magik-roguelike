@@ -32,4 +32,8 @@ assert.equal(G.pronouns.length,7);
 assert.equal(G.particles.length,13);
 for(const q of G.particles)assert(L[q.form.replace(/^-/,'')]);
 assert(G.origin.includes('交易')&&G.writing.includes('補助点')&&G.register.includes('日常語'));
-console.log('PASS independent 31 phonemes, grammar + dictionary, all legacy ritual/name text, and 15 generated examples');
+const celestial={'黒い星':'esh bøsh','化石の星座':'tæŋ na dren','黒いほうき星':'ɬæru bøsh','星座の獣':'gɯr na tæŋ','十二星座の獣':'gɯr na tæŋ pæz'};
+const reverse=Object.fromEntries(Object.entries(NEVRA.MAP).map(([k,v])=>[String.fromCharCode(0xe100+v),k]));
+for(const [n,r] of Object.entries(celestial)){const q=D.nameScript(n);assert.equal(q.kind,'common');assert.equal(q.system,'nevra');assert.equal(q.reading,r);assert.equal(q.meaning,n);assert.equal(q.glyph,NEVRA.enc(r));assert.equal([...q.glyph].map(c=>c===' '?' ':reverse[c]).join(''),r);assert(NEVRA.read(r).length);check(r);}
+for(const w of ['bøsh','tæŋ','yɯl','səvər','ɬæru','dren','gɯr','pæz'])assert(L[w],w);
+console.log('PASS independent 31 phonemes, grammar + dictionary, all legacy ritual/name text, and',G.examples.length,'examples; 5 common celestial names glyph roundtrip');

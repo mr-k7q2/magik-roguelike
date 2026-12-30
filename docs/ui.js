@@ -892,10 +892,10 @@ const ascResult=s=>{const ids=C.ascIds(s.ascension);if(!ids.length)return '';con
 const results = (s, t0) => `${omenInfo(s)}${ascResult(s)}${s.curseLostGold?'<p class="say">狩られる者：累計 -'+s.curseLostGold+'金</p>':''}<div class="slams">${slam(`${(s.past || 0) + s.path.length + 1}<small>/${C.totalRooms(s)}マス</small>`, '到達', t0)}${slam(`${s.kills}<small>体</small>`, '撃破数', t0 + 170)}${slam(`${Math.floor(s.time / 60)}<small>分</small>${Math.floor(s.time % 60)}<small>秒</small>`, '戦闘時間', t0 + 340)}${s.combo ? slam(`${s.combo}<small>HIT</small>`, '最大コンボ', t0 + 510) : ''}</div>`;
 /* 結果の内訳: 画面を左右に広げず、スマホでも武器名・数値を読める。旧セーブは今回からの記録だけを明示。 */
 const statEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const enemyName=n=>{const q=D.nameScript(n);return q.system?'<span class="'+(q.system==='outer'?'outer-glyph':q.system==='mirror'?'mirror-glyph':'nev')+'">'+statEsc(q.glyph)+'</span>':statEsc(n);};
+const enemyName=(n,inDex=false)=>{const q=D.nameScript(n);return q.system&&(q.kind!=='common'||inDex)?'<span class="'+(q.system==='outer'?'outer-glyph':q.system==='mirror'?'mirror-glyph':'nev')+'">'+statEsc(q.glyph)+'</span>':statEsc(n);};
 const nameLanguage=system=>({nevra:'ネヴラ語',mirror:'反転ネヴラ語',outer:'異界語'})[system]||'';
 const languageLabel=system=>nameLanguage(system)?'<small class="name-language">言語：'+nameLanguage(system)+'</small>':'';
-const enemyNameDetails=n=>{const q=D.nameScript(n);return languageLabel(q.system)+(q.system==='outer'?'<small>音の目安：'+statEsc(q.kana)+' /'+statEsc(q.reading)+'/</small><small>便宜上の意味：'+statEsc(q.meaning)+'（置き字は発音しない）</small>'+(q.etymology?'<small>語源：'+statEsc(q.etymology)+'</small>':'') :q.system==='mirror'?'<small><span class="mirror-glyph">'+statEsc(q.glyph)+'</span><br>'+(q.kind==='title'?'称号':'真名')+'の読み：/'+statEsc(q.reading)+'/<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':q.system==='nevra'?'<small>' +(q.kind==='title'?'称号':'真名')+'の読み：'+statEsc(q.reading)+(q.kana||window.CHANT?.NEVRA.read(q.reading)?'（'+statEsc(q.kana||window.CHANT.NEVRA.read(q.reading))+'）':'')+'<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':'');};
+const enemyNameDetails=n=>{const q=D.nameScript(n);return languageLabel(q.system)+(q.system==='outer'?'<small>音の目安：'+statEsc(q.kana)+' /'+statEsc(q.reading)+'/</small><small>便宜上の意味：'+statEsc(q.meaning)+'（置き字は発音しない）</small>'+(q.etymology?'<small>語源：'+statEsc(q.etymology)+'</small>':'') :q.system==='mirror'?'<small><span class="mirror-glyph">'+statEsc(q.glyph)+'</span><br>'+(q.kind==='title'?'称号':'真名')+'の読み：/'+statEsc(q.reading)+'/<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':q.system==='nevra'?'<small>' +(q.kind==='common'?'<span class="nev">'+statEsc(q.glyph)+'</span><br>ネヴラ語名':q.kind==='title'?'称号':'真名')+'の読み：'+statEsc(q.reading)+(q.kana||window.CHANT?.NEVRA.read(q.reading)?'（'+statEsc(q.kana||window.CHANT.NEVRA.read(q.reading))+'）':'')+'<br>意味：'+statEsc(q.meaning)+'<br>通称：'+statEsc(n)+'</small>':'');};
 const enemyDevName=n=>{const q=D.nameScript(n);return q.system?q.glyph+' ／ '+n:n;};
 
 const fmtStat = v => Math.round(Number.isFinite(v) ? v : 0).toLocaleString('ja-JP');
@@ -989,7 +989,7 @@ const RITA_NOTE = {
 // 表記の設定は図鑑のみ。通常／DEVの設定領域は従来どおり分離し、全セーブで共通。
 const dexTranslated = () => set.dexTranslated === true;
 const dexName = x => dexTranslated()&&x.plain!==undefined?x.plain:x.n;
-const dexEnemyName = n => dexTranslated()&&D.nameScript(n).system?statEsc(n):enemyName(n);
+const dexEnemyName = n => dexTranslated()&&D.nameScript(n).system?statEsc(n):enemyName(n,true);
 const dexNameSwitch = id => `<div class="dex-name-switch"><span>名前の表記</span><button class="btn" id="${id}" type="button" aria-label="翻訳表示" aria-pressed="${dexTranslated()}">${dexTranslated()?'翻訳':'通常表記'} <span aria-hidden="true">⇄</span></button></div>`;
 function toggleDexTranslation(){set.dexTranslated=!dexTranslated();write(K.set,set);}
 const dexIonSpelling = young => {const g=young?D.ION_YOUNG_GLYPHS:D.ION_GLYPHS;return languageLabel('outer')+'<small>名前の読み：イオン<br><span class="outer-glyph">'+statEsc(g)+'</span><br>発音：'+statEsc(D.outerRead(g).reading)+'</small>';};
@@ -997,7 +997,7 @@ const dexCharSpell = c => {if(c.id==='ion')return dexIonSpelling(false);const q=
 const ritaDiary = k => '<section class="dex-observation rita-diary"><b>リタの手記</b><p>'+RITA_NOTE[k]+'</p></section>';
 function dexTabs(){
   const diary = k => D.EN_FLAVOR[k] ? '<section class="dex-observation"><b>'+(C.charUnlocked(meta,'ion')?'イオンの観察日記':'観察日記')+'</b><p>'+D.EN_FLAVOR[k]+'</p></section>' : '';
-  const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], el = k => D.BALLS[k].name + (D.BALLS[k].notama ? '' : '玉'), it = (k, im, n, t, o, plain) => {const q=D.nameScript(n);return {k,im,n:q.system?enemyName(n):n,plain:q.system?statEsc(n):plain,t:(q.system?enemyNameDetails(n):'')+diary(k)+(t||''),ok:o===undefined?has(k):all||o};};
+  const z = meta.z || {}, all = DEV && dev.dex, has = k => all || !!z[k], el = k => D.BALLS[k].name + (D.BALLS[k].notama ? '' : '玉'), it = (k, im, n, t, o, plain) => {const q=D.nameScript(n);return {k,im,n:q.system?enemyName(n,true):n,plain:q.system?statEsc(n):plain,t:(q.system?enemyNameDetails(n):'')+diary(k)+(t||''),ok:o===undefined?has(k):all||o};};
   // 共通敵の所属範囲からも、まだ出会っていない世界名を明かさない。
   const mirrorKnown = all || Object.keys(z).some(k => z[k] && (k.startsWith('en_mirror_') || (D.ELITE_C.mirror || []).some(e => k === 'el_'+e.id) || D.BL.mirror.flat().some(e => k === e.img) || D.specialFinalBosses('mirror').some(e => k === e.img)));
   const commonRange = mirrorKnown ? '（森～鏡）' : '', commonDetail = mirrorKnown ? '森～鏡・' : '';

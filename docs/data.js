@@ -1200,6 +1200,13 @@ const NEVRA_TRUE_NAMES={
  'つぼの魔法使い':['nəm tæl','つぼの取り引き'],
  '霜の見習い':['khai ɬen','氷に文字を記す者'],
  'ガラス職人':['ish sæl','鏡を磨く者'],
+ // Antedating any individual title: everyday celestial/species nouns used in the astronomy of Nevrā.
+ // Keep these common names in the encyclopedia; combat continues using the familiar Japanese label.
+ '黒い星':['esh bøsh','黒い星','common'],
+ '化石の星座':['tæŋ na dren','化石の星座','common'],
+ '黒いほうき星':['ɬæru bøsh','黒いほうき星','common'],
+ '星座の獣':['gɯr na tæŋ','星座の獣','common'],
+ '十二星座の獣':['gɯr na tæŋ pæz','十二星座の獣','common'],
 };
 // Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
 const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep æ ø ə ɯ ŋ ɬ'.split(' ');
