@@ -141,14 +141,17 @@ function chantOf(name, kind, course, gim,phase=1){
 }
 let mirrorOk=false;try{document.fonts.load('40px MirrorNevra','\uE140').then(f=>{mirrorOk=f.length>0;}).catch(()=>{});}catch(e){}
 let ok = false; try { document.fonts.load('40px Nevra', '\uE100').then(f => { ok = f.length > 0; }).catch(() => {}); } catch (e) {} /* 読めないときはローマ字 */
-const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ・祈願／誓願',en:'複数（-en）／我ら（古い集合的呼びかけ）',na:'〜の／と',du:'〜の中に／場所',ne:'否定',ves:'呪い・誓いの拘束',velin:'眠り（名詞）',vel:'眠る',veir:'解き放つ',suul:'凍てつく、凍らせる',shel:'冷たい',zura:'赤い、灼けた',mi:'わたし（単数）',ti:'あなた（単数）',sa:'その者（第三人称単数）',sær:'水',hal:'家、住まい',fena:'友、親しい人',dær:'食物、食事',pøt:'道、通り道',nɯra:'日、昼',zəŋ:'夜',tæl:'取り引き、交換',ɬen:'文字を書く、記録する',məl:'見る、気づく',dar:'与える、渡す',næv:'話す、ことば',ta:'目的格（-ta）',ri:'与格（-ri）',ki:'道具格（-ki）',va:'進行相（-va）',tu:'完結相（-tu）',il:'過去（-il）',ir:'未来（-ir）',ha:'疑問（文末）',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間',læm:'花、花弁',bær:'宝石、磨いた結晶',shør:'蛇',khəŋ:'風、吹き流す風',møra:'光、照り映える光',tɯn:'残り火、灰の中の火',sɯl:'炉、鍛錬の火床',kæm:'面、仮面',gæra:'儀礼、祈り',ɬor:'司祭、儀礼を司る者',døɬ:'鐘、鳴り物',nəm:'つぼ、焼き物の器',sæl:'磨く、つやを出す'};
+const NEVRA_LEXICON = {nash:'根の底',thal:'石',umer:'砂',khai:'氷',zar:'炎',esh:'星',ish:'鏡',mira:'命',ora:'核',neth:'影',meni:'小さい',vael:'大いなる',neri:'古い',thur:'静かな',ren:'巡る',mel:'返す',vor:'虚ろになる',hara:'集まる',sha:'降る',orva:'目覚める',leth:'鎮まる',khel:'裂ける',rakh:'縛る',drun:'崩れる',ka:'命令・呼びかけ・祈願／誓願',en:'複数（-en）／我ら（古い集合的呼びかけ）',na:'〜の／と',du:'〜の中に／場所',ne:'否定',ves:'呪い・誓いの拘束',velin:'眠り（名詞）',vel:'眠る',veir:'解き放つ',suul:'凍てつく、凍らせる',shel:'冷たい',zura:'赤い、灼けた',mi:'わたし（単数）',ti:'あなた（単数）',sa:'その者（第三人称単数）',sær:'水',hal:'家、住まい',fena:'友、親しい人',dær:'食物、食事',pøt:'道、通り道',nɯra:'日、昼',zəŋ:'夜',tæl:'取り引き、交換',ɬen:'文字を書く、記録する',məl:'見る、気づく',dar:'与える、渡す',næv:'話す、ことば',ta:'目的格（-ta）',ri:'与格（-ri）',ki:'道具格（-ki）',va:'進行相（-va）',tu:'完結相（-tu）',il:'過去（-il）',ir:'未来（-ir）',ha:'疑問（文末）',ŋær:'刻まれた運命',søl:'円環の結界',mər:'消えぬ残響',kɯl:'閉ざされた深層',ɬæŋ:'聖なる羽音',vøŋ:'流転する相',ɬə:'禁じられた境界',rɯŋ:'忘れられた時間',læm:'花、花弁',bær:'宝石、磨いた結晶',shør:'蛇',khəŋ:'風、吹き流す風',møra:'光、照り映える光',tɯn:'残り火、灰の中の火',sɯl:'炉、鍛錬の火床',kæm:'面、仮面',gæra:'儀礼、祈り',ɬor:'司祭、儀礼を司る者',døɬ:'鐘、鳴り物',nəm:'つぼ、焼き物の器',sæl:'磨く、つやを出す',
+ // Everyday celestial vocabulary: existing esh (星), neth (影), nɯra (日・昼) remain distinct.
+ bøsh:'黒い、暗い（形容詞）',tæŋ:'星座（名詞）',yɯl:'月（天体）',səvər:'太陽（天体）',
+ ɬæru:'ほうき星、彗星',dren:'化石',gɯr:'獣',pæz:'十二（数詞）',sæŋ:'衛星',tɯra:'惑星',dɯr:'呼ぶ、呼び寄せる',sæɬ:'羊飼い',vesh:'明滅する、またたく',vɯr:'王、群れの長',ɬuŋ:'クジラ',græm:'竜',fæl:'鳥',sər:'うさぎ',vesu:'星雲',mæl:'クラゲ',ɬim:'なめくじ',dæŋ:'果実',mɯr:'眼',ræn:'鹿',fɯsh:'蛾',thar:'翼',kɯm:'骨',thalæn:'像、石像',sɯm:'塩',dɯm:'沈んだ',shæl:'精霊、化身',vɯm:'棺',moɬ:'魚',shelən:'オーロラ',lɯm:'ひとだま',sæn:'雪',sænɯr:'雪崩',bɯr:'心臓',zær:'溶岩',sɯk:'硫黄',dɯv:'煙',dɯn:'くず、細かな破片',sor:'雲',nør:'形のない'};
 
 // Reconstructed everyday grammar. Attested older chants remain immutable; new syntax fills gaps rather than rewriting them.
 const NEVRA_GRAMMAR={
  origin:'鏡の崩壊以前、森・砂の地・洞窟を結ぶ交易路の集落で暮らしていた諸族の自然言語。家族の会話、交換、治療、契約を担った。離散後は地方語に分かれたが、古い書物と祭文に共通語の姿が残った。',
  phonology:'9母音・22子音。音節は原則 (C)(C)V(V)(C)。初頭の二子音は主に破裂音＋流音、例えば drun。語末は鼻音・流音・一部の摩擦/閉鎖音。ai、ei は二重母音、ae は別母音の連続。同一母音の連続は長母音。語根の後ろから2番目の音節に主強勢、単音節語はその音節。接辞は通常、語根の強勢を動かさない。',
  morphology:'膠着的。名詞句は語幹／修飾句＋複数 -en＋格。主語は無標、目的格 -ta、受け手 -ri、道具格 -ki。動詞は 語幹＋相（-va 進行、-tu 完結）＋時制（-il 過去、-ir 未来、無標 非過去）。名詞の性・冠詞・動詞の人称変化はない。',
- syntax:'普通の文は主語–目的語–動詞（SOV）。名詞の後に形容詞を置く。A na B は「BのA」、または「AとB」。場所は名詞句＋du、否定 ne は動詞の前。疑問 ha、命令／祈願 ka は文末。',
+ syntax:'普通の文は主語–目的語–動詞（SOV）。名詞の後に形容詞・数量を置く（星座 十二のように）。A na B は「BのA」、または「AとB」。場所は名詞句＋du、否定 ne は動詞の前。疑問 ha、命令／祈願 ka は文末。',
  register:'日常語は時制・格・人称を使う。儀礼語では呼びかけの名詞、動詞、ka を残し、格や時制や主語をしばしば省略する。mi ... ka は自身の誓願、en は我らの集団的な呼びかけ。',
  writing:'初期の木札の短い切り目は、紙や布に筆を走らせる書記法へ移行した。低い接続線で語内の文字を連ね、語間を空ける。似た字には後世の書記が補助点と短線を加え、32符号の区別が確立した。補助点は音や魔力を足す記号ではなく字形の一部。',
  pronouns:[{form:'mi',meaning:'わたし'},{form:'ti',meaning:'あなた'},{form:'sa',meaning:'その者'},{form:'mi-en',meaning:'わたしたち'},{form:'ti-en',meaning:'あなたたち'},{form:'sa-en',meaning:'その者たち'},{form:'en',meaning:'我ら（古い集合的呼びかけ）'}],
@@ -163,6 +166,13 @@ const NEVRA_GRAMMAR={
   {text:'ti hal du vel ha',meaning:'あなたは家で眠るのか。',gloss:'あなた 家 場所 眠る 疑問',register:'日常'},
   {text:'fena na mi',meaning:'私の友。',gloss:'友 連体 私',register:'名詞句'},
   {text:'esh meni-en',meaning:'小さな星々。',gloss:'星 小さい-複数',register:'名詞句'},
+  {text:'esh bøsh',meaning:'黒い星。',gloss:'星 黒い',register:'名詞句・天体'},
+  {text:'tæŋ na dren',meaning:'化石の星座。',gloss:'星座 連体 化石',register:'名詞句・天体'},
+  {text:'gɯr na tæŋ pæz',meaning:'十二星座の獣。',gloss:'獣 連体 星座 十二',register:'名詞句・種族'},
+  {text:'mi yɯl-ta məl',meaning:'私は月を見る。',gloss:'私 月-目的格 見る',register:'日常'},
+  {text:'sa səvər-ta məl',meaning:'その者は太陽を見る。',gloss:'その者 太陽-目的格 見る',register:'日常'},
+  {text:'ɬæru bøsh',meaning:'黒いほうき星。',gloss:'ほうき星 黒い',register:'名詞句・天体'},
+
   {text:'mira hara ka',meaning:'命よ、集まれ。',gloss:'命 集まる 祈願',register:'儀礼・既存'},
   {text:'mira ne vor ka',meaning:'命よ、消えるな。',gloss:'命 否定 消える 祈願',register:'儀礼・既存'},
   {text:'mi ne vor ka',meaning:'我は決して消えぬ。',gloss:'私 否定 消える 誓願',register:'儀礼・既存'},

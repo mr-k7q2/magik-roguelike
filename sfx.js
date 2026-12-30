@@ -2,7 +2,7 @@
 // 効果音。音のファイルは使わず、その場で波形を組み立てて鳴らす（軽い・著作権の心配がない）
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
-  let ac = null, out = null, sm = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
+  let ac = null, out = null, sm = null, liveLimiter = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
   const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'descend2', 'descend3', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
   let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .38, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
@@ -12,7 +12,7 @@
   let CURVE = null; const lim = a => { if (!CURVE) { CURVE = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, m = Math.abs(x); CURVE[i] = m <= .8 ? x : Math.sign(x) * (.8 + .18 * Math.tanh((m - .8) / .18)); } } const w = a.createWaveShaper(); w.curve = CURVE; w.connect(a.destination); return w; };
   function ctx(){
     if (ac) return ac; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-    ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = ac.createGain(); out.gain.value = .8 * VOL; out.connect(c); c.connect(lim(ac)); sm = ac.createGain(); sm.gain.value = 1; sm.connect(out); return ac;
+    ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = ac.createGain(); out.gain.value = .8 * VOL; out.connect(c); c.connect(liveLimiter=lim(ac)); sm = ac.createGain(); sm.gain.value = 1; sm.connect(out); return ac;
   }
   // 音の部品。a=AudioContext, o=つなぐ先, t=鳴らす時刻
   function tone(a, o, t, f, d, {type = 'sine', v = .3, to = 0, at = .004, q = 0} = {}){
@@ -176,5 +176,7 @@
   // 音の見本を1本のwavにする（確認用）。list = [[名前, 秒, {n}], ...]
   async function render(list){ const L = list.reduce((s, x) => Math.max(s, x[1] + 1.4), 0), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(1, Math.ceil(44100 * L), 44100), o = a.createGain(); o.gain.value = .8; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; o.connect(c); c.connect(lim(a)); for (const [k, t, p] of list) S[k](a, o, t, p || {}); return (await a.startRendering()).getChannelData(0); }
   const vol = v => { VOL = Math.max(0, Math.min(1, +v || 0)); if (out) out.gain.value = .8 * VOL; }; // 効果音の音量（0〜1）
-  window.SFX = {on: true, n: 0, play, render, ctx, vol, elNames: Object.keys(EL), get volume(){ return VOL; }, names: Object.keys(S)};
+  // Separate BGM and SE volume chains meet here only for the final peak safety ceiling.
+  const mixDestination=a=>a===ac&&liveLimiter?liveLimiter:a.destination;
+  window.SFX = {mixDestination,on: true, n: 0, play, render, ctx, vol, elNames: Object.keys(EL), get volume(){ return VOL; }, names: Object.keys(S)};
 })();

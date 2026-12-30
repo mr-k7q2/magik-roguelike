@@ -130,6 +130,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 深い層の専用の景色: 横いっぱい、縦にくり返す */
 .deepmap{position:absolute;inset:0;background-size:100% auto;background-repeat:repeat-y;background-position:top center}
+/* Overworld is a continuous environment, not mirrored islands. Keep its first-layer artwork tied to the viewport while the route scrolls. Its deeper layers use the existing tall scene once. */
+.mapscroll.overworld.single-scene{background-size:cover;background-repeat:no-repeat;background-position:center center;background-attachment:scroll}
+.mapscroll.overworld .deepmap{background-size:cover;background-repeat:no-repeat;background-position:center center}
 
 /* できごとの専用の場面: 少し縦に広く、主役のいる上を見せる。隠しイベントはゆっくり明滅 */
 .scene.evs>img.bg{aspect-ratio:1.9;object-position:center 22%}
@@ -292,23 +295,24 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit .logo.logoF img{display:block;width:min(48vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2));height:auto;aspect-ratio:1220/820}
 @media(orientation:landscape){.title.rit .logo.logoF img{width:min(30vw,48vh,360px)}}
 
-/* タイトルのカメラを固定する。開始時も背景・人物・砂塵の倍率は1。 */
+/* 入場のカメラ: 景色・キャラ・前景の砂ぼこりを、同じ軸（鏡の中心）で同じ倍率に寄せる */
 .title.rit .rbg{transform:none}
-.scene-c .cworld,.title.rit #rfx,.title.rit .cast,.title.rit #rfg{transform:scale(1);transform-origin:50% 50%}
-#wflash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;background:#f3e5d1}
+.scene-c .cworld,.title.rit #rfx,.title.rit .cast,.title.rit #rfg{transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
+#wflash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;background:radial-gradient(circle at 70% 30%,#fffaf0,#fff1d6 55%,#f4dcb8)}
 @media(prefers-reduced-motion:reduce){#wflash{display:none}}
 .title.rit .cast span img.ghost{position:absolute;left:50%;bottom:0;width:auto;transform:translateX(-50%);animation:none!important;pointer-events:none}
 
 /* 鏡の光はキャラの前に（後ろにあると、床と足の間だけ明るくなって浮いて見える。春さん 2026-12-28） */
-.title.rit .clight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;transform:scale(1);transform-origin:50% 50%}
+.title.rit .clight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
 .title.rit .clight .choly{opacity:calc(.6 + var(--pulse,0)*.12)}
 
 /* 鏡のまわりの雲の渦は、キャラより前に（2人がもやの下＝奥になる。春さん 2026-12-28「レイヤーを下に」） */
-.title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(1);transform-origin:50% 50%}
+.title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
 
-/* 画面切替は均一な淡い紙色のフェードだけ。嵐と鏡の光は最後まで同じ位置。 */
-.title.rit .cmist{opacity:.82}.title.rit .clight,.title.rit #rfg{opacity:1}
-.title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 既存の描画レイヤーは維持 */
+/* 入場: 寄るにつれて消す（チカチカしないように。2026-12-28 実機の動画で確認） */
+.title.rit .cmist{opacity:calc(.82 * var(--fade,1))}.title.rit .clight{opacity:var(--fade,1)}.title.rit #rfg{opacity:var(--fade,1)}
+#wflash{background:radial-gradient(circle at 70% 30%,#fffaf0,#fff3dc 60%,#fbe9cc)}
+.title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 寄るとき、描き直さずに絵をそのまま大きくする */
 
 /* コースクリア: 認識している各キャラ（戦闘・選択画面と共通素材）で集合絵を組む。 */
 .victory-party{height:clamp(242px,38vh,380px);isolation:isolate;margin:2px auto 6px;width:100%;max-width:640px;border-radius:24px;background:radial-gradient(ellipse at 50% 48%,#fff9e0 0%,#ffe6a2 39%,#ecc394 75%,#d7a67d 100%);overflow:hidden;border:2px solid #e5b56f;box-shadow:inset 0 2px 18px #fff7d9,0 4px 0 #b48655}
@@ -976,11 +980,110 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .abyss-intro{line-height:1.55}
 .abyss-prize{border-color:#a477a6}
 
-/* 非対称の空の裂け目には、旧鏡の円形の渦や後光を重ねない。
-   遠近の雲・砂塵・既存の人物アンカーは共通のまま。 */
+/* 空の裂け目は鏡ではない。円形の波紋・雲の渦や後光は重ねず、既存の飛び込みカメラを開口へ寄せる。 */
 .title.rit.title-nevra-rift .cswirl,.title.rit.title-nevra-rift .choly::before{display:none}
 .title.rit.title-nevra-rift .choly{opacity:.26}
 @keyframes skyRiftIn{from{opacity:0}to{opacity:1}}
 .title.rit.scene-ground.title-nevra-rift .cgate{animation:skyRiftIn 1.2s ease-out both}
 .title.rit.scene-ground.title-nevra-rift.c-soft .cgate{animation:none!important}
 @media(prefers-reduced-motion:reduce){.title.rit.scene-ground.title-nevra-rift .cgate{animation:none!important}}
+
+/* Independent, scroll-safe detail popups. Detail text is never expanded in the list. */
+.detail-slot{display:flex;align-items:center;justify-content:flex-end;min-width:0;min-height:44px}
+.detail-trigger,.dex-detail-btn{font-weight:700;font-size:14px;line-height:1.25;min-height:44px;min-width:52px;padding:7px 9px;border:1px solid #a98b70;border-radius:12px;color:#614b38;background:var(--paper);background-image:var(--clay-surface);box-shadow:var(--clay-panel);cursor:pointer;touch-action:manipulation;white-space:normal}
+.detail-trigger:focus-visible,.dex-detail-btn:focus-visible,.detail-close:focus-visible{outline:2px solid #7a5434;outline-offset:2px}
+.detail-overlay{position:fixed;inset:0;z-index:80;display:flex;justify-content:center;align-items:center;padding:14px;background:rgba(45,30,25,.72)}
+.detail-overlay .detail-dialog{display:flex;flex-direction:column;gap:0;width:min(480px,100%);max-height:calc(100dvh - 28px);min-height:0;overflow:hidden;padding:14px 16px 16px}
+.detail-head{flex:0 0 auto;gap:8px;margin:0 0 10px}.detail-head h1{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.detail-close{flex:0 0 44px;min-width:44px;min-height:44px}
+.detail-body{overflow:auto;overscroll-behavior:contain;min-height:0;line-height:1.65;white-space:normal;overflow-wrap:anywhere;padding-right:2px;scrollbar-color:#b48c67 #e9cfab;scrollbar-width:thin}
+.detail-body p{margin:.35em 0 .75em}.detail-body .orb-detail{align-items:flex-start}.detail-body .orb-detail>div{min-width:0}
+.card-wrap,.omen-card-wrap,.room-color-wrap{min-width:0;border-radius:16px;background:var(--paper);background-image:var(--clay-surface);box-shadow:var(--clay-panel);padding:3px}
+.card-wrap>.detail-slot,.omen-card-wrap>.detail-slot{padding:0 4px}
+.card-wrap>.card{min-width:0}
+.card-wrap .detail-trigger{min-height:44px}
+.busy .detail-trigger{pointer-events:none;opacity:.45}
+.omen-card-wrap .omen-card{min-height:76px;padding:8px;gap:8px}
+.omen-card-wrap .omen-card>img{width:52px;height:52px}
+.room-color-wrap{display:flex;flex-direction:column;gap:2px}.room-color-wrap>.btn{flex:1}.room-color-wrap>.detail-slot{justify-content:center}
+.dx>.dex-detail-btn{width:100%;flex:none;margin-top:auto;padding:5px}
+.dx{min-height:142px}.dx b{overflow-wrap:anywhere}
+.item>.detail-slot,.item>div>.detail-slot{justify-content:flex-end}
+.owned-heading{margin:0!important}
+.owned-orbs{gap:3px}
+.owned-orbs .owned-orb{display:grid!important;grid-template-columns:34px minmax(0,1fr) 54px;gap:6px;align-items:center;min-height:56px;padding:4px 6px;border-radius:10px}
+.owned-orbs .owned-orb>img{width:34px;height:34px;object-fit:contain}
+.owned-orb-copy{min-width:0;display:grid;gap:1px}
+.owned-orb-copy>b{font-size:14px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:35px}
+.owned-orb-copy>.owned-orb-meta{font-size:12px;line-height:1.2;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:29px;overflow-wrap:anywhere}
+.owned-orb>.detail-slot{height:44px;min-height:44px;align-self:center;justify-content:center}
+.owned-orb .detail-trigger{padding:5px 7px;min-width:52px}
+#modal .box:has(.owned-orbs){gap:8px}
+.ball-wrap{height:132px;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) 44px;gap:0;border-radius:16px;background:var(--paper);background-image:var(--clay-surface);box-shadow:var(--clay-panel);overflow:hidden}
+.ball-wrap>.ball{width:100%;height:100%;min-width:0;min-height:0;padding:18px 3px 2px;border:2px solid var(--line);border-radius:14px 14px 4px 4px;box-shadow:none;gap:0;overflow:hidden;justify-content:flex-start}
+.ball-wrap>.ball.sel{border-color:var(--red);background:#f5d7ad}
+.ball-wrap>.ball .lv{top:3px;left:3px;font-size:10.5px;padding:1px 4px;line-height:1.2;white-space:nowrap}
+.ball-wrap>.ball .mk{top:3px;right:3px;font-size:10px;padding:1px 4px;line-height:1.2}
+.ball-wrap>.ball .bim{height:41px;min-height:41px;width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px}
+.ball-wrap>.ball .bim img{height:32px;width:32px;max-width:100%;object-fit:contain;flex:none}
+.ball-wrap>.ball .dots{height:8px;margin:0;gap:2px}.ball-wrap>.ball .dots s{width:8px;height:8px;border-width:1px}
+.ball-wrap>.ball b{min-height:28px;max-height:28px;overflow:hidden;font-size:12px;line-height:14px;text-wrap:wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.ball-wrap>.detail-slot{justify-content:center;height:44px;min-height:44px}.ball-wrap>.detail-slot>.detail-trigger{border:0;background:transparent;box-shadow:none;width:100%;height:44px}
+.balls:has(.ball-wrap){grid-auto-rows:132px;gap:5px}
+.balls:has(.ball-wrap)>.ball.none{height:132px;min-height:0;align-items:center;justify-content:center}
+.fusion-mix{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1.25fr);gap:3px;align-items:stretch;height:150px;min-height:150px;padding:5px;overflow:hidden}
+.fusion-mix .fusion-sign{align-self:center;font-size:17px;line-height:1;text-align:center}
+.fusion-cell{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;overflow:hidden}
+.fusion-cell.fusion-out{justify-content:flex-start}
+.fusion-cell img{height:35px;width:35px;max-width:100%;object-fit:contain;flex:none}
+.fusion-mix .fusion-cell b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:0;max-height:28px;font-size:12px;line-height:14px;overflow-wrap:anywhere}
+.fusion-cell small{font-size:11px;line-height:13px;color:var(--soft);overflow-wrap:anywhere}
+.fusion-preview{width:100%;height:96px;min-height:96px;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;overflow:hidden;gap:0;position:relative}
+.fusion-preview .fusion-preview-art{display:flex;height:37px;min-height:37px;align-items:center;justify-content:center;position:relative;width:100%}
+.fusion-preview .fusion-preview-art .dots{position:absolute;top:0;right:0;display:flex;gap:1px;justify-content:flex-end}
+.fusion-preview .fusion-preview-art .dots s{width:7px;height:7px;border-width:1px}
+.fusion-preview .fusion-evolution{color:#8a372b;font-weight:900}
+.fusion-out>.detail-slot{height:44px;min-height:44px;width:100%;justify-content:center}
+.fusion-out>.detail-slot .detail-trigger{width:100%;height:44px;padding:5px}
+.fusion-empty{justify-content:center;color:var(--soft)}
+.fusion-options{min-height:44px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:3px}
+.fusion-options>.detail-slot{justify-content:flex-start}
+.fusion-cost{font-size:12px;line-height:1.25;color:var(--soft)}
+#modal .box:has(.fusion-grid){gap:6px}
+#modal .box:has(.fusion-grid) .inspect-hint{margin:0;font-size:12px}
+@media(max-width:370px){.owned-orbs .owned-orb{grid-template-columns:30px minmax(0,1fr) 52px;padding:3px 5px;gap:4px}.owned-orbs .owned-orb>img{width:30px;height:30px}.fusion-mix{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr) 12px minmax(0,1.25fr);gap:2px;padding:4px}.ball-wrap>.ball .lv{font-size:10px}.ball-wrap>.ball .mk{font-size:9px}}
+
+/* Approved integrated clay backdrop: a single painted opening, no separate gate or backlight.
+   Keep moving storm layers on the left, feathering them into the painted sky before the opening.
+   The portrait image and cast continue sharing --ground-fit; no independent cropping. */
+.title.rit.scene-ground.title-nevra-integrated .rbg img{filter:none}
+.title.rit.title-nevra-integrated .cgate,.title.rit.title-nevra-integrated .clight,.title.rit.title-nevra-integrated .ccloud-light{display:none}
+.title.rit.title-nevra-integrated .ccloud-dark{opacity:.16;mask-image:linear-gradient(90deg,#000 35%,transparent 92%)}
+.title.rit.title-nevra-integrated .clay-storm{position:absolute;inset:0;pointer-events:none;mask-image:linear-gradient(90deg,#000 0%,#000 28%,transparent 59%)}
+.title.rit.title-nevra-integrated .cband{opacity:.14}
+.title.rit.title-nevra-integrated .cb-mid{opacity:.12}
+
+
+/* A boss's residual curse: existing sculpted clay clouds drift around the character
+   before the three burdens emerge. No procedural glyphs, diagram or impact rings. */
+.hex-curse-page{position:relative;min-height:calc(100dvh - 40px);padding:14px 0 22px;overflow:hidden;color:#f7dfcb;background:linear-gradient(155deg,#3a272e,#231b23 62%,#35232c)}
+.hex-residue{position:relative;height:clamp(120px,25dvh,220px);overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#34222d,#1c151d)}
+.hex-residue-hero{position:absolute;width:auto;height:90%;bottom:2%;left:50%;transform:translateX(-50%);filter:drop-shadow(0 14px 15px #100d13) brightness(.72) saturate(.65)}
+.hex-fog{position:absolute;max-width:none;width:112%;height:auto;pointer-events:none;object-fit:contain}
+.hex-fog-back{left:-20%;top:-22%;filter:brightness(.48) saturate(.72) drop-shadow(0 9px 19px #1c101e);animation:hex-fog-drift .95s ease-out both}
+.hex-fog-front{right:-17%;bottom:-38%;filter:brightness(.45) saturate(.55) drop-shadow(0 2px 28px #1a1020);animation:hex-fog-sweep 1.15s ease-out both}
+.hex-curse-content{position:relative;z-index:1;padding:10px 12px 16px;text-align:center;animation:hex-curse-reveal .45s .85s both}
+.hex-curse-content h1{font-size:1.45rem;color:#f5d9c4;margin:0;text-shadow:0 3px 9px #0c070b}
+.hex-curse-content .say{color:#f5d9c4;margin:7px 0 10px}
+.hex-choice-list{display:grid;gap:9px}
+.hex-choice{width:100%;text-align:left;border:1px solid #946783;border-radius:15px;padding:0;background:#f1dec7;color:#3a2527;box-shadow:0 4px 0 #78566b;cursor:pointer}
+.hex-choice:active{transform:translateY(2px);box-shadow:0 2px 0 #78566b}.hex-choice:focus-visible{outline:3px solid #d9b7e0;outline-offset:3px}
+.hex-choice .item{margin:0;gap:8px;align-items:center;border:none;background:none;box-shadow:none}
+.hex-choice .item img{width:58px;height:58px;object-fit:contain}
+.hex-choice .item>div{flex:1;min-width:0}.hex-choice .item b{display:block;margin-bottom:3px}
+.hex-choice .item .gb{display:block;text-align:left;line-height:1.4;font-size:.82rem}
+.hex-curse-quiet .hex-fog,.hex-curse-quiet .hex-curse-content{animation:none}
+@keyframes hex-fog-drift{from{transform:translate(-15%,-13%) scale(1.22);opacity:1}to{transform:translate(5%,4%) scale(1);opacity:.83}}
+@keyframes hex-fog-sweep{from{transform:translate(3%,24%) scale(1.4);opacity:.2}45%{opacity:1}to{transform:translate(-8%,0) scale(1.11);opacity:.9}}
+@keyframes hex-curse-reveal{from{opacity:0;visibility:hidden;transform:translateY(9px)}to{opacity:1;visibility:visible;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.hex-fog,.hex-curse-content{animation:none}}

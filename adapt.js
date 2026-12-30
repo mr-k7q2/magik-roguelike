@@ -10,7 +10,7 @@
   let ac = null, out = null, buf = {}, sb = {}, src = [], t0 = 0, song = null, mode = 'explore', want = 'explore', wantT = 0, lastSw = -99, duckG = null, lastSe = {};
   const ext = () => { const a = document.createElement('audio'); return a.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'm4a'; };
   function ctx(){ if (ac) return ac; ac = window.SFX && SFX.ctx ? SFX.ctx() : new (window.AudioContext || window.webkitAudioContext)(); if (!ac) return null;
-    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15; lim.connect(ac.destination);
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15; lim.connect(window.SFX?.mixDestination?.(ac)||ac.destination);
     duckG = ac.createGain(); duckG.connect(lim); out = ac.createGain(); out.gain.value = ADAPT.vol * .7; out.connect(duckG); return ac; }
   async function load(url){ const r = await fetch(url); if (!r.ok) throw new Error(url); return ac.decodeAudioData(await r.arrayBuffer()); }
   async function get(path){ const e = ext(); try { return await load(`${path}.${e}`); } catch (_) { return load(`${path}.${e === 'ogg' ? 'm4a' : 'ogg'}`); } }
@@ -29,7 +29,7 @@
     const k = Math.ceil((now - t0) / BAR + .001), at = t0 + k * BAR, len = BAR * (m === 'boss' || m === 'combo' || m.startsWith('awaken') ? .5 : 1); mode = m; lastSw = now; ADAPT.switches = (ADAPT.switches || 0) + 1;
     src.forEach((s, i) => { const g = s.__gain; if (!g) return; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, at); g.gain.linearRampToValueAtTime(MIX[m][i], at + len); }); }
   function se(k, o = {}){ const a = ac || ctx(); if (!a || !sb[k] || !(window.SFX && SFX.on)) return false; const now = a.currentTime; if (now - (lastSe[k] || 0) < .045) return true; lastSe[k] = now;
-    const s = a.createBufferSource(); s.buffer = sb[k]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * .02; const g = a.createGain(); g.gain.value = (o.v || 1) * (window.SFX ? SFX.volume : .8); s.connect(g); g.connect(a.destination); s.start(now); /* 効果音はダッキングの外。すぐ鳴らす */ if (o.duck) duck(o.duck); return true; }
+    const s = a.createBufferSource(); s.buffer = sb[k]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * .02; const g = a.createGain(); g.gain.value = (o.v || 1) * (window.SFX ? SFX.volume : .8); s.connect(g); g.connect(window.SFX?.mixDestination?.(a)||a.destination); s.start(now); /* 効果音はダッキングの外。すぐ鳴らす */ if (o.duck) duck(o.duck); return true; }
   function duck(sec){ if (!duckG || !ac) return; const g = duckG.gain, now = ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(.62, now + .03); g.linearRampToValueAtTime(1, now + .03 + sec); } // 約-4dB
   // 演出用の拍: beat=何拍目, bar=何小節目, f=拍の中の位置(0〜1)
   function phase(){ if (!src.length || !ac || ac.currentTime < t0) return null; const t = ac.currentTime - t0, b = t / BEAT; return {beat: Math.floor(b), bar: Math.floor(b / 4), f: b % 1, bf: (b / 4) % 1, mode}; }
