@@ -20,7 +20,7 @@ const advance=n=>{for(let i=0;i<n;i++)Bt.tick(1/60)};
 async function init(co,layer=1,hard=false,kind='battle',bossKey=null){
  const r=C.newRun(co,14,hard);r.layer=layer;r.char='';r.balls=[C.mk('fire',2,r)];if(hard&&co==='overworld')r.ascension=D.ASCENSION.map(q=>q.id);
  seen=new Set();await Bt.start({run:r,node:{type:kind,r:kind==='boss'?8:2},P:C.derive(r),seed:8,combatSeed:21,big:0,bossKey,set:{auto:false,soft:process.env.SOFT==='1',shake:false},onEnd:noop,onSeen:k=>seen.add(k)});
- B=Bt.B;B.manual=true;B.god=true;B.state='play';if(kind==='boss')advance(60);
+ B=Bt.B;B.manual=true;B.god=true;if(B.mirrorTrial)require('./mirror_clone_fixture')(Bt,B,C);B.state='play';if(kind==='boss'&&!B.mirrorTrial)advance(60);
  B.t=10;B.st=10;B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.warn=[];B.eb=[];B.hz=[];B.rw=[];B.small=[];B.grw=[];B.q=[];B.fx=[];B.txt=[];B.wT=1e9;B.wave=B.waves.length;B.p.x=4.4;B.p.y=9.0;B.p.inv=0;B.p.svx=B.p.svy=0;B.p.ldx=1;B.p.ldy=0;
  if(kind==='boss'){assert(B.boss);B.en=[B.boss];B.boss.x=7.7;B.boss.y=5.9;}else{B.en=[];B.boss=null;const e=Bt.addEnemy('rush',8.5,3.5);e.hp=e.max=1e6;}
  for(const e of B.en){e.born=3;e.frz=1e6;e.touch=0;e.act=null;e.cd=1e9;e.gOff=1e9;e.wvC=1e9;e.sks=[];}

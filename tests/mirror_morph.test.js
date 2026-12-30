@@ -38,7 +38,7 @@ async function start(course,layer,kind,seed,forced=0){
  const node=run.map.flat().find(n=>n.type===kind)||{type:kind,r:8,id:'test'};
  run.node=node.id;
  await Bt.start({run,node,big:forced,seed,P:C.derive(run),set:{soft:true,auto:false},onEnd:noop});
- const B=Bt.B;B.manual=true;B.god=true;return B;
+ const B=Bt.B;B.manual=true;B.god=true;require('./mirror_clone_fixture')(Bt,B,C);return B;
 }
 (async()=>{
  let simulations=0,removed=0,grown=0,skipped=0,distinct=0,totalCycles=0,countsUp=0,countsDown=0;

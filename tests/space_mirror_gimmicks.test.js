@@ -20,7 +20,7 @@ function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.dra
 async function init(co,hard=false,depth=1,kind='battle'){
  const r=C.newRun(co,14,hard);r.layer=depth;r.char='';r.balls=[C.mk('fire',2,r)];
  await Bt.start({run:r,node:{type:kind,r:kind==='boss'?8:2},P:C.derive(r),seed:8,big:0,set:{auto:false,soft:true,shake:false},onEnd:noop});
- const B=Bt.B;B.manual=true;B.state='play';B.t=B.st=0;B.god=false;
+ const B=Bt.B;B.manual=true;if(B.mirrorTrial)require('./mirror_clone_fixture')(Bt,B,C);B.state='play';B.t=B.st=0;B.god=false;
  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===B.m[0].length-1||y===B.m.length-1?1:0));
  B.warn=[];B.en=[];B.eb=[];B.hz=[];B.rw=[];B.small=[];B.grw=[];B.q=[];B.wT=1e9;B.wave=B.waves.length;B.boss=null;
  B.p.x=3.5;B.p.y=8.5;B.p.inv=0;B.p.shield=false;B.p.ward=0;B.p.orbBarrier=false;B.p.svx=B.p.svy=0;B.p.roll=null;B.p.rollCd=0;B.hp=B.P.maxHp;
