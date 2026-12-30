@@ -69,7 +69,7 @@ const bodyClear=(B,e)=>{
   for(const k of keys){const e=Bt.addEnemy(k,5.5,4.5);assert(Bt.IMG[e.img],e.img);assert(e.hp>0);assert(Number.isFinite(e.spd));}
   Bt.stop();wavesN++;
  }
- assert.equal(seen.size,26,JSON.stringify([...seen]));
+ assert.equal([...seen].filter(k=>k.startsWith('en_')).length,26,JSON.stringify([...seen]));assert(seen.has('sg_ow_morph'),'actual stage encounter also registers independently');
  // Endgame pressure comes from the chosen difficulty, never automatic scaling with unlocked rewards.
  // HP, drops, and enemy-number multipliers still use the existing HARD/ascension settings.
  for(const coId of ['forest','mirror','overworld'])for(const l of depths){
