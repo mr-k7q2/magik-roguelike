@@ -3483,7 +3483,7 @@ function apexGateDamage(e,d){
   return d;
 }
 function hurt(e, d, o = {}){
-  if (e.dead || e.under || B.state==='phaseChange') return;
+  if (e.dead || e.under || B.state==='phaseChange'||B.state==='mirrorFold') return;
   const src = o.src || (o.b && o.b.s && o.b.s.stat) || (o.bomb ? C.bombStat(B.P.bombT) : C.otherStat('unattributed', 'その他・発生元不明', 'ic_bomb'));
   if(pact('venom')&&o.dot&&src.key?.startsWith('ball:'))d*=1.35;
   if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
@@ -3609,7 +3609,7 @@ function mirrorOpeningDraw(q){
 
 function mirrorStartWave(stage){
   const m=B.mirrorTrial;m.stage=stage;m.next=B.t+1.2;m.bombUsed=false;m.bombAt=B.t+8;m.history.push(stage===3?0:MIRROR_COUNTS[stage]);B.p.inv=Math.max(B.p.inv,.85);
-  if(stage===3){B.morph=m.morph;B.morph.wait=2.8;spawnWave();B.pT=3;B.kT=5;B.hexTrialAt=B.t+7;se('boss');return;}
+  if(stage===3){B.morph=m.morph;B.morph.wait=2.8;if(set.mirrorFold===true||FOLD_ENABLE)B.mirrorFold={r:C.rng(C.hash(B.o.seed,'mirror-space-fold')),wait:2.8,cycle:0,committed:0,skipped:0,turns:[],orig:{},pending:null,moving:null};spawnWave();B.pT=3;B.kT=5;B.hexTrialAt=B.t+7;se('boss');return;}
   const spots=stage===0&&m.opening?[m.opening.clone]:mirrorSpots(MIRROR_COUNTS[stage]);
   for(let i=0;i<spots.length;i++){
     const [x,y]=spots[i],e=addEnemy({mirrorClone:true,index:i,stage},x,y,true);
@@ -3899,6 +3899,120 @@ function morphPlanAdd(m, removed){
   }
   if(n){stageSeen(m.overworld?'sg_ow_morph':'sg_mirror_morph');se('warn');}
 }
+// Experimental literal ???-only spatial fold. The irregular thirteen-cell
+// patch is a true permutation of the same walls/floor (not a remove/spawn).
+// Enabled only for a developer prototype or explicit set.mirrorFold.
+const FOLD_ENABLE=/(?:[?&])dev=1(?:&|$)/.test(location.search)&&/(?:[?&])mirrorfold=1(?:&|$)/.test(location.search);
+const foldKey=(x,y)=>x+','+y;
+function foldCells(cx,cy,turn){
+ const cells=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(Math.abs(dx)+Math.abs(dy)<=2){
+   const [nx,ny]=turn===1?[-dy,dx]:[-dx,-dy];cells.push({x:cx+dx,y:cy+dy,tx:cx+nx,ty:cy+ny});
+ }return cells;
+}
+function foldGrid(plan){const m=B.m.map(r=>r.slice());for(const q of plan.cells)m[q.ty][q.tx]=B.m[q.y][q.x];return m;}
+function foldBody(grid,o,r){
+ if(!o||o.dead||!Number.isFinite(o.x)||!Number.isFinite(o.y))return true;
+ for(let y=Math.floor(o.y-r);y<=Math.floor(o.y+r);y++)for(let x=Math.floor(o.x-r);x<=Math.floor(o.x+r);x++){
+   if(grid[y]?.[x]===0)continue;const dx=o.x-clamp(o.x,x,x+1),dy=o.y-clamp(o.y,y,y+1);if(dx*dx+dy*dy<r*r-1e-8)return false;
+ }return true;
+}
+function foldConnected(m,p){
+ const x=Math.floor(p.x),y=Math.floor(p.y);if(m[y]?.[x]!==0)return false;
+ const seen=new Set([foldKey(x,y)]),q=[[x,y]];for(let i=0;i<q.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=q[i][0]+dx,ny=q[i][1]+dy,k=foldKey(nx,ny);
+   if(m[ny]?.[nx]===0&&!seen.has(k)){seen.add(k);q.push([nx,ny]);}
+ }return seen.size===m.flat().filter(x=>x===0).length;
+}
+function foldInside(plan,o,r=0){
+ if(!o||o.dead||!Number.isFinite(o.x)||!Number.isFinite(o.y))return false;
+ return plan.cells.some(c=>{const dx=o.x-clamp(o.x,c.x,c.x+1),dy=o.y-clamp(o.y,c.y,c.y+1);return dx*dx+dy*dy<=r*r;});
+}
+function foldValidate(plan){
+ // No one is involuntarily carried by a turn. A player stepping onto the
+ // warning or live boss crossing the panel cancels the fold before motion.
+ if(foldInside(plan,B.p,.34)||B.en.some(e=>!e.dead&&foldInside(plan,e,e.br+.05))||B.grw.some(w=>plan.mask.has(foldKey(w.x,w.y)))||B.warn.some(w=>foldInside(plan,w,.5)))return false;
+ const next=foldGrid(plan);if(!foldConnected(next,B.p)||!foldBody(next,B.p,.27)||B.en.some(e=>!e.dead&&!foldBody(next,e,e.br||.28)))return false;
+ for(const a of [...B.eb,...B.balls,...B.bombs,...(B.pk||[]),...(B.tur||[]),...(B.wells||[]),...(B.virusAllies||[]),...(B.hz||[]),B.gate].filter(Boolean))if(!a.dead&&foldInside(plan,a,a.r||a.s?.r||.22)&&!foldBody(next,a,Math.min(.31,a.r||a.s?.r||.22)))return false;
+ return plan.cells.some(q=>B.m[q.y][q.x]!==B.m[q.ty][q.tx]);
+}
+function foldPlan(){
+ const f=B.mirrorFold,choices=[];
+ for(let y=3;y<=RO-4;y++)for(let x=3;x<=CO-4;x++)for(const turn of [(f.cycle%2)+1,((f.cycle+1)%2)+1]){
+   const cells=foldCells(x,y,turn),walls=cells.filter(q=>B.m[q.y][q.x]);if(!walls.length)continue;
+   const plan={x,y,turn,cells,mask:new Set(cells.map(q=>foldKey(q.x,q.y))),t:0,warn:1.05,dur:set.soft?.42:.92};
+   if(foldValidate(plan))choices.push({plan,rank:f.r()+Math.max(0,2-walls.filter(q=>q.x!==q.tx||q.y!==q.ty).length)*1.1});
+ }
+ choices.sort((a,b)=>a.rank-b.rank);return choices[0]?.plan||null;
+}
+function mirrorFoldTick(dt){
+ const f=B.mirrorFold;if(!f)return;
+ if(f.pending){
+   const q=f.pending;q.t+=dt;if(q.t<q.warn)return;
+   f.pending=null;
+   if(!foldValidate(q)){f.skipped++;f.wait=1.1;se('confirm');return;}
+   f.moving=q;q.t=0;B.state='mirrorFold';B.p.svx=B.p.svy=0;clearInput();se('dark');return;
+ }
+ if((f.wait-=dt)>0)return;
+ const q=foldPlan();if(!q){f.wait=.65;return;}
+ f.pending=q;f.cycle++;stageSeen('sg_mirror_morph');se('tel');
+}
+// Rounded clay contours surround actual rotating cells, staying quarter-turn
+// symmetric at the endpoint. Never expose square tile grid seams.
+function foldClayPath(x,px,py){
+ x.beginPath();const t=T;
+ for(let n=0;n<4;n++){
+   const a=n*Math.PI/2,cs=Math.cos(a),sn=Math.sin(a),P=(u,v)=>[px+t*(u*cs-v*sn),py+t*(u*sn+v*cs)];
+   if(!n)x.moveTo(...P(0,-2.58));
+   x.bezierCurveTo(...P(.47,-2.57),...P(.64,-1.90),...P(1.08,-1.70));
+   x.bezierCurveTo(...P(1.50,-1.40),...P(1.68,-1.38),...P(1.76,-.98));
+   x.bezierCurveTo(...P(1.98,-.57),...P(2.59,-.58),...P(2.58,0));
+ }x.closePath();
+}
+function foldApplyFloor(plan){
+ // Preserve the rotated clay floor texture after the effect and on layout
+ // rebuild. The clip is the irregular patch, not a rectangular HUD element.
+ if(!floorCv)return;const c=document.createElement('canvas');c.width=floorCv.width;c.height=floorCv.height;const cx=c.getContext('2d');cx.drawImage(floorCv,0,0);
+ const x=floorCv.getContext('2d'),px=X(plan.x+.5),py=Y(plan.y+.5);
+ x.save();x.setTransform(DPR,0,0,DPR,0,0);foldClayPath(x,px,py);x.clip();
+ x.translate(px,py);x.rotate(plan.turn*Math.PI/2);x.drawImage(c,-px,-py,W,H);x.restore();
+}
+function mirrorFoldStep(dt){
+ const f=B.mirrorFold,q=f.moving;q.t+=dt;if(q.t<q.dur)return;
+ if(foldValidate(q)){
+   const next=foldGrid(q),hp={},orig={},gl={};
+   // A breakable pillar is the same object in its new cell. Damage state and
+   // wall appearance follow it, so moving does not create a fresh reward.
+   for(const c of q.cells){
+     const src=foldKey(c.x,c.y),dst=foldKey(c.tx,c.ty);if(Object.hasOwn(B.hpB,src))hp[dst]=B.hpB[src];if(Object.hasOwn(B.gl,src))gl[dst]=B.gl[src];orig[dst]=f.orig[src]||[c.x,c.y];
+   }
+   for(const c of q.cells){const k=foldKey(c.x,c.y);delete B.hpB[k];delete B.gl[k];delete f.orig[k];}
+   Object.assign(B.hpB,hp);Object.assign(B.gl,gl);Object.assign(f.orig,orig);B.m=next;
+   f.turns.push({x:q.x,y:q.y,turn:q.turn,cells:q.cells});foldApplyFloor(q);f.committed++;B.flowT=0;se('crumble');
+ }else f.skipped++;
+ f.moving=null;f.wait=4.6+f.r()*1.8;B.state='play';B.p.svx=B.p.svy=0;clearInput();
+}
+function foldMovingCell(x,y){return B.state==='mirrorFold'&&B.mirrorFold?.moving?.mask.has(foldKey(x,y));}
+function foldWarningDraw(){
+ const q=B.mirrorFold?.pending;if(!q)return;const u=clamp(q.t/q.warn,0,1),sh=IMG.mirror_shard;
+ // Use real destination mirrors/pillars' silhouettes plus the existing
+ // clay shards along the crease; no added geometrical frame or hitbox icon.
+ for(const c of q.cells){const v=B.m[c.y][c.x];if(v&&!B.m[c.ty][c.tx]){const im=terrainImage(c.x,c.y,v),[w,h]=terrainSize(im,v,c.tx,c.ty);g.save();g.globalAlpha=.18+.36*u;g.drawImage(im,X(c.tx+.5)-w/2,Y(c.ty+1.01)-h,w,h);g.restore();}
+   if(sh?.width&&Math.abs(c.x-q.x)+Math.abs(c.y-q.y)===2){const z=T*.30;g.save();g.globalAlpha=.35+.35*u;g.translate(X(c.x+.5),Y(c.y+.5));g.rotate((c.x+c.y)*.8);g.drawImage(sh,-z/2,-z*sh.height/sh.width/2,z,z*sh.height/sh.width);g.restore();}
+ }
+}
+function foldMotionDraw(){
+ const q=B.mirrorFold?.moving;if(B.state!=='mirrorFold'||!q||!floorCv)return;
+ const u=clamp(q.t/q.dur,0,1),ease=u*u*(3-2*u),rot=q.turn*Math.PI/2*ease,sq=set.soft?1:1-.33*Math.sin(Math.PI*u),px=X(q.x+.5),py=Y(q.y+.5),cs=Math.cos(rot),sn=Math.sin(rot);
+ // A clay plate lifts from its asymmetric contours. Its moving image is
+ // the actual arena floor, clipped to the diamond lobe, not an overlay
+ // drawn to suggest a collision that does not exist.
+ g.save();foldClayPath(g,px,py);g.clip();g.globalAlpha=.38*Math.sin(Math.PI*u);const shade=g.createRadialGradient(px,py,T*.32,px,py,T*2.6);shade.addColorStop(0,'#271d35');shade.addColorStop(1,'rgba(50,30,60,.1)');g.fillStyle=shade;g.fillRect(0,0,W,H);g.restore();
+ g.save();g.translate(px,py);g.rotate(rot);g.scale(1,sq);foldClayPath(g,0,0);g.clip();g.drawImage(floorCv,-px,-py,W,H);g.restore();
+ // Walls remain upright while their bases orbit continuously with the
+ // plate. The endpoint equals the exact collision cell permutation.
+ for(const c of q.cells){const v=B.m[c.y][c.x];if(!v)continue;const dx=c.x-q.x,dy=(c.y-q.y)*sq,xx=px+T*(dx*cs-dy*sn),yy=py+T*(dx*sn+dy*cs),im=terrainImage(c.x,c.y,v),[w,h]=terrainSize(im,v,c.x,c.y);g.drawImage(im,xx-w/2,yy+T*.51-h,w,h);}
+}
+
 function morphStep(dt){
   const m = B.morph;
   if (m.phase === 'erase') {
@@ -3935,7 +4049,7 @@ function morphStep(dt){
 }
 function grow(dt){
   if(B.lab?.open)return;
-  if (B.morph) morphStep(dt);
+  if(B.mirrorFold){mirrorFoldTick(dt);if(B.state==='mirrorFold')return;}else if (B.morph) morphStep(dt);
   for (const w of B.grw) w.t += dt;
   for (const w of B.grw.filter(w => w.t >= (w.w || .9))) {
     B.grw.splice(B.grw.indexOf(w), 1);
@@ -5161,9 +5275,10 @@ function tick(dt){
     return;
   }
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
+  if(B.state==='mirrorFold'){mirrorFoldStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);if(B.abyss)abyssFracture();else{apexFracture();trialFracture();earlyTerrain();magmaVents();dgGroundTick();owTerrainPulse();owWakeEcho();owCausalWake();}if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);if(B.state==='mirrorFold')return;if(B.abyss)abyssFracture();else{apexFracture();trialFracture();earlyTerrain();magmaVents();dgGroundTick();owTerrainPulse();owWakeEcho();owCausalWake();}if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
@@ -5325,7 +5440,7 @@ function layout(){
   if(B.morph?.overworld&&!plate){const src=dp||im; B.flowArt={pt:g.createPattern(src,'repeat'),scale:T*(dp?6:1)/src.width};}
   if (B.co.mirror && !dp) folds(x); /* 専用の床があれば、鏡の折り目や宮殿は重ねない */
   if (!dp) { x.fillStyle = B.co.dim; x.fillRect(0, 0, W, H); } /* 専用の床は、もう暗さが入っている */ if (B.co.mirror && !dp) { facets(x); palace(x, 0, 0, W, H, 1, true); } x.fillStyle = B.co.mirror ? 'rgba(40,84,160,.16)' : 'rgba(0,0,0,.42)'; x.beginPath(); x.rect(0, 0, W, H); x.rect(OX + T * .5, OY + T * .5, (CO - 1) * T, (RO - 1) * T); x.fill('evenodd');
-  const q = x.createRadialGradient(W / 2, OY + RO * T * .55, T * 2, W / 2, OY + RO * T * .55, RO * T * .7); q.addColorStop(0, 'rgba(255,220,170,.12)'); q.addColorStop(1, B.co.mirror ? 'rgba(20,40,90,.10)' : 'rgba(0,0,0,.28)'); x.fillStyle = q; x.fillRect(0, 0, W, H); if (B.L.tint&&!plate) veins(x); floorCv = c;
+  const q = x.createRadialGradient(W / 2, OY + RO * T * .55, T * 2, W / 2, OY + RO * T * .55, RO * T * .7); q.addColorStop(0, 'rgba(255,220,170,.12)'); q.addColorStop(1, B.co.mirror ? 'rgba(20,40,90,.10)' : 'rgba(0,0,0,.28)'); x.fillStyle = q; x.fillRect(0, 0, W, H); if (B.L.tint&&!plate) veins(x); floorCv = c;if(B.mirrorFold)for(const q of B.mirrorFold.turns)foldApplyFloor(q);
 }
 // オーバーワールドの生きた床。床の模様だけを、元の床に薄く重ねてうねらせる。
 // 座標・カメラ・壁の当たり判定は動かさない。演出軽減ではこの飾りを止め、地形の予告は残す。
@@ -5437,7 +5552,7 @@ function ebul(b){
   g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.translate(x,y);g.rotate(white?0:b.art==='page'?a+Math.PI/2:a);g.drawImage(c,-sz/2,-sz/2,sz,sz);g.restore();return true;
 }
 // 形と光を毎マス反転させず、同じ粘土素材の二種類から座標で選ぶ。足元の幅は一マス。
-function terrainName(x,y,v){ const k=v===WALL?'wall':'brk';return `terrain_${B.co.id}_${k}${((C.hash(x,y,B.row,'terrain')>>>10)&1)?'2':''}`; }
+function terrainName(x,y,v){ const k=v===WALL?'wall':'brk';const origin=B.mirrorFold?.orig[foldKey(x,y)];if(origin)[x,y]=origin;return `terrain_${B.co.id}_${k}${((C.hash(x,y,B.row,'terrain')>>>10)&1)?'2':''}`; }
 function terrainImage(x,y,v){const n=terrainName(x,y,v);return B.terrainTint?tint(n,B.terrainTint):IMG[n];}
 function terrainSize(im,v,x,y){
   // 内側の障害物は元の1マスの足幅。永久外壁だけ、連続した粘土の塊になるよう外側に重ねる。
@@ -5455,7 +5570,7 @@ function terrainShadows(){
     g.restore();
   }
   // 接地の陰は床側にのみ置く。全ての予告・弾・キャラより下、地形の増減にも追従。
-  for(let y=0;y<RO;y++)for(let x=0;x<CO;x++)if(B.m[y][x]){
+  for(let y=0;y<RO;y++)for(let x=0;x<CO;x++)if(B.m[y][x]&&!foldMovingCell(x,y)){
     const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y),fade=er?1-clamp(B.morph.t/(B.morph.eraseW||1.05),0,1)*.64:1;
     g.save();g.globalAlpha=fade;g.fillStyle='rgba(15,11,13,.16)';g.beginPath();g.ellipse(X(x+.55),Y(y+.81),T*.53,T*.28,0,0,TAU);g.fill();g.fillStyle='rgba(12,8,10,.21)';g.beginPath();g.ellipse(X(x+.51),Y(y+.76),T*.44,T*.19,0,0,TAU);g.fill();g.restore();
   }
@@ -5653,7 +5768,7 @@ function holePullTrail(v){
  }
 }
 function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれても何もしない
-  const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H); overworldFlow(); g.translate(sx, sy); if(B.terrain)terrainShadows(); whitePresence(); dgGroundDraw(); const p = B.p, hole=holeView(); if(hole){holeCosmos(hole,sx,sy);holePullTrail(hole);}
+  const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H);foldMotionDraw();foldWarningDraw(); overworldFlow(); g.translate(sx, sy); if(B.terrain)terrainShadows(); whitePresence(); dgGroundDraw(); const p = B.p, hole=holeView(); if(hole){holeCosmos(hole,sx,sy);holePullTrail(hole);}
   // 床の予告
   smStageDraw();
   if (B.rare) rareDrawUnder();
@@ -5706,7 +5821,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   // 奥から順に: 岩・キャラ・爆弾
   const act = []; for (const e of B.en) act.push({y: e.y, e}); for(const a of B.virusAllies||[])if(!a.dead&&a.hp>0)act.push({y:a.y,va:a}); act.push({y: p.y, p}); for (const b of B.bombs) act.push({y: b.y, b}); act.sort((a, b) => a.y - b.y); let ai = 0;
   const wi = IMG[B.co.id + '_wall'], bi = IMG[B.co.id + '_brk'], wt = B.terrain?null:mir ? tint(B.co.id + '_wall', 'rgba(40,70,150,.12)') : B.L.wall ? tint(B.co.id + '_wall', B.L.wall) : wi;
-  for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++],hole?.fade||0,hole?.h); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v || (B.whiteArena&&y<WHITE_EDGE)) continue; const im = B.terrain?terrainImage(x,y,v):v === WALL ? wt : bi; if(!B.terrain){g.fillStyle = B.co.base; g.globalAlpha = .8*(1-(hole?.fade||0)*.72); g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1;} const [w,h]=B.terrain?terrainSize(im,v,x,y):[T*(mir?1.1:1.24),T*(mir?1.42:v===WALL?1.2:1.06)], k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = !B.terrain&&(C.hash(x, y) & 1); g.save(); g.translate(X(x+.5+(B.terrain?(x===0?-.11:x===CO-1?.11:0):0)),Y(y+(B.terrain?(y===0?.92:y===RO-1?1.10:1.01):1.06))); g.scale(flip ? -1 : 1, 1 - j); const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y), ow=B.morph?.overworld, ek=er?clamp(B.morph.t/(B.morph.eraseW||1.05),0,1):0; if(er){g.globalAlpha=ow&&set.soft?.6:1-ek*.68;if(!(ow&&set.soft))g.scale(1,1-ek*.18);} g.globalAlpha*=1-(hole?.fade||0)*.72;g.drawImage(im, -w / 2, -h, w, h); if(ow&&!er&&!set.soft&&x>0&&x<CO-1&&y>0&&y<RO-1){g.globalAlpha=.055+.055*Math.sin(B.t*(.8+B.li*.22)+x*.61+y*.47);g.drawImage(tint(B.terrain?terrainName(x,y,v):B.co.id+(v===WALL?'_wall':'_brk'),'rgba(178,238,203,.28)'),-w/2,-h,w,h);} g.restore(); if (mir && v === WALL) glint(x, y); if(er){warningPatch(x+.5,y+.5,.49,ow?'#d2b5f0':'#97edff',.85,false,'crack');} } }
+  for (let y = 0; y < RO; y++){ while (ai < act.length && act[ai].y < y + .45) actor(act[ai++],hole?.fade||0,hole?.h); for (let x = 0; x < CO; x++){ const v = B.m[y][x]; if (!v || foldMovingCell(x,y) || (B.whiteArena&&y<WHITE_EDGE)) continue; const im = B.terrain?terrainImage(x,y,v):v === WALL ? wt : bi; if(!B.terrain){g.fillStyle = B.co.base; g.globalAlpha = .8*(1-(hole?.fade||0)*.72); g.beginPath(); g.roundRect(X(x) + T * .02, Y(y) + T * .12, T * .96, T * .88, T * .2); g.fill(); g.globalAlpha = 1;} const [w,h]=B.terrain?terrainSize(im,v,x,y):[T*(mir?1.1:1.24),T*(mir?1.42:v===WALL?1.2:1.06)], k = B.hpB[x + ',' + y], j = v === BRK && k < 6 ? (6 - k) * .012 : 0, flip = !B.terrain&&(C.hash(x, y) & 1); g.save(); g.translate(X(x+.5+(B.terrain?(x===0?-.11:x===CO-1?.11:0):0)),Y(y+(B.terrain?(y===0?.92:y===RO-1?1.10:1.01):1.06))); g.scale(flip ? -1 : 1, 1 - j); const er=B.morph&&B.morph.erase.some(q=>q.x===x&&q.y===y), ow=B.morph?.overworld, ek=er?clamp(B.morph.t/(B.morph.eraseW||1.05),0,1):0; if(er){g.globalAlpha=ow&&set.soft?.6:1-ek*.68;if(!(ow&&set.soft))g.scale(1,1-ek*.18);} g.globalAlpha*=1-(hole?.fade||0)*.72;g.drawImage(im, -w / 2, -h, w, h); if(ow&&!er&&!set.soft&&x>0&&x<CO-1&&y>0&&y<RO-1){g.globalAlpha=.055+.055*Math.sin(B.t*(.8+B.li*.22)+x*.61+y*.47);g.drawImage(tint(B.terrain?terrainName(x,y,v):B.co.id+(v===WALL?'_wall':'_brk'),'rgba(178,238,203,.28)'),-w/2,-h,w,h);} g.restore(); if (mir && v === WALL) glint(x, y); if(er){warningPatch(x+.5,y+.5,.49,ow?'#d2b5f0':'#97edff',.85,false,'crack');} } }
   while (ai < act.length) actor(act[ai++],hole?.fade||0,hole?.h);
 
   for(const a of B.virusAllies||[])if(!a.dead&&a.hp>0)virusAllyBadge(a);
@@ -5922,13 +6037,13 @@ cv.addEventListener('pointerdown', e => { if (!B || paused) return; if(B.state==
 cv.addEventListener('pointermove', e => { if (!B||paused||B.state!=='play') return; if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; return; } if (mv && e.pointerId === mv.id) { mv.x = e.clientX; mv.y = e.clientY; if (!mv.drag && hyp(mv.x - mv.sx, mv.y - mv.sy) > 11) mv.drag = true; } else if (aimPt && aimPt.id === e.pointerId) { aimPt.x = e.clientX; aimPt.y = e.clientY; } });
 const up = e => { if (e.pointerType === 'mouse') { mouse.down = false; return; } if (mv && e.pointerId === mv.id) { if (!mv.drag && B && !paused && e.type === 'pointerup') { const now = performance.now(); if (lastTap && now - lastTap.t < 320 && hyp(e.clientX - lastTap.x, e.clientY - lastTap.y) < 60) { rollTo(e.clientX, e.clientY); lastTap = null; } else { lastTap = {t: now, x: e.clientX, y: e.clientY}; tapAt(e.clientX, e.clientY, false); } } mv = null; } else if (aimPt && aimPt.id === e.pointerId) aimPt.hold = false; };
 cv.addEventListener('dblclick', e => { if (B) { e.preventDefault(); rollTo(e.clientX, e.clientY); } }); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel',e=>{up(e);lastTap=lastTap2=null;}); cv.addEventListener('lostpointercapture', e=>{if(e.pointerType==='mouse')mouse.down=false;if(mv?.id===e.pointerId){mv=null;lastTap=null;}if(aimPt?.id===e.pointerId&&aimPt.hold){aimPt.hold=false;lastTap2=null;}}); cv.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (!B) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if(B.state==='intro'||paused){if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP'))UI.pause();return;} keys[e.code] = true; if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) bomb(); if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyR')) roll(0, 0); /* パソコン: Shift か R で回る */ if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(); }); addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keydown', e => { if (!B) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if(B.state==='intro'||B.state==='mirrorFold'||paused){if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP'))UI.pause();return;} keys[e.code] = true; if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) bomb(); if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyR')) roll(0, 0); /* パソコン: Shift か R で回る */ if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(); }); addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur',clearInput); document.addEventListener('visibilitychange', () => { if (document.hidden && B && B.state === 'play' && !paused) UI.pause(); }); addEventListener('resize', layout);
 $('btnBomb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); bomb(); }); $('btnRoll').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); roll(0, 0); }); /* 回避ボタン: 移動の指を離さずに、もう1本の指で押す */
 $('items').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (B && !paused) itemPop(+b.dataset.k); });
 $('items').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && B && !paused) itemPop(+b.dataset.k); });
 $('itemPop').addEventListener('pointerdown', e => e.stopPropagation());
 // 確認用: いまの戦闘をすぐ終わらせる
-function force(win){ if (!B || B.done) return; if(B.state==='phaseChange')return;if (B.state === 'intro') { B.state = 'play'; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
+function force(win){ if (!B || B.done) return; if(B.state==='phaseChange'||B.state==='mirrorFold')return;if (B.state === 'intro') { B.state = 'play'; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
 window.Battle = {force, start, stop, bomb, load, IMG, miniS, get paused(){ return paused; }, set paused(v){ paused = v; if (v) { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; } /* 一時停止したら消耗品の窓は閉じる */ clearInput(); last = performance.now(); }, get active(){ return !!B && !!B.ready && !B.done; }, get B(){ return B; }, tick, draw, arena, PAT, damage, hud, hurt, strike, addEnemy, stepBall, useItem, itemPop, roll, rollTo, crack, pkUse, explode};
 })();

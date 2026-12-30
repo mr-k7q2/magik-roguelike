@@ -1,0 +1,7 @@
+# Literal ??? spatial folding — gated prototype
+
+Enable via `?dev=1&mirrorfold=1` on the experimental build or explicit `set.mirrorFold=true`. Default old Mirror and all Overworld behavior unchanged. No publish. This is the actual final ??? only, after reflected clone gauntlet. An irregular 13-cell interior region carries its clay floor and walls through a 90°/180° turn. No new walls or rewards; same wall objects retain breakable damage and art. Prioritizes visible multi-wall sections where safe. During 1.05s warning, actual destination wall silhouette and clay shards show movement; if player/enemy enters, cancel. During .92s normal or .42s reduced motion, actual combat clock, input and HP pause. Real map collision commits to the endpoint only if all traversable cells stay connected and existing bodies remain safe. No forced displacement or crush. Actual old boss attacks remain.
+
+This is a safe interior folding prototype, not a fully non-rectangular outer world or camera refactor, and not a reproduction of any film. Overworld large procedural terrain, natural drifting walls and follow-camera are separate from controlled ??? folding.
+
+Validation: actual VM/native Battle start/tick/draw, 18 seeded arenas x 3 folds; exact cell permutation/connected floor/damaged-wall HP/counts; freeze/no crush/no bomb/input and cancellation; normal Mirror and OW unchanged. Native silent visual clip accelerates earlier clones and isolates the original boss's independent attacks for demonstration only.
