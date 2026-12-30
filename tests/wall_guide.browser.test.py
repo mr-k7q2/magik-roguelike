@@ -27,12 +27,12 @@ with sync_playwright() as pw:
         # User enters the guide from title or through automatic first-run help.
         if w==320:page.locator('#tu').tap()
         else:page.locator('#nw').tap()
-        page.locator('#modal p.say b').wait_for()
-        assert page.locator('#modal p.say b').inner_text()=='移動'
+        page.locator('#modal p.say > b').wait_for()
+        assert page.locator('#modal p.say > b').inner_text()=='移動・回避'
         page.locator('#nx').tap()
-        assert page.locator('#modal p.say b').inner_text()=='射撃'
+        assert page.locator('#modal p.say > b').inner_text()=='射撃'
         page.locator('#nx').tap()
-        assert page.locator('#modal p.say b').inner_text()=='壁を壊す'
+        assert page.locator('#modal p.say > b').inner_text()=='壁を壊す'
         copy=page.locator('#modal p.say small').inner_text()
         for phrase in ('通常の玉が3回','小玉が6回','爆弾なら一撃','金貨やアイテム','外壁など丈夫な壁は壊せない'):
             assert phrase in copy,copy
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
             page.screenshot(path=os.environ['WALL_GUIDE_SCREENSHOT'])
         for title in ['合成','探索','アイテム']:
             page.locator('#nx').tap()
-            assert page.locator('#modal p.say b').inner_text()==title
+            assert page.locator('#modal p.say > b').inner_text()==title
         assert page.locator('#nx').inner_text()=='OK'
         page.locator('#nx').tap()
         assert page.evaluate('__g.UI.meta.tut')

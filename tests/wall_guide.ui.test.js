@@ -20,7 +20,7 @@ for(const firstRun of [false,true]){
  const t=boot(),screen=t.els.get('screen'),modal=t.els.get('modal');
  if(firstRun){t.els.get('nw').onclick();assert(t.loaded.includes(D.assetUrl('tu_wall')));t.complete();assert.match(screen.innerHTML,/コース選択/);}
  else t.els.get('tu').onclick();
- const titles=['移動','射撃','壁を壊す','合成','探索','アイテム'];
+ const titles=['移動・回避','射撃','壁を壊す','合成','探索','アイテム'];
  for(let i=0;i<titles.length;i++){
   assert(!modal.hidden);assert(modal.innerHTML.includes('<b>'+titles[i]+'</b>'),modal.innerHTML);
   assert.equal((modal.innerHTML.match(/<i class="/g)||[]).length,6);
