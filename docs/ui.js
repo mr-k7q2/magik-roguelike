@@ -862,6 +862,7 @@ function dexTabs(){
     ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${dexCharSpell(c)}${ritaDiary(c.id||'hero')}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`,undefined,(c.id==='ion'||D.CHAR_SPELLS[c.id])?statEsc(c.name):undefined)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),dexIonSpelling(true)+ritaDiary('ion_young')+ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true,'幼少期のイオン')]:[])]]]],
     ['実績', [['', D.ACH.map((a,i)=>({a,i})).filter(({a})=>all||C.achievementVisible(meta,a)).map(({a,i}) => { const t = C.tier(meta, a); return it('md_' + i, a.img, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>現在：${'★'.repeat(t) || '★なし'}</small>${C.rewardUnlocks(a.k).map(q=>'<small>★'+q.tier+'で'+q.kind+'解放：'+q.name+(t>=q.tier?'（解放済）':'')+'</small>').join('')}`, t > 0); })]]],
     ['旅の契約', [['', Object.entries(D.OMENS).map(([id,q])=>({...it('omen_'+id,q.img,q.name,omenText(q)+'<small>解放：'+C.omenRequirement(q)+'／次の冒険から適用</small>',C.unlockedOmens(meta).includes(id)),requirement:C.omenRequirement(q)}))]]],
+    ['ステージギミック', D.COURSES.map(c=>[c.name,D.STAGE_GIMMICKS.filter(q=>q.co===c.id).map(q=>it(q.id,q.img,q.name,q.desc+'<small>'+q.where+'</small>'+(q.hard?'<p>'+q.hard+'</p>':'')+'<section class="dex-observation"><b>対処法</b><p>'+q.counter+'</p></section>')),c.id]).filter(g=>g[1].length)],
   ];
 }
 // 図鑑の「BGM」「効果音」: 押すと鳴る。集める数には入れない
@@ -926,7 +927,7 @@ let dexCourse = 'all';
 function dex(i, course = dexCourse, retainedNew = null){
   const T = dexTabs(), nav=dexNav(T); if(!nav.some(t=>t.i===i)){if(i<3)dexCourse='all'; i=nav[0].i; course=dexCourse;} if(i===T.length)return languageDex(T,i); if(i>T.length)return sounds(T, i);
   const zn = retainedNew || new Set(meta.zn || []);
-  const courseTab = i < 3, nameTab = courseTab || T[i][0]==='キャラ', conceal = !dexAll();
+  const courseTab = i < 3 || T[i][0]==='ステージギミック', nameTab = i < 3 || T[i][0]==='キャラ', conceal = !dexAll();
   // 総進捗には全件を使うが、各分類の表示には発見済みだけを渡す。空の分類もDOMに出さない。
   const groups = T[i][1].map(([n,l,k])=>[n,conceal?l.filter(x=>x.ok):l,k]).filter(g=>g[1].length);
   const groupCount = l => conceal ? String(l.length) : dexNum(l)+'/'+l.length;

@@ -3288,6 +3288,12 @@ function morphCanGrow(x, y){
   if (innerWalls().length >= (B.morph.cap || MORPH_CAP) || !opens(x, y)) return false;
   return true;
 }
+// Encounter-only stage codex hook: no combat state, RNG or reward changes.
+function stageSeen(id){
+  if(!B||B.lab||B.state!=='play'||!B.o.onSeen)return;
+  const seen=B.stageDexSeen||(B.stageDexSeen=new Set());if(seen.has(id))return;
+  seen.add(id);B.o.onSeen(id);
+}
 function morphPlanAdd(m, removed){
   let n = 0;
   const ar = [];
@@ -3300,7 +3306,7 @@ function morphPlanAdd(m, removed){
     B.grw.push({x:p.x,y:p.y,t:0,w:m.growW||1.25,v:m.r()<(m.overworld?.5:.65)?WALL:BRK,shift:true});
     n++;
   }
-  if (n) se('warn');
+  if(n){stageSeen(m.overworld?'sg_ow_morph':'sg_mirror_morph');se('warn');}
 }
 function morphStep(dt){
   const m = B.morph;
@@ -3333,7 +3339,7 @@ function morphStep(dt){
   // 壁の少ない時にも成長の演出が起きる。多数ある場合は先に空間を広げる。
   if (walls.length<=2) m.want=Math.max(m.want,3);
   m.erase=walls.slice(0,Math.min(walls.length,n)); m.phase='erase'; m.t=0;
-  if (m.erase.length) se('warn');
+  if(m.erase.length){stageSeen(m.overworld?'sg_ow_morph':'sg_mirror_morph');se('warn');}
   if (m.cycle===1) B.txt.push({x:CO/2,y:2.4,t:0,v:m.overworld?'世界が変わり続ける…':'迷宮が変わる…',w:1,col:m.overworld?'#c9ecae':'#c0ebff'});
 }
 function grow(dt){
@@ -3907,7 +3913,7 @@ function apexFracture(){
   const escapes=()=>floorSpots(.30).filter(([x,y])=>{const dist=f[Math.floor(y)*CO+Math.floor(x)];return dist>=0&&dist<=3&&marks.every(q=>hyp(x-q[0],y-q[1])>r+.45);});
   if(!escapes().length)marks=[a];if(!escapes().length)return;
   for(const [x,y] of marks){zone(x,y,r,1.25,.35,26,'dark');const h=B.hz.at(-1);h.apex=true;h.warn=Math.max(1.25,h.warn);}
-  B.apexFractures=(B.apexFractures||0)+1;
+  stageSeen('sg_ow_apex');B.apexFractures=(B.apexFractures||0)+1;
 }
 // 裂け目の試練だけの危険床。予告時間を確保し、3歩以内の逃げ先が1つは残る組み合わせだけを選ぶ。
 // 事象圏: 敵が生きている間だけ、現在地と進行先に実体化の予告。必ず近くに逃げ先を残す。
@@ -3932,7 +3938,7 @@ function owTerrainPulse(){
   B.owTerrainAt=B.t+cfg.cd;
   const owner={dead:false,down:0};
   (B.rw||=[]).push({owner,x,y,age:0,r:WAVE_START,previewR:WAVE_START,v:cfg.v,dmg:cfg.dmg,owTerrain:true,th:.55,maxR:WAVE_MAX,hit:false,live:false});
-  B.owTerrainPulses=(B.owTerrainPulses||0)+1;se('tel');
+  stageSeen('sg_ow_pulse');B.owTerrainPulses=(B.owTerrainPulses||0)+1;se('tel');
 }
 function owCausalWake(){
   const final=B.depth===4,early=B.co.id==='overworld'&&!B.hard&&B.depth===2&&!B.lab&&!B.rift,normal=B.co.id==='overworld'&&!B.hard;
@@ -3957,6 +3963,7 @@ function owCausalWake(){
     rayArt={...(rayArt||{kind:'owWakeRoot'}),owEcho:true};
   }
   for(let i=0;i<marks.length;i++){const [x,y]=marks[i];zone(x,y,r,1.35,normal?(early?.76:final?1.00:.90):final?.52:.44,early?17:B.hard?25:21,'dark',i===0?rayArt:undefined);const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
+  stageSeen('sg_ow_wake');if(rayArt?.kind==='owWakeShards')stageSeen('sg_ow_shards');
 
 }
 // 因果の残響: 一度目の床が実体化した後の現在地に、別の完全な予告。
@@ -3976,7 +3983,7 @@ function owWakeEcho(){
   const a=Math.atan2(p.ldy||0,p.ldx||0),x=p.x+Math.cos(a)*2.15,y=p.y+Math.sin(a)*2.15;
   if(bodyClear(x,y,.2)){marks.push([x,y]);if(!escapes())marks.pop();}
   for(const [x,y] of marks){zone(x,y,r,warn,.65,B.depth===4?19:17,'dark',{kind:'owWakeEcho'});const h=B.hz.at(-1);h.warn=Math.max(1.25,h.warn);}
-  B.owWakeEchoN=(B.owWakeEchoN||0)+1;se('tel');
+  stageSeen('sg_ow_echo');B.owWakeEchoN=(B.owWakeEchoN||0)+1;se('tel');
 }
 function trialFracture(){
   const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
@@ -4024,7 +4031,7 @@ function earlyTerrain(){
     const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);
   }
   if(!B.earlyTerrainN&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'氷脈の割れ目',w:1,col:'#c0f3ff'});
-  B.earlyTerrainN=(B.earlyTerrainN||0)+1;
+  stageSeen('sg_glacier_fissure');B.earlyTerrainN=(B.earlyTerrainN||0)+1;
 }
 // 火山の初期層: 地熱噴出口の予告。マークは固定で、既存の大技や衝撃波と重ねない。
 // 熱い床を横へ抜ける到達可能な経路が存在する場合のみ追加の噴出口を置く。
@@ -4045,7 +4052,7 @@ function magmaVents(){
   if((!hard||B.li===1)&&bodyClear(x,y,.3)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.35))marks.push([x,y]);
   if(!hard&&B.li===1){const b=a+((B.magmaVentN||0)%2?1:-1)*Math.PI*.5,m=[p.x+Math.cos(b)*2.55,p.y+Math.sin(b)*2.55];if(bodyClear(...m,.3)&&safe.some(([sx,sy])=>[...marks,m].every(z=>hyp(sx-z[0],sy-z[1])>q.r+.35)))marks.push(m);}
   for(const [mx,my] of marks){zone(mx,my,q.r,q.warn,q.dur,q.dmg,'fire',{kind:'magmaVent'});const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);}
-  B.magmaVentN=(B.magmaVentN||0)+1;
+  stageSeen('sg_volcano_vent');B.magmaVentN=(B.magmaVentN||0)+1;
 }
 // Course-specific ground states, not hostile attacks. A three-cell band is
 // selected only when the full band and BOTH lateral exits are reachable.
@@ -4076,7 +4083,7 @@ function dgGroundTick(){
   cand.sort((a,b)=>a.key-b.key);
   const q=cand[0],dir=(C.hash(q.key,'direction')&1)?1:-1;
   q.kind=B.co.id==='desert'?'sand':'ice';q.dir=dir;q.start=B.t+1.25;q.end=q.start+(B.hard?4.8:4.0);
-  B.dgGround=q;B.dgGroundN=(B.dgGroundN||0)+1;
+  B.dgGround=q;stageSeen(q.kind==='sand'?'sg_desert_current':'sg_glacier_slide');B.dgGroundN=(B.dgGroundN||0)+1;
   if(B.dgGroundN===1&&B.txt.length<40)B.txt.push({x:q.x,y:q.y-1.1,t:0,v:q.kind==='sand'?'流砂の流路':'薄氷の滑走面',w:1,col:q.kind==='sand'?'#ffe1a3':'#c5f8ff'});
   se('tel');
 }
@@ -4199,7 +4206,7 @@ function smStageStep(dt){
     B.smStage={kind:'mirror',x:pos[0],y:pos[1],sx:p.x,sy:p.y,r:cfg.r,axis:pos[2],born:B.t,phase,h};
     if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.75,t:0,v:'鏡写し：青は安全',w:1,col:'#bdeafa'});
   }
-  B.smStageCount=count+1;B.smStageNext=B.t+cfg.cd;se('tel');
+  stageSeen(co==='space'?(B.smStage.sign>0?'sg_space_pull':'sg_space_repel'):'sg_mirror_reflect');B.smStageCount=count+1;B.smStageNext=B.t+cfg.cd;se('tel');
 }
 // The last enemy can die after player movement in the same tick. Do not
 // let a newly cleared fight's reflected floor hit during that transition.
