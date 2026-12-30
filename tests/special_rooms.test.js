@@ -30,14 +30,15 @@ function enter(type) {
  assert.deepEqual(C.els(next),['fire','bomb']); assert.equal(run.phase,'map'); assert(!C.workshopApply(clone(run),0,1,'star'));
 }
 {
+ const two={b:'laser',c:'ice',x:[],e:null,lv:6,growthXP:123};assert.deepEqual(C.workshopSlots(two),[1,2]);const plus=C.workshopPreview(two,2,'fire');assert.deepEqual(C.els(plus),['laser','ice','fire']);assert.equal(plus.growthXP,123);assert.deepEqual(C.els(C.workshopPreview(two,1,'fire')),['laser','fire']);
  const b={b:'laser',c:'ice',x:['fire','wind'],e:null,lv:6};
  for(const i of C.workshopSlots(b)) for(const c of C.workshopColors(b,i)) {
   const z=C.workshopPreview(b,i,c);assert(z&&z.b===b.b&&z.lv===b.lv&&z.e===null);
   assert.equal(C.els(z).length,4);assert.equal(new Set(C.els(z)).size,4);
  }
  assert(!C.workshopPreview(b,4,'star'));
- const e=C.fused(C.mk('fire',3),C.mk('bomb',2)); assert(e.e!==null);assert.deepEqual(C.workshopSlots(e),[]);
- const e2=C.fused(e,C.mk('ice',3)); assert.deepEqual(C.workshopSlots(e2),[2]);
+ const e=C.fused(C.mk('fire',3),C.mk('bomb',2)); assert(e.e!==null);assert.deepEqual(C.workshopSlots(e),[2]); assert.equal(C.fusionCount(C.workshopPreview(e,2,'ice')),2);
+ const e2=C.fused(e,C.mk('ice',3)); assert.deepEqual(C.workshopSlots(e2),[2,3]); const added=C.workshopPreview({...e2,growthXP:123},3,'star'); assert(added); assert.equal(added.growthXP,123);assert.deepEqual(added.add,['ice','star']);
  const edited=C.workshopPreview(e2,2,'star');assert.equal(edited.e,e.e);assert.deepEqual(edited.add,['star']);
 }
 {

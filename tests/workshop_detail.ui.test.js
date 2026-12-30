@@ -38,4 +38,7 @@ assert(selected.includes('fusion-mix'));assert(selected.includes('fusion-grid'))
 click('#modal button.ball',1);assert(modal.innerHTML.includes('もう1つ選ぶ'));
 click('#modal button.ball',1);assert.equal(modal.innerHTML,selected);
 assert.equal(JSON.stringify(r),before);
+// Existing color and spare slot must be separately actionable.
+r.balls[0]={...C.mk('fire',3),c:'ice',growthXP:123};ui.workshop();click('.balls:not(.room-preview) .ball',0);assert(screen.innerHTML.includes('氷を交換'));assert(screen.innerHTML.includes('色を追加'));click('[data-at]','2');click('[data-color]','wave');assert(screen.innerHTML.includes('加工前 → 加工後'));assert.equal(r.balls[0].growthXP,123);
+const aura={...C.mk('aura',3),c:'mirror'};assert(C.ballDesc(aura).includes('鏡の効果はこの形では発動しない'));assert(!C.ballDesc(aura).includes('接触した敵弾を消す'));assert(C.colDesc('mirror',C.mk('fire',3)).includes('接触した敵弾を消す'));
 console.log('OK actual workshop and fusion selection, independent popup buttons and inert templates, no consume');

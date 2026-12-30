@@ -17,7 +17,7 @@ assert(s.bugP&&s.queen&&s.bug>=.7&&s.poison>0);assert.equal(s.wind,0);
 const upgraded=C.fused(reverse,mk('fire'));
 assert.deepEqual(C.els(upgraded),['wave','bug','poison','fire']);
 assert.equal(C.formRank(upgraded),2);assert(C.spec(upgraded,P).bugP&&C.spec(upgraded,P).burn>0);
-assert.deepEqual(C.workshopSlots(upgraded),[3]);
+assert.deepEqual(C.workshopSlots(upgraded),[3,4]); const added=C.workshopPreview(upgraded,4,'moon',r);assert.equal(C.fusionCount(added),4);assert.equal(C.spec(added,P).form,'wave');
 const changed=C.workshopPreview(upgraded,3,'moon',r);
 assert(changed);assert.deepEqual(C.els(changed),['wave','bug','poison','moon']);assert(C.spec(changed,P).home>0);assert.equal(C.spec(changed,P).form,'wave');
 const json=JSON.parse(JSON.stringify(changed));

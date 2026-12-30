@@ -31,7 +31,7 @@ for(const c of D.COURSES)for(let l=1;l<=3;l++)for(let seed=0;seed<80;seed++){
  const old=clone(run),q=C.riftEncounter(run),enemy=C.riftEnemy(run);
  assert(q&&enemy&&ids.has(q.id));assert(C.riftEligible(meta).includes(q.id));visited.add(q.id);
  assert.deepEqual(run,old,'preview is pure');
- assert(C.riftDescription(run).includes('異化エリート1体'));
+ assert(C.riftDescription(run).includes('エリート1体'));
  assert(!C.riftDescription(run).includes('敵数'));
  q.id='bad';assert.equal(C.riftEnemy(run).id,enemy.id,'caller cannot mutate');
  const rank=C.prismRank(run),preHP=run.hp,preGold=run.gold;
@@ -51,10 +51,10 @@ for(let i=0;i<500;i++){
   let x=n,path=[];while(x.r>0){x=run.map.flat().find(p=>p.next.includes(x.id));path.unshift(x.id);}
   run.path=path;run.pos=path.at(-1);C.enter(run,n.id);
   const newPair=C.abyssPair(run);assert(newPair.length===2&&newPair.every(e=>ids.has(e.id)));
-  assert(C.abyssDescription(run).includes('異化エリート2体同時'));
+  assert(C.abyssDescription(run).includes('エリート2体同時'));
   assert(C.abyssAccept(run));assert.deepEqual(C.abyssPair(clone(run)),newPair);
   const old=clone(run);delete old.riftEligible;C.node(old,n.id).abyss.pair=D.LEGACY_ABYSS_PAIRS[l][0].slice();
-  assert(C.abyssEncounter(old));assert.deepEqual(C.abyssPair(old).map(e=>e.id),D.LEGACY_ABYSS_PAIRS[l][0]);assert(!C.abyssDescription(old).includes('異化エリート2体同時'));
+  assert(C.abyssEncounter(old));assert.deepEqual(C.abyssPair(old).map(e=>e.id),D.LEGACY_ABYSS_PAIRS[l][0]);assert(C.abyssDescription(old).includes('エリート2体同時'));
   assert.equal(C.abyssComplete(old,{win:true,abyss:true,abyssDefeated:2,boss:false}),'abyss_core');
   assert.equal(C.abyssComplete(run,{win:true,abyss:true,abyssDefeated:2,boss:false}),'abyss_core');
   fixtures++;

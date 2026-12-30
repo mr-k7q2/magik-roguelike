@@ -17,6 +17,7 @@ const Bt=ctx.Battle;
 
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7, a+' != '+b);
 const run=C.newRun('forest',19);run.char='ion';run.ionMode='power';run.bomb='hole';
+assert.equal(C.slots(run),10);assert.equal(C.slots({...run,ionMode:'normal',room:2,arts:['bag','pouch']}),15);assert.equal(C.slots(C.newRun('forest',19)),6);
 const other={...C.newRun('forest',19),char:'',bomb:'hole'}; const normal={...C.newRun('forest',19),char:'ion',ionMode:'normal',bomb:'hole'};
 const pi=C.derive(run),pn=C.derive(other);const nI=C.derive(normal);near(nI.spd/pn.spd,1);assert(!C.ionPower(normal));assert(!C.ionPower({...normal,ionMode:undefined}));assert(C.initialBallChoices(normal).every(c=>c.n===1));near(pi.spd/pn.spd,1.5);
 for(const k of D.ELS){const q=C.mk(k,3,run),a=C.spec(q,pn),b=C.spec(q,pi);near(b.dmg/a.dmg,2);near(b.spd/a.spd,1.5);near(b.rangeScale/a.rangeScale,1.6);near(b.r/a.r,1.6);}

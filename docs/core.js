@@ -346,7 +346,7 @@ function derive(run, perm = {}){
 const levelCap = run => run?.hard ? HARD_MAXLV : MAXLV;
 const rangeScale = lv => 1 + .1 * clamp((Number(lv)||1)-MAXLV,0,HARD_MAXLV-MAXLV);
 const rangeLabel = lv => lv>MAXLV ? '（範囲+'+Math.round((rangeScale(lv)-1)*100)+'%）' : '';
-const slots = run => SLOTS + Math.max(0, Math.floor(Number(run.room)||0)) + (run.arts.includes('pouch')?1:0) + (run.arts.includes('bag')?2:0); // 枠: はじめ6、獲得した分だけ増える
+const slots = run => (run.char==='ion'?10:SLOTS) + Math.max(0, Math.floor(Number(run.room)||0)) + (run.arts.includes('pouch')?1:0) + (run.arts.includes('bag')?2:0); // 基本枠: イオン10、それ以外6。獲得した分だけ増える
 // Evolved recipes occupy one slot per evolved power, not one per ingredient.
 const evoIds=x=>x.e==null?[]:[x.e,...(x.e2!=null?[x.e2]:[]),...(x.eMore||[])];
 const evoElements=x=>[...new Set(evoIds(x).flatMap(i=>D.EVOS[i].els))];
@@ -406,7 +406,7 @@ const jackpotOf = x => x.j && x.j === jackpotMatch(x) ? D.JACKPOTS[x.j] : null;
 const jackpotKey = x => jackpotOf(x) ? 'jackpot_' + x.j : null;
 const namedBall = x => { const j = jackpotOf(x); if (!j) return normalBallName(x); const extra = els(x).filter(k => k !== j.base && !j.colors.includes(k)); return extra.map(k => D.BALLS[k].name + 'の').join('') + j.name; };
 const ballName = x => namedBall(x)+(formRank(x)>1?'・'+formLabel(x):'');
-const colDesc = (k, x) => D.BALLS[k].cdetail || D.BALLS[k].cdesc || D.BALLS[k].detail || D.BALLS[k].desc; // 「色」として足したときの説明
+const colDesc = (k, x) => k==='mirror'&&x&&els(x)[0]==='aura' ? 'オーラでは敵弾を消さない（鏡の効果はこの形では発動しない）' : D.BALLS[k].cdetail || D.BALLS[k].cdesc || D.BALLS[k].detail || D.BALLS[k].desc; // 「色」として足したときの説明
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
 const normalBallDesc = x => customEvoShape(x)?[(D.BALLS[x.shape].detail||D.BALLS[x.shape].desc),...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : (D.BALLS[k].detail||D.BALLS[k].desc)).join('／');
 const ballDesc = x => normalBallDesc(x) + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
@@ -673,9 +673,8 @@ function cards(run, R, n, opt = {}){
   if(opt.force===5&&run.hard){const h=hexPool(run);for(let i=0;i<n&&h.length;i++)out[i]={k:'hex',h:h.splice(Math.floor(R()*h.length),1)[0],r:4};return out;}
   // Only explicit battle reward calls pass opt.curse. Normal mode always excludes HEX even under debug forcing.
   if (opt.curse && !(opt.force >= 0) && run.hard && R() < opt.curse) {
-    const h=hexPool(run), c=Object.keys(D.CURSES).filter(k=>!(run.curses||[]).includes(k));
-    if(h.length&&(!c.length||R()<D.HARD.hex))out[n-1]={k:'hex',h:pick(R,h),r:4};
-    else if(c.length)out[n-1]={k:'curse',c:pick(R,c),r:4};
+    const c=Object.keys(D.CURSES).filter(k=>!(run.curses||[]).includes(k));
+    if(c.length)out[n-1]={k:'curse',c:pick(R,c),r:4};
   }
   return out;
 }
@@ -775,9 +774,9 @@ function leave(run){ const t=node(run,run.node)?.type;if(t==='rest'&&omenHas(run
 const inRoom = (run, type) => run.phase === 'node' && node(run, run.node)?.type === type && !run.path.includes(run.node);
 function workshopSlots(ball) {
   if (!ball) return [];
-  if (ball.e != null) return els(ball).flatMap((k,i)=>i>0&&(ball.add||[]).includes(k)?[i]:[]);
-  const len = els(ball).length;
-  return len === 1 ? [1] : Array.from({length: len - 1}, (_, i) => i + 1);
+  const l=els(ball);
+  const replace=l.flatMap((k,i)=>i>0&&(ball.e==null||(ball.add||[]).includes(k))?[i]:[]);
+  return fusionCount(ball)<MAXEL?[...replace,l.length]:replace;
 }
 // The workshop may use elements already documented in this save or possessed by
 // the current party. Achievement-locked elements still need the run unlock.
@@ -793,6 +792,7 @@ function workshopPreview(ball, at, color, run,known=null) {
   const z = {...ball};
   if (ball.e != null) { z.add = l.filter(k=>!evoElements(ball).includes(k)); }
   else { z.c = l[1]; z.x = l.slice(2); }
+  if (fusionCount(z)>MAXEL) return null;
   if (!jackpotOf(z)) delete z.j;
   return z;
 }
@@ -865,7 +865,7 @@ function riftEncounter(run){
   return {id,seed,combatSeed:hash(seed,'rift-combat-v2')};
 }
 function riftEnemy(run){const q=riftEncounter(run);return q?D.RIFT_ELITES.find(e=>e.id===q.id):null;}
-function riftDescription(run){const q=riftTrial(run),n=v=>Math.round((v-1)*100),enemy=riftEnemy(run);return (enemy?'異化エリート1体：'+enemy.name+'。'+(riftMobPool(run).length?'異化した敵も順に現れる。':''):'')+q.name+'：敵HP +'+n(q.hp)+'%・敵弾速度 +'+n(q.bullet)+'%・反射回数 -'+q.bounce+'（最低2回）'+(!enemy&&q.count>1?'・敵数 約+'+n(q.count)+'%':'')+'。'+q.interval+'秒ごとに最大'+q.marks+'つの危険な裂け目が予告後に開く。';}
+function riftDescription(run){const q=riftTrial(run),n=v=>Math.round((v-1)*100),enemy=riftEnemy(run);return (enemy?'エリート1体：'+enemy.name+'。'+(riftMobPool(run).length?'ほかの敵も順に現れる。':''):'')+q.name+'：敵HP +'+n(q.hp)+'%・敵弾速度 +'+n(q.bullet)+'%・反射回数 -'+q.bounce+'（最低2回）'+(!enemy&&q.count>1?'・敵数 約+'+n(q.count)+'%':'')+'。'+q.interval+'秒ごとに最大'+q.marks+'つの危険な裂け目が予告後に開く。';}
 function prismDescription(rank){rank=clamp(+rank||0,0,3);return '威力 +'+15*rank+'%・反射回数 +'+rank+'<br>'+D.PRISM_EFFECTS.slice(0,rank).map((e,i)=>'段階'+(i+1)+'・'+e.name+'：'+e.desc).join('<br>');}
 function riftAccept(run) {
   if (!inRoom(run, 'rift') || run.st.riftAccepted || prismRank(run) >= 3) return false;
@@ -903,7 +903,7 @@ function abyssPair(run){
 function abyssDescription(run){
   const pair=abyssPair(run);
   if(pair.length!==2)return '異界の深淵の試練情報がありません。';
-  return (pair.every(e=>e.riftElite)?'異化':'')+'エリート2体同時：'+pair.map(e=>e.name).join('・')+'。'+(pair.every(e=>e.riftElite)&&riftMobPool(run).length?'異化した敵も順に現れる。':'')+'予告の後に亀裂が開く。敗北すると冒険終了。';
+  return 'エリート2体同時：'+pair.map(e=>e.name).join('・')+'。'+(pair.every(e=>e.riftElite)&&riftMobPool(run).length?'ほかの敵も順に現れる。':'')+'予告の後に亀裂が開く。敗北すると冒険終了。';
 }
 function abyssAccepted(run){return abyssRoom(run)&&run.st?.abyssAccepted===true;}
 function abyssAccept(run){

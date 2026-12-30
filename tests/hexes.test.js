@@ -21,7 +21,7 @@ const hc=k=>({k:'hex',h:k,r:4});
   assert(!C.cards(r,C.rng(seed),3,{min:1}).some(c=>c.k==='hex'),'ordinary chest/event pool');
   assert(!C.cards(r,C.rng(seed),5,{only:'ball'}).some(c=>c.k==='hex'),'shop pool');
  }
- assert.equal(normal,0);assert.equal(got.size,8);assert.equal(curses.size,Object.keys(D.CURSES).length);
+ assert.equal(normal,0);assert.equal(got.size,0);assert(C.cards(make(true),C.rng(4),8,{force:5}).every(c=>c.k==='hex'));assert.equal(curses.size,Object.keys(D.CURSES).length);
  const r=make(true);for(const h of ids){assert(fs.existsSync(path.join(base,'assets',D.HEXES[h].img+'.webp')));assert(C.cardInfo(r,hc(h)).name);C.apply(r,hc(h));C.apply(r,hc(h));}
  assert.deepEqual(r.hexes,ids);assert(!r.curses.length);assert.equal(C.hexPool(r).length,0);
  const serialized=JSON.parse(JSON.stringify(r));assert.deepEqual(C.hexes(serialized),ids);assert.deepEqual(C.derive(serialized),C.derive(r));
@@ -54,5 +54,5 @@ const hc=k=>({k:'hex',h:k,r:4});
  const face=html.split('</button>')[0],detail=html.match(/<template class="detail-content">([\s\S]*?)<\/template>/)?.[1]||'';
  assert(face.includes('curse hex')&&face.includes('ヘックス・高難易度限定')&&face.includes('解除不可'));
  assert(detail.includes(D.HEXES.scar.bad),'full irreversible penalty stays in the independent detail popup');
- console.log('OK 4000 normal/hard roll batches, 8 hexes & all ordinary curses, normal chest/shop/event exclusion, persistence, separate UI card, real battle echo/elite warning/bomb cost/reload/roll & Curse inversion, healing/pricing/fusion/HP floor.');
+ console.log('OK 4000 normal/hard roll batches, No reward hexes, 8 debug hexes & all ordinary curses, normal chest/shop/event exclusion, persistence, separate UI card, real battle echo/elite warning/bomb cost/reload/roll & Curse inversion, healing/pricing/fusion/HP floor.');
 })().catch(e=>{console.error(e);process.exitCode=1});

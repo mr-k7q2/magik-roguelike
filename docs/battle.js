@@ -3292,7 +3292,7 @@ function hurt(e, d, o = {}){
   if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
   if (e.peace) { if (o.bomb) rareFight(e, '戦闘開始'); else return; } /* 放浪者: 最初の10秒は、こちらの攻撃（ねらった玉・爆弾）以外は当たらない */
   if (e.rare === 'maskbook' && !(e.open2 > B.t) && o.b && o.b.vx * (e.face || 1) < 0) d *= .5; /* 本の盾: 本が開いている間は、正面からの玉が半分 */
-  if (e.rare === 'eyemage' && rEyes(e).filter(q => !q.under).length >= 3) d *= .75; /* 眼が3つ以上: 効きにくい */ if (e.auraT > B.t && !o.dot) d *= .5; if (e.open2 > B.t) { d *= 1.5; if (e.pun !== e.rs) { e.pun = e.rs; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '隙を突いた！', w: 1}); } } /* 守り役の輪・フェイントのすき */
+  if (e.rare === 'eyemage' && rEyes(e).filter(q => !q.under).length >= 3) d *= .75; /* 眼が3つ以上: 効きにくい */ if (e.auraT > B.t && !o.dot) d *= .5; if (e.open2 > B.t) { d *= 1.5; if (e.pun !== e.rs) { e.pun = e.rs; se('punish'); } } /* 守り役の輪・フェイントのすき */
   if (e.big && e.gim && !(e.down > B.t) && !(e.gOff > B.t)){ // ギミック（ブレイク中は効かない）
     if (gh(e, 'phase') && e.gone > B.t) return;
     if (gh(e, 'reflect') && e.bar > B.t && !o.dot) { se('deflect'); if (!(e.barTx > B.t) && B.txt.length < 40) { e.barTx = B.t + .5; B.txt.push({x: e.x, y: e.y - e.h * .8, t: 0, v: '反射', w: 1}); spark(e.x, e.y - e.h * .5, 6, '#bfe8ff', 6); } return; }
@@ -3660,7 +3660,7 @@ function stepRole(e, dt, d){
     case 'sniper': if (ready() && dA < 11 && sees()) { e.cd = 4.8; e.rs = {k: 'tel', t: 1.1, lock: .4, track: true, a: toP(e), col: 'rgba(255,90,80,.75)', len: 12, go: a => shoot(e.x, e.y, a, 8, {dmg: 9})}; } return keep(5, 8);
     case 'orbit': { if (!sees()) return path(); /* 見えないときは壁を回って近づく（前は壁に引っかかって何分も動けないことがあった） */ e.oa += dt * .8; const tx = p.x + Math.cos(e.oa) * 3, ty = p.y + Math.sin(e.oa) * 3, l = hyp(tx - e.x, ty - e.y) || 1; if (ready() && sees()) { e.cd = 2.6; shoot(e.x, e.y, toP(e), 3, {dmg: 6}); } return [(tx - e.x) / l, (ty - e.y) / l]; }
     case 'lancer': if (ready() && dA < (owPressure?7:5.5) && sees()) { e.rs = {k: 'tel', t: owPressure?.88:.65, a: toP(e), col: 'rgba(255,60,50,.85)',...(owPressure?{len:6.1}:{}),go: a => { e.rs = {k: 'dash', t: owPressure?.65:.45, a,...(owPressure?{speed:9.4}:{})}; }}; } return d > 3 ? path() : side;
-    case 'feint': if (ready() && dA < 5.5 && sees()) { e.rs = {k: 'tel', t: .55, a: toP(e), col: 'rgba(255,255,255,.8)', go: () => { e.rs = {k: 'open', t: .65}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '隙！', w: 1}); }}; } return d > 3 ? path() : side;
+    case 'feint': if (ready() && dA < 5.5 && sees()) { e.rs = {k: 'tel', t: .55, a: toP(e), col: 'rgba(255,255,255,.8)', go: () => { e.rs = {k: 'open', t: .65}; }}; } return d > 3 ? path() : side;
     case 'summon': if (ready() && dA < 9) { e.cd = 6; const mine = B.en.filter(q => q.from === e && !q.dead).length; if (mine < 3) for (let i = 0; i < 2; i++) { const a = rnd(TAU), x = e.x + Math.cos(a), y = e.y + Math.sin(a); if (!solid(x, y)) { const q = addEnemy('mini', x, y, true); q.from = e; B.total++; fx('fx_dark', q.x, q.y, .9, .35); } } } return keep(4, 7);
     case 'healer': if (ready()) { e.cd = 2.5; let t = null, w = 0; for (const q of B.en) if (q !== e && !q.dead && !q.big && hyp(q.x - e.x, q.y - e.y) < 4.5 && q.max - q.hp > w) { w = q.max - q.hp; t = q; } if (t) { t.hp = Math.min(t.max, t.hp + t.max * .3); e.beam = {q: t, until: B.t + .6}; fx('fx_heal', t.x, t.y - .5, .9, .4); } } return keep(3.5, 6.5);
     case 'aura': for (const q of B.en) if (q !== e && !q.dead && hyp(q.x - e.x, q.y - e.y) < 2.6) q.auraT = B.t + .2; return d > 2.5 ? path() : side;
@@ -5303,7 +5303,6 @@ function gimDraw(e){ // ギミックの見た目
   if(e.apexGate){artCircle('fx_aura_sheet',set.soft?3:Math.floor(B.t*9)%8,'#d6baff',e.x,e.y-e.h*.45,e.h*.72,.85,.89,1.9);artCircle('fx_ring_sheet',3,'#f4c9ff',e.x,e.y-.12,e.h*.63,.8);}
   if(e.bar>B.t) artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#bfe8ff',e.x,e.y-e.h*.45,e.h*.58,.75,.89,1.9);
   if(e.gd)for(const q of e.gd)if(q.ok&&q.x!==undefined)shDraw('fx_forbid_orb_sheet',Math.floor(B.t*12)%4,'#7fb0ff',X(q.x),Y(q.y-.2),T*1.0);
-  if (gh(e, 'armor') && e.open > B.t && Math.sin(B.t * 18) > 0) { g.fillStyle = '#ffe27a'; g.font = `900 ${T * .5}px system-ui,sans-serif`; g.textAlign = 'center'; g.fillText('隙！', X(e.x), Y(e.y - e.h - .1)); }
 }
 /* 文字は一度だけ絵にして取っておき、拡大・縮小して貼る（毎コマちがう大きさで字を描くと、スマホで字の形の作り直しが重い） */
 const SPR = new Map(); let sprT = 0;
