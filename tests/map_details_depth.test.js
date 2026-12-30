@@ -59,4 +59,22 @@ for(const hard of [false,true]){
  assert(document.getElementById('a').disabled&&document.getElementById('b').disabled);assert.match(staticEls.screen.innerHTML,/何もせず進む/);click(document.getElementById('prepSkip'));assert.equal(UI.run.phase,'map');assert.equal(UI.run.pos,rest.id);assert.equal(UI.run.hp,20);assert(C.choices(UI.run).length>0);
 }
 const audio=fs.readFileSync(require.resolve('../docs/sfx.js'),'utf8');const sfxctx={window:null,addEventListener:noop,document:{addEventListener:noop},console};sfxctx.window=sfxctx;vm.createContext(sfxctx);vm.runInContext(audio,sfxctx);assert(sfxctx.SFX.names.includes('descend2')&&sfxctx.SFX.names.includes('descend3'));
+// The Overworld is one scene per layer, not mirrored copies; normal and peek have identical choices and route geometry.
+for(const L of [1,2,3]){
+ const r=C.newRun('overworld',71);r.layer=L;r.map=C.makeMap(r.seed,L,r.course);r.balls=[C.mk('fire',3)];r.phase='map';UI.run=r;UI.map();
+ const raw=staticEls.screen.innerHTML,snap=JSON.stringify(UI.run);
+ assert.equal((raw.match(/class="isle"/g)||[]).length,0);
+ assert.equal((raw.match(/map_overworld(?:_L[23])?\.webp/g)||[]).length,1);
+ assert(raw.includes(L===1?'single-scene':'class="deepmap"'));
+ const route=[...raw.matchAll(/data-n="([^"]+)" style="([^"]+)"/g)].map(q=>q.slice(1));
+ assert.equal(route.length,r.map.flat().length);
+ assert.equal((raw.match(/\bnd [^"]*\bcan\b/g)||[]).length,C.choices(r).length);
+ UI.map(true);const peek=staticEls.modal.innerHTML;
+ assert.deepEqual([...peek.matchAll(/data-n="([^"]+)" style="([^"]+)"/g)].map(q=>q.slice(1)),route);
+ assert.equal(JSON.stringify(UI.run),snap);click(document.getElementById('mClose'));
+}
+const css=fs.readFileSync(require.resolve('../docs/style.css'),'utf8');
+assert.match(css,/\.mapscroll\.overworld\.single-scene\{[^}]*background-repeat:no-repeat/);
+assert.match(css,/\.mapscroll\.overworld \.deepmap\{[^}]*background-repeat:no-repeat/);
+console.log('OK Overworld L1-3 single scene and exact same map route in peek, no run mutation');
 console.log('OK real UI handlers: room details, character, inventory, altar/peek, no run mutations and distinct descent cues');

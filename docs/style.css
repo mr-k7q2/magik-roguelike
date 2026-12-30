@@ -130,6 +130,9 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 
 /* 深い層の専用の景色: 横いっぱい、縦にくり返す */
 .deepmap{position:absolute;inset:0;background-size:100% auto;background-repeat:repeat-y;background-position:top center}
+/* Overworld is a continuous environment, not mirrored islands. Keep its first-layer artwork tied to the viewport while the route scrolls. Its deeper layers use the existing tall scene once. */
+.mapscroll.overworld.single-scene{background-size:cover;background-repeat:no-repeat;background-position:center center;background-attachment:scroll}
+.mapscroll.overworld .deepmap{background-size:cover;background-repeat:no-repeat;background-position:center center}
 
 /* できごとの専用の場面: 少し縦に広く、主役のいる上を見せる。隠しイベントはゆっくり明滅 */
 .scene.evs>img.bg{aspect-ratio:1.9;object-position:center 22%}
