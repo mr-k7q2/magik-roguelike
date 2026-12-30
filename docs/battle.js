@@ -205,7 +205,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if (B.slots.some(s => s.s.form==='bolt'||s.s.newE18||s.s.newE43)&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
   if(B.slots.some(q=>q.s.eBloomHalo))names.push('bo_flower');
   // 追加演出が通信エラーでも通常の戦闘素材だけで開始できる。
-  const signatureNames=signatureAssets(B.slots);if(signatureNames.length)load(signatureNames).catch(()=>{});
+  const signatureNames=[...signatureAssets(B.slots),...G4_FLAGS.flatMap((k,i)=>B.slots.some(q=>q.s[k])&&D.ASSET_REVISIONS?.['evo_'+(34+i)]?['evo_'+(34+i)]:[])];if(signatureNames.length)load(signatureNames).catch(()=>{});
   if(B.slots.some(q=>q.s.form==='egg'||q.s.orbEgg))names.push('b_egg');
   if(B.slots.some(q=>q.s.timeCocoon))names.push('evo_25');
   if (B.P.ionPower||B.slots.some(s => s.s.barrier)) names.push('fx_barrier_active', 'fx_barrier_break');
@@ -298,6 +298,11 @@ const G4_FLAGS=Array.from({length:53},(_,i)=>'newE'+String(i+1).padStart(2,'0'))
 function g4Flags(s){if(!s||typeof s!=='object')return [];let a=g4FlagCache.get(s);if(!a){a=G4_FLAGS.filter(k=>s[k]);g4FlagCache.set(s,a);}return a;}
 const g4Live=e=>!!e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;
 const g4Key=s=>s?.stat?.key||s?.img||g4Flags(s).join('+');
+function g4Sig(id,x,y){
+  const key='evo_'+(id+33);if(!IMG[key]?.width||!Number.isFinite(x)||!Number.isFinite(y)||B.state!=='play')return;
+  const q=B.g4Signs||(B.g4Signs=[]);if(q.length>=(set.soft?4:9)||q.some(z=>z.id===id&&B.t-z.t<.32))return;
+  q.push({id,key,x,y,t:B.t,l:.38});
+}
 function g4Count(id,n=1){const q=B.g4N||(B.g4N={});q[id]=(q[id]||0)+n;}
 function g4Bank(s){const banks=B.g4Banks||(B.g4Banks=new Map()),key=g4Key(s);if(!banks.has(key))banks.set(key,{});return banks.get(key);}
 function g4Local(ev,s,o,info={}){
@@ -365,6 +370,7 @@ function g4Trail(s,o,ax,ay,bx,by){
 }
 function g4Update(dt){
   if(B.state!=='play')return;
+  if(B.g4Signs)B.g4Signs=B.g4Signs.filter(q=>B.t-q.t<q.l);
   if(B.g4Lines)B.g4Lines=B.g4Lines.filter(q=>B.t-q.t<q.l);
   g4ScienceTick(dt);
   if(typeof g4BioTick==='function')g4BioTick(dt);
@@ -374,6 +380,7 @@ function g4Update(dt){
 function g4Draw(){
   if(B.state!=='play')return;
   for(const q of B.g4Lines||[]){const a=clamp(1-(B.t-q.t)/q.l,0,1);shLine(q.fxName,Math.min(4,Math.floor((1-a)*5)),q.col,q.ax,q.ay-LIFT*.4,q.bx,q.by-LIFT*.4,q.w*2,a*.72);}
+  for(const q of B.g4Signs||[]){const u=clamp((B.t-q.t)/q.l,0,1),im=IMG[q.key];if(!im?.width)continue;g.save();g.translate(X(q.x),Y(q.y-.60-u*.22));g.globalAlpha=Math.sin(u*Math.PI)*.72;fsp(im,.55+u*.22);g.restore();}
   g4ScienceDraw();
   if(typeof g4BioDraw==='function')g4BioDraw();
   if(typeof g4DefenseDraw==='function')g4DefenseDraw();
@@ -388,97 +395,103 @@ function g4Fan(s,x,y,a,n=3,spread=.28,d=.48,life=.68,w=.32,kind='cutter',state=n
   for(let i=0;i<n;i++){const z=a+(i-(n-1)/2)*spread;g4Field(s,kind,{x,y,vx:Math.cos(z),vy:Math.sin(z),v:6.4,l:life,r:w*orbRange(s),d:s.dmg*d,state,index:i});}
 }
 function g4Cross(a,b,c,d){const x=b[0]-a[0],y=b[1]-a[1],u=d[0]-c[0],v=d[1]-c[1],den=x*v-y*u;if(Math.abs(den)<.001)return null;const px=c[0]-a[0],py=c[1]-a[1],t=(px*v-py*u)/den,k=(px*y-py*x)/den;return t>.04&&t<.96&&k>.04&&k<.96?[a[0]+x*t,a[1]+y*t]:null;}
-function g4Replay(s,state,pts,delay=.35,mult=.36){
-  if(!pts||pts.length<2||!g4Once(state,'slashReplay'))return;
+function g4Replay(s,state,pts,delay=.35,mult=.36,key='slashReplay'){
+  if(!pts||pts.length<2||!g4Once(state,key))return;
   const path=pts.slice(0,24).map(q=>q.slice()),seen=new Set();
   g4Later(delay,()=>{for(let i=1;i<path.length;i++){const [ax,ay]=path[i-1],[bx,by]=path[i],end=g4Clip(ax,ay,bx,by);if(!end)continue;g4Line(s,ax,ay,...end,.28*orbRange(s),0,0,'fx_beam_sheet');for(const e of B.en)if(!seen.has(e)&&seen.size<8&&g4Live(e)&&segD(e.x,e.y,ax,ay,...end)<e.r+.28*orbRange(s)&&los(ax,ay,e.x,e.y)){seen.add(e);g4Damage(s,e,s.dmg*mult);}}});
 }
 function g4Path(state,ax,ay,x,y){const p=state.path||(state.path=[[ax,ay]]),last=p.at(-1);if(hyp(x-last[0],y-last[1])<.33)return;if(p.length<23)p.push([x,y]);else p[22]=[x,y];}
 function g4Resonance(s,o,x,y){
-  const l=B.g4ResonancePoints||(B.g4ResonancePoints=[]);while(l.length&&B.t-l[0].t>1.2)l.shift();
-  const same=l.find(q=>q.o!==o&&!q.used&&hyp(q.x-x,q.y-y)<.9*orbRange(s));if(same){same.used=true;g4Area(s,(same.x+x)/2,(same.y+y)/2,1.1*orbRange(s),s.dmg*.65,6);g4Count(5);}
+  const l=B.g4ResonancePoints||(B.g4ResonancePoints=[]);while(l.length&&B.t-l[0].t>4.2)l.shift();
+  const same=l.find(q=>q.o!==o&&!q.used&&hyp(q.x-x,q.y-y)<.9*orbRange(s));if(same){same.used=true;g4Area(s,(same.x+x)/2,(same.y+y)/2,1.1*orbRange(s),s.dmg*.65,6);g4Count(5);g4Sig(5,(same.x+x)/2,(same.y+y)/2);}
   if(l.length>=32)l.shift();l.push({x,y,o,t:B.t});
 }
 function g4Science(ev,c){
   const {s,o,state,bank,x,y,a,e,d,crit,dt=0,q,source,flags}=c,R=orbRange(s),hit=ev==='hit',cast=ev==='cast',step=ev==='step',reflect=ev==='reflect',absorb=ev==='absorb'&&!c.global,expire=ev==='expire',trail=ev==='trail';
   // 01: wells gather actual enemies/shots, then spend captured energy.
-  if(s.newE01&&hit&&g4Cd(state,'wellAt',1.1)){if(g4Field(s,'well',{x,y,r:1.8*R,l:1.35,d:s.dmg*.38,charges:0}))g4Count(1);}
+  if(s.newE01&&hit&&g4Cd(state,'wellAt',1.1)){if(g4Field(s,'well',{x,y,r:1.8*R,l:1.35,d:s.dmg*.38,charges:0})){g4Count(1);g4Sig(1,x,y);}}
   // 02: bend from a real beam segment/impact toward a nearby enemy; two connected legs.
-  if(s.newE02&&((cast&&o.k==='beam')||(hit&&o.k!=='beam'))&&g4Once(state,'lens')){
-    const p=cast&&o.pts?.length>1?o.pts[1]:[x,y],t=g4Targets(p[0],p[1],4.4*R,4).find(z=>z!==e);if(t){const vx=t.x-p[0],vy=t.y-p[1],l=hyp(vx,vy)||1,mx=p[0]+vx*.5-vy/l*.45,my=p[1]+vy*.5+vx/l*.45;const z=g4Clip(p[0],p[1],mx,my);if(z){g4Line(s,p[0],p[1],...z,.22*R,s.dmg*.22,4);const last=g4Clip(...z,t.x,t.y);if(last)g4Line(s,...z,...last,.26*R,s.dmg*.48,4);g4Count(2);}}
+  if(s.newE02&&((cast&&o.k==='beam')||(hit&&o.k!=='beam'))&&!state.lens){
+    const p=cast&&o.pts?.length>1?o.pts[1]:[x,y],t=g4Targets(p[0],p[1],4.4*R,4).find(z=>z!==e);if(t){state.lens=true;const vx=t.x-p[0],vy=t.y-p[1],l=hyp(vx,vy)||1,mx=p[0]+vx*.5-vy/l*.45,my=p[1]+vy*.5+vx/l*.45;const z=g4Clip(p[0],p[1],mx,my);if(z){g4Line(s,p[0],p[1],...z,.22*R,s.dmg*.22,4);const last=g4Clip(...z,t.x,t.y);if(last)g4Line(s,...z,...last,.26*R,s.dmg*.48,4);g4Count(2);g4Sig(2,...z);}}
   }
   // 03: only a genuinely absorbed hostile shot powers the electric wind.
-  if(s.newE03&&absorb&&g4Cd(bank,'stormAt',.32)){for(const t of g4Targets(x,y,2.4*R,4)){if(!t.big)move(t,(t.x-x)*.35,(t.y-y)*.35,t.br);g4Line(s,x,y,t.x,t.y,.16*R,s.dmg*.42,2,'fx_bolt_sheet');}g4Count(3);}
+  if(s.newE03&&absorb&&g4Cd(bank,'stormAt',.32)){for(const t of g4Targets(x,y,2.4*R,4)){if(!t.big)move(t,(t.x-x)*.35,(t.y-y)*.35,t.br);g4Line(s,x,y,t.x,t.y,.16*R,s.dmg*.42,2,'fx_bolt_sheet');}g4Count(3);g4Sig(3,x,y);}
   // 04: ordered freeze, heating, rupture. Status and final burst at actual moving host.
   if(s.newE04&&hit&&!(e.g4PhaseAt>B.t)){e.g4PhaseAt=B.t+2; e.frz=Math.max(e.frz||0,e.big?.28:.70);g4Visual('img',s,e.x,e.y-.4,.56*R,.4,{img:'fx_ice'});
     g4Later(.32,()=>{if(!g4Live(e))return;e.frz=0;e.burn=Math.max(e.burn||0,s.burn||s.dmg*.12);e.burnT=Math.max(e.burnT||0,1.3);statusSource(e,'burn',e.burn,s.stat);g4Damage(s,e,s.dmg*.32);g4Visual('img',s,e.x,e.y-.3,.6*R,.3,{img:'fx_fire'});});
-    g4Later(.7,()=>{if(!g4Live(e))return;g4Area(s,e.x,e.y,1.05*R,s.dmg*.45,5);g4Count(4);});}
+    g4Later(.7,()=>{if(!g4Live(e))return;g4Area(s,e.x,e.y,1.05*R,s.dmg*.45,5);g4Count(4);g4Sig(4,e.x,e.y);});}
   // 05: independent overlapping quake/wave positions, not repeated ticks on same cast.
   if(s.newE05&&((step&&o.k==='quake'&&g4Cd(state,'waveSample',.20)&&o.rad>0)||(hit&&o.k!=='quake'&&g4Cd(state,'waveSample',.25))))g4Resonance(s,o,step?o.ox+Math.cos(o.a)*o.rad:x,step?o.oy+Math.sin(o.a)*o.rad:y);
   // 06: delayed interference only at genuine intersections of nonadjacent reflected paths.
-  if(s.newE06&&cast&&o.pts?.length>3&&g4Once(state,'interference')){const p=o.pts,points=[];for(let i=1;i<p.length&&points.length<5;i++)for(let j=i+2;j<p.length&&points.length<5;j++){const z=g4Cross(p[i-1],p[i],p[j-1],p[j]);if(z&&!points.some(t=>hyp(t[0]-z[0],t[1]-z[1])<.6))points.push(z);}for(const z of points)g4Later(.35,()=>{g4Area(s,...z,.68*R,s.dmg*.86,5,'fx_ring_sheet');g4Count(6);});}
-  if(s.newE06&&trail&&o.k!=='beam'){const p=state.interPath||(state.interPath=[]),z=[c.fromX,c.fromY,x,y];if(p.length>=3&&g4Cd(state,'interAt',.2)){const old=p.slice(0,-2).find(t=>g4Cross(t.slice(0,2),t.slice(2),z.slice(0,2),z.slice(2)));if(old){const pt=g4Cross(old.slice(0,2),old.slice(2),z.slice(0,2),z.slice(2));g4Later(.35,()=>{g4Area(s,...pt,.65*R,s.dmg*.65,4);g4Count(6);});}}if(p.length<28)p.push(z);}
+  if(s.newE06&&cast&&o.pts?.length>3&&g4Once(state,'interference')){const p=o.pts,points=[];for(let i=1;i<p.length&&points.length<5;i++)for(let j=i+2;j<p.length&&points.length<5;j++){const z=g4Cross(p[i-1],p[i],p[j-1],p[j]);if(z&&!points.some(t=>hyp(t[0]-z[0],t[1]-z[1])<.6))points.push(z);}for(const z of points)g4Later(.35,()=>{g4Area(s,...z,.68*R,s.dmg*.86,5,'fx_ring_sheet');g4Count(6);g4Sig(6,...z);});}
+  if(s.newE06&&trail&&o.k!=='beam'){const p=state.interPath||(state.interPath=[]),z=[c.fromX,c.fromY,x,y];if(p.length>=3&&g4Cd(state,'interAt',.2)){const old=p.slice(0,-2).find(t=>g4Cross(t.slice(0,2),t.slice(2),z.slice(0,2),z.slice(2)));if(old){const pt=g4Cross(old.slice(0,2),old.slice(2),z.slice(0,2),z.slice(2));g4Later(.35,()=>{g4Area(s,...pt,.65*R,s.dmg*.65,4);g4Count(6);g4Sig(6,...pt);});}}if(p.length<28)p.push(z);}
+  if(s.newE06&&hit&&o.k!=='beam'&&!state.interPath?.length){const prior=bank.interHit;if(prior&&B.t-prior.t<1.2&&hyp(x-prior.x,y-prior.y)<.65*R){bank.interHit=null;g4Later(.35,()=>{g4Area(s,(x+prior.x)/2,(y+prior.y)/2,.65*R,s.dmg*.65,4,'fx_ring_sheet');g4Count(6);g4Sig(6,(x+prior.x)/2,(y+prior.y)/2);});}else bank.interHit={x,y,t:B.t};}
   // 07: electric flame follows the displaced target and explodes where it lands.
   if(s.newE07&&hit&&!(e.g4PlasmaAt>B.t)){e.g4PlasmaAt=B.t+1.1;const ax=e.x,ay=e.y;
-    g4Later(.34,()=>{if(!g4Live(e))return;g4Line(s,ax,ay,e.x,e.y,.18*R,s.dmg*.24,3,'fx_bolt_sheet');g4Area(s,e.x,e.y,1.25*R,s.dmg*.48,5);g4Count(7);});}
+    g4Later(.34,()=>{if(!g4Live(e))return;g4Line(s,ax,ay,e.x,e.y,.18*R,s.dmg*.24,3,'fx_bolt_sheet');g4Area(s,e.x,e.y,1.25*R,s.dmg*.48,5);g4Count(7);g4Sig(7,e.x,e.y);});}
   // 08: swing around a close real target then turn toward the next one, not an automatic warp.
   if(s.newE08&&step&&o.vx!==undefined&&!o.ret&&g4Cd(state,'swingAt',.2)&&(o.slot||['spin','chain','tornado','wave'].includes(o.k))){
-    const seen=state.swingSeen||(state.swingSeen=new Set()),t=g4Targets(x,y,1.35*R,4).find(z=>!seen.has(z));if(t&&seen.size<4){seen.add(t);const next=nearEn(t.x,t.y,5.5*R,t).find(g4Live);if(next){const dir=Math.atan2(next.y-y,next.x-x),vel=hyp(o.vx,o.vy)||1,unit=typeof o.k==='string';const turn=dir+Math.sin(dir-a)*.32,v=unit?vel:Math.min(s.spd*2,vel*1.18);o.vx=Math.cos(turn)*v;o.vy=Math.sin(turn)*v;if(unit)o.v=Math.min((o.v||4)*1.18,11);g4Visual('ring',s,t.x,t.y,.55*R,.24);g4Count(8);}}}
-  if(s.newE08&&hit&&!o.slot&&!['spin','chain','tornado','wave'].includes(o.k)&&g4Cd(state,'swingHit',.7)){const next=nearEn(x,y,3.4*R,e).find(g4Live);if(next){g4Line(s,x,y,next.x,next.y,.22*R,s.dmg*.36,2);g4Count(8);}}
+    const seen=state.swingSeen||(state.swingSeen=new Set()),t=g4Targets(x,y,1.35*R,4).find(z=>!seen.has(z));if(t&&seen.size<4){seen.add(t);const next=nearEn(t.x,t.y,5.5*R,t).find(g4Live);if(next){const dir=Math.atan2(next.y-y,next.x-x),vel=hyp(o.vx,o.vy)||1,unit=typeof o.k==='string';const turn=dir+Math.sin(dir-a)*.32,v=unit?vel:Math.min(s.spd*2,vel*1.18);o.vx=Math.cos(turn)*v;o.vy=Math.sin(turn)*v;if(unit)o.v=Math.min((o.v||4)*1.18,11);g4Visual('ring',s,t.x,t.y,.55*R,.24);g4Count(8);g4Sig(8,t.x,t.y);}}}
+  if(s.newE08&&hit&&!o.slot&&!['spin','chain','tornado','wave'].includes(o.k)&&g4Cd(state,'swingHit',.7)){const next=nearEn(x,y,3.4*R,e).find(g4Live);if(next){g4Line(s,x,y,next.x,next.y,.22*R,s.dmg*.36,2);g4Count(8);g4Sig(8,x,y);}}
   // 09: genuine wall-normal reflection sends two slim ice streams.
-  if(s.newE09&&reflect&&c.phase==='wall'&&(state.flowBranches||0)<2){state.flowBranches=(state.flowBranches||0)+1;g4Fan(s,x,y,c.reflectA??a,2,.62,.32,.82,.23,'icewave');g4Count(9);}
+  if(s.newE09&&reflect&&c.phase==='wall'&&(state.flowBranches||0)<2){state.flowBranches=(state.flowBranches||0)+1;g4Fan(s,x,y,c.reflectA??a,2,.62,.32,.82,.23,'icewave');g4Count(9);g4Sig(9,x,y);}
+  if(s.newE09&&hit&&!state.flowBranches&&!o.slot&&o.k!=='wave'){const ax=x+Math.cos(a)*1.5*R,ay=y+Math.sin(a)*1.5*R,z=g4Clip(x,y,ax,ay);if(z&&hyp(z[0]-ax,z[1]-ay)>.05){state.flowBranches=1;g4Fan(s,...z,a+Math.PI,2,.62,.32,.82,.23,'icewave');g4Count(9);g4Sig(9,...z);}}
   // 10: actual captured shots are banked for one radial release, max 5 per cast.
-  if(s.newE10&&absorb){state.photon=Math.min(5,(state.photon||0)+1);if(!state.photonDue){state.photonDue=true;g4Later(.64,()=>{const n=state.photon||0;state.photon=0;state.photonDue=false;for(let i=0;i<Math.min(8,3+n);i++){const z=i*TAU/Math.min(8,3+n);g4Line(s,x,y,x+Math.cos(z)*2.8*R,y+Math.sin(z)*2.8*R,.18*R,s.dmg*(.2+.07*n),4);}g4Visual('ring',s,x,y,1.1*R,.35);g4Count(10);});}}
+  if(s.newE10&&ev==='absorb'){state.photon=Math.min(5,(state.photon||0)+1);if(!state.photonDue){state.photonDue=true;g4Later(.64,()=>{const n=state.photon||0;state.photon=0;state.photonDue=false;for(let i=0;i<Math.min(8,3+n);i++){const z=i*TAU/Math.min(8,3+n);g4Line(s,x,y,x+Math.cos(z)*2.8*R,y+Math.sin(z)*2.8*R,.18*R,s.dmg*(.2+.07*n),4);}g4Visual('ring',s,x,y,1.1*R,.35);g4Count(10);g4Sig(10,x,y);});}}
   // 11: trace once a wall actually reflected; replay that traveled path, not the player's aim.
-  if(s.newE11&&reflect&&c.phase==='wall'&&!state.quantum){state.quantum=true;state.quantumPath=[[x,y]];g4Later(.4,()=>g4Replay(s,state,state.quantumPath,0,.38));}
-  if(s.newE11&&trail&&state.quantumPath&&state.quantumPath.length<14){const p=state.quantumPath,last=p.at(-1);if(hyp(x-last[0],y-last[1])>.25)p.push([x,y]);if(p.length===2)g4Count(11);}
+  if(s.newE11&&reflect&&c.phase==='wall'&&!state.quantum){state.quantum=true;state.quantumPath=[[x,y]];g4Later(.4,()=>g4Replay(s,state,state.quantumPath,0,.38,'quantumReplay'));}
+  if(s.newE11&&trail&&state.quantumPath&&state.quantumPath.length<14){const p=state.quantumPath,last=p.at(-1);if(hyp(x-last[0],y-last[1])>.25)p.push([x,y]);if(p.length===2){g4Count(11);g4Sig(11,x,y);}}
+  if(s.newE11&&cast&&o.pts?.length>2&&!state.quantum){state.quantum=true;g4Replay(s,state,o.pts.slice(1),.4,.38,'quantumReplay');g4Count(11);g4Sig(11,...o.pts[1]);}
+  if(s.newE11&&hit&&!o.slot&&o.k!=='beam'&&!state.quantum){const nx=x+Math.cos(a)*2*R,ny=y+Math.sin(a)*2*R,z=g4Clip(x,y,nx,ny);if(z&&hyp(z[0]-nx,z[1]-ny)>.1){state.quantum=true;g4Replay(s,state,[z,[x,y]],.4,.38,'quantumReplay');g4Count(11);g4Sig(11,...z);}}
   // 12: two converging waves; target marked by both takes a tidal cut.
-  if(s.newE12&&((cast&&o.k==='wave')||(hit&&o.k!=='wave'))&&g4Once(state,'tide')){for(const side of [-1,1]){const z=a+side*.32;g4Field(s,'tide',{x:x-Math.sin(a)*side*.8*R,y:y+Math.cos(a)*side*.8*R,vx:Math.cos(z),vy:Math.sin(z),v:5.5,l:.95,r:.4*R,d:s.dmg*.30,state,side});}g4Count(12);}
+  if(s.newE12&&((cast&&o.k==='wave')||(hit&&o.k!=='wave'))&&g4Once(state,'tide')){for(const side of [-1,1]){const z=a+side*.32;g4Field(s,'tide',{x:x-Math.sin(a)*side*.8*R,y:y+Math.cos(a)*side*.8*R,vx:Math.cos(z),vy:Math.sin(z),v:5.5,l:.95,r:.4*R,d:s.dmg*.30,state,side});}g4Count(12);g4Sig(12,x,y);}
   // 13: attraction then repulsion, reverse actual shots still inside the field.
-  if(s.newE13&&(hit||absorb)&&g4Cd(state,'polarAt',1.5)){if(g4Field(s,'polarity',{x,y,l:.80,r:1.65*R,d:s.dmg*.32}))g4Count(13);}
+  if(s.newE13&&(hit||absorb)&&g4Cd(state,'polarAt',1.5)){if(g4Field(s,'polarity',{x,y,l:.80,r:1.65*R,d:s.dmg*.32})){g4Count(13);g4Sig(13,x,y);}}
   // 14: genuinely cold outside and hot inside the moving tornado.
-  if(s.newE14&&step&&o.k==='tornado'&&g4Cd(state,'thermalAt',.22)){for(const t of g4Targets(x,y,2.1*R,9)){const dist=hyp(t.x-x,t.y-y);if(dist<.95*R){g4Damage(s,t,s.dmg*.13);t.burn=Math.max(t.burn||0,s.burn);t.burnT=Math.max(t.burnT||0,1);statusSource(t,'burn',t.burn,s.stat);}else{t.slow=Math.max(t.slow||0,.5);t.slowK=Math.min(t.slowK||1,t.big?.78:.55);}}g4Visual('img',s,x,y,.62*R,.22,{img:'fx_fire'});g4Visual('ring',{col:'#b8e7ff'},x,y,2.1*R,.24);g4Count(14);}
-  if(s.newE14&&hit&&o.k!=='tornado'&&g4Cd(state,'thermalHit',.7)){g4Area(s,x,y,1.1*R,s.dmg*.3,4,'fx_fire');g4Count(14);}
+  if(s.newE14&&step&&o.k==='tornado'&&g4Cd(state,'thermalAt',.22)){for(const t of g4Targets(x,y,2.1*R,9)){const dist=hyp(t.x-x,t.y-y);if(dist<.95*R){g4Damage(s,t,s.dmg*.13);t.burn=Math.max(t.burn||0,s.burn);t.burnT=Math.max(t.burnT||0,1);statusSource(t,'burn',t.burn,s.stat);}else{t.slow=Math.max(t.slow||0,.5);t.slowK=Math.min(t.slowK||1,t.big?.78:.55);}}g4Visual('img',s,x,y,.62*R,.22,{img:'fx_fire'});g4Visual('ring',{col:'#b8e7ff'},x,y,2.1*R,.24);g4Count(14);g4Sig(14,x,y);}
+  if(s.newE14&&hit&&o.k!=='tornado'&&g4Cd(state,'thermalHit',.7)){g4Field(s,'thermal',{x,y,l:1.05,r:2.1*R,d:s.dmg*.14});g4Count(14);g4Sig(14,x,y);}
   // 15: aura's wind blades, outward physical cutters with no recursive color hits.
-  if(s.newE15&&step&&o.k==='aura'&&g4Cd(state,'kamaAt',.78)&&(state.kamaN||0)<4){state.kamaN=(state.kamaN||0)+1;const cx=o.mini?x:B.p.x,cy=o.mini?y:B.p.y;for(const t of g4Targets(cx,cy,o.r||2.1*R,6))if(!t.big)move(t,(cx-t.x)*.14,(cy-t.y)*.14,t.br);g4Fan(s,cx,cy,a+state.kamaN*.7,3,TAU/3,.36,.78,.34,'cutter');g4Visual('img',s,cx,cy,1.25*R,.3,{img:'fx_tornado'});g4Count(15);}
-  if(s.newE15&&hit&&o.k!=='aura'&&g4Cd(state,'kamaHit',.8)){g4Fan(s,x,y,a,2,.5,.28,.55,.28);g4Count(15);}
+  if(s.newE15&&step&&o.k==='aura'&&g4Cd(state,'kamaAt',.78)&&(state.kamaN||0)<4){state.kamaN=(state.kamaN||0)+1;const cx=o.mini?x:B.p.x,cy=o.mini?y:B.p.y;for(const t of g4Targets(cx,cy,o.r||2.1*R,6))if(!t.big)move(t,(cx-t.x)*.14,(cy-t.y)*.14,t.br);g4Fan(s,cx,cy,a+state.kamaN*.7,3,TAU/3,.36,.78,.34,'cutter');g4Visual('img',s,cx,cy,1.25*R,.3,{img:'fx_tornado'});g4Count(15);g4Sig(15,cx,cy);}
+  if(s.newE15&&hit&&o.k!=='aura'&&g4Cd(state,'kamaHit',.8)){g4Fan(s,x,y,a,2,.5,.28,.55,.28);g4Count(15);g4Sig(15,x,y);}
   // 16: five real sword hits build a golden long cleave; stored charge shown on each hit.
-  if(s.newE16&&hit&&g4Cd(bank,'swordAt',.14)){bank.swordN=Math.min(5,(bank.swordN||0)+1);g4Visual('img',s,x,y-.3,.30+.07*bank.swordN,.22,{img:'fx_blade'});if(bank.swordN>=5){bank.swordN=0;g4Line(s,x,y,x+Math.cos(a)*7*R,y+Math.sin(a)*7*R,.65*R,s.dmg*1.6,10,'fx_beam_sheet');g4Count(16);}}
+  if(s.newE16&&hit&&g4Cd(bank,'swordAt',.14)){bank.swordN=Math.min(5,(bank.swordN||0)+1);g4Visual('img',s,x,y-.3,.30+.07*bank.swordN,.22,{img:'fx_blade'});if(bank.swordN>=5){bank.swordN=0;g4Line(s,x,y,x+Math.cos(a)*7*R,y+Math.sin(a)*7*R,.65*R,s.dmg*1.6,10,'fx_beam_sheet');g4Count(16);g4Sig(16,x,y);}}
   // 17: replay exactly the traveled blade path after it ends, once per cast.
   if(s.newE17&&trail)g4Path(state,c.fromX,c.fromY,x,y);
   if(s.newE17&&cast&&o.pts?.length)state.path=o.pts.map(q=>q.slice());
-  if(s.newE17&&expire&&state.path?.length>1){g4Replay(s,state,state.path,.35,.55);g4Count(17);}
-  if(s.newE17&&hit&&!state.path?.length&&o.k!=='spin'&&g4Once(state,'slashContact')){g4Later(.35,()=>{g4Line(s,x-Math.cos(a)*.55*R,y-Math.sin(a)*.55*R,x+Math.cos(a)*.55*R,y+Math.sin(a)*.55*R,.35*R,s.dmg*.5,5);g4Count(17);});}
+  if(s.newE17&&expire&&state.path?.length>1){g4Replay(s,state,state.path,.35,.55);g4Count(17);g4Sig(17,...state.path.at(-1));}
+  if(s.newE17&&hit&&!state.path?.length&&o.k!=='spin'&&g4Once(state,'slashContact')){g4Later(.35,()=>{g4Line(s,x-Math.cos(a)*.55*R,y-Math.sin(a)*.55*R,x+Math.cos(a)*.55*R,y+Math.sin(a)*.55*R,.35*R,s.dmg*.5,5);g4Count(17);g4Sig(17,x,y);});}
   // 18: connect real foes and drop overhead hammers simultaneously, one short aftershock.
-  if(s.newE18&&hit&&g4Once(state,'thunderChain')){const ts=[...(!e.dead?[e]:[]),...nearEn(x,y,3.7*R,e).filter(g4Live)].slice(0,4);let from=[x,y];for(const t of ts){g4Line(s,...from,t.x,t.y,.10*R,0,0,'fx_bolt_sheet');from=[t.x,t.y];}g4Later(.18,()=>{for(const t of ts)if(g4Live(t)){g4Damage(s,t,s.dmg*.6);g4Visual('img',s,t.x,t.y-.9,1.1*R,.3,{img:IMG.fx_thunder_hammer?'fx_thunder_hammer':'fx_thunder'});g4Later(.24,()=>{if(g4Live(t))g4Damage(s,t,s.dmg*.18);});}g4Count(18);});}
+  if(s.newE18&&hit&&g4Once(state,'thunderChain')){const ts=[...(!e.dead?[e]:[]),...nearEn(x,y,3.7*R,e).filter(g4Live)].slice(0,4);let from=[x,y];for(const t of ts){g4Line(s,...from,t.x,t.y,.10*R,0,0,'fx_bolt_sheet');from=[t.x,t.y];}g4Later(.18,()=>{for(const t of ts)if(g4Live(t)){g4Damage(s,t,s.dmg*.6);g4Visual('img',s,t.x,t.y-.9,1.1*R,.3,{img:IMG.fx_thunder_hammer?'fx_thunder_hammer':'fx_thunder'});g4Later(.24,()=>{if(g4Live(t))g4Damage(s,t,s.dmg*.18);});}g4Count(18);g4Sig(18,ts[0]?.x??x,ts[0]?.y??y);});}
   // 19: 3 independently traveling wind blades fan out from actual cast.
-  if(s.newE19&&cast&&g4Once(state,'fan')){g4Fan(s,x,y,a,3,.42,.46,.92,.34,'cutter');g4Count(19);}
+  if(s.newE19&&cast&&g4Once(state,'fan')){g4Fan(s,x,y,a,3,.42,.46,.92,.34,'cutter');g4Count(19);g4Sig(19,x,y);}
   // 20: actual orbit's angular speed changes smoothly; one pulse at each full turn.
-  if(s.newE20&&step&&o.k==='sat'){o.o+=dt*(.25+.55*(.5+.5*Math.sin(o.t*2.4)));const n=Math.floor(o.o/TAU);if(n>(state.turn||0)){state.turn=n;for(const node of satellitePoints(o).nodes.filter(n=>!n.sub).slice(0,6))g4Area(s,node.x,node.y,.5*R,s.dmg*.26,2,'fx_ring_sheet');g4Count(20);}}
-  if(s.newE20&&hit&&o.k!=='sat'&&g4Cd(state,'clockDance',.85)){g4Area(s,x,y,.68*R,s.dmg*.32,3,'fx_ring_sheet');g4Count(20);}
+  if(s.newE20&&step&&o.k==='sat'){o.o+=dt*(.25+.55*(.5+.5*Math.sin(o.t*2.4)));const n=Math.floor(o.o/TAU);if(n>(state.turn||0)){state.turn=n;for(const node of satellitePoints(o).nodes.filter(n=>!n.sub).slice(0,6))g4Area(s,node.x,node.y,.5*R,s.dmg*.26,2,'fx_ring_sheet');g4Count(20);g4Sig(20,B.p.x,B.p.y);}}
+  if(s.newE20&&hit&&o.k!=='sat'&&g4Cd(state,'clockDance',.85)){g4Area(s,x,y,.68*R,s.dmg*.32,3,'fx_ring_sheet');g4Count(20);g4Sig(20,x,y);}
   // 21: reflect/guard charges, then spend only on real hit.
   if(s.newE21&&(reflect||ev==='block')){bank.starCharge=Math.min(4,(bank.starCharge||0)+1);g4Visual('img',s,x,y-.2,.28+.12*bank.starCharge,.24,{img:'fx_star'});}
-  if(s.newE21&&hit&&bank.starCharge>=4){bank.starCharge=0;g4Area(s,x,y,1.75*R,s.dmg*1.35,7);g4Count(21);}
+  if(s.newE21&&hit&&bank.starCharge>=4){bank.starCharge=0;g4Area(s,x,y,1.75*R,s.dmg*1.35,7);g4Count(21);g4Sig(21,x,y);}
   // 22: actual speed threshold; width and impulse derived from traveled speed.
-  if(s.newE22&&hit&&!state.sonic&&Math.max(o.accelMul||0,c.raw?.accelMul||0,hyp(o.vx||0,o.vy||0)/(s.spd||7),o.s?formAccel(o):0)>=1.55){state.sonic=true;const k=Math.min(2,Math.max(o.accelMul||0,o.s?formAccel(o):0,1.6));g4Line(s,x,y,x+Math.cos(a)*2.9*R,y+Math.sin(a)*2.9*R,.32*k*R,s.dmg*.85,6);g4Count(22);}
+  if(s.newE22&&hit&&!state.sonic&&Math.max(o.accelMul||0,c.raw?.accelMul||0,hyp(o.vx||0,o.vy||0)/(s.spd||7),o.s?formAccel(o):0)>=1.55){state.sonic=true;const k=Math.min(2,Math.max(o.accelMul||0,o.s?formAccel(o):0,1.6));g4Line(s,x,y,x+Math.cos(a)*2.9*R,y+Math.sin(a)*2.9*R,.32*k*R,s.dmg*.85,6);g4Count(22);g4Sig(22,x,y);}
   // 23: lingering actual laser path; different from simple contact burn.
-  if(s.newE23&&cast&&o.pts?.length>1&&g4Once(state,'lightTail')){g4Field(s,'path',{segments:o.pts.slice(1).map((z,i)=>[...o.pts[i],...z]),l:1.45,r:.23*R,d:s.dmg*.22,delay:.36});g4Count(23);}
-  if(s.newE23&&trail&&o.k!=='beam'&&g4Cd(state,'lightTrailAt',.12)){g4Field(s,'path',{segments:[[c.fromX,c.fromY,x,y]],l:.95,r:.18*R,d:s.dmg*.18,delay:.2});g4Count(23);}
+  if(s.newE23&&cast&&o.pts?.length>1&&g4Once(state,'lightTail')){g4Field(s,'path',{segments:o.pts.slice(1).map((z,i)=>[...o.pts[i],...z]),l:1.45,r:.23*R,d:s.dmg*.22,delay:.36});g4Count(23);g4Sig(23,...o.pts[0]);}
+  if(s.newE23&&trail&&o.k!=='beam'&&g4Cd(state,'lightTrailAt',.12)){g4Field(s,'path',{segments:[[c.fromX,c.fromY,x,y]],l:.95,r:.18*R,d:s.dmg*.18,delay:.2});g4Count(23);g4Sig(23,x,y);}
+  if(s.newE23&&hit&&!o.slot&&!['beam','wave','spin','chain','tornado'].includes(o.k)&&g4Cd(state,'lightTrailAt',.4)){const ax=x-Math.cos(a)*.7*R,ay=y-Math.sin(a)*.7*R,z=g4Clip(ax,ay,x+Math.cos(a)*.7*R,y+Math.sin(a)*.7*R);if(z){g4Field(s,'path',{segments:[[ax,ay,...z]],l:.95,r:.18*R,d:s.dmg*.18,delay:.2});g4Count(23);g4Sig(23,x,y);}}
   // 24: diverge from each of the first 3 actual reflection points, temporary net.
-  if(s.newE24&&cast&&o.pts?.length>2&&g4Once(state,'mirrorNet')){const seg=[];for(let i=1;i<Math.min(4,o.pts.length-1);i++){const [ax,ay]=o.pts[i],b=o.pts[i+1],dir=Math.atan2(b[1]-ay,b[0]-ax);for(const side of [-.38,.38]){const z=dir+side,end=g4Clip(ax,ay,ax+Math.cos(z)*3.3*R,ay+Math.sin(z)*3.3*R);if(end)seg.push([ax,ay,...end]);}}if(seg.length){g4Field(s,'path',{segments:seg,l:.88,r:.16*R,d:s.dmg*.23,delay:0});g4Count(24);}}
-  if(s.newE24&&reflect&&c.phase==='wall'&&(state.netN||0)<3){state.netN=(state.netN||0)+1;const seg=[];for(const side of [-.38,.38]){const z=a+side,end=g4Clip(x,y,x+Math.cos(z)*3*R,y+Math.sin(z)*3*R);if(end)seg.push([x,y,...end]);}if(seg.length){g4Field(s,'path',{segments:seg,l:.85,r:.16*R,d:s.dmg*.23,delay:0});g4Count(24);}}
+  if(s.newE24&&cast&&o.pts?.length>2&&g4Once(state,'mirrorNet')){const seg=[];for(let i=1;i<Math.min(4,o.pts.length-1);i++){const [ax,ay]=o.pts[i],b=o.pts[i+1],dir=Math.atan2(b[1]-ay,b[0]-ax);for(const side of [-.38,.38]){const z=dir+side,end=g4Clip(ax,ay,ax+Math.cos(z)*3.3*R,ay+Math.sin(z)*3.3*R);if(end)seg.push([ax,ay,...end]);}}if(seg.length){g4Field(s,'path',{segments:seg,l:.88,r:.16*R,d:s.dmg*.23,delay:0});g4Count(24);g4Sig(24,seg[0][0],seg[0][1]);}}
+  if(s.newE24&&reflect&&c.phase==='wall'&&(state.netN||0)<3){state.netN=(state.netN||0)+1;const seg=[];for(const side of [-.38,.38]){const z=a+side,end=g4Clip(x,y,x+Math.cos(z)*3*R,y+Math.sin(z)*3*R);if(end)seg.push([x,y,...end]);}if(seg.length){g4Field(s,'path',{segments:seg,l:.85,r:.16*R,d:s.dmg*.23,delay:0});g4Count(24);g4Sig(24,x,y);}}
+  if(s.newE24&&hit&&!o.slot&&o.k!=='beam'&&!state.netN){const nx=x+Math.cos(a)*2*R,ny=y+Math.sin(a)*2*R,z=g4Clip(x,y,nx,ny);if(z&&hyp(z[0]-nx,z[1]-ny)>.05){state.netN=1;const seg=[];for(const side of [-.38,.38]){const dir=a+Math.PI+side,end=g4Clip(...z,z[0]+Math.cos(dir)*3*R,z[1]+Math.sin(dir)*3*R);if(end)seg.push([...z,...end]);}if(seg.length){g4Field(s,'path',{segments:seg,l:.85,r:.16*R,d:s.dmg*.23});g4Count(24);g4Sig(24,...z);}}}
 }
 function g4ScienceTick(dt){
   const list=B.g4ScienceFields;if(!list?.length)return;const keep=[],initial=list.length;
   for(const q of list.slice()){const age=B.t-q.born,{s,x,y,r}=q;if(age>=q.l){
-      if(q.type==='well'){g4Area(s,x,y,r,s.dmg*(.3+.18*q.charges),6);g4Count(1);}
+      if(q.type==='well'){g4Area(s,x,y,r,s.dmg*(.3+.18*q.charges),6);g4Count(1);g4Sig(1,x,y);}
       continue;
     }
     if(q.type==='well'||q.type==='polarity'){
       const repel=q.type==='polarity'&&age>.42;for(const e of g4Targets(x,y,r,8)){const d=hyp(e.x-x,e.y-y)||1;if(!e.big&&d>.16)move(e,(x-e.x)/d*dt*(repel?-3.8:2),(y-e.y)/d*dt*(repel?-3.8:2),e.br);e.slow=Math.max(e.slow||0,.22);e.slowK=Math.min(e.slowK||1,e.big?.82:.65);}
       for(const b of B.eb)if(!b.dead&&!b.orb&&hyp(b.x-x,b.y-y)<r){const d=hyp(b.x-x,b.y-y)||1;if(repel){if(!q.seen.has(b)){q.seen.add(b);b.vx=-b.vx;b.vy=-b.vy;}}else{b.clockUntil=Math.max(b.clockUntil||0,B.t+.25);const k=dt*2.4/d;b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;if(q.type==='well'&&d<.42&&q.charges<5){b.dead=true;q.charges++;g4Emit('absorb',s,q,{q:b,x:b.x,y:b.y});}}}
       if(repel&&!q.released){q.released=true;g4Area(s,x,y,r,q.d,6,'fx_ring_sheet');}
-    }else if(q.type==='path'){
+    }else if(q.type==='thermal'){if(!(q.next>B.t)){q.next=B.t+.24;for(const e of g4Targets(x,y,r,8)){if(hyp(e.x-x,e.y-y)<r*.45){g4Damage(s,e,q.d);e.burn=Math.max(e.burn||0,s.burn||q.d*.3);e.burnT=Math.max(e.burnT||0,.8);statusSource(e,'burn',e.burn,s.stat);}else {e.slow=Math.max(e.slow||0,.45);e.slowK=Math.min(e.slowK||1,e.big?.78:.55);}}}}else if(q.type==='path'){
       if(age>=(q.delay||0)&&!(q.next>B.t)){q.next=B.t+.30;const targets=new Set();for(const [ax,ay,bx,by] of q.segments)for(const e of B.en)if(g4Live(e)&&targets.size<8&&!targets.has(e)&&segD(e.x,e.y,ax,ay,bx,by)<r+e.r&&los(ax,ay,e.x,e.y)){targets.add(e);g4Damage(s,e,q.d);}}
     }else{
       const nx=x+q.vx*q.v*dt,ny=y+q.vy*q.v*dt,end=g4Clip(x,y,nx,ny);if(!end||hyp(end[0]-nx,end[1]-ny)>.02)continue;
@@ -492,11 +505,13 @@ function g4ScienceTick(dt){
 function g4ScienceDraw(){
   for(const q of B.g4ScienceFields||[]){const age=B.t-q.born,a=clamp(Math.min(1,(q.l-age)*3),0,1);
     if(q.type==='well'||q.type==='polarity'){artCircle('fx_aura_sheet',Math.floor(age*8)%8,q.type==='polarity'&&age>.42?'#f3afae':q.s.col,q.x,q.y,q.r,.46*a,.89);}
+    else if(q.type==='thermal'){artCircle('fx_aura_sheet',Math.floor(age*8)%8,'#b8e7ff',q.x,q.y,q.r,.46*a,.89);artCircle('fx_aura_sheet',Math.floor(age*8)%8,'#f3afae',q.x,q.y,q.r*.45,.55*a,.89);}
     else if(q.type==='path'){if(age>=(q.delay||0))for(const [ax,ay,bx,by] of q.segments)shLine('fx_beam_sheet',Math.floor(age*5)%6,q.s.col,ax,ay-LIFT*.4,bx,by-LIFT*.4,2*q.r,.52*a);}
     else {const angle=Math.atan2(q.vy,q.vx);if(q.type==='cutter'&&IMG.fx_blade){g.save();g.globalAlpha=.85*a;g.translate(X(q.x),Y(q.y-LIFT*.4));g.rotate(angle);fsp(IMG.fx_blade,q.r*2.6);g.restore();}else artCircle('fx_hit_sheet',Math.floor(age*8)%5,q.s.col,q.x,q.y-LIFT*.4,q.r,.68*a,.86);}
   }
 }
 
+const g4SigB=(...a)=>{if(typeof g4Sig==='function')g4Sig(...a);};
 /* Generation-four bio/plant/summon evolutions. Each unique object uses an
    explicit lifetime and source cap; generated damage never dispatches g4 again. */
 const G4_BIO_LIMITS={
@@ -554,7 +569,8 @@ function g4BioPlant(kind,s,x,y,id,life,extra={}){
 // The catalytic plant responds only to positive, real lightning damage on an
 // already-poisoned enemy. One plant per reaction, with a source-wide cooldown.
 function g4BioCatalyst(e){
-  if(!g4BioAlive(e)||!(e.poi>0&&e.poiT>0))return;
+  // Lethal lightning still conducts through other nearby poisoned hosts.
+  if(!e||e.dead||e.under||e.peace||e.gone>B.t||!(e.poi>0&&e.poiT>0))return;
   const p=(B.g4BioObjects||[]).filter(q=>q.kind==='catalyst'&&!q.dead&&q.until>B.t&&hyp(q.x-e.x,q.y-e.y)<3.8*orbRange(q.s)+e.r&&los(q.x,q.y,e.x,e.y))
     .sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];
   if(!p)return;
@@ -563,7 +579,7 @@ function g4BioCatalyst(e){
   const s=p.s,range=orbRange(s),others=g4BioNear(e.x,e.y,3.1*range,e,z=>z.poi>0&&z.poiT>0).slice(0,2);
   g4BioArc(s,p.x,p.y,e.x,e.y,.22);g4Damage(s,e,s.dmg*.48);
   for(const z of others){g4BioArc(s,e.x,e.y,z.x,z.y,.21);g4Damage(s,z,s.dmg*.32);}
-  g4Count(32);se('chain');
+  g4Count(32);g4SigB(32,e.x,e.y);se('chain');
 }
 function g4Bio(ev,c){
   const {s,o,e}=c;if(!s)return;const state=c.state||{},bank=c.bank||{};
@@ -575,7 +591,7 @@ function g4Bio(ev,c){
     if((s.newE53||s.newE25)&&g4BioInfected(e)&&g4BioCooldown(bank,s.newE53?53:25,.45)){
       const id=s.newE53?53:25,p=g4BioPlant('spore',s,e.x,e.y,id,id===53?6:5,{r:3.8*range,power:id===53?.37:.26});
       if(p){
-        g4Count(id);
+        g4Count(id);g4SigB(id,e.x,e.y);
         if(id===53){
           // The next living infected host receives a temporary egg; if none
           // survives, the nearest fresh host is inoculated by the spore flower.
@@ -589,24 +605,24 @@ function g4Bio(ev,c){
       const host=(B.eggs||[]).some(q=>!q.dead&&q.host===e&&q.key===g4BioKey(s)&&q.state==='attached');
       // Only real parent/color eggs qualify; temporary evolution transfers never
       // feed back into another transfer. No infected neighbour means no effect.
-      if(host&&g4BioTransfer(s,e,e.x,e.y,2))g4Count(28);
+      if(host&&g4BioTransfer(s,e,e.x,e.y,2)){g4Count(28);g4SigB(28,e.x,e.y);}
       else bank.bioNext28=0;
     }
   }
   if(ev==='hit'&&g4BioAlive(e)&&primary){
     if(s.newE26&&g4BioCooldown(bank,26,.85)){
-      if(g4BioPlant('frost',s,e.x,e.y,26,5.4,{r:4.0*range,power:.34}))g4Count(26);
+      if(g4BioPlant('frost',s,e.x,e.y,26,5.4,{r:4.0*range,power:.34})){g4Count(26);g4SigB(26,e.x,e.y);}
     }
     if(s.newE27){state.bioLastX=e.x;state.bioLastY=e.y;}
     if(s.newE30&&g4BioCooldown(bank,30,1.05)){
-      if(g4BioPlant('fort',s,e.x,e.y,30,5.8,{r:1.05*range,blocks:3,blockAt:0}))g4Count(30);
+      if(g4BioPlant('fort',s,e.x,e.y,30,5.8,{r:1.05*range,blocks:3,blockAt:0})){g4Count(30);g4SigB(30,e.x,e.y);}
     }
     if(s.newE32&&g4BioCooldown(bank,3201,.95)){
       g4BioPlant('catalyst',s,e.x,e.y,32,5.5,{r:1.1*range});
     }
   }
   if(ev==='hit'&&s.newE32&&g4BioAlive(e))g4BioCatalyst(e);
-  if(ev==='damage'&&g4BioAlive(e)&&s.newE32){
+  if(ev==='damage'&&e&&s.newE32){
     // The actual direct source spec is supplied for real strikes. Passive DOT
     // provides only a stat descriptor, so it cannot masquerade as lightning.
     const src=c.source,spec=src?.stat?src:(B.slots||[]).find(z=>z.s.stat?.key===src?.key)?.s;
@@ -615,7 +631,7 @@ function g4Bio(ev,c){
   if(ev==='expire'&&s.newE27&&primary&&!state.bioBloomed){
     state.bioBloomed=true;
     const xx=o.k==='tornado'?x:(state.bioLastX??x),yy=o.k==='tornado'?y:(state.bioLastY??y);
-    if(g4BioCooldown(bank,27,.50)&&g4BioPlant('ember',s,xx,yy,27,3.2,{r:1.45*range,power:.38}))g4Count(27);
+    if(g4BioCooldown(bank,27,.50)&&g4BioPlant('ember',s,xx,yy,27,3.2,{r:1.45*range,power:.38})){g4Count(27);g4SigB(27,xx,yy);}
   }
   if(ev==='attach'&&s.newE29&&g4BioAlive(e)&&o&&(!o.mini||o.kind==='color')&&!o.rankExtra){
     // Each parent attachment gets only one delayed hatch; a moved/expired egg
@@ -627,7 +643,7 @@ function g4Bio(ev,c){
       if(egg.dead||egg.host!==host||egg.state!=='attached'||!g4BioAlive(host))return;
       const n=g4BioNear(host.x,host.y,4*range,host).length>0?3:2;
       g4Visual('boom',s,host.x,host.y,.72*range,.30);
-      if(g4BioBugs(s,host.x,host.y,n,29,host)){g4Count(29);se('pop');}
+      if(g4BioBugs(s,host.x,host.y,n,29,host)){g4Count(29);g4SigB(29,host.x,host.y);se('pop');}
     });
   }
   if(ev==='trail'&&s.newE31&&primary&&o&&!solid(x,y)){
@@ -638,7 +654,7 @@ function g4Bio(ev,c){
       (!Number.isFinite(state.bioFlowerX)||hyp(x-state.bioFlowerX,y-state.bioFlowerY)>.9*range)){
       if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52})){
         state.bioFlowerAt=B.t+.15;state.bioFlowerX=x;state.bioFlowerY=y;
-        state.bioReturnN=(state.bioReturnN||0)+1;g4Count(31);
+        state.bioReturnN=(state.bioReturnN||0)+1;{g4Count(31);g4SigB(31,x,y);}
       }
     }
   }
@@ -646,7 +662,7 @@ function g4Bio(ev,c){
     // Stationary alternate forms have no trail segment. Keep the color's
     // once-only flower at the actual expired form, not at a fake return path.
     state.bioFallback=true;
-    if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52}))g4Count(31);
+    if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52})){g4Count(31);g4SigB(31,x,y);}
   }
 }
 function g4BioTick(dt){
@@ -702,7 +718,7 @@ function g4BioTick(dt){
         if(q.blocks<=0||q.blockAt>B.t)break;
         if(b.dead||b.orb||b.special)continue;
         if(segD(q.x,q.y,b.x,b.y,b.x+(b.vx||0)*dt,b.y+(b.vy||0)*dt)<q.r+(b.r||.12)){
-          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);se('shield');break;
+          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
         }
       }
       for(const e of g4BioNear(q.x,q.y,q.r+1.15*range).filter(e=>!e.big).slice(0,5)){
@@ -733,6 +749,7 @@ function g4BioTick(dt){
   }
   B.g4BioObjects=B.g4BioObjects.filter(q=>!q.dead&&q.until>B.t);
 }
+function g4BioReset(){B.g4BioObjects=[];B.g4BioCatalystAt=Object.create(null);}
 function g4BioDraw(){
   if(!B.g4BioObjects?.length)return;
   for(const q of B.g4BioObjects){
@@ -754,6 +771,7 @@ function g4BioDraw(){
 }
 
 
+const g4SigD=(...a)=>{if(typeof g4Sig==='function')g4Sig(...a);};
 // Generation 4 defense/support. Every follow-up is bounded and attributed to its recipe.
 // Persistent queues are local to this battle; no recursive hurt-driven reactions.
 function g4DefenseLive(e){return e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;}
@@ -768,7 +786,7 @@ function g4Defense(ev,c){
   if(ev==='block'&&q)b.aurora=cap(b.aurora,4);
   if(ev==='cast'&&b.aurora){z.aurora=b.aurora;b.aurora=0;z.auroraEnd=B.t+1.5;z.auroraNext=B.t; }
   if(ev==='step'&&z.aurora&&B.t<z.auroraEnd&&B.t>=z.auroraNext){
-   z.auroraNext=B.t+.38;const r=(o.k==='aura'?o.r||2:1.65)+.15*z.aurora;
+   g4SigD(33,x,y);z.auroraNext=B.t+.38;const r=(o.k==='aura'?o.r||2:1.65)+.15*z.aurora;
    g4Visual('ring',s,x,y,r,.35,{col:'#9bf8d9'});
    g4Area(s,x,y,r,power*.12*z.aurora,5,'fx_aura_sheet');
   }
@@ -782,7 +800,7 @@ function g4Defense(ev,c){
   for(let i=0;i<3;i++)g4Later(i*.12,()=>{
    const reach=(i+1)*range/3,far=Math.min(reach,quakeWall(p.x,p.y,dir,reach));if(far<.1)return;
    const xx=p.x+Math.cos(dir)*far,yy=p.y+Math.sin(dir)*far;
-   g4Visual('ring',s,xx,yy,.7,.24,{col:'#c8f4ff'});
+   g4SigD(34,xx,yy);g4Visual('ring',s,xx,yy,.7,.24,{col:'#c8f4ff'});
    for(const target of B.en){if(hit.size>=6)break;if(!eligible(target)||hit.has(target))continue;
     const dx=target.x-p.x,dy=target.y-p.y,u=dx*Math.cos(dir)+dy*Math.sin(dir),v=Math.abs(-dx*Math.sin(dir)+dy*Math.cos(dir));
     if(u<0||u>far+.18||v>.7+(target.r||0)*.4||!los(p.x,p.y,target.x,target.y))continue;
@@ -794,19 +812,19 @@ function g4Defense(ev,c){
  if(s.newE35){
   if(ev==='reflect'&&c.phase==='wall'){z.rondo=cap(z.rondo,3);g4Visual('ring',s,x,y,.5,.25,{col:'#eac2f7'});}
   if(ev==='trail'&&o.ret&&z.rondo&&!(z.rondoAt>B.t)&&Math.hypot(x-c.fromX,y-c.fromY)>.03){
-   z.rondoAt=B.t+.10;z.rondoN=(z.rondoN||0)+1;if(z.rondoN<=12)
+   g4SigD(35,x,y);z.rondoAt=B.t+.10;z.rondoN=(z.rondoN||0)+1;if(z.rondoN<=12)
     g4Line(s,c.fromX,c.fromY,x,y,.16+.08*z.rondo,power*.14*z.rondo,3,'fx_beam_sheet');
   }
  }
  // 36: wall reflection spawns a moving ghost wave, not a radial explosion.
  if(s.newE36&&ev==='reflect'&&c.phase==='wall'&&(z.moonWave||0)<2&&Number.isFinite(c.reflectA??a)){
-  const list=g4DefenseData().echoes;if(list.length<12){z.moonWave=(z.moonWave||0)+1;list.push({s,x,y,a:c.reflectA??a,t:0,got:new Set()});g4Visual('ring',s,x,y,.6,.32,{col:'#c7eaff'});}
+  const list=g4DefenseData().echoes;if(list.length<12){z.moonWave=(z.moonWave||0)+1;list.push({s,x,y,a:c.reflectA??a,t:0,got:new Set()});g4SigD(36,x,y);g4Visual('ring',s,x,y,.6,.32,{col:'#c7eaff'});}
  }
  // 37: bank actual canceled or absorbed projectiles and spend three on next valid strike.
  if(s.newE37){
   if(ev==='absorb'&&q)b.magnet=cap(b.magnet,6);
   if(ev==='cast'&&b.magnet>=3){z.magnet=true;}
-  if(ev==='hit'&&z.magnet&&eligible(e)&&b.magnet>=3){z.magnet=false;b.magnet-=3;g4Later(.25,()=>g4DefenseZap(s,e,power*.82));}
+  if(ev==='hit'&&z.magnet&&eligible(e)&&b.magnet>=3){z.magnet=false;b.magnet-=3;g4Later(.25,()=>{g4SigD(37,e.x,e.y);g4DefenseZap(s,e,power*.82);});}
  }
  // 38 / 40: real chain order, including ranked branches only when the dispatcher
  // reports actual damage. No geometric guess of an enemy that wasn't hit.
@@ -821,7 +839,7 @@ function g4Defense(ev,c){
       list.push({s,u:prev,v:e,end:B.t+3.2,next:B.t, budget:power*2});
      g4Visual('bolt',s,prev.x,prev.y,.4,.35,{x2:e.x,y2:e.y,col:'#b9df70'});
     }
-    if(s.newE40)g4Line(s,prev.x,prev.y,e.x,e.y,.26,power*.34,5,'fx_beam_sheet');
+    if(s.newE40){g4Line(s,prev.x,prev.y,e.x,e.y,.26,power*.34,5,'fx_beam_sheet');g4SigD(40,e.x,e.y);}
    }
   }
  }
@@ -829,7 +847,7 @@ function g4Defense(ev,c){
   const link=g4DefenseData().links.find(q=>q.s.stat.key===s.stat.key&&q.end>B.t&&q.next<=B.t&&q.budget>0&&(q.u===e||q.v===e)&&eligible(q.u===e?q.v:q.u));
   if(link){const t=link.u===e?link.v:link.u;
    if(Math.hypot(t.x-e.x,t.y-e.y)<=5&&los(e.x,e.y,t.x,t.y)){
-    const dd=Math.min(link.budget,d*.26,power*.65);if(dd>0){link.next=B.t+.12;link.budget-=dd;g4Visual('bolt',s,e.x,e.y,.4,.2,{x2:t.x,y2:t.y,col:'#b9df70'});g4Damage(s,t,dd);}
+    const dd=Math.min(link.budget,d*.26,power*.65);if(dd>0){link.next=B.t+.12;link.budget-=dd;g4Visual('bolt',s,e.x,e.y,.4,.2,{x2:t.x,y2:t.y,col:'#b9df70'});g4Damage(s,t,dd);g4SigD(38,t.x,t.y);}
    }
   }
  }
@@ -841,7 +859,7 @@ function g4Defense(ev,c){
    if(z.orbitRev===undefined)z.orbitRev=0;
    if(rev>z.orbitRev){z.orbitRev=rev;if(z.orbitHit&&!z.orbitPaid){
     const dest=B.slots.filter(v=>v.s.stat.key!==s.stat.key&&!v.ready&&v.reT>0).sort((u,v)=>v.reT-u.reT)[0];
-    if(dest){dest.reT=Math.max(.08,dest.reT-.65);z.orbitPaid=true;g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
+    if(dest){dest.reT=Math.max(.08,dest.reT-.65);z.orbitPaid=true;g4SigD(39,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
    }z.orbitHit=false;}
   }
  }
@@ -852,14 +870,14 @@ function g4Defense(ev,c){
    b.thunderMarks.push(e);g4Visual('ring',s,e.x,e.y,.36,.65,{col:'#eaff89'});
    if(!b.thunderPending){b.thunderPending=true;g4Later(.72,()=>{
     const targets=b.thunderMarks;b.thunderMarks=[];b.thunderPending=false;
-    for(const t of targets)if(eligible(t))g4DefenseZap(s,t,power*(t.poiT>0?.76:.52));
+    for(const t of targets)if(eligible(t)){g4DefenseZap(s,t,power*(t.poiT>0?.76:.52));g4SigD(41,t.x,t.y);}
    });}
   }
  }
  // 42: next different real launch gets one modest damage multiplier, no reload spam.
  if(s.newE42&&ev==='absorb'&&q)b.prism=cap(b.prism,3);
  if(s.newE42&&ev==='precast'&&b.prism>0&&c.slot&&c.slot.s.stat.key!==s.stat.key&&!c.slot.small&&!c.slot.g4Boost){
-  c.slot.g4Boost=1+.14*b.prism;b.prism=0;g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
+  c.slot.g4Boost=1+.14*b.prism;b.prism=0;g4SigD(42,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
  }
  // 52: first actual hit anchors a singularity for 1.8 seconds. Only captured
  // hostile shots power the light release. Max 8 bullets, max 2 active per battle.
@@ -884,7 +902,7 @@ function g4DefenseTick(dt){
  for(const w of pool.wells){
   if(w.dead)continue;
   if(w.charge>=8||B.t>=w.end){
-   w.dead=true;if(w.charge){g4Visual('ring',w.s,w.x,w.y,2.7,.45,{col:'#fff2ba'});g4Area(w.s,w.x,w.y,2.7,w.s.dmg*(.35+.18*w.charge),7,'fx_boom_sheet');}continue;
+   w.dead=true;if(w.charge){g4SigD(52,w.x,w.y);g4Visual('ring',w.s,w.x,w.y,2.7,.45,{col:'#fff2ba'});g4Area(w.s,w.x,w.y,2.7,w.s.dmg*(.35+.18*w.charge),7,'fx_boom_sheet');}continue;
   }
   if(B.t>=w.next){w.next=B.t+.15;g4Visual('ring',w.s,w.x,w.y,w.r,.2,{col:'#aa91ee'});}
   for(const q of B.eb){if(q.dead||w.charge>=8)continue;const dx=w.x-q.x,dy=w.y-q.y,r=Math.hypot(dx,dy);
@@ -911,6 +929,7 @@ function g4DefenseDraw(){
 }
 
 
+const g4SigT=(...a)=>{if(typeof g4Sig==='function')g4Sig(...a);};
 // Generation 4 terrain/aim group (#43–51). All geometry in floor units;
 // supplemental damage uses the common non-recursive attributed g4Damage path.
 function g4TerrainLive(e){return !!e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;}
@@ -973,7 +992,7 @@ function g4TerrainQuakePoints(c,id){
       if(id===43){
         g4Visual('img',s,px,py-.2,.64,.30,{img:'fx_thunder_hammer'}); // vertical clay hammer pillar
         g4Visual('bolt',s,px,py,.55,.24,{x2:px,y2:py-2.2,col:s.col});
-        g4Area(s,px,py,.72*range,s.dmg*.82,4,'fx_quake_sheet');g4Count(43);
+        g4Area(s,px,py,.72*range,s.dmg*.82,4,'fx_quake_sheet');g4Count(43);g4SigT(43,px,py);
       } else {
         // Ice is laid on this path; only this same patch can shatter.
         g4Visual('img',s,px,py,.60*range,.56,{img:'fx_ice'});
@@ -981,7 +1000,7 @@ function g4TerrainQuakePoints(c,id){
         g4Later(.52,()=>{
           if(solid(px,py)||quakeWall(x,y,a,d)!==Infinity)return;
           g4Area(s,px,py,.82*range,s.dmg*.75,4,'fx_quake_sheet');
-          g4Visual('img',s,px,py,.60*range,.3,{img:'fx_ice'});g4Count(49);
+          g4Visual('img',s,px,py,.60*range,.3,{img:'fx_ice'});g4Count(49);g4SigT(49,px,py);
         });
       }
     });
@@ -999,7 +1018,7 @@ function g4TerrainNeedles(c){
       if(cooldown.get(e)>B.t)continue;
       cooldown.set(e,B.t+.30);g4Damage(s,e,s.dmg*.44);
     }
-    g4Count(46);
+    g4Count(46);g4SigT(46,line.bx,line.by);
   });
 }
 function g4TerrainWaveEcho(c){
@@ -1015,7 +1034,7 @@ function g4TerrainWaveEcho(c){
     for(const e of g4TerrainLineHits(line,w,8)){
       if(!hit?.has(e)||done.has(e)||done.size>=8)continue;
       done.add(e);g4Damage(s,e,s.dmg*1.15);
-      g4Visual('ring',s,e.x,e.y,.66,.25);g4Count(50);
+      g4Visual('ring',s,e.x,e.y,.66,.25);g4Count(50);g4SigT(50,e.x,e.y);
     }
   });
 }
@@ -1039,7 +1058,7 @@ function g4TerrainHeat(c){
     if(list.length>=32)break;
     made.add(key);
     list.push({x:old.x,y:old.y,r:.60*Math.min(1.6,s.rangeScale||1),until:B.t+1.5,next:B.t,s});
-    g4Count(47);
+    g4Count(47);g4SigT(47,old.x,old.y);
   }
 }
 function g4TerrainTick(dt){
@@ -1069,7 +1088,7 @@ function g4Terrain(ev,c){
     if(![x,y].every(Number.isFinite)||solid(x,y))return;
     state.g4PressureDone=true;
     g4Visual('ring',s,x,y,1.65*range,.48,{col:'#f5c4a5'});
-    g4Later(.46,()=>{if(solid(x,y))return;g4Area(s,x,y,1.65*range,s.dmg*1.35,6,'fx_boom_sheet');g4Count(44);});
+    g4Later(.46,()=>{if(solid(x,y))return;g4Area(s,x,y,1.65*range,s.dmg*1.35,6,'fx_boom_sheet');g4Count(44);g4SigT(44,x,y);});
   }
   if(s.newE45&&ev==='cast'&&o.k==='beam'&&!state.g4SailDone){
     state.g4SailDone=true;
@@ -1087,7 +1106,7 @@ function g4Terrain(ev,c){
           hits.set(e,n+1);g4Damage(s,e,s.dmg*(.30+.10*i));
           if(g4TerrainLive(e))move(e,Math.cos(a)*(.24+.12*i)*(e.big?.3:1),Math.sin(a)*(.24+.12*i)*(e.big?.3:1),e.br||.25);
         }
-        g4Count(45);
+        g4Count(45);g4SigT(45,ray.bx,ray.by);
       });
     }
   }
@@ -1107,7 +1126,7 @@ function g4Terrain(ev,c){
       // No re-mark / poison-spread recursion; each target has two ticks.
       g4Later(.72,()=>{
         if(!g4TerrainLive(e))return;
-        g4Count(48);g4Visual('ring',s,e.x,e.y,.8,.35,{col:'#8d58ba'});
+        g4Count(48);g4SigT(48,e.x,e.y);g4Visual('ring',s,e.x,e.y,.8,.35,{col:'#8d58ba'});
         const foes=[e,...g4TerrainNear(e.x,e.y,1.30*range,4).filter(q=>q!==e)].slice(0,4);
         for(const q of foes){
           g4Visual('img',s,q.x,q.y-.25,.45,.45,{img:'fx_poison'});
@@ -1135,7 +1154,7 @@ function g4Terrain(ev,c){
     if(ev==='cast'&&bank.g4DawnCharge>=5&&!state.g4DawnReleased){
       state.g4DawnReleased=true;bank.g4DawnCharge=0;
       const a=c.a??o.a,x=c.x,y=c.y;if(![x,y,a].every(Number.isFinite))return;
-      const hits=new Map();g4Count(51);
+      const hits=new Map();g4Count(51);g4SigT(51,x,y);
       g4Visual('img',s,x,y-.7,1.3,.42,{img:'fx_blade'});
       for(const d of [-.38,0,.38]){
         const ray=g4TerrainClip(x,y,x+Math.cos(a+d)*11*range,y+Math.sin(a+d)*11*range);if(!ray)continue;
@@ -2296,7 +2315,7 @@ function killChainStep(){
 function phaseOne(e){return !!(B.phase2Def&&B.phaseIndex===1&&e===B.boss&&e.boss);}
 function clearPhaseField(){
   // 予告中の壁／敵・残留弾・全範囲攻撃を次の形態に持ち越さない。
-  for(const k of ['eb','hz','rw','warn','grw','bombs','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];
+  for(const k of ['eb','hz','rw','warn','grw','bombs','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Signs=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];
   B.spc=null;B.forbid=null;B.gate=null;B.qT=0;B.virusN=0;B.later=B.later.filter(q=>q.keep&&!q.done);
   if(B.morph){B.morph.erase=[];B.morph.phase='rest';B.morph.wait=2.5;}
   // 発射済みの玉は手元へ戻す。既に消費された爆弾・薬やHPは戻さない。

@@ -1,3 +1,4 @@
+const g4SigT=(...a)=>{if(typeof g4Sig==='function')g4Sig(...a);};
 // Generation 4 terrain/aim group (#43–51). All geometry in floor units;
 // supplemental damage uses the common non-recursive attributed g4Damage path.
 function g4TerrainLive(e){return !!e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;}
@@ -60,7 +61,7 @@ function g4TerrainQuakePoints(c,id){
       if(id===43){
         g4Visual('img',s,px,py-.2,.64,.30,{img:'fx_thunder_hammer'}); // vertical clay hammer pillar
         g4Visual('bolt',s,px,py,.55,.24,{x2:px,y2:py-2.2,col:s.col});
-        g4Area(s,px,py,.72*range,s.dmg*.82,4,'fx_quake_sheet');g4Count(43);
+        g4Area(s,px,py,.72*range,s.dmg*.82,4,'fx_quake_sheet');g4Count(43);g4SigT(43,px,py);
       } else {
         // Ice is laid on this path; only this same patch can shatter.
         g4Visual('img',s,px,py,.60*range,.56,{img:'fx_ice'});
@@ -68,7 +69,7 @@ function g4TerrainQuakePoints(c,id){
         g4Later(.52,()=>{
           if(solid(px,py)||quakeWall(x,y,a,d)!==Infinity)return;
           g4Area(s,px,py,.82*range,s.dmg*.75,4,'fx_quake_sheet');
-          g4Visual('img',s,px,py,.60*range,.3,{img:'fx_ice'});g4Count(49);
+          g4Visual('img',s,px,py,.60*range,.3,{img:'fx_ice'});g4Count(49);g4SigT(49,px,py);
         });
       }
     });
@@ -86,7 +87,7 @@ function g4TerrainNeedles(c){
       if(cooldown.get(e)>B.t)continue;
       cooldown.set(e,B.t+.30);g4Damage(s,e,s.dmg*.44);
     }
-    g4Count(46);
+    g4Count(46);g4SigT(46,line.bx,line.by);
   });
 }
 function g4TerrainWaveEcho(c){
@@ -102,7 +103,7 @@ function g4TerrainWaveEcho(c){
     for(const e of g4TerrainLineHits(line,w,8)){
       if(!hit?.has(e)||done.has(e)||done.size>=8)continue;
       done.add(e);g4Damage(s,e,s.dmg*1.15);
-      g4Visual('ring',s,e.x,e.y,.66,.25);g4Count(50);
+      g4Visual('ring',s,e.x,e.y,.66,.25);g4Count(50);g4SigT(50,e.x,e.y);
     }
   });
 }
@@ -126,7 +127,7 @@ function g4TerrainHeat(c){
     if(list.length>=32)break;
     made.add(key);
     list.push({x:old.x,y:old.y,r:.60*Math.min(1.6,s.rangeScale||1),until:B.t+1.5,next:B.t,s});
-    g4Count(47);
+    g4Count(47);g4SigT(47,old.x,old.y);
   }
 }
 function g4TerrainTick(dt){
@@ -156,7 +157,7 @@ function g4Terrain(ev,c){
     if(![x,y].every(Number.isFinite)||solid(x,y))return;
     state.g4PressureDone=true;
     g4Visual('ring',s,x,y,1.65*range,.48,{col:'#f5c4a5'});
-    g4Later(.46,()=>{if(solid(x,y))return;g4Area(s,x,y,1.65*range,s.dmg*1.35,6,'fx_boom_sheet');g4Count(44);});
+    g4Later(.46,()=>{if(solid(x,y))return;g4Area(s,x,y,1.65*range,s.dmg*1.35,6,'fx_boom_sheet');g4Count(44);g4SigT(44,x,y);});
   }
   if(s.newE45&&ev==='cast'&&o.k==='beam'&&!state.g4SailDone){
     state.g4SailDone=true;
@@ -174,7 +175,7 @@ function g4Terrain(ev,c){
           hits.set(e,n+1);g4Damage(s,e,s.dmg*(.30+.10*i));
           if(g4TerrainLive(e))move(e,Math.cos(a)*(.24+.12*i)*(e.big?.3:1),Math.sin(a)*(.24+.12*i)*(e.big?.3:1),e.br||.25);
         }
-        g4Count(45);
+        g4Count(45);g4SigT(45,ray.bx,ray.by);
       });
     }
   }
@@ -194,7 +195,7 @@ function g4Terrain(ev,c){
       // No re-mark / poison-spread recursion; each target has two ticks.
       g4Later(.72,()=>{
         if(!g4TerrainLive(e))return;
-        g4Count(48);g4Visual('ring',s,e.x,e.y,.8,.35,{col:'#8d58ba'});
+        g4Count(48);g4SigT(48,e.x,e.y);g4Visual('ring',s,e.x,e.y,.8,.35,{col:'#8d58ba'});
         const foes=[e,...g4TerrainNear(e.x,e.y,1.30*range,4).filter(q=>q!==e)].slice(0,4);
         for(const q of foes){
           g4Visual('img',s,q.x,q.y-.25,.45,.45,{img:'fx_poison'});
@@ -222,7 +223,7 @@ function g4Terrain(ev,c){
     if(ev==='cast'&&bank.g4DawnCharge>=5&&!state.g4DawnReleased){
       state.g4DawnReleased=true;bank.g4DawnCharge=0;
       const a=c.a??o.a,x=c.x,y=c.y;if(![x,y,a].every(Number.isFinite))return;
-      const hits=new Map();g4Count(51);
+      const hits=new Map();g4Count(51);g4SigT(51,x,y);
       g4Visual('img',s,x,y-.7,1.3,.42,{img:'fx_blade'});
       for(const d of [-.38,0,.38]){
         const ray=g4TerrainClip(x,y,x+Math.cos(a+d)*11*range,y+Math.sin(a+d)*11*range);if(!ray)continue;

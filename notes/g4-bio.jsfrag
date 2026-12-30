@@ -1,3 +1,4 @@
+const g4SigB=(...a)=>{if(typeof g4Sig==='function')g4Sig(...a);};
 /* Generation-four bio/plant/summon evolutions. Each unique object uses an
    explicit lifetime and source cap; generated damage never dispatches g4 again. */
 const G4_BIO_LIMITS={
@@ -55,7 +56,8 @@ function g4BioPlant(kind,s,x,y,id,life,extra={}){
 // The catalytic plant responds only to positive, real lightning damage on an
 // already-poisoned enemy. One plant per reaction, with a source-wide cooldown.
 function g4BioCatalyst(e){
-  if(!g4BioAlive(e)||!(e.poi>0&&e.poiT>0))return;
+  // Lethal lightning still conducts through other nearby poisoned hosts.
+  if(!e||e.dead||e.under||e.peace||e.gone>B.t||!(e.poi>0&&e.poiT>0))return;
   const p=(B.g4BioObjects||[]).filter(q=>q.kind==='catalyst'&&!q.dead&&q.until>B.t&&hyp(q.x-e.x,q.y-e.y)<3.8*orbRange(q.s)+e.r&&los(q.x,q.y,e.x,e.y))
     .sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];
   if(!p)return;
@@ -64,7 +66,7 @@ function g4BioCatalyst(e){
   const s=p.s,range=orbRange(s),others=g4BioNear(e.x,e.y,3.1*range,e,z=>z.poi>0&&z.poiT>0).slice(0,2);
   g4BioArc(s,p.x,p.y,e.x,e.y,.22);g4Damage(s,e,s.dmg*.48);
   for(const z of others){g4BioArc(s,e.x,e.y,z.x,z.y,.21);g4Damage(s,z,s.dmg*.32);}
-  g4Count(32);se('chain');
+  g4Count(32);g4SigB(32,e.x,e.y);se('chain');
 }
 function g4Bio(ev,c){
   const {s,o,e}=c;if(!s)return;const state=c.state||{},bank=c.bank||{};
@@ -76,7 +78,7 @@ function g4Bio(ev,c){
     if((s.newE53||s.newE25)&&g4BioInfected(e)&&g4BioCooldown(bank,s.newE53?53:25,.45)){
       const id=s.newE53?53:25,p=g4BioPlant('spore',s,e.x,e.y,id,id===53?6:5,{r:3.8*range,power:id===53?.37:.26});
       if(p){
-        g4Count(id);
+        g4Count(id);g4SigB(id,e.x,e.y);
         if(id===53){
           // The next living infected host receives a temporary egg; if none
           // survives, the nearest fresh host is inoculated by the spore flower.
@@ -90,24 +92,24 @@ function g4Bio(ev,c){
       const host=(B.eggs||[]).some(q=>!q.dead&&q.host===e&&q.key===g4BioKey(s)&&q.state==='attached');
       // Only real parent/color eggs qualify; temporary evolution transfers never
       // feed back into another transfer. No infected neighbour means no effect.
-      if(host&&g4BioTransfer(s,e,e.x,e.y,2))g4Count(28);
+      if(host&&g4BioTransfer(s,e,e.x,e.y,2)){g4Count(28);g4SigB(28,e.x,e.y);}
       else bank.bioNext28=0;
     }
   }
   if(ev==='hit'&&g4BioAlive(e)&&primary){
     if(s.newE26&&g4BioCooldown(bank,26,.85)){
-      if(g4BioPlant('frost',s,e.x,e.y,26,5.4,{r:4.0*range,power:.34}))g4Count(26);
+      if(g4BioPlant('frost',s,e.x,e.y,26,5.4,{r:4.0*range,power:.34})){g4Count(26);g4SigB(26,e.x,e.y);}
     }
     if(s.newE27){state.bioLastX=e.x;state.bioLastY=e.y;}
     if(s.newE30&&g4BioCooldown(bank,30,1.05)){
-      if(g4BioPlant('fort',s,e.x,e.y,30,5.8,{r:1.05*range,blocks:3,blockAt:0}))g4Count(30);
+      if(g4BioPlant('fort',s,e.x,e.y,30,5.8,{r:1.05*range,blocks:3,blockAt:0})){g4Count(30);g4SigB(30,e.x,e.y);}
     }
     if(s.newE32&&g4BioCooldown(bank,3201,.95)){
       g4BioPlant('catalyst',s,e.x,e.y,32,5.5,{r:1.1*range});
     }
   }
   if(ev==='hit'&&s.newE32&&g4BioAlive(e))g4BioCatalyst(e);
-  if(ev==='damage'&&g4BioAlive(e)&&s.newE32){
+  if(ev==='damage'&&e&&s.newE32){
     // The actual direct source spec is supplied for real strikes. Passive DOT
     // provides only a stat descriptor, so it cannot masquerade as lightning.
     const src=c.source,spec=src?.stat?src:(B.slots||[]).find(z=>z.s.stat?.key===src?.key)?.s;
@@ -116,7 +118,7 @@ function g4Bio(ev,c){
   if(ev==='expire'&&s.newE27&&primary&&!state.bioBloomed){
     state.bioBloomed=true;
     const xx=o.k==='tornado'?x:(state.bioLastX??x),yy=o.k==='tornado'?y:(state.bioLastY??y);
-    if(g4BioCooldown(bank,27,.50)&&g4BioPlant('ember',s,xx,yy,27,3.2,{r:1.45*range,power:.38}))g4Count(27);
+    if(g4BioCooldown(bank,27,.50)&&g4BioPlant('ember',s,xx,yy,27,3.2,{r:1.45*range,power:.38})){g4Count(27);g4SigB(27,xx,yy);}
   }
   if(ev==='attach'&&s.newE29&&g4BioAlive(e)&&o&&(!o.mini||o.kind==='color')&&!o.rankExtra){
     // Each parent attachment gets only one delayed hatch; a moved/expired egg
@@ -128,7 +130,7 @@ function g4Bio(ev,c){
       if(egg.dead||egg.host!==host||egg.state!=='attached'||!g4BioAlive(host))return;
       const n=g4BioNear(host.x,host.y,4*range,host).length>0?3:2;
       g4Visual('boom',s,host.x,host.y,.72*range,.30);
-      if(g4BioBugs(s,host.x,host.y,n,29,host)){g4Count(29);se('pop');}
+      if(g4BioBugs(s,host.x,host.y,n,29,host)){g4Count(29);g4SigB(29,host.x,host.y);se('pop');}
     });
   }
   if(ev==='trail'&&s.newE31&&primary&&o&&!solid(x,y)){
@@ -139,7 +141,7 @@ function g4Bio(ev,c){
       (!Number.isFinite(state.bioFlowerX)||hyp(x-state.bioFlowerX,y-state.bioFlowerY)>.9*range)){
       if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52})){
         state.bioFlowerAt=B.t+.15;state.bioFlowerX=x;state.bioFlowerY=y;
-        state.bioReturnN=(state.bioReturnN||0)+1;g4Count(31);
+        state.bioReturnN=(state.bioReturnN||0)+1;{g4Count(31);g4SigB(31,x,y);}
       }
     }
   }
@@ -147,7 +149,7 @@ function g4Bio(ev,c){
     // Stationary alternate forms have no trail segment. Keep the color's
     // once-only flower at the actual expired form, not at a fake return path.
     state.bioFallback=true;
-    if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52}))g4Count(31);
+    if(g4BioPlant('bombflower',s,x,y,31,.68,{r:1.28*range,power:.66,next:B.t+.52})){g4Count(31);g4SigB(31,x,y);}
   }
 }
 function g4BioTick(dt){
@@ -203,7 +205,7 @@ function g4BioTick(dt){
         if(q.blocks<=0||q.blockAt>B.t)break;
         if(b.dead||b.orb||b.special)continue;
         if(segD(q.x,q.y,b.x,b.y,b.x+(b.vx||0)*dt,b.y+(b.vy||0)*dt)<q.r+(b.r||.12)){
-          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);se('shield');break;
+          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
         }
       }
       for(const e of g4BioNear(q.x,q.y,q.r+1.15*range).filter(e=>!e.big).slice(0,5)){
@@ -234,6 +236,7 @@ function g4BioTick(dt){
   }
   B.g4BioObjects=B.g4BioObjects.filter(q=>!q.dead&&q.until>B.t);
 }
+function g4BioReset(){B.g4BioObjects=[];B.g4BioCatalystAt=Object.create(null);}
 function g4BioDraw(){
   if(!B.g4BioObjects?.length)return;
   for(const q of B.g4BioObjects){

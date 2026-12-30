@@ -55,7 +55,7 @@ function draw(B){Bt.draw();assert(B.state==='play');}
  {const B=await init(evo(29)),host=target(5.5,11),near=target(7.3,11);strike(B,host);
   assert(B.eggs.some(q=>q.kind==='color'&&q.host===host));assert.equal(obj(B,'bug').length,0);
   advance(1.1);assert(obj(B,'bug').length>=2&&obj(B,'bug').length<=3);assert(B.g4N[29]>0);
-  const before=stat(B);advance(1.6);assert(stat(B)>before);assert(obj(B,'bug').length<=6);draw(B);Bt.stop();}
+  B.eggs=[];B.balls=[];B.tur=[];const hp=near.hp,before=stat(B);advance(1.6);assert(stat(B)>before&&near.hp<hp);assert(obj(B,'bug').length<=6);draw(B);Bt.stop();}
  // E30: fortress blocks ordinary enemy bullets on a swept trajectory, retains
  // its finite budget, exempts forbidden orbs; normal foes are pulled.
  {const B=await init(evo(30)),host=target(5.5,8),n=target(7.5,8);strike(B,host);
@@ -63,7 +63,9 @@ function draw(B){Bt.draw();assert(B.state==='play');}
   const prev=n.x,a={x:fort.x-.9,y:fort.y,vx:15,vy:0,r:.13,bn:0,home:0,wv:0,dmg:8,t:0,l:6},
     special={...a,orb:true,sp:99};B.eb.push(a,special);advance(.05);
   assert(a.dead&&fort.blocks===2);assert(!special.dead);
-  advance(.30);assert(n.x<prev,'ordinary enemy attracted');draw(B);Bt.stop();}
+  advance(.30);assert(n.x<prev,'ordinary enemy attracted');
+  for(let i=0;i<2;i++){const b={...a,x:fort.x-.9,y:fort.y,dead:false,t:0};B.eb=[b];advance(.22);assert(b.dead);}
+  assert.equal(fort.blocks,0);const beyond={...a,x:fort.x-.9,y:fort.y,dead:false,t:0};B.eb=[beyond];advance(.02);assert(!beyond.dead,'fourth bullet passes depleted fortress');draw(B);Bt.stop();}
  // E31: no flowers on outbound segment; returning boomerang deposits at most
  // 3 along actual return path; one flower detonates against a dummy.
  {const B=await init(evo(31)),a=target(5.5,7),keeper=target(1.5,2.5);fire(B);advance(.60);
@@ -75,7 +77,7 @@ function draw(B){Bt.draw();assert(B.state==='play');}
  {const B=await init(evo(32),[C.mk('thunder',6)]),a=target(5.5,8),b=target(6.5,8);strike(B,a);
   assert.equal(obj(B,'catalyst').length,1);assert(a.poi>0);
   strike(B,b);const before=stat(B);advance(.75);strike(B,a,1);
-  assert(B.g4N[32]>0&&stat(B)>before);draw(B);Bt.stop();}
+  assert(B.g4N[32]>0&&stat(B)>before);advance(.75);a.hp=1;const bHp=b.hp,activations=B.g4N[32];strike(B,a,1);assert(a.dead&&b.hp<bHp&&B.g4N[32]>activations,'lethal lightning still chains to poisoned neighbour');draw(B);Bt.stop();}
  // E53: infected kill creates colony, one transfer and seeking insects, all
  // within own caps; ordinary host still exposed to real follow-on damage.
  {const B=await init(evo(53)),s=B.slots[0].s,host=target(5.5,8),a=target(7.5,8),keeper=target(1.5,2.5);
@@ -83,5 +85,9 @@ function draw(B){Bt.draw();assert(B.state==='play');}
   Bt.hurt(host,1e9,{noChain:true,src:s.stat});assert(B.g4N[53]>0&&obj(B,'spore').length===1);
   assert(obj(B,'egg').length<=1&&obj(B,'bug').length<=2);const hp=a.hp;advance(1.8);assert(a.hp<hp);
   assert(B.g4BioObjects.length<=24);draw(B);Bt.stop();}
+ // A generated spore hit that kills its host can't recursively initialize the same evolution.
+ {const B=await init(evo(53)),s=B.slots[0].s,host=target(5.5,8),next=target(7.5,8),keeper=target(1.5,2.5);strike(B,host);Bt.hurt(host,1e9,{noChain:true,src:s.stat});
+  const n=B.g4N[53];B.balls=[];B.fm=[];B.eggs=[];B.tur=[];B.virusAllies=[];B.killQueue=[];B.g4BioObjects=B.g4BioObjects.filter(q=>q.kind==='spore');next.hp=1;advance(1.5);
+  assert(next.dead);assert.equal(B.g4N[53],n,'g4-generated death cannot retrigger g4 life torrent');Bt.stop();}
  console.log('PASS all nine biological evolutions: actual Battle.start/tick hooks, damage, controls, bounded objects and source attribution');
 })().catch(e=>{console.error(e);process.exitCode=1});
