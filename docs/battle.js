@@ -4180,11 +4180,14 @@ function smStageStep(dt){
   const count=B.smStageCount||0,phase=B.phaseIndex;
   if(co==='space'){
     const a=hyp(p.svx||0,p.svy||0)>.15?Math.atan2(p.svy,p.svx):count*Math.PI/2;
-    const offsets=[0,Math.PI/2,-Math.PI/2,Math.PI].map(t=>[p.x+Math.cos(a+t)*.92,p.y+Math.sin(a+t)*.92]);
+    // HARD anchors the field to the player's position at the warning.
+    // No forward offset or repulsive acceleration can grant a free dodge.
+    // The field still allows walking out in any direction during preview.
+    const offsets=B.hard?[[p.x,p.y]]:[0,Math.PI/2,-Math.PI/2,Math.PI].map(t=>[p.x+Math.cos(a+t)*.92,p.y+Math.sin(a+t)*.92]);
     const pos=offsets.find(([x,y])=>bodyClear(x,y,.22)&&los(p.x,p.y,x,y)&&!smTerrainBusy(x,y,cfg.r)&&smTerrainSafe(x,y,cfg.r,cfg.warn));
     if(!pos)return;
-    B.smStage={kind:'gravity',x:pos[0],y:pos[1],r:cfg.r,born:B.t,phase,sign:count%2?-1:1};
-    if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.75,t:0,v:count%2?'反重力：外へ':'重力異常：中心へ',w:1,col:'#b8ebf4'});
+    B.smStage={kind:'gravity',x:pos[0],y:pos[1],r:cfg.r,born:B.t,phase,sign:B.hard?1:count%2?-1:1};
+    if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.75,t:0,v:B.hard?'強重力：中心へ':count%2?'反重力：外へ':'重力異常：中心へ',w:1,col:'#b8ebf4'});
   }else{
     // The dangerous mark is the exact reflected coordinate. Do not move it
     // to an unrelated tile if a wall blocks it; try the other mirror axis.

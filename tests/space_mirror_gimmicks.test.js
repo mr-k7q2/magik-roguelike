@@ -30,7 +30,7 @@ async function init(co,hard=false,depth=1,kind='battle'){
 }
 const near=(a,b,eps=.01)=>assert(Math.abs(a-b)<eps,`${a} != ${b}`);
 (async()=>{
- for(const hard of [false,true]){
+ for(const hard of [false]){
   const [B,e]=await init('space',hard);B.t=6;const x=B.p.x,y=B.p.y,hp=B.hp,ehp=e.hp;B.shLog={};
   advance();const f=B.smStage;assert(f&&f.kind==='gravity'&&f.sign===1);near(f.x,x+.92);near(f.y,y);
   advance(75);near(B.p.x,x);near(B.p.y,y);assert.equal(B.hp,hp);Bt.draw();assert(B.shLog.fx_ring_sheet&&B.shLog.fx_tornado_sheet);if(!hard)capture('space-gravity-preview');
@@ -41,6 +41,16 @@ const near=(a,b,eps=.01)=>assert(Math.abs(a-b)<eps,`${a} != ${b}`);
   // full speed to measure the maximum actual reduction.
   B.p.roll=null;B.p.inv=0;B.p.svx=-1;B.bot=(_,go)=>go([-1,0]);const startX=B.p.x;advance(12);assert(startX-B.p.x>B.P.spd*.20*.78);assert.equal(B.hp,hp);
   B.bot=null;B.p.svx=B.p.svy=0;B.p.x=x;B.p.y=y;advance(130);assert(!B.smStage);B.smStageNext=0;advance();const q=B.smStage;assert(q&&q.sign===-1);const ay=B.p.y;advance(120);assert(B.p.y<ay-.10);if(!hard)capture('space-repel-active');Bt.stop();
+ }
+ // HARD-only space fields are centered at the player's exact position
+ // during the warning. Both successive fields pull inward: no positional
+ // boost forward on spawn, no opposite repulsive movement on the next cast.
+ {const [B,e]=await init('space',true);B.t=6;B.p.svx=1;B.bot=(_,go)=>go([1,0]);advance();const f=B.smStage;assert(f&&f.sign===1);near(f.x,B.p.x);near(f.y,B.p.y);B.bot=null;B.p.svx=B.p.svy=0;
+  const hp=B.hp;B.p.x=f.x+.90;B.p.y=f.y;advance(75);near(B.p.x,f.x+.90);near(B.p.y,f.y);assert.equal(B.hp,hp);capture('space-hard-centered-preview');
+  advance(33);assert(B.p.x<f.x+.80);assert(B.smGravityMoved>0&&B.smGravityMoved<=.90*.60);assert.equal(B.hp,hp);assert.equal(e.hp,1e6);capture('space-hard-inward-active');
+  const x=B.p.x,y=B.p.y,moved=B.smGravityMoved;assert(Bt.roll(0,0));advance(10);near(B.p.x,x);near(B.p.y,y);near(B.smGravityMoved,moved);
+  B.p.roll=null;B.p.inv=0;B.p.svx=1;B.bot=(_,go)=>go([1,0]);const ox=B.p.x;advance(12);assert(B.p.x-ox>B.P.spd*.20*.78);assert.equal(B.hp,hp);B.bot=null;B.p.svx=B.p.svy=0;
+  advance(125);assert(!B.smStage);B.smStageNext=0;advance();assert(B.smStage&&B.smStage.sign===1);near(B.smStage.x,B.p.x);near(B.smStage.y,B.p.y);Bt.stop();
  }
  for(const hard of [false,true]){
   // The blue original is safe even when the reflected tile bursts.
