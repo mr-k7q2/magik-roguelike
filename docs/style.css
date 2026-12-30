@@ -954,3 +954,5 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
   .itemHint{font-size:13px}
   .itemHint small{font-size:11px}
 }
+
+.fusion-slot-count{display:block;font-size:12px;line-height:1.35;opacity:.9;margin-top:3px}
