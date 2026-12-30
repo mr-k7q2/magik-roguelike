@@ -8,7 +8,7 @@ const ctx = new Proxy({globalAlpha:1,save(){stack.push(this.globalAlpha)},restor
 const env={console,D,C:{clamp:(x,a,b)=>Math.max(a,Math.min(b,x))},location:{search:''},document:{getElementById:canvas,createElement:canvas,addEventListener(){}},addEventListener(){}};
 env.window=env;vm.createContext(env);
 let source=fs.readFileSync(path.join(base,'battle.js'),'utf8');
-source=source.replace('window.Battle = {','window.testArt={SH,FX,IMG,formDraw,shLine,artCircle,spawnRift,ebul,part,rarePose,init(b){B=b}}; window.Battle = {');
+source=source.replace('window.Battle = {','window.testArt={SH,FX,IMG,formDraw,shLine,artCircle,spawnRift,warningPatch,warningRay,ebul,part,rarePose,init(b){B=b}}; window.Battle = {');
 vm.runInContext(source,env);
 const t=env.testArt;
 for(const [name,n]of Object.entries(t.SH)){
@@ -34,7 +34,10 @@ const before=calls.length;t.shLine('fx_ebeam_sheet',4,null,0,0,20,0,1,.8,.9);
 assert.equal(calls.length-before,3,'long beam should use at most three tiles');
 for(const k of ['forest','cave','desert','glacier','volcano','space','mirror','overworld']){B.co.id=k;assert(t.ebul({x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog['eb_'+k]);}
 assert(t.ebul({art:'page',x:2,y:2,r:.16,vx:1,vy:0}));assert(B.shLog.fx_page_sheet);
-t.spawnRift(4,4,-2,1);t.spawnRift(4,4,.7,1);assert(B.shLog.fx_forbid_gate_sheet);
+const warnStroke=strokes.length;t.spawnRift(4,4,-2,1);t.spawnRift(4,4,.7,1);assert(B.shLog.warning_portal&&B.shLog.fx_clay_spark&&!B.shLog.fx_forbid_gate_sheet);
+t.warningRay(1,1,5,5,'#b18aff',.25);t.warningPatch(4,4,.8,'#c69aee');assert(B.shLog.warning_ray&&B.shLog.warning_patch&&B.shLog.fx_quake_sheet);assert.equal(strokes.length,warnStroke,'forecast has no vector outlines');
+const savedSpark=t.IMG.fx_clay_spark,savedQuake=t.IMG.fx_quake_sheet;delete t.IMG.fx_clay_spark;delete t.IMG.fx_quake_sheet;
+t.warningRay(1,1,5,5,'#b18aff',.25);t.warningPatch(4,4,.8,'#c69aee');t.spawnRift(4,4,.5);assert.equal(strokes.length,warnStroke,'missing forecast assets cannot fall back to outlines');t.IMG.fx_clay_spark=savedSpark;t.IMG.fx_quake_sheet=savedQuake;
 for(const k of ['pop','ring','bolt'])t.part({k,t:.1,l:.4,x:3,y:4,x2:5,y2:6,col:'#ffcc00',r:1});
 for(const k of ['fx_hit_sheet','fx_bolt_sheet','fx_ring_sheet'])assert(B.shLog[k]);
 for(const ch of ['maskbook','eyemage']){const e={rare:ch,img:'el_rare_'+ch,slots:[]};for(const p of ['body','cast','big','down']){const k=e.img+'_'+p;assert(fs.existsSync(path.join(base,'assets',k+'.webp')));t.IMG[k]={width:420,height:480};}assert.equal(t.rarePose(e),e.img+'_body');e.slots=[{act:{k:'r_pages'}}];assert.equal(t.rarePose(e),e.img+'_cast');e.open2=2;assert.equal(t.rarePose(e),e.img+'_down');}

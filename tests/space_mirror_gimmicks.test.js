@@ -33,7 +33,7 @@ const near=(a,b,eps=.01)=>assert(Math.abs(a-b)<eps,`${a} != ${b}`);
  for(const hard of [false]){
   const [B,e]=await init('space',hard);B.t=6;const x=B.p.x,y=B.p.y,hp=B.hp,ehp=e.hp;B.shLog={};
   advance();const f=B.smStage;assert(f&&f.kind==='gravity'&&f.sign===1);near(f.x,x+.92);near(f.y,y);
-  advance(75);near(B.p.x,x);near(B.p.y,y);assert.equal(B.hp,hp);Bt.draw();assert(B.shLog.fx_ring_sheet&&B.shLog.fx_tornado_sheet);if(!hard)capture('space-gravity-preview');
+  advance(75);near(B.p.x,x);near(B.p.y,y);assert.equal(B.hp,hp);Bt.draw();assert(B.shLog.warning_patch&&B.shLog.warning_gravity&&B.shLog.fx_clay_spark&&!B.shLog.fx_ring_sheet);if(!hard)capture('space-gravity-preview');
   advance(40);assert(B.p.x>x+.10);assert(B.smGravityMoved>0&&B.smGravityMoved<(hard?.90:.75)*.75);assert.equal(B.hp,hp);assert.equal(e.hp,ehp);if(!hard)capture('space-gravity-active');
   // Roll ignores gravity; no HP or involuntary displacement from the field.
   const px=B.p.x,py=B.p.y,moved=B.smGravityMoved;assert(Bt.roll(0,0));advance(10);near(B.p.x,px);near(B.p.y,py);near(B.smGravityMoved,moved);
@@ -55,7 +55,7 @@ const near=(a,b,eps=.01)=>assert(Math.abs(a-b)<eps,`${a} != ${b}`);
  for(const hard of [false,true]){
   // The blue original is safe even when the reflected tile bursts.
   let [B,e]=await init('mirror',hard);B.t=8;const hp=B.hp;B.shLog={};advance();let f=B.smStage;assert(f&&f.kind==='mirror'&&f.h.art.kind==='stageMirror');near(f.x,11-f.sx);near(f.y,f.sy);assert.equal(f.h.warn,1.85);assert.equal(f.h.dmg,hard?5:4);assert.equal(B.hz.length,1);
-  advance(70);assert.equal(B.hp,hp);Bt.draw();assert(B.shLog.fx_warn_sheet&&B.shLog.fx_ring_sheet);if(!hard)capture('mirror-preview');advance(80);assert.equal(B.hp,hp);assert(!B.smStage);Bt.stop();
+  advance(70);assert.equal(B.hp,hp);Bt.draw();assert(B.shLog.warning_patch&&B.shLog.fx_quake_sheet&&B.shLog.fx_clay_spark&&!B.shLog.fx_warn_sheet&&!B.shLog.fx_ring_sheet);if(!hard)capture('mirror-preview');advance(80);assert.equal(B.hp,hp);assert(!B.smStage);Bt.stop();
   // Walking onto the reflected mark gives exactly one small hit after the full warning.
   [B,e]=await init('mirror',hard);B.t=8;const initial=B.hp;advance();f=B.smStage;B.p.x=f.x;B.p.y=f.y;advance(100);assert.equal(B.hp,initial);
   advance(25);assert(B.hp<initial&&initial-B.hp<=8);assert.equal(B.hurtN,1);assert.equal(e.hp,1e6);if(!hard)capture('mirror-active');advance(20);assert.equal(B.hurtN,1);Bt.stop();
