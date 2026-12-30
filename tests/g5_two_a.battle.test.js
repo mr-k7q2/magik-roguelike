@@ -44,5 +44,13 @@ function draw(B){Bt.draw();assert(B.state==='play');}
   }
   assert(B.g4N?.[i]>0,'new evolution #'+i+' actual trigger');assert((B.g5TwoAObjects||[]).length<=36);draw(B);Bt.stop();
  }
+ // Reverse selected shape still carries the evolution's unique mechanic.
+ {const B=await init({...evo(54),shape:'ice'}),e=target(5.5,10);for(let k=0;k<3;k++){e.frz=2;strike(B,e);advance(.39);}assert(B.g4N?.[54]>0);Bt.stop();}
+ {const B=await init({...evo(55),shape:'wind'}),e=target(5.5,11.8);fire(B);advance(.7);assert(B.g4N?.[55]>0);Bt.stop();}
+ {const B=await init({...evo(57),shape:'aura',add:['aura']}),e=target(5.5,12.5);fire(B);advance(.9);assert(B.g4N?.[57]>0);Bt.stop();}
+ {const B=await init({...evo(58),shape:'wave',add:['wave']}),e=target(5.5,11.8);fire(B);B.god=false;B.p.inv=0;assert(T.orbBarrierGuard({x:B.p.x,y:B.p.y,vx:0,vy:6,dmg:8}));assert(B.g4N?.[58]>0);Bt.stop();}
+ {const B=await init({...evo(60),shape:'aura',add:['aura']},[C.mk('fire',6)]),e=target(5.5,12.5);B.slots[1].ready=false;B.slots[1].reT=2.5;fire(B);advance(.9);assert(B.g4N?.[60]>0);Bt.stop();}
+ {const B=await init({...evo(61),shape:'laser',add:['laser']}),e=target(5.5,11.2);fire(B);advance(.25);assert(B.g4N?.[61]>0);Bt.stop();}
+ {const B=await init({...evo(62),shape:'poison'}),e=target(5.5,11.2),s=B.slots[0].s;B.hp=B.P.maxHp-8;s.vamp=1;e.poi=5;e.poiT=5;strike(B,e);assert(B.g4N?.[62]>0);Bt.stop();}
  console.log('PASS new generation two-material #54–62 actual battle events, heal/reflect/absorb/poison/pressure, finite draw and limits');
 })().catch(e=>{console.error(e);process.exitCode=1});

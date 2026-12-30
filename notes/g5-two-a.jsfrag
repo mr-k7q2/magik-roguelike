@@ -8,7 +8,7 @@ function g5TwoAAdd(type,s,x,y,a,l,r,d,extra={}){
 function g5TwoASeal(s,e,t){
  if(!g4Live(e)||e.g5PrisonNext>B.t)return false;
  const dur=e.big?Math.min(.38,t):t;e.g5PrisonNext=B.t+(e.big?3.5:2.3);
- e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);
+ e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);for(const sl of e.slots||[])if(!sl.act)sl.cd=Math.max(sl.cd||0,dur+.05);
  return true;
 }
 function g5TwoAReturn(s,z,pts){
@@ -42,7 +42,7 @@ function g5TwoA(ev,c){
  }
  // #57 travel path is captured before each real swept step; contact draws
  // neighbours into the blade path and the backward trace is real damage.
- if(s.newE57&&primary&&ev==='trail'&&!o.ret){g4Path(z,c.fromX,c.fromY,x,y);}
+ if(s.newE57&&primary&&ev==='trail'&&!o.ret){const p=z.path||(z.path=[[c.fromX,c.fromY]]),last=p.at(-1);if(hyp(x-last[0],y-last[1])>=.28){p.push([x,y]);if(p.length>24)p.shift();}}
  if(s.newE57&&primary&&ev==='hit'&&g4Cd(z,'gravCutAt',.25)){
   const dx=Math.cos(a),dy=Math.sin(a);
   for(const t of g4Targets(x,y,1.7*R,6)){if(t.big)continue;const u=clamp((t.x-x)*dx+(t.y-y)*dy,-1.1*R,1.1*R),xx=x+dx*u,yy=y+dy*u;move(t,(xx-t.x)*.52,(yy-t.y)*.52,t.br);}
@@ -53,7 +53,7 @@ function g5TwoA(ev,c){
  // #58 exactly one ordinary projectile from a consumed shield; reflection
  // travels backwards along its incoming vector rather than instantly targeting.
  if(s.newE58&&ev==='block'&&!c.global&&q&&!q.orb&&g4Cd(b,'castleAt',.25)){
-  const dir=Math.atan2(-(q.vy||0),-(q.vx||1)),speed=clamp(hyp(q.vx||0,q.vy||0),4,10);
+  const vel=hyp(q.vx||0,q.vy||0);if(vel<.05)return;const dir=Math.atan2(-(q.vy||0),-(q.vx||0)),speed=clamp(vel,4,10);
   if(g5TwoAAdd('mirror',s,x,y,dir,1.1,.19*R,Math.min(s.dmg*.9,Math.max(1,q.dmg||s.dmg*.45)*2),{speed})){g4Count(58);g4Sig(58,x,y);}
  }
  if(s.newE59&&ev==='hit'&&primary&&g4Cd(z,'prisonAt',1.2)&&g4Live(e)){
@@ -61,7 +61,7 @@ function g5TwoA(ev,c){
  }
  // #60 successful physical acceleration on a genuine bounce, including
  // reflected native forms. One recharge per cast with a small source cap.
- if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal)){
+ if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal||ev==='step'&&typeof o.k==='string'&&!['beam','wave','tornado'].includes(o.k))){
   const speed=c.speed??formAccel(o);if(speed>1.04&&speed>(z.g5LastSpeed||1)+.025){
    z.g5LastSpeed=speed;const n=z.g5ResonanceN||0,dest=B.slots.filter(sl=>sl.s.stat?.key!==s.stat?.key&&!sl.ready&&sl.reT>.06).sort((u,v)=>v.reT-u.reT)[0];
    if(dest&&n<3&&g4Cd(b,'engineAt',.35)){z.g5ResonanceN=n+1;dest.reT=Math.max(.04,dest.reT-Math.min(.65,.18+(speed-1)*.48));g4Visual('bolt',s,x,y,.3,.25,{x2:B.p.x,y2:B.p.y});g4Count(60);g4Sig(60,x,y);}
@@ -74,7 +74,7 @@ function g5TwoA(ev,c){
  // projectiles. Impact/expiry makes a small wall-safe blast once per fragment.
  if(s.newE61&&ev==='bomb'&&primary&&g4Cd(z,'splitBombAt',.65)){
   const n=z.g5BombN||0;if(n>=2)return;z.g5BombN=n+1;
-  let made=0;for(let i=0;i<3;i++){const dir=a+(i-1)*.85;if(g5TwoAAdd('bomb',s,x,y,dir,.45+i*.15,.23*R,s.dmg*.48,{speed:4.2,blast:.72*R}))made++;}
+  let made=0;for(let i=0;i<3;i++){const dir=a+(i-1)*.85;if(g5TwoAAdd('bomb',s,x,y,dir,.45+i*.15,.23*R,s.dmg*.48,{speed:4.2,blast:.72*R,arm:.16+i*.08}))made++;}
   if(made){g4Count(61);g4Sig(61,x,y);}
  }
  // #62 extra HP only if vampirism really restored HP on a full poison stack.
@@ -101,7 +101,7 @@ function g5TwoATick(dt){
   if(end){q.x=end[0];q.y=end[1];}
   const e=B.en.find(e=>g4Live(e)&&segD(e.x,e.y,x,y,q.x,q.y)<e.r+r&&los(x,y,e.x,e.y));
   if(q.type==='mirror'&&e){g4Damage(s,e,d);g4Visual('pop',s,q.x,q.y,.4,.19);q.dead=true;}
-  if(q.type==='bomb'&&(wall||age>=q.l||e)){g4Area(s,q.x,q.y,q.blast,d,4);q.dead=true;}
+  if(q.type==='bomb'&&(wall||age>=q.l||e&&age>=q.arm)){g4Area(s,q.x,q.y,q.blast,d,4);q.dead=true;}
   if(wall||age>=q.l)q.dead=true;
  }
  B.g5TwoAObjects=list.filter(q=>!q.dead);

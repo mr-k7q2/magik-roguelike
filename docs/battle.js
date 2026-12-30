@@ -202,9 +202,10 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
   if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
   if (B.slots.some(s => s.s.form==='virus'||s.s.virusColor)) names.push('b_virus');
-  if (B.slots.some(s => s.s.form==='bolt'||s.s.newE18||s.s.newE43)&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
+  if (B.slots.some(s => s.s.form==='bolt'||s.s.newE18||s.s.newE43||s.s.newE79)&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
   if(B.slots.some(q=>q.s.eBloomHalo))names.push('bo_flower');
   if(B.slots.some(q=>q.s.newE58))names.push('b_mirror');if(B.slots.some(q=>q.s.newE61))names.push('b_bomb');
+  if(B.slots.some(q=>q.s.newE64))names.push('b_virus');if(B.slots.some(q=>q.s.newE67))names.push('b_rang');if(B.slots.some(q=>q.s.newE68))names.push('b_tornado');if(B.slots.some(q=>q.s.newE71))names.push('b_blade');
   // 追加演出が通信エラーでも通常の戦闘素材だけで開始できる。
   const signatureNames=[...signatureAssets(B.slots),...G4_FLAGS.flatMap((k,i)=>B.slots.some(q=>q.s[k])&&D.ASSET_REVISIONS?.['evo_'+(34+i)]?['evo_'+(34+i)]:[])];if(signatureNames.length)load(signatureNames).catch(()=>{});
   if(B.slots.some(q=>q.s.form==='egg'||q.s.orbEgg))names.push('b_egg');
@@ -1195,7 +1196,7 @@ function g5TwoAAdd(type,s,x,y,a,l,r,d,extra={}){
 function g5TwoASeal(s,e,t){
  if(!g4Live(e)||e.g5PrisonNext>B.t)return false;
  const dur=e.big?Math.min(.38,t):t;e.g5PrisonNext=B.t+(e.big?3.5:2.3);
- e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);
+ e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);for(const sl of e.slots||[])if(!sl.act)sl.cd=Math.max(sl.cd||0,dur+.05);
  return true;
 }
 function g5TwoAReturn(s,z,pts){
@@ -1229,7 +1230,7 @@ function g5TwoA(ev,c){
  }
  // #57 travel path is captured before each real swept step; contact draws
  // neighbours into the blade path and the backward trace is real damage.
- if(s.newE57&&primary&&ev==='trail'&&!o.ret){g4Path(z,c.fromX,c.fromY,x,y);}
+ if(s.newE57&&primary&&ev==='trail'&&!o.ret){const p=z.path||(z.path=[[c.fromX,c.fromY]]),last=p.at(-1);if(hyp(x-last[0],y-last[1])>=.28){p.push([x,y]);if(p.length>24)p.shift();}}
  if(s.newE57&&primary&&ev==='hit'&&g4Cd(z,'gravCutAt',.25)){
   const dx=Math.cos(a),dy=Math.sin(a);
   for(const t of g4Targets(x,y,1.7*R,6)){if(t.big)continue;const u=clamp((t.x-x)*dx+(t.y-y)*dy,-1.1*R,1.1*R),xx=x+dx*u,yy=y+dy*u;move(t,(xx-t.x)*.52,(yy-t.y)*.52,t.br);}
@@ -1240,7 +1241,7 @@ function g5TwoA(ev,c){
  // #58 exactly one ordinary projectile from a consumed shield; reflection
  // travels backwards along its incoming vector rather than instantly targeting.
  if(s.newE58&&ev==='block'&&!c.global&&q&&!q.orb&&g4Cd(b,'castleAt',.25)){
-  const dir=Math.atan2(-(q.vy||0),-(q.vx||1)),speed=clamp(hyp(q.vx||0,q.vy||0),4,10);
+  const vel=hyp(q.vx||0,q.vy||0);if(vel<.05)return;const dir=Math.atan2(-(q.vy||0),-(q.vx||0)),speed=clamp(vel,4,10);
   if(g5TwoAAdd('mirror',s,x,y,dir,1.1,.19*R,Math.min(s.dmg*.9,Math.max(1,q.dmg||s.dmg*.45)*2),{speed})){g4Count(58);g4Sig(58,x,y);}
  }
  if(s.newE59&&ev==='hit'&&primary&&g4Cd(z,'prisonAt',1.2)&&g4Live(e)){
@@ -1248,7 +1249,7 @@ function g5TwoA(ev,c){
  }
  // #60 successful physical acceleration on a genuine bounce, including
  // reflected native forms. One recharge per cast with a small source cap.
- if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal)){
+ if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal||ev==='step'&&typeof o.k==='string'&&!['beam','wave','tornado'].includes(o.k))){
   const speed=c.speed??formAccel(o);if(speed>1.04&&speed>(z.g5LastSpeed||1)+.025){
    z.g5LastSpeed=speed;const n=z.g5ResonanceN||0,dest=B.slots.filter(sl=>sl.s.stat?.key!==s.stat?.key&&!sl.ready&&sl.reT>.06).sort((u,v)=>v.reT-u.reT)[0];
    if(dest&&n<3&&g4Cd(b,'engineAt',.35)){z.g5ResonanceN=n+1;dest.reT=Math.max(.04,dest.reT-Math.min(.65,.18+(speed-1)*.48));g4Visual('bolt',s,x,y,.3,.25,{x2:B.p.x,y2:B.p.y});g4Count(60);g4Sig(60,x,y);}
@@ -1261,7 +1262,7 @@ function g5TwoA(ev,c){
  // projectiles. Impact/expiry makes a small wall-safe blast once per fragment.
  if(s.newE61&&ev==='bomb'&&primary&&g4Cd(z,'splitBombAt',.65)){
   const n=z.g5BombN||0;if(n>=2)return;z.g5BombN=n+1;
-  let made=0;for(let i=0;i<3;i++){const dir=a+(i-1)*.85;if(g5TwoAAdd('bomb',s,x,y,dir,.45+i*.15,.23*R,s.dmg*.48,{speed:4.2,blast:.72*R}))made++;}
+  let made=0;for(let i=0;i<3;i++){const dir=a+(i-1)*.85;if(g5TwoAAdd('bomb',s,x,y,dir,.45+i*.15,.23*R,s.dmg*.48,{speed:4.2,blast:.72*R,arm:.16+i*.08}))made++;}
   if(made){g4Count(61);g4Sig(61,x,y);}
  }
  // #62 extra HP only if vampirism really restored HP on a full poison stack.
@@ -1288,7 +1289,7 @@ function g5TwoATick(dt){
   if(end){q.x=end[0];q.y=end[1];}
   const e=B.en.find(e=>g4Live(e)&&segD(e.x,e.y,x,y,q.x,q.y)<e.r+r&&los(x,y,e.x,e.y));
   if(q.type==='mirror'&&e){g4Damage(s,e,d);g4Visual('pop',s,q.x,q.y,.4,.19);q.dead=true;}
-  if(q.type==='bomb'&&(wall||age>=q.l||e)){g4Area(s,q.x,q.y,q.blast,d,4);q.dead=true;}
+  if(q.type==='bomb'&&(wall||age>=q.l||e&&age>=q.arm)){g4Area(s,q.x,q.y,q.blast,d,4);q.dead=true;}
   if(wall||age>=q.l)q.dead=true;
  }
  B.g5TwoAObjects=list.filter(q=>!q.dead);
@@ -1351,13 +1352,13 @@ function g5TwoB(ev,c){
  // 67: sample physical late/return trail, replay precisely in both directions.
  if(s.newE67&&ev==='trail'&&primary){
   const returning=o.ret===true||!!(o.k&&Number.isFinite(o.l)&&o.t>=o.l*.52);
-  if(returning&&!z.two67Done){
+  if(returning&&!z.two67Ended){
    const p=z.two67Path||(z.two67Path=[[c.fromX,c.fromY]]);
    if(hyp(x-p[p.length-1][0],y-p[p.length-1][1])>=.22*R&&p.length<32)p.push([x,y]);
-   if(p.length>=7){z.two67Done=true;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],2.15,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}
+   if(p.length>=7&&!z.two67Done){z.two67Done=true;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],3.2,{path:p,idx:1,dir:1,hit:new Map(),source:o,record:z,next:B.t+.19}));}
   }
  }
- if(s.newE67&&ev==='expire'&&primary&&!z.two67Done&&z.two67Path?.length>=2){z.two67Done=true;const p=z.two67Path;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],1.9,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}
+ if(s.newE67&&ev==='expire'&&primary){z.two67Ended=true;if(!z.two67Done&&z.two67Path?.length>=2){z.two67Done=true;const p=z.two67Path;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],2.5,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}}
  // Stationary selected shapes have no return segment: echo actual impact ray.
  if(s.newE67&&hit&&primary&&o.k&&!['tornado','wave','spin','chain','virus'].includes(o.k)&&!z.two67Done&&g5BGate(b,'two67',.9)){
   const ax=o.x??B.p.x,ay=o.y??B.p.y,end=g4Clip(ax,ay,e.x,e.y);
@@ -1379,6 +1380,17 @@ function g5TwoB(ev,c){
 function g5TwoBTick(dt){
  if(B.state!=='play')return;
  B.g5BObjects=(B.g5BObjects||[]).filter(q=>!q.dead&&q.until>B.t);
+ // Mirror color on a selected moving form otherwise has no native mirror
+ // collision handler. Cancel only actual nearby ordinary bullets at the
+ // live spore/form body, once per .45s, then use the exact same absorb event.
+ for(const f of B.fm||[]){
+  const s=f.s;if(!s?.newE64||!s.mirror||f.mini||f.rankExtra||f.t>=f.l)continue;
+  const b=g4Bank(s);if(b.two64Form>B.t)continue;
+  const x=f.k==='wave'?f.fx:f.x,y=f.k==='wave'?f.fy:f.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||solid(x,y))continue;
+  const q=B.eb.find(q=>!q.dead&&!q.orb&&hyp(q.x-x,q.y-y)<.45*orbRange(s)+q.r&&los(x,y,q.x,q.y));
+  if(q){b.two64Form=B.t+.45;q.dead=true;B.mirK=(B.mirK||0)+1;g4Emit('absorb',s,f,{q,x:q.x,y:q.y});g4Visual('pop',s,q.x,q.y,.35,.2);}
+ }
  // 63: pick an actual active orbiting satellite, then a crescent leaves its
  // orbit on a curved course. Existing orbital body and contact stay unchanged.
  for(const n of B.satNodes||[]){
@@ -1436,10 +1448,10 @@ function g5TwoBTick(dt){
    if(B.t>=q.next){q.next=B.t+.45;const hits=g4Line(s,q.x,q.y,q.bx,q.by,q.w,s.dmg*.13,7,'fx_beam_sheet');for(const e of hits)g5BSlow(e,.72,.56);}
   }else if(kind==='echo'){
    if(B.t<q.next)continue;
-   const p=q.path[q.idx];if(!p){q.dead=true;continue;}
+   let p=q.path[q.idx];if(!p&&q.dir===1&&q.idx===q.path.length){const active=q.source&&(B.balls?.includes(q.source)||B.fm?.includes(q.source));if(active&&!q.record?.two67Ended&&q.path.length<32)continue;q.dir=-1;q.idx=q.path.length-2;p=q.path[q.idx];}if(!p){q.dead=true;continue;}
    const ax=q.x,ay=q.y;if(!g5BMove(q,p[0],p[1],7.8,dt)){q.dead=true;continue;}
    for(const e of g4Targets(q.x,q.y,.35*R,6))if(!(q.hit.get(e)>B.t)){q.hit.set(e,B.t+.38);g4Damage(s,e,s.dmg*.38);}
-   if(hyp(q.x-p[0],q.y-p[1])<.04){q.idx+=q.dir;if(q.idx>=q.path.length){q.dir=-1;q.idx=q.path.length-2;}else if(q.idx<0)q.dead=true;}
+   if(hyp(q.x-p[0],q.y-p[1])<.04){q.idx+=q.dir;if(q.idx<0)q.dead=true;}
   }else if(kind==='vortex'){
    const nx=q.x+Math.cos(q.a)*3.0*dt,ny=q.y+Math.sin(q.a)*3.0*dt;
    if(solid(nx,ny)||!los(q.x,q.y,nx,ny)){q.dead=true;continue;}q.x=nx;q.y=ny;
@@ -1455,7 +1467,7 @@ function g5TwoBDraw(){
  for(const q of B.g5BObjects||[]){
   const R=orbRange(q.s),fade=clamp((q.until-B.t)/.23,0,1);
   if(q.kind==='fault'){shLine('fx_beam_sheet',2,'#b7d9f1',q.x,q.y-LIFT*.25,q.bx,q.by-LIFT*.25,q.w*2,fade*.48);continue;}
-  const key={moon:'b_moon',spore:'b_virus',garden:'b_seed',echo:'b_rang',vortex:'b_tornado',blade:'b_blade'}[q.kind],im=IMG[key];if(!im?.width)continue;
+  const key={moon:'b_moon',spore:'b_virus',garden:'b_seed',echo:'b_rang',vortex:'b_tornado',blade:'b_blade'}[q.kind],im=IMG[key]||IMG[{spore:'fx_poison',echo:'fx_star',vortex:'fx_tornado',blade:'fx_blade'}[q.kind]];if(!im?.width)continue;
   const size=({moon:.46,spore:.27,garden:.76,echo:.57,vortex:.95,blade:1.15}[q.kind]||.5)*R;
   g.save();g.globalAlpha=fade*.85;g.translate(X(q.x),Y(q.y-(q.kind==='garden'?0:.34)));if(q.kind!=='garden')g.rotate((q.a||0)+Math.PI/2);fsp(im,size);g.restore();
  }
@@ -1639,6 +1651,334 @@ function g5FourADraw(){
  for(const f of P.paths)for(let i=0;i<f.draw.length;i++){const [ax,ay,bx,by]=f.draw[i];shLine('fx_beam_sheet',i%5,f.s.col,ax,ay,bx,by,.29,(i+1)/f.draw.length*.8);}
  for(const w of P.domes){for(const [x,y] of w.nodes)if(!solid(x,y)&&los(B.p.x,B.p.y,x,y)){artCircle('fx_ring_sheet',Math.floor(B.t*8)%8,'#bce9f3',x,y,.33,.85,1);}}
  for(const w of P.weather){const col=['#b9e7ff','#ffae72','#f9dc73'][w.phase]||'#d5bde2';artCircle('fx_aura_sheet',Math.floor(B.t*10)%8,col,w.x,w.y,2.15,.5,.9);}
+}
+
+// Generation 5: terrain, mirrors, thunder and growing/synchronized builds.
+// Each supplemental strike is bounded and uses the non-recursive g4Damage path.
+function g5BRange(s){return Math.min(1.8,s.rangeScale||1);}
+function g5BKey(s){return s.stat?.key||s.img;}
+function g5BData(){return B.g5FourB||(B.g5FourB={garden:[],gardenCD:new Map(),ensembles:[]});}
+function g5BVisible(x,y,r,max=6,other=null){
+  if(solid(x,y))return [];
+  return B.en.filter(e=>e!==other&&g4Live(e)&&hyp(e.x-x,e.y-y)<=r+(e.r||0)&&los(x,y,e.x,e.y))
+    .sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y)).slice(0,max);
+}
+function g5BLineTargets(ax,ay,bx,by,w,max=6){
+  const end=g4Clip(ax,ay,bx,by);if(!end)return [];
+  const [x,y]=end,dx=x-ax,dy=y-ay,ll=dx*dx+dy*dy;
+  return B.en.filter(e=>{
+    if(!g4Live(e))return false;
+    const u=clamp(((e.x-ax)*dx+(e.y-ay)*dy)/ll,0,1),px=ax+dx*u,py=ay+dy*u;
+    return hyp(e.x-px,e.y-py)<=w+(e.r||0)&&los(px,py,e.x,e.y);
+  }).sort((a,b)=>hyp(a.x-ax,a.y-ay)-hyp(b.x-ax,b.y-ay)).slice(0,max);
+}
+function g5BCount(id,x,y){g4Count(id);g4Sig(id,x,y);}
+function g5BDelay(delay,fn){return g4Later(delay,fn);}
+function g5BRootBlast(c){
+  const {s,o,state}=c;if(state.g5Jaw)return;state.g5Jaw=true;
+  const R=g5BRange(s),a=c.a??o.a,x=c.x,y=c.y;if(![a,x,y].every(Number.isFinite)||solid(x,y))return;
+  const dists=o.k==='quake'?[1.6,3.3,5.2,6.9]:[0,1.6,3.3],reach=o.maxR||8;
+  for(const z of dists){
+    const d=z*R;if(d>reach||z>0&&quakeWall(x,y,a,d)!==Infinity)break;
+    const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,wait=(o.k==='quake'?d/(o.v||6.5):d/8)+.12;
+    if(solid(px,py))break;
+    g5BDelay(wait,()=>{
+      if(solid(px,py)||d>0&&quakeWall(x,y,a,d)!==Infinity)return;
+      // Visible roots tie enemies to this real crack point; walls prevent pull.
+      const r=1.4*R,ts=g5BVisible(px,py,r,5);
+      g4Visual('ring',s,px,py,r,.48,{col:'#a3b66b'});
+      g4Visual('img',s,px,py-.18,.54,.48,{img:'b_seed'});
+      for(const e of ts){
+        const l=hyp(e.x-px,e.y-py);if(l>.20){const v=Math.min(l-.15,.8)*(e.big?.25:1);
+          g4Line({...s,col:'#9eaf6b'},px,py,e.x,e.y,.10,0,0,'fx_bolt_sheet');move(e,(px-e.x)/l*v,(py-e.y)/l*v,e.br||.25);}
+      }
+      g5BDelay(.32,()=>{
+        if(solid(px,py)||d>0&&quakeWall(x,y,a,d)!==Infinity)return;
+        g4Area(s,px,py,1.06*R,s.dmg*.93,5,'fx_boom_sheet');g5BCount(77,px,py);
+      });
+    });
+  }
+}
+// Each successful mirrored strike can genuinely bind one nearby, visible foe.
+// Only a link that dealt damage gets a delayed two-end echo.
+function g5BString(c,first){
+  const {s,state,bank}=c;if(!g4Live(first)||state.g5StringDone||bank.g5StringAt>B.t)return;
+  const q=g5BVisible(first.x,first.y,3.4*g5BRange(s),1,first)[0];if(!q)return;
+  const a=[first.x,first.y],b=[q.x,q.y];
+  if(g4Damage(s,q,s.dmg*.40)<=0)return;
+  state.g5StringDone=true;bank.g5StringAt=B.t+.75;
+  g4Line(s,...a,...b,.12,0,0,'fx_bolt_sheet');
+  g5BDelay(.40,()=>{
+    // The bound pair must still be alive and visible; a severed string has no echo.
+    if(!g4Live(first)||!g4Live(q)||hyp(first.x-q.x,first.y-q.y)>4.0*g5BRange(s)||!los(first.x,first.y,q.x,q.y))return;
+    g4Line(s,first.x,first.y,q.x,q.y,.18,0,0,'fx_beam_sheet');
+    g4Damage(s,first,s.dmg*.65);g4Damage(s,q,s.dmg*.65);g5BCount(78,q.x,q.y);
+  });
+}
+function g5BReplay(c,ax,ay,bx,by){
+  const {s,state}=c;if((state.g5MirrorSegments||0)>=10)return;
+  const end=g4Clip(ax,ay,bx,by);if(!end||hyp(end[0]-ax,end[1]-ay)<.12)return;
+  state.g5MirrorSegments=(state.g5MirrorSegments||0)+1;
+  const w=.14*g5BRange(s);
+  g5BDelay(.34,()=>{
+    g4Line(s,ax,ay,...end,w,0,0,'fx_beam_sheet');
+    const hit=state.g5MirrorHit||(state.g5MirrorHit=new Set());
+    for(const e of g5BLineTargets(ax,ay,...end,w,5)){
+      if(hit.has(e)||hit.size>=6)continue;
+      if(g4Damage(s,e,s.dmg*.52)>0){hit.add(e);g5BString(c,e);}
+    }
+  });
+}
+function g5BMirrorTrail(c,flush=false){
+  const {state}=c;
+  if(!state.g5Reflected)return;
+  let q=state.g5MirrorTrace;
+  if(flush){if(q)g5BReplay(c,q.ax,q.ay,q.bx,q.by);state.g5MirrorTrace=null;return;}
+  const end=g4Clip(c.fromX,c.fromY,c.x,c.y);if(!end)return;
+  const a=Math.atan2(end[1]-c.fromY,end[0]-c.fromX);
+  if(q&&hyp(q.bx-c.fromX,q.by-c.fromY)<.07&&Math.cos(a-q.a)>.965){
+    q.bx=end[0];q.by=end[1];
+  }else{
+    if(q)g5BReplay(c,q.ax,q.ay,q.bx,q.by);
+    state.g5MirrorTrace=q={ax:c.fromX,ay:c.fromY,bx:end[0],by:end[1],a};
+  }
+  if(hyp(q.bx-q.ax,q.by-q.ay)>=.8){g5BReplay(c,q.ax,q.ay,q.bx,q.by);state.g5MirrorTrace=null;}
+}
+// Collect the actual lightning impacts of this cast. A differently shaped
+// orb can create a small true linked lightning branch on its first real hit.
+function g5BThunder(c){
+  const {s,o,state,e,bank}=c;if(!(c.d>0)||!g4Live(e))return;
+  const marks=state.g5HammerMarks||(state.g5HammerMarks=new Set());if(marks.size<8)marks.add(e);
+  if(o.k!=='bolt'&&!state.g5HammerBranch&&! (bank.g5HammerBranchAt>B.t)){
+    state.g5HammerBranch=true;bank.g5HammerBranchAt=B.t+.65;
+    for(const q of g5BVisible(e.x,e.y,3.2*g5BRange(s),3,e)){
+      g4Line(s,e.x,e.y,q.x,q.y,.10,0,0,'fx_bolt_sheet');
+      if(g4Damage(s,q,s.dmg*.32)>0){
+        marks.add(q);g4Visual('img',s,q.x,q.y-.75,.60,.32,{img:IMG.fx_thunder_hammer?'fx_thunder_hammer':'fx_thunder'});
+      }
+    }
+  }
+  if(state.g5HammerPending||state.g5HammerFired)return;
+  state.g5HammerPending=true;
+  if(!g5BDelay(.27,()=>{
+    state.g5HammerPending=false;state.g5HammerFired=true;
+    const ts=[...marks].filter(g4Live),R=3.5*g5BRange(s);
+    for(const t of ts){
+      // Actual positive impacts must overlap through a visible lightning link.
+      const other=ts.find(q=>q!==t&&hyp(q.x-t.x,q.y-t.y)<=R&&los(q.x,q.y,t.x,t.y));
+      if(!other)continue;
+      g4Line(s,t.x,t.y,other.x,other.y,.14,0,0,'fx_bolt_sheet');
+      g4Visual('img',s,t.x,t.y-.82,.85,.34,{img:IMG.fx_thunder_hammer?'fx_thunder_hammer':'fx_thunder'});
+      g4Damage(s,t,s.dmg*.80);g5BCount(79,t.x,t.y);
+    }
+  }))state.g5HammerPending=false;
+}
+const g5BCross=(ax,ay,bx,by,cx,cy,dx,dy)=>{
+  const u=[bx-ax,by-ay],v=[dx-cx,dy-cy],den=u[0]*v[1]-u[1]*v[0];
+  if(Math.abs(den)<.0001)return null;
+  const qx=cx-ax,qy=cy-ay,t=(qx*v[1]-qy*v[0])/den,z=(qx*u[1]-qy*u[0])/den;
+  if(t<-.015||t>1.015||z<.03||z>.97)return null;
+  return [ax+t*u[0],ay+t*u[1]];
+};
+function g5BCometTrail(c,ax,ay,bx,by){
+  const {s,state,o}=c,end=g4Clip(ax,ay,bx,by);
+  if(!end||hyp(end[0]-ax,end[1]-ay)<.015)return;
+  [bx,by]=end;const list=state.g5StarPath||(state.g5StarPath=[]),cross=state.g5StarCross||(state.g5StarCross=new Set());
+  if(cross.size<4)for(let i=0;i<list.length-1;i++){
+    const q=list[i],p=g5BCross(ax,ay,bx,by,q.ax,q.ay,q.bx,q.by);
+    if(!p||solid(...p))continue;
+    const [x,y]=p,k=Math.round(x/.7)+','+Math.round(y/.7);if(cross.has(k))continue;
+    cross.add(k);
+    g4Visual('img',s,x,y,.45,.30,{img:'fx_star'});
+    g5BDelay(.16,()=>{
+      if(solid(x,y))return;
+      const refl=Math.min(5,state.g5StarReflections||0),crit=Math.min(3,state.g5StarCrits||0);
+      const speed=Math.min(2.2,Math.max(1,o.accelMul||1,state.g5StarSpeed||1));
+      const power=.50+.12*refl+.12*crit+.22*(speed-1);
+      g4Area(s,x,y,.83*g5BRange(s),s.dmg*power,5,'fx_star');g5BCount(80,x,y);
+    });
+    break; // one genuine crossing per incoming segment
+  }
+  const a=Math.atan2(by-ay,bx-ax),last=list.at(-1);
+  if(last&&hyp(last.bx-ax,last.by-ay)<.06&&Math.cos(last.a-a)>.985&&hyp(last.bx-last.ax,last.by-last.ay)<1.5){last.bx=bx;last.by=by;}
+  else{if(list.length>=40)list.shift();list.push({ax,ay,bx,by,a});}
+}
+function g5BPlant(c,id){
+  const {s,e,state,bank}=c,key='g5Garden'+id;if(!g4Live(e)||state[key]||bank[key]>B.t)return;
+  const data=g5BData(),trees=id===85,R=g5BRange(s),garden=data.garden;
+  if(garden.length>=12||garden.filter(q=>q.id===85).length>=5&&trees)return;
+  let x=e.x,y=e.y;if(solid(x,y))return;
+  const nodes=[];
+  if(trees)for(let i=0;i<3;i++){
+    const a=(c.a||0)+i*Math.PI*2/3,p=[x+Math.cos(a)*.8*R,y+Math.sin(a)*.8*R];
+    if(!solid(...p)&&los(x,y,...p))nodes.push({x:p[0],y:p[1],season:i});
+  }
+  if(!nodes.length)nodes.push({x,y,season:0});
+  if(trees&&nodes.length<3){for(let i=0;i<3;i++)if(!nodes.some(n=>n.season===i))nodes.push({x,y,season:i});}
+  state[key]=true;bank[key]=B.t+(trees?1.50:1.05);
+  garden.push({id,s,x,y,nodes,until:B.t+(trees?3.9:3.15),next:B.t+.16,n:0,phase:0,blocks:trees?3:0,blockAt:B.t});
+  g5BCount(id,x,y);
+}
+function g5BGardenHit(q,e,power,season){
+  if(!g4Live(e))return 0;
+  const data=g5BData(),key=g5BKey(q.s)+':'+season;
+  let map=data.gardenCD.get(key);if(!map)data.gardenCD.set(key,map=new Map());
+  if(map.get(e)>B.t)return 0;
+  map.set(e,B.t+.55);return g4Damage(q.s,e,power);
+}
+function g5BSeason(q,node,season){
+  const {s}=q,R=g5BRange(s),x=node.x,y=node.y;
+  if(solid(x,y))return;
+  const col=['#afe6ff','#ff8a5c','#b7e9ae'][season],art={...s,col},r=season===0?4.2*R:3.5*R;
+  g4Visual('img',art,x,y-.2,.45,.42,{img:['fx_ice','fx_fire','b_seed'][season]});
+  const e=g5BVisible(x,y,r,1)[0];if(!e)return;
+  if(season===1){
+    const px=e.x,py=e.y;g4Visual('boom',art,px,py,.72*R,.32);
+    g4Line(art,x,y,px,py,.08,0,0,'fx_beam_sheet');
+    for(const t of g5BVisible(px,py,.72*R,4))g5BGardenHit(q,t,s.dmg*(q.id===85?.50:.41),season);
+  }else{
+    const px=e.x,py=e.y,a=Math.atan2(py-y,px-x),w=season===0?.10:.20;
+    g4Line(art,x,y,px,py,w*R,0,0,'fx_beam_sheet');
+    if(g5BGardenHit(q,e,s.dmg*(season===0?.46:.37),season)>0){
+      if(season===0){e.slow=Math.max(e.slow||0,1.1);e.slowK=e.big?.8:.55;}
+      else if(g4Live(e)){const f=e.big?.25:.70;move(e,Math.cos(a)*f,Math.sin(a)*f,e.br||.25);}
+    }
+  }
+}
+function g5BRootGuard(q){
+  if(q.id!==85||q.blocks<=0||q.blockAt>B.t||solid(q.x,q.y))return;
+  const R=1.12*g5BRange(q.s),b=B.eb.find(b=>!b.dead&&!b.orb&&hyp(b.x-q.x,b.y-q.y)<=R+(b.r||0)&&los(q.x,q.y,b.x,b.y));
+  if(!b)return;
+  b.dead=true;q.blocks--;q.blockAt=B.t+.45;
+  g4Visual('ring',q.s,q.x,q.y,R,.28,{col:'#d5f4b3'});
+  g4Visual('pop',q.s,b.x,b.y,.30,.22);
+  g4Emit('absorb',q.s,q,{q:b,x:b.x,y:b.y}); // actual cancelled hostile projectile, may feed legitimate other sources
+}
+function g5BRecharge(c,x,y){
+  const {s,state,bank}=c;if(state.g5EnginePaid||bank.g5EngineAt>B.t)return false;
+  const dest=B.slots.filter(q=>!q.ready&&q.reT>.12&&!slotBlocked(q))
+    .sort((a,b)=>(g5BKey(a.s)===g5BKey(s)?1:0)-(g5BKey(b.s)===g5BKey(s)?1:0)||b.reT-a.reT)[0];
+  if(!dest)return false;
+  state.g5EnginePaid=true;bank.g5EngineAt=B.t+1.30;
+  dest.reT=Math.max(.08,dest.reT-.82);
+  g4Visual('bolt',s,x,y,.22,.36,{x2:B.p.x,y2:B.p.y,col:'#f2cffb'});g5BCount(86,x,y);return true;
+}
+function g5BEngine(c,ev){
+  const {s,state,o,e}=c;
+  if(ev==='reflect'&&!state.g5EnginePaid){state.g5EngineReflect=(state.g5EngineReflect||0)+1;state.g5EngineAfter=0;}
+  if(ev==='trail'){
+    const end=g4Clip(c.fromX,c.fromY,c.x,c.y);if(!end)return;
+    const l=hyp(end[0]-c.fromX,end[1]-c.fromY);state.g5EngineDist=(state.g5EngineDist||0)+l;
+    if(state.g5EngineReflect)state.g5EngineAfter=(state.g5EngineAfter||0)+l;
+  }
+  if(ev==='cast'&&o.pts?.length>2){
+    // Reflected beam path is the actual engine path, not a hypothetical loop.
+    let n=0,l=0;for(let i=1;i<o.pts.length;i++){const a=o.pts[i-1],b=o.pts[i],end=g4Clip(...a,...b);if(end&&hyp(end[0]-b[0],end[1]-b[1])<.05){n++;l+=hyp(b[0]-a[0],b[1]-a[1]);}}
+    if(n>=2&&l>3)state.g5EngineBeam=true;
+  }
+  if(ev==='hit'&&c.d>0){
+    state.g5EngineHit=true;
+    if(state.g5EngineBeam&&!state.g5EngineEcho){
+      state.g5EngineEcho=true;g5BDelay(.35,()=>{const p=o.pts.slice(0,5);for(let i=p.length-1;i>0;i--)g4Line(s,...p[i],...p[i-1],.12,0,0,'fx_beam_sheet');g5BRecharge(c,c.x,c.y);});
+    }
+    // Fixed forms with no reflected locomotion can close an actual timed
+    // mirror echo through a clear line. Positive echo damage is mandatory.
+    else if(['bolt','aura','spin','chain','virus'].includes(o.k)&&!state.g5EngineEcho&&g4Live(e)){
+      const x=B.p.x,y=B.p.y,px=e.x,py=e.y;if(hyp(px-x,py-y)<.55||hyp(px-x,py-y)>7.5*g5BRange(s)||!los(x,y,px,py))return;
+      state.g5EngineEcho=true;g4Line(s,x,y,px,py,.12,0,0,'fx_beam_sheet');
+      g5BDelay(.38,()=>{
+        if(!g4Live(e)||!los(x,y,e.x,e.y)||hyp(e.x-px,e.y-py)>.48)return;
+        if(g4Damage(s,e,s.dmg*.28)>0){g4Line(s,e.x,e.y,x,y,.12,0,0,'fx_beam_sheet');g5BRecharge(c,e.x,e.y);}
+      });
+    }
+  }
+  if(ev==='expire'&&state.g5EngineHit&&state.g5EngineReflect&&state.g5EngineDist>=3&&state.g5EngineAfter>=1.1)g5BRecharge(c,c.x,c.y);
+  if((ev==='step'&&o.k==='sat'||ev==='satstep')&&state.g5EngineHit){
+    const rev=Math.floor(Math.max(0,c.angle??o.o??0)/(Math.PI*2));if(rev>(state.g5EngineRev||0)){state.g5EngineRev=rev;g5BRecharge(c,c.x,c.y);}
+  }
+}
+function g5BQueueEnsemble(c){
+  const {s,state,bank}=c,data=g5BData();
+  if(state.g5EnsemblePaid||bank.g5EnsembleAt>B.t||data.ensembles.length>=6||data.ensembles.some(q=>q.bank===bank))return;
+  state.g5EnsemblePaid=true;bank.g5EnsembleAt=B.t+2.4;
+  data.ensembles.push({s,bank,until:B.t+1.25});
+  g4Visual('ring',s,B.p.x,B.p.y,1.15,.42,{col:'#f9dda1'});
+}
+function g5BEnsembleTick(data){
+  for(const q of data.ensembles){
+    if(q.until<=B.t||q.done||q.queued)continue;
+    // No conjured readiness: only already-loaded, unlocked distinct slots.
+    const slots=B.slots.filter(v=>v.ready&&!(v.cd>0)&&!slotBlocked(v));
+    const list=[];for(const v of slots.sort((a,b)=>(g5BKey(a.s)===g5BKey(q.s)?1:0)-(g5BKey(b.s)===g5BKey(q.s)?1:0))){if(!list.some(z=>g5BKey(z.s)===g5BKey(v.s)))list.push(v);}
+    if(list.length<2)continue;
+    q.queued=true;const chosen=list.slice(0,3);
+    if(!g5BDelay(.03,()=>{
+      q.done=true;if(B.g5EnsembleFiring)return;
+      const ready=chosen.filter(v=>v.ready&&!(v.cd>0)&&!slotBlocked(v));if(ready.length<2)return;
+      B.g5EnsembleFiring=true;let fired=0;
+      try{B.q=B.q.filter(v=>!ready.includes(v));for(const v of ready){launch(v);if(!v.ready)fired++;}}
+      finally{B.g5EnsembleFiring=false;}
+      if(fired>=2){g5BCount(87,B.p.x,B.p.y);g4Visual('ring',q.s,B.p.x,B.p.y,1.8,.38,{col:'#ffe9a0'});}
+    }))q.queued=false;
+  }
+  data.ensembles=data.ensembles.filter(q=>!q.done&&q.until>B.t);
+}
+function g5FourBTick(dt){
+  const data=B.g5FourB;if(!data)return;
+  for(const q of data.garden){
+    if(q.until<=B.t)continue;
+    if(q.next<=B.t&&q.n<4){
+      q.next=B.t+(q.id===85?.85:.67);q.n++;
+      for(const n of q.nodes)g5BSeason(q,n,q.id===85?n.season:q.phase%3);q.phase++;
+    }
+    g5BRootGuard(q);
+  }
+  data.garden=data.garden.filter(q=>q.until>B.t);
+  for(const [k,m] of data.gardenCD){for(const [e,t] of m)if(t<=B.t||!g4Live(e))m.delete(e);if(!m.size)data.gardenCD.delete(k);}
+  g5BEnsembleTick(data);
+}
+function g5FourBDraw(){
+  if(!B.g5FourB?.garden.length)return;
+  // Permanent patch geometry uses ordinary clay sprites. Enemy tell/bullets
+  // render above it via the existing g4 draw order.
+  for(const q of B.g5FourB.garden){
+    const R=g5BRange(q.s);for(const n of q.nodes){
+      if(solid(n.x,n.y))continue;
+      const season=q.id===85?n.season:q.phase%3,col=['#afe6ff','#ff8a5c','#b7e9ae'][season];
+      artCircle('fx_aura_sheet',3,col,n.x,n.y,.34*R,.36,.9,1);
+      if(IMG.b_seed){g.save();g.translate(X(n.x),Y(n.y-.10));g.globalAlpha=.80;fsp(IMG.b_seed,.52*R);g.restore();}
+    }
+    if(q.id===85&&q.blocks>0&&!solid(q.x,q.y))artCircle('fx_ring_sheet',3,'#d5f4b3',q.x,q.y,1.12*R,.32,.9);
+  }
+}
+function g5FourBReset(){B.g5FourB=null;B.g5EnsembleFiring=false;}
+function g5FourB(ev,c){
+  const {s,o,state,e,bank}=c;
+  if(s.newE77&&((ev==='cast'&&o.k==='quake')||(ev==='hit'&&o.k!=='quake'&&c.d>0)))g5BRootBlast(c);
+  if(s.newE78){
+    if(ev==='reflect'&&c.phase==='wall'){g5BMirrorTrail(c,true);state.g5Reflected=true;}
+    if(ev==='trail')g5BMirrorTrail(c);
+    if(ev==='expire')g5BMirrorTrail(c,true);
+    if(ev==='cast'&&o.pts?.length>2){state.g5Reflected=true;for(let i=2;i<o.pts.length;i++)g5BReplay(c,...o.pts[i-1],...o.pts[i]);}
+    if(ev==='hit'&&c.d>0&&g4Live(e))g5BString(c,e);
+  }
+  if(s.newE79&&ev==='hit')g5BThunder(c);
+  if(s.newE80){
+    if(ev==='reflect'){state.g5StarReflections=(state.g5StarReflections||0)+1;const speed=hyp(o.vx||0,o.vy||0)/(s.spd||7);state.g5StarSpeed=Math.max(state.g5StarSpeed||1,o.accelMul||1,speed);}
+    if(ev==='hit'&&c.crit&&c.d>0)state.g5StarCrits=Math.min(3,(state.g5StarCrits||0)+1);
+    if(ev==='trail')g5BCometTrail(c,c.fromX,c.fromY,c.x,c.y);
+    if(ev==='cast'&&o.pts?.length>1){state.g5StarReflections=Math.max(0,o.pts.length-2);for(let i=1;i<Math.min(18,o.pts.length);i++)g5BCometTrail(c,...o.pts[i-1],...o.pts[i]);}
+  }
+  if(s.newE81&&ev==='hit'&&c.d>0)g5BPlant(c,81);
+  if(s.newE85&&ev==='hit'&&c.d>0)g5BPlant(c,85);
+  if(s.newE86)g5BEngine(c,ev);
+  if(s.newE87&&!B.g5EnsembleFiring){
+    if((ev==='hit'&&o.k==='sat'||ev==='sathit')&&c.d>0)state.g5OrbitHit=true;
+    if(ev==='step'&&o.k==='sat'||ev==='satstep'){
+      const rev=Math.floor(Math.max(0,c.angle??o.o??0)/(Math.PI*2));
+      if(rev>(state.g5OrbitRev||0)){state.g5OrbitRev=rev;if(state.g5OrbitHit)g5BQueueEnsemble(c);state.g5OrbitHit=false;}
+    }
+  }
 }
 
 // 追加5進化：発射単位の予算。形Ⅲの追加波、分裂、小玉、連鎖撃破から再起動しない。

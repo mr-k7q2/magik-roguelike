@@ -46,13 +46,13 @@ function g5TwoB(ev,c){
  // 67: sample physical late/return trail, replay precisely in both directions.
  if(s.newE67&&ev==='trail'&&primary){
   const returning=o.ret===true||!!(o.k&&Number.isFinite(o.l)&&o.t>=o.l*.52);
-  if(returning&&!z.two67Done){
+  if(returning&&!z.two67Ended){
    const p=z.two67Path||(z.two67Path=[[c.fromX,c.fromY]]);
    if(hyp(x-p[p.length-1][0],y-p[p.length-1][1])>=.22*R&&p.length<32)p.push([x,y]);
-   if(p.length>=7){z.two67Done=true;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],2.15,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}
+   if(p.length>=7&&!z.two67Done){z.two67Done=true;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],3.2,{path:p,idx:1,dir:1,hit:new Map(),source:o,record:z,next:B.t+.19}));}
   }
  }
- if(s.newE67&&ev==='expire'&&primary&&!z.two67Done&&z.two67Path?.length>=2){z.two67Done=true;const p=z.two67Path;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],1.9,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}
+ if(s.newE67&&ev==='expire'&&primary){z.two67Ended=true;if(!z.two67Done&&z.two67Path?.length>=2){z.two67Done=true;const p=z.two67Path;if(g5BGate(b,'two67',.65))g5BEmit(67,g5BAdd('echo',s,...p[0],2.5,{path:p.slice(),idx:1,dir:1,hit:new Map(),next:B.t+.19}));}}
  // Stationary selected shapes have no return segment: echo actual impact ray.
  if(s.newE67&&hit&&primary&&o.k&&!['tornado','wave','spin','chain','virus'].includes(o.k)&&!z.two67Done&&g5BGate(b,'two67',.9)){
   const ax=o.x??B.p.x,ay=o.y??B.p.y,end=g4Clip(ax,ay,e.x,e.y);
@@ -74,6 +74,17 @@ function g5TwoB(ev,c){
 function g5TwoBTick(dt){
  if(B.state!=='play')return;
  B.g5BObjects=(B.g5BObjects||[]).filter(q=>!q.dead&&q.until>B.t);
+ // Mirror color on a selected moving form otherwise has no native mirror
+ // collision handler. Cancel only actual nearby ordinary bullets at the
+ // live spore/form body, once per .45s, then use the exact same absorb event.
+ for(const f of B.fm||[]){
+  const s=f.s;if(!s?.newE64||!s.mirror||f.mini||f.rankExtra||f.t>=f.l)continue;
+  const b=g4Bank(s);if(b.two64Form>B.t)continue;
+  const x=f.k==='wave'?f.fx:f.x,y=f.k==='wave'?f.fy:f.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||solid(x,y))continue;
+  const q=B.eb.find(q=>!q.dead&&!q.orb&&hyp(q.x-x,q.y-y)<.45*orbRange(s)+q.r&&los(x,y,q.x,q.y));
+  if(q){b.two64Form=B.t+.45;q.dead=true;B.mirK=(B.mirK||0)+1;g4Emit('absorb',s,f,{q,x:q.x,y:q.y});g4Visual('pop',s,q.x,q.y,.35,.2);}
+ }
  // 63: pick an actual active orbiting satellite, then a crescent leaves its
  // orbit on a curved course. Existing orbital body and contact stay unchanged.
  for(const n of B.satNodes||[]){
@@ -131,10 +142,10 @@ function g5TwoBTick(dt){
    if(B.t>=q.next){q.next=B.t+.45;const hits=g4Line(s,q.x,q.y,q.bx,q.by,q.w,s.dmg*.13,7,'fx_beam_sheet');for(const e of hits)g5BSlow(e,.72,.56);}
   }else if(kind==='echo'){
    if(B.t<q.next)continue;
-   const p=q.path[q.idx];if(!p){q.dead=true;continue;}
+   let p=q.path[q.idx];if(!p&&q.dir===1&&q.idx===q.path.length){const active=q.source&&(B.balls?.includes(q.source)||B.fm?.includes(q.source));if(active&&!q.record?.two67Ended&&q.path.length<32)continue;q.dir=-1;q.idx=q.path.length-2;p=q.path[q.idx];}if(!p){q.dead=true;continue;}
    const ax=q.x,ay=q.y;if(!g5BMove(q,p[0],p[1],7.8,dt)){q.dead=true;continue;}
    for(const e of g4Targets(q.x,q.y,.35*R,6))if(!(q.hit.get(e)>B.t)){q.hit.set(e,B.t+.38);g4Damage(s,e,s.dmg*.38);}
-   if(hyp(q.x-p[0],q.y-p[1])<.04){q.idx+=q.dir;if(q.idx>=q.path.length){q.dir=-1;q.idx=q.path.length-2;}else if(q.idx<0)q.dead=true;}
+   if(hyp(q.x-p[0],q.y-p[1])<.04){q.idx+=q.dir;if(q.idx<0)q.dead=true;}
   }else if(kind==='vortex'){
    const nx=q.x+Math.cos(q.a)*3.0*dt,ny=q.y+Math.sin(q.a)*3.0*dt;
    if(solid(nx,ny)||!los(q.x,q.y,nx,ny)){q.dead=true;continue;}q.x=nx;q.y=ny;
@@ -150,7 +161,7 @@ function g5TwoBDraw(){
  for(const q of B.g5BObjects||[]){
   const R=orbRange(q.s),fade=clamp((q.until-B.t)/.23,0,1);
   if(q.kind==='fault'){shLine('fx_beam_sheet',2,'#b7d9f1',q.x,q.y-LIFT*.25,q.bx,q.by-LIFT*.25,q.w*2,fade*.48);continue;}
-  const key={moon:'b_moon',spore:'b_virus',garden:'b_seed',echo:'b_rang',vortex:'b_tornado',blade:'b_blade'}[q.kind],im=IMG[key];if(!im?.width)continue;
+  const key={moon:'b_moon',spore:'b_virus',garden:'b_seed',echo:'b_rang',vortex:'b_tornado',blade:'b_blade'}[q.kind],im=IMG[key]||IMG[{spore:'fx_poison',echo:'fx_star',vortex:'fx_tornado',blade:'fx_blade'}[q.kind]];if(!im?.width)continue;
   const size=({moon:.46,spore:.27,garden:.76,echo:.57,vortex:.95,blade:1.15}[q.kind]||.5)*R;
   g.save();g.globalAlpha=fade*.85;g.translate(X(q.x),Y(q.y-(q.kind==='garden'?0:.34)));if(q.kind!=='garden')g.rotate((q.a||0)+Math.PI/2);fsp(im,size);g.restore();
  }
