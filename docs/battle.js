@@ -121,7 +121,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   B.combatRng=Number.isInteger(o.combatSeed)?C.rng(o.combatSeed):null;
   B.lab=lab;B.labUnlimitedBombs=!!lab?.unlimitedBombs;
   if(lab?.open)B.m=Array.from({length:RO},(_,y)=>Array.from({length:CO},(_,x)=>x===0||y===0||x===CO-1||y===RO-1?WALL:FLOOR));
-  B.asc = C.ascFactors(run); B.apex=!!(hard&&co.id==='overworld'&&typeof C.ascPts==='function'&&C.ascPts(run.ascension)>=30); B.rift = rift; B.riftTrial = rift ? C.riftTrial(run) : null; B.prismRank=C.prismRank(run); B.weaponStats = {}; B.slots = run.balls.map((x, i) => ({s: {...C.spec(x, o.P), stat: C.ballStat(x)}, ready: true, cd: 0, i})); for (const q of B.slots) C.recordDamage(B.weaponStats, q.s.stat); if (o.P.bombs) C.recordDamage(B.weaponStats, C.bombStat(o.P.bombT)); B.small = Array.from({length: o.P.small}, () => ({s: {stat: C.otherStat('moon', '月の小玉', 'b_moon'), img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk*(!!o.P.ionPower?2:1), spd: 7.6 * o.P.bspd*(!!o.P.ionPower?1.5:1), crit: o.P.crit, r: .13*(!!o.P.ionPower?1.6:1), bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
+  B.asc = C.ascFactors(run); B.apex=!!(hard&&co.id==='overworld'&&typeof C.ascPts==='function'&&C.ascPts(run.ascension)>=30); B.rift = rift; B.riftTrial = rift ? C.riftTrial(run) : null; B.prismRank=C.prismRank(run); B.weaponStats = {}; B.slots = run.balls.map((x, i) => ({s: {...C.spec(x, o.P), stat: C.ballStat(x,i)}, ready: true, cd: 0, i})); for (const q of B.slots) C.recordDamage(B.weaponStats, q.s.stat); if (o.P.bombs) C.recordDamage(B.weaponStats, C.bombStat(o.P.bombT)); B.small = Array.from({length: o.P.small}, () => ({s: {stat: C.otherStat('moon', '月の小玉', 'b_moon'), img: 'b_moon', col: '#ffe9c8', dmg: 4 * o.P.atk*(!!o.P.ionPower?2:1), spd: 7.6 * o.P.bspd*(!!o.P.ionPower?1.5:1), crit: o.P.crit, r: .13*(!!o.P.ionPower?1.6:1), bounce: Math.max(4, o.P.bounce - 2), burn: 0, ice: 0, freeze: 0, chain: 0, split: 0, boom: 0, poison: 0, grow: 0, home: 0, evo: null}, ready: true, cd: 0, i: -1, small: true}));
   B.terrain = TERRAIN_COURSES.has(co.id);
   const li = Math.min(2,depth - 1), L = {...D.LAYERS[li], ...(li && D.DEEP[co.id] ? D.DEEP[co.id][li - 1] : {})}; B.L = L; B.li = li; B.depth=depth; B.terrainTint=L.wall?.replace(/,[.\d]+\)$/,li===2?',.19)':',.13)'); B.T = TUNE_K && D.TUNES && D.TUNES[TUNE_K] ? D.TUNES[TUNE_K].L[li] || null : null; /* 開発用の調整案（?debug&tune=） */ if (B.T) { const tk = D.TUNES[TUNE_K], ck = tk.co && tk.co[co.id] && !(tk.co[co.id].from2 && li < 1) ? tk.co[co.id] : {} /* from2: 2層から */, cs = 1 + .03 * ((co.lv || 1) - 1); B.T = {...B.T}; for (const k of ['eHp', 'cdAll', 'cd']) if (ck[k]) B.T[k] = (B.T[k] || 1) * ck[k]; if (ck.cdAll) B.T.cdBig = (B.T.cdBig || 1) * ck.cdAll; /* エリートとボスも、コースの順に */ if (ck.bigHp) B.T.bigHp = (B.T.bigHp || 1) * ck.bigHp; if (ck.ebs) B.T.ebs = ck.ebs; for (const k of ['cnt', 'sk2', 'sk3', 'gim2']) if (ck[k]) B.T[k] = ck[k]; if (ck.waveF && B.T.wave) B.T.wave = {...B.T.wave, f: (B.T.wave.f || 1) * ck.waveF}; /* コースごと: エリートとボスのHP・すべての敵の弾の速さ・ボスの波の回数 */ if (li >= 1 && tk.co) for (const k of ['spd', 'rng', 'cd']) B.T[k] = (B.T[k] || 1) * cs; } /* コースごとの上乗せと、うしろのコースほど攻撃を広く速く */ const sc = co.hp * L.hp * (1 + .15 * row) * (hard ? hard.hp : 1) * o.P.ehp * (B.T && B.T.eHp || 1); B.dmg = co.dmg * L.dmg * (1 + .05 * row) * (hard ? hard.dmg : 1) * (B.T && B.T.eDmg || 1); if (o.P.thorn) B.hp = Math.min(o.P.maxHp, Math.max(1, B.hp - o.P.thorn)); /* 呪いの子は負の値で回復 */
   if (kind === 'battle' && co.strictDepth){
@@ -323,6 +323,7 @@ function g4Emit(ev,s,o,info={}){
   if(!B||B.state!=='play')return;
   if(ev==='absorb'||ev==='block'){
     if(!info.q||info.q.g4AbsorbSeen)return;info.q.g4AbsorbSeen=true;
+    C.recordSupport(B.weaponStats,s?.stat,ev==='block'?8+Math.min(12,Math.max(0,info.q.dmg||0)):4+Math.min(8,Math.max(0,info.q.dmg||0)));
     const source=s,seen=new Set();if(s){seen.add(g4Key(s));g4Local(ev,s,o,{...info,source,global:false});}
     for(const sl of B.slots||[]){const k=g4Key(sl.s);if(seen.has(k))continue;seen.add(k);g4Local(ev,sl.s,sl,{...info,source,global:true});}return;
   }
@@ -718,7 +719,7 @@ function g4BioTick(dt){
         if(q.blocks<=0||q.blockAt>B.t)break;
         if(b.dead||b.orb||b.special)continue;
         if(segD(q.x,q.y,b.x,b.y,b.x+(b.vx||0)*dt,b.y+(b.vy||0)*dt)<q.r+(b.r||.12)){
-          b.dead=true;q.blocks--;q.blockAt=B.t+.17;g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
+          b.dead=true;q.blocks--;q.blockAt=B.t+.17;C.recordSupport(B.weaponStats,s.stat,8+Math.min(12,Math.max(0,b.dmg||0)));g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
         }
       }
       for(const e of g4BioNear(q.x,q.y,q.r+1.15*range).filter(e=>!e.big).slice(0,5)){
@@ -859,7 +860,7 @@ function g4Defense(ev,c){
    if(z.orbitRev===undefined)z.orbitRev=0;
    if(rev>z.orbitRev){z.orbitRev=rev;if(z.orbitHit&&!z.orbitPaid){
     const dest=B.slots.filter(v=>v.s.stat.key!==s.stat.key&&!v.ready&&v.reT>0).sort((u,v)=>v.reT-u.reT)[0];
-    if(dest){dest.reT=Math.max(.08,dest.reT-.65);z.orbitPaid=true;g4SigD(39,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
+    if(dest){const before=dest.reT;dest.reT=Math.max(.08,dest.reT-.65);C.recordSupport(B.weaponStats,s.stat,8*Math.max(0,before-dest.reT)/.65);z.orbitPaid=true;g4SigD(39,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
    }z.orbitHit=false;}
   }
  }
@@ -877,7 +878,7 @@ function g4Defense(ev,c){
  // 42: next different real launch gets one modest damage multiplier, no reload spam.
  if(s.newE42&&ev==='absorb'&&q)b.prism=cap(b.prism,3);
  if(s.newE42&&ev==='precast'&&b.prism>0&&c.slot&&c.slot.s.stat.key!==s.stat.key&&!c.slot.small&&!c.slot.g4Boost){
-  c.slot.g4Boost=1+.14*b.prism;b.prism=0;g4SigD(42,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
+  c.slot.g4Boost=1+.14*b.prism;C.recordSupport(B.weaponStats,s.stat,4*b.prism);b.prism=0;g4SigD(42,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
  }
  // 52: first actual hit anchors a singularity for 1.8 seconds. Only captured
  // hostile shots power the light release. Max 8 bullets, max 2 active per battle.
@@ -2143,7 +2144,7 @@ function unlockHit(b, e){
   }
   if (s.orbClock && cd('clock',.6)) {
     const shots = B.eb.filter(q=>!q.dead&&hyp(q.x-e.x,q.y-e.y)<2.2*range);
-    if(shots.length){for(const q of shots)q.clockUntil=Math.max(q.clockUntil||0,B.t+1.2);note('clock',e.x,e.y,2.2*range);}
+    if(shots.length){for(const q of shots){if(!((q.clockUntil||0)>B.t))C.recordSupport(B.weaponStats,s.stat,2);q.clockUntil=Math.max(q.clockUntil||0,B.t+1.2);}note('clock',e.x,e.y,2.2*range);}
   }
   if (s.orbDeflect && cd('deflect',.55)) {
     const q=B.eb.filter(q=>!q.dead&&hyp(q.x-e.x,q.y-e.y)<2.6*range).sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];
@@ -2154,11 +2155,11 @@ function unlockHit(b, e){
     const dur=e.big?.4:.9; e.orbSealNext=B.t+(e.big?4.5:2.6); e.orbSealUntil=B.t+dur;
     e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);
     for(const sl of e.slots||[])if(!sl.act)sl.cd=Math.max(sl.cd||0,dur+.05);
-    note('seal',e.x,e.y,1.2);
+    C.recordSupport(B.weaponStats,s.stat,3);note('seal',e.x,e.y,1.2);
   }
   if (s.orbResonance && cd('resonance',.6)) {
     const q=B.slots.filter(q=>!q.ready&&q.reT>0&&q.s!==s&&q.s.stat?.key!==s.stat?.key).sort((a,b)=>b.reT-a.reT)[0];
-    if(q){q.reT=Math.max(.01,q.reT-.7);note('resonance',B.p.x,B.p.y,1.3);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:B.p.x,y2:B.p.y,t:0,l:.22,sd:rnd(99)});}
+    if(q){const before=q.reT;q.reT=Math.max(.01,q.reT-.7);C.recordSupport(B.weaponStats,s.stat,8*Math.max(0,before-q.reT)/.7);note('resonance',B.p.x,B.p.y,1.3);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:B.p.x,y2:B.p.y,t:0,l:.22,sd:rnd(99)});}
   }
 }
 function strike(b, e){

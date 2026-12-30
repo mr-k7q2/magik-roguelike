@@ -30,4 +30,4 @@ for(const [i,q] of D.EVOS.entries()){
  const got=q.els.map(n).reduce(merge);assert.equal(got.e,i,q.name);assert.equal(C.fusionCount(got),1,q.name);
  assert.equal(C.ballDots(got).length,0,q.name);assert(Number.isFinite(C.spec(got,P).dmg),q.name);
 }
-console.log('OK: 87 recipes, 3 color slots after each named evolution, 4/5 ingredients, 3 evolved colors, multi-evo rank/save/DPS');
+console.log('OK: 121 recipes, 3 color slots after each named evolution, 4/5 ingredients, 3 evolved colors, multi-evo rank/save/DPS');
