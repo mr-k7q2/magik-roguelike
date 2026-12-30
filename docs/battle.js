@@ -2794,11 +2794,20 @@ function shDraw(name, i, col, x, y, w, ax = .5, ay = .5, rot = 0, a = 1, hk = 1)
 // dots with a line. Visual randomness is stable and independent of gameplay RNG.
 const warningMix=(seed,i)=>{const z=Math.sin(seed*87.67+i*19.47)*43758.5453;return z-Math.floor(z);};
 function warningLog(name){if(B?.shLog){const q=B.shLog[name]=B.shLog[name]||new Set();q.add(0);}}
+// Reuse tiny feathered textures per palette, avoiding dozens of freshly
+// allocated gradients every frame when a horde is previewing several attacks.
+const warningMistCache=new Map();
 function warningMistPx(x,y,rx,ry,col,alpha){
  if(!(rx>0&&ry>0&&alpha>0))return;
- g.save();g.translate(x,y);g.scale(rx,ry);g.globalAlpha*=alpha;
- const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,col);gr.addColorStop(.52,col);gr.addColorStop(1,'transparent');
- g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();
+ let im=warningMistCache.get(col);
+ if(!im){
+   if(warningMistCache.size>=64)warningMistCache.delete(warningMistCache.keys().next().value);
+   im=document.createElement('canvas');im.width=im.height=64;const c=im.getContext('2d');
+   const gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,col);gr.addColorStop(.52,col);gr.addColorStop(1,'transparent');
+   c.fillStyle=gr;c.fillRect(0,0,64,64);warningMistCache.set(col,im);
+ }
+ g.save();g.globalAlpha*=alpha;
+ g.drawImage(im,x-rx,y-ry,rx*2,ry*2);g.restore();
 }
 function warningSparkPx(x,y,size,col,alpha,rot=0){
  if(!shDraw('fx_clay_spark',0,col,x,y,size,.5,.5,rot,alpha))
