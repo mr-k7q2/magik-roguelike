@@ -3953,9 +3953,30 @@ function owCausalWake(){
     const [cx,cy]=marks[0],angles=Array.from({length:8},(_,i)=>a+Math.PI/8+i*TAU/8);
     const viable=safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30)&&angles.every(t=>{const len=Math.min(5,quakeWall(cx,cy,t,5));return len<.15||segD(x,y,cx,cy,cx+Math.cos(t)*len,cy+Math.sin(t)*len)>.42;}));
     if(viable)rayArt={kind:'owWakeShards',angles};
+    // 一回目の実体化が始まった時だけ、時間差の残響床を予約する。
+    rayArt={...(rayArt||{kind:'owWakeRoot'}),owEcho:true};
   }
   for(let i=0;i<marks.length;i++){const [x,y]=marks[i];zone(x,y,r,1.35,normal?(early?.76:final?1.00:.90):final?.52:.44,early?17:B.hard?25:21,'dark',i===0?rayArt:undefined);const h=B.hz.at(-1);h.warn=Math.max(1.2,h.warn);}
 
+}
+// 因果の残響: 一度目の床が実体化した後の現在地に、別の完全な予告。
+// 以前の床の時刻とずらすのでダメージが同時に発生せず、追尾もしない。
+function owWakeEcho(){
+  if(B.co.id!=='overworld'||B.hard||B.depth<3||B.apex||B.lab||B.rift||!B.owWakeEchoAt)return;
+  if(B.owWakeEchoPhase!==B.phaseIndex||B.t>B.owWakeEchoEnd||!B.en.some(e=>!e.dead&&!e.peace)){
+    B.owWakeEchoAt=0;return;
+  }
+  if(B.t<B.owWakeEchoAt)return;
+  if(B.rw?.some(w=>!w.cancel&&!w.hit&&w.r<(w.maxR||WAVE_MAX)))return;
+  const p=B.p,r=B.depth===4?1.35:1.25,warn=1.35,reach=flow(p.x,p.y);
+  const safe=floorSpots(.30).filter(([x,y])=>{const d=reach[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3&&d+.65<warn*B.P.spd*(p.slow>0?.6:1)*.90;});
+  let marks=[[p.x,p.y]],escapes=()=>safe.some(([x,y])=>marks.every(m=>hyp(x-m[0],y-m[1])>r+.45)&&B.hz.every(h=>h.mine||h.t>=h.warn+h.dur||hyp(x-h.x,y-h.y)>h.r+.30));
+  B.owWakeEchoAt=0;
+  if(!escapes())return;
+  const a=Math.atan2(p.ldy||0,p.ldx||0),x=p.x+Math.cos(a)*2.15,y=p.y+Math.sin(a)*2.15;
+  if(bodyClear(x,y,.2)){marks.push([x,y]);if(!escapes())marks.pop();}
+  for(const [x,y] of marks){zone(x,y,r,warn,.65,B.depth===4?19:17,'dark',{kind:'owWakeEcho'});const h=B.hz.at(-1);h.warn=Math.max(1.25,h.warn);}
+  B.owWakeEchoN=(B.owWakeEchoN||0)+1;se('tel');
 }
 function trialFracture(){
   const q=B.riftTrial,p=B.p;if(!q||B.t<(B.trialFractureAt||q.interval)||!B.en.some(e=>!e.dead))return;
@@ -4009,7 +4030,7 @@ function tick(dt){
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owTerrainPulse();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owTerrainPulse();owWakeEcho();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
@@ -4040,7 +4061,7 @@ function tick(dt){
     if (b.t > b.l) b.dead = true; if(satelliteGuard(b,bx0,by0)||virusAllyBullet(b,bx0,by0))continue; if (!b.dead && hyp(b.x - p.x, b.y - p.y) < b.r + .2) { if (orbBarrierGuard(b)) continue; if (p.inv <= 0 && b.slow) p.slow = 1.2; if (p.inv <= 0) b.dead = true; damage(b.dmg, b); } } B.eb = B.eb.filter(b => !b.dead);
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
-  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if(h.art?.kind==='owWakeShards'&&!h.mine&&!solid(h.x,h.y)){for(const a of h.art.angles){if(quakeWall(h.x,h.y,a,.20)===Infinity)shoot(h.x,h.y,a,3.3,{dmg:8,r:.15,l:3.5});}B.owWakeShardN=(B.owWakeShardN||0)+1;} if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
+  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if(h.art?.owEcho&&!h.mine&&!B.owWakeEchoAt){B.owWakeEchoAt=B.t+.30;B.owWakeEchoEnd=B.t+1.10;B.owWakeEchoPhase=B.phaseIndex;} if(h.art?.kind==='owWakeShards'&&!h.mine&&!solid(h.x,h.y)){for(const a of h.art.angles){if(quakeWall(h.x,h.y,a,.20)===Infinity)shoot(h.x,h.y,a,3.3,{dmg:8,r:.15,l:3.5});}B.owWakeShardN=(B.owWakeShardN||0)+1;} if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
   if(B.state==='phaseChange')return;killChainStep();if(B.state==='phaseChange')return;
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();

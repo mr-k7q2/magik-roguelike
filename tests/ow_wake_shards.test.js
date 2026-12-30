@@ -40,10 +40,18 @@ const norm=a=>Math.atan2(Math.sin(a),Math.cos(a));
   for(let i=0;i<Math.floor(h.warn*60)-3;i++){advance();assert.equal(B.hp,hp);assert(!B.eb.length);assert.deepEqual([...h.art.angles],angles);if(i===30){Bt.draw();if(layer===3)capture('01-fixed-eight-shard-tell');}}
   while(!h.on)advance();assert.equal(B.eb.length,8);assert.equal(B.owWakeShardN,1);
   for(let i=0;i<8;i++)assert(Math.abs(norm(Math.atan2(B.eb[i].vy,B.eb[i].vx)-angles[i]))<1e-8);
-  advance(14);Bt.draw();if(layer===3)capture('02-active-floor-shards');assert.equal(B.hp,hp);assert.equal(B.owWakeShardN,1);Bt.stop();
+  advance(14);Bt.draw();if(layer===3)capture('02-active-floor-shards');assert.equal(B.hp,hp);assert.equal(B.owWakeShardN,1);
+  // Triggered by first actual floor activation, not by its harmless warning.
+  B.eb=[];for(let i=0;i<20&&!B.owWakeEchoN;i++)advance();
+  const echo=B.hz.filter(q=>q.art?.kind==='owWakeEcho');assert(echo.length>=1&&echo.length<=2);assert.equal(B.owWakeEchoN,1);assert(echo.every(q=>q.warn>=1.25&&!q.on));
+  const fixed=echo.map(q=>[q.x,q.y]);const escape=[];
+  for(let x=2;x<=8;x++)for(let y=3;y<=13;y++){const px=x+.5,py=y+.5;if(Math.hypot(px-B.p.x,py-B.p.y)<=3&&B.hz.every(q=>q.mine||Math.hypot(px-q.x,py-q.y)>q.r+.45))escape.push([px,py]);}
+  assert(escape.length);B.p.x=escape[0][0];B.p.y=escape[0][1];const before=B.hp;
+  for(let i=0;i<Math.floor(echo[0].warn*60)-3;i++){advance();assert.equal(B.hp,before);assert.deepEqual(echo.map(q=>[q.x,q.y]),fixed);if(i===30&&layer===3)capture('03-delayed-second-tell');}
+  while(!echo[0].on)advance();assert(h.dead||!B.hz.includes(h),'first impact has finished before the second');assert.equal(B.hp,before);Bt.draw();Bt.stop();
  }
  for(const [co,layer,hard,r,dur] of [['overworld',2,false,1.25,.76],['overworld',2,true,1.45,.44],['overworld',3,true,1.45,.44],['overworld',4,true,1.6,.52],['forest',3,false,null,null],['overworld',1,false,null,null]]){
-  const B=await init(co,layer,hard);advance();if(r!==null){assert(B.hz.some(h=>h.r===r&&h.dur===dur));}else assert(!B.hz.length);assert(!B.hz.some(h=>h.art?.kind==='owWakeShards'));Bt.stop();
+  const B=await init(co,layer,hard);advance();if(r!==null){assert(B.hz.some(h=>h.r===r&&h.dur===dur));}else assert(!B.hz.length);assert(!B.hz.some(h=>h.art?.kind==='owWakeShards'));if(hard&&r!==null){advance(85);assert(!B.owWakeEchoAt&&!B.owWakeEchoN);}Bt.stop();
  }
  console.log('PASS normal OW causal wake: early persistent floor, late exact eight-direction projectile tell/release, true safe gap, fixed damage warning and hard/other-course scope.');
 })().catch(e=>{console.error(e);process.exitCode=1});
