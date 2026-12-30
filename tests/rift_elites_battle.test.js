@@ -76,7 +76,7 @@ const soft=new Set(['ring','fan3','fan5','home3','spiral','bouncers','rift_tide'
  // Walk the player with Battle's real movement input, away from fixed marks (no roll/invulnerability).
  const seg=(x,y,q)=>{const dx=q.x2-q.x,dy=q.y2-q.y,u=Math.max(0,Math.min(1,((x-q.x)*dx+(y-q.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-q.x-u*dx,y-q.y-u*dy);};
  for(const def of D.RIFT_ELITES){
-   const {r,n}=fixture(def.id,def.layer,false);const B=await start(r,n);advance(130);open(B);const e=B.boss;
+   const {r,n}=fixture(def.id,def.layer,false);const B=await start(r,n);advance(130);for(let i=0;i<120&&B.boss?.born<=1.2;i++)advance();assert(B.state==='play'&&B.boss?.born>1.2,'battle clock and foe age begin only after cut-in');open(B);const e=B.boss;
    e.x=5.5;e.y=6.5;B.p.x=5.5;B.p.y=10.5;e.gT=100;e.goal=[e.x,e.y];e.gf=null;e.cd=-1;e.act=null;e.pi=0;e.gOff=1e9;B.eb=[];B.hz=[];B.trialFractureAt=1e6;
    advance();const a=e.act;assert(a?.k===def.id);
    const rays=a.riftRays||[],marks=a.riftMarks||[],p=B.p,candidates=[];
