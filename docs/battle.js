@@ -201,7 +201,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if(kind==='battle'&&!rift&&!B.rare&&li>=1&&o.P.hunted)B.waves.push(['thief','thief']); /* 狩られる者: 全コースの通常戦、最初のマスも例外なし */
   B.dmg*=B.asc.damage;
   if (kind === 'elite'||abyss||riftElite) B.dmg *= .72; if (kind === 'boss') B.dmg *= .78 - .025 * (co.lv - 1); /* ボスとエリートの攻撃は控えめに。うしろのコースほど少し弱める */ B.sc = sc * B.asc.hp * (B.riftTrial?.hp || 1); if (run.guard1) { B.guard1 = true; run.guard1 = false; } B.total = B.waves.flat().length; B.brk0 = B.m.flat().filter(v => v === BRK).length; B.amb = ambient(co.id);
-  B.hk = D.heroImg(run.char,'',C.ionPower(run)?'power':'normal'); B.mv = D.MOVE[run.char || ''] || D.MOVE['']; const names = [...FX, ...(B.P.bombT==='hole'?['terrain_space_L3']:[]), 'eb_' + co.id, ...(B.rare === 'maskbook' || B.rare === 'eyemage' ? ['body','cast','big','down'].map(x => D.RARE[B.rare].img + '_' + x).concat(B.rare === 'maskbook' ? ['el_rare_maskbook_book_sheet','fx_page_sheet','fx_letters_sheet'] : ['el_rare_eyemage_eye_sheet','fx_gaze_sheet','fx_eyebeam_sheet']) : []), B.hk, ...['_hurt','_down','_cheer'].map(pose=>D.heroImg(run.char,pose,C.ionPower(run)?'power':'normal')), ...Array.from({length: B.mv.run || 0}, (_, i) => B.hk + '_run' + i), ...(co.mirror ? B.terrain?['mirror_shard']:['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), ...(B.terrain?[]:[co.id + '_floor', ...((D.DEEP_ART[co.id] || []).includes(li + 1) ? [`floor_${co.id}_L${li + 1}`] : []),co.id+'_wall',co.id+'_brk']), `en_${co.id}_shot`, `en_${co.id}_rush`, ...(D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => D.exImg(co.id, q)), ...B.slots.map(s => s.s.img), ...(B.slots.some(s => s.s.seed) ? ['b_seed'] : []), ...(B.slots.some(s => s.s.bug) ? ['b_bug'] : []), ...(kind !== 'battle' ? ['node_chest'] : []), 'node_chest', 'b_seed', ...(run.items || []).map(it => C.itemImg(it, run)), 'sp_thief', 'sp_glutton', 'sp_pinata', ...(B.rare ? [D.RARE[B.rare].img, ...Object.values(D.RARE[B.rare].poses || {}), 'fx_forbid_circle_sheet', 'fx_forbid_safe_sheet', 'fx_forbid_orb_sheet', 'fx_forbid_gate_sheet', 'fx_escape_gate_sheet'] : [])];
+  B.hk = D.heroImg(run.char,'',C.ionPower(run)?'power':'normal'); B.mv = D.MOVE[run.char || ''] || D.MOVE['']; const names = [...FX, ...(B.P.bombT==='hole'?['terrain_space_L3','fx_blackhole_lens']:[]), 'eb_' + co.id, ...(B.rare === 'maskbook' || B.rare === 'eyemage' ? ['body','cast','big','down'].map(x => D.RARE[B.rare].img + '_' + x).concat(B.rare === 'maskbook' ? ['el_rare_maskbook_book_sheet','fx_page_sheet','fx_letters_sheet'] : ['el_rare_eyemage_eye_sheet','fx_gaze_sheet','fx_eyebeam_sheet']) : []), B.hk, ...['_hurt','_down','_cheer'].map(pose=>D.heroImg(run.char,pose,C.ionPower(run)?'power':'normal')), ...Array.from({length: B.mv.run || 0}, (_, i) => B.hk + '_run' + i), ...(co.mirror ? B.terrain?['mirror_shard']:['mirror_floor2', 'mirror_palace', 'mirror_floorscape', 'mirror_shard'] : []), ...(B.terrain?[]:[co.id + '_floor', ...((D.DEEP_ART[co.id] || []).includes(li + 1) ? [`floor_${co.id}_L${li + 1}`] : []),co.id+'_wall',co.id+'_brk']), `en_${co.id}_shot`, `en_${co.id}_rush`, ...(D.EXTRA[co.id] || []).filter(q => q.layer <= li + 1).map(q => D.exImg(co.id, q)), ...B.slots.map(s => s.s.img), ...(B.slots.some(s => s.s.seed) ? ['b_seed'] : []), ...(B.slots.some(s => s.s.bug) ? ['b_bug'] : []), ...(kind !== 'battle' ? ['node_chest'] : []), 'node_chest', 'b_seed', ...(run.items || []).map(it => C.itemImg(it, run)), 'sp_thief', 'sp_glutton', 'sp_pinata', ...(B.rare ? [D.RARE[B.rare].img, ...Object.values(D.RARE[B.rare].poses || {}), 'fx_forbid_circle_sheet', 'fx_forbid_safe_sheet', 'fx_forbid_orb_sheet', 'fx_forbid_gate_sheet', 'fx_escape_gate_sheet'] : [])];
   // 鏡では？？？戦専用。オーバーワールドでは、通常戦もエリートもボスも常に世界が変形する。
   if (!lab?.open && co.id === 'mirror' && kind === 'boss' && li === 2 && B.waves[0][0]?.img === 'boss_mirror_0') {
     B.morph = {r: C.rng(C.hash(o.seed, 'mirror-morph')), wait: 2.8, phase: 'rest', cycle: 0, removed: 0, grown: 0, skipped: 0, erase: []};
@@ -5212,17 +5212,57 @@ function holeCosmos(v,sx,sy){
      warningMistPx(x,y,sz,sz*.65,'#c9b9ef',light);
    }
  }
- if(IMG.fx_dark?.width){
-   const z=Math.max(T*3.3,Math.min(W,H)*.55)*(1-.14*Math.min(1,k/2));
-   g.save();g.translate(cx,cy);g.rotate(k*.86);g.globalAlpha=fade*.91;
-   g.drawImage(tint('fx_dark','rgba(124,84,173,.23)'),-z/2,-z/2,z,z);g.restore();
+ // The event horizon absorbs rather than shines. Sculpted amber accretion
+ // and lensing light wrap around it; never an icon-shaped purple vortex.
+ const lens=IMG.fx_blackhole_lens,z=Math.max(T*6.5,Math.min(W,H)*.96)*(1-.055*Math.min(2,k));
+ if(lens?.width){
+   g.save();g.translate(cx,cy);g.rotate(set.soft?0:Math.sin(k*.75)*.10);g.globalAlpha=fade;
+   g.drawImage(lens,-z/2,-z/2,z,z);g.restore();
+ }else{
+   // Safe material fallback, still no outline: deep shadow with softly uneven warm light.
+   warningMistPx(cx,cy-z*.11,z*.23,z*.16,'#ffad4c',fade*.65);
+   warningMistPx(cx,cy+z*.035,z*.32,z*.07,'#ffbb6d',fade*.78);
+   const core=g.createRadialGradient(cx,cy,0,cx,cy,z*.20);
+   core.addColorStop(0,'#03010b');core.addColorStop(.84,'#03010b');core.addColorStop(1,'transparent');
+   g.globalAlpha=fade;g.fillStyle=core;g.fillRect(cx-z*.20,cy-z*.20,z*.4,z*.4);
+ }g.restore();
+}
+// Render-only history of real pulled positions. Never invent suction for bosses
+// or entities whose movement the collision solver blocked; real sprite stays at e.x/e.y.
+const holePullHistory=new WeakMap();
+function holePullTrail(v){
+ const h=v.h;let history=holePullHistory.get(h);
+ if(!history){history={previous:new Map(),trails:null};holePullHistory.set(h,history);}
+ if(!h.pulled){
+   for(const e of B.en)if(!e.big&&!e.dead)history.previous.set(e,{x:e.x,y:e.y});
+   return;
  }
- const core=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(1,T*.94));
- core.addColorStop(0,'rgba(3,1,11,1)');core.addColorStop(.5,'rgba(8,3,18,.95)');core.addColorStop(1,'rgba(13,6,25,0)');
- g.globalAlpha=fade;g.fillStyle=core;g.fillRect(cx-T,cy-T,T*2,T*2);g.restore();
+ if(!history.trails){
+   history.trails=[];
+   for(const e of B.en){
+     const p=history.previous.get(e);if(!p||e.big||e.dead)continue;
+     const before=hyp(p.x-h.x,p.y-h.y),after=hyp(e.x-h.x,e.y-h.y);
+     if(before>=4.15||before-after<.16)continue;
+     history.trails.push({e,x:p.x,y:p.y,ex:e.x,ey:e.y});
+   }
+   history.previous.clear();
+ }
+ if(set.soft)return; // no ghosting in reduced motion; the real moved position remains visible.
+ const age=clamp((h.t-.4)/.40,0,1);if(age>=1)return;
+ for(const q of history.trails){
+   const e=q.e,im=IMG[e.img];if(e.dead||!im?.width)continue;
+   const ang=Math.atan2(q.ey-q.y,q.ex-q.x);warningLog('hole_real_pull_trail');
+   for(let i=0;i<3;i++){
+     const u=Math.min(1,age+(i*.16)),x=q.x+(q.ex-q.x)*u,y=q.y+(q.ey-q.y)*u,
+       hh=e.h*T*(1-.44*u),ww=hh*im.width/im.height;
+     g.save();g.globalAlpha=(1-age)*(.17-i*.035);g.translate(X(x),Y(y-e.h*.34));g.rotate(ang);
+     g.scale(1.45,.7);g.rotate(-ang);g.drawImage(im,-ww/2,-hh/2,ww,hh);g.restore();
+     warningSparkPx(X(x),Y(y-e.h*.4),T*.20,'#ffd593',(1-age)*.55,ang);
+   }
+ }
 }
 function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれても何もしない
-  const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H); overworldFlow(); g.translate(sx, sy); if(B.terrain)terrainShadows(); whitePresence(); dgGroundDraw(); const p = B.p, hole=holeView(); if(hole)holeCosmos(hole,sx,sy);
+  const sh = set.shake ? B.shake : 0, sx = sh ? rnd(-1, 1) * sh * T * .35 : 0, sy = sh ? rnd(-1, 1) * sh * T * .35 : 0; g.setTransform(DPR, 0, 0, DPR, 0, 0); const mir = B.co.mirror; if (mir && B.state === 'intro' && !set.soft) { g.fillStyle = B.co.bg; g.fillRect(0, 0, W, H); const z = -Math.cos(Math.min(1, B.st / (introT() * .9)) * Math.PI); g.translate(0, H / 2); g.scale(1, Math.abs(z) < .03 ? .03 : z); g.translate(0, -H / 2); } /* 始まりに世界がくるっと上下に返る */ g.drawImage(floorCv, 0, 0, W, H); overworldFlow(); g.translate(sx, sy); if(B.terrain)terrainShadows(); whitePresence(); dgGroundDraw(); const p = B.p, hole=holeView(); if(hole){holeCosmos(hole,sx,sy);holePullTrail(hole);}
   // 床の予告
   smStageDraw();
   if (B.rare) rareDrawUnder();
@@ -5391,7 +5431,9 @@ function actor(a,holeFade=0,holeBomb=null){ if(a.va){virusAllyDraw(a.va);return;
   if (!e.dead && (e.open2 > B.t || (e.open > B.t && gh(e, 'armor')))) glow('#fff2a0', e.x, e.y - e.h * .4, e.h * .55, .55 + .25 * Math.sin(B.t * 18)); /* すき: 言葉のかわりに黄色く光る */
   if (!e.dead && (e.thief || e.glut)) glow(e.thief ? '#ffd24a' : '#c07aff', e.x, e.y - e.h * .35, e.h * .45, .5);
   if (e.big && !e.dead && !e.boss && e.gims) glow(e.rage ? '#ff3a2a' : D.GIM[e.gims[e.gims.length > 1 ? Math.floor(B.t / 1.2) % 2 : 0]].col, e.x, e.y - e.h * .35, e.h * .5, e.rage ? .75 : .55); /* コースのエリートのオーラ、怒りの赤 */
-  const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: (wind ? .07 * Math.sin(e.t * 30) : 0) + (e.sq > 0 ? Math.sin((1 - e.sq) * Math.PI * 2.2) * e.sq * (set.soft ? .07 : .16) : 0), up: air + (e.fly ? .45 + Math.sin(e.t * 3) * .12 : 0), a: (e.gone > B.t ? .16 : e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1)*(1-holeFade*.60)});
+  const pulled=holeBomb?.pulled&&holePullHistory.get(holeBomb)?.trails?.some(q=>q.e===e);
+ const nearCore=pulled?clamp(1-hyp(e.x-holeBomb.x,e.y-holeBomb.y)/1.8,0,1)*holeFade:0;
+ const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb)*(1-nearCore*(set.soft?.22:.48)), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: (wind ? .07 * Math.sin(e.t * 30) : 0) + (e.sq > 0 ? Math.sin((1 - e.sq) * Math.PI * 2.2) * e.sq * (set.soft ? .07 : .16) : 0), up: air + (e.fly ? .45 + Math.sin(e.t * 3) * .12 : 0), a: (e.gone > B.t ? .16 : e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1)*(1-holeFade*.60)*(1-nearCore*.45)});
   if (e.big && !e.dead) { gimDraw(e); brkDraw(e); }
   if (e.sks && !e.dead && !(e.bkW > B.t)) e.sks.forEach((k, i) => { const cx = X(e.x) + (i - (e.sks.length - 1) / 2) * T * .3, cy = Y(e.y - e.h - .12); shDraw('fx_clay_spark',0,SKILLS[k].col,cx,cy,T*.29,.5,.5,0,1); }); /* スキルの印（色の点） */
   if(e.tel&&e.tel.until>B.t&&!e.dead){const t=e.tel;for(const m of t.multi||[0]){const a=t.a+m,len=t.projectile?Math.min(t.len,quakeWall(e.x,e.y,a,t.len)):t.len;shLine('fx_ebeam_sheet',2,t.col,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,.25,t.projectile?.85:.65,.48);}}
