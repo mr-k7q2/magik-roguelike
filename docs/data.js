@@ -858,7 +858,7 @@ const CHARS = [
   {id: 'kinoko', name: 'ンバルカ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を倒すと、胞子で周囲の敵にも毒を広げる'},
   {id: 'goggle', name: 'ポッポ',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発が命中すると、一定確率で小さな追加爆発'},
   {id: 'neko',   name: 'ネロ', fullName:'ネロ・アルフォンス・ミュスカ・バルタザール・フォン・ノクス・デ・ラ・シャトル', ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
-  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '壁を壊すとHPが2回復し、小玉で追撃。壁からアイテムが出やすくなる'},
+  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '壁を壊すとHPが2回復し、種の小玉が生まれる。壁からアイテムが出やすくなる'},
   {id: 'hoshi',  name: 'エシュレン',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'luna',   name: 'イシュメル',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
   {id: 'curse',  name: 'ネスヴォル',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
