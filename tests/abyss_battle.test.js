@@ -30,16 +30,16 @@ const open=B=>B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1
 const alive=B=>B.abyssEnemies.filter(e=>e&&!e.dead);
 function stopMotion(B){for(const e of B.en){e.frz=1e6;e.touch=0;e.act=null;e.gOff=1e9;e.hp=Math.max(1,e.hp);}}
 (async()=>{
+ let overlapFixtures=0,fractureOverlapFrames=0;
  for(const layer of [2,3])for(const hard of [false,true])for(let index=0;index<2;index++){
   let {r,n}=fixture(layer,hard,index),save=JSON.parse(JSON.stringify(r)),result=null;
   const unaccepted=JSON.parse(JSON.stringify(r));unaccepted.st.abyssAccepted=false;await assert.rejects(()=>start(unaccepted,n));
   let B=await start(r,n,x=>result=x,111);assert(B.abyss);assert.equal(B.kind,'abyss');assert.equal(B.waves.length,1);assert.equal(B.waves[0].length,2);
   assert.deepEqual([...B.waves[0].map(q=>q.big.id)],n.abyss.pair);const spots=B.warn.map(w=>[w.x,w.y]);assert(Math.hypot(spots[0][0]-spots[1][0],spots[0][1]-spots[1][1])>=3,'separated arena spawn');assert(B.waves[0].every(w=>Bt.IMG[w.img]?.width));
-  Bt.draw();if(layer===3&&hard&&index===0)capture('01-duo-introduction');
-  advance(110);assert.equal(alive(B).length,2);assert.equal(B.abyssDefeated,0);const pairHp=B.abyssEnemies.map(e=>e.max);
+  Bt.draw();if(layer===3&&hard&&index===0){advance(20);capture('01-duo-introduction');advance(90);}else advance(110);assert.equal(alive(B).length,2);assert.equal(B.abyssDefeated,0);const pairHp=B.abyssEnemies.map(e=>e.max);
   assert.equal(els.get('bossSecond').hidden,false);assert(els.get('bossName').textContent.includes(B.abyssPair[0].name));assert(els.get('bossPhaseLabel').textContent.includes(B.abyssPair[1].name));
   // Both actual AIs take turns, neither pair member begins a simultaneous major attack.
-  const turns=new Set(),ordinary=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord']);let overlapped=false;for(let i=0;i<60*18;i++){advance();const acts=alive(B).filter(e=>e.act);if(acts.length===2){overlapped=true;assert(acts.every(e=>ordinary.has(e.act.k)),'major moves overlap');assert(Math.abs(acts[0].act.abyssBorn-acts[1].act.abyssBorn)>=.69,'ordinary starts staggered');}for(const e of acts)turns.add(e.abyssIndex);if(B.hz.some(h=>h.art?.kind==='abyssRift'))assert(acts.every(e=>ordinary.has(e.act.k)),'major action overlaps fracture');}console.log('ordinary overlapping in fixture:',layer,hard,index,overlapped);
+  const turns=new Set(),ordinary=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord']);let overlapped=false,liveCapture=false;for(let i=0;i<60*18;i++){advance();const acts=alive(B).filter(e=>e.act);if(acts.length===2){overlapped=true;assert(acts.every(e=>ordinary.has(e.act.k)),'major moves overlap');assert(Math.abs(acts[0].act.abyssBorn-acts[1].act.abyssBorn)>=.69,'ordinary starts staggered');}for(const e of acts)turns.add(e.abyssIndex);if(B.hz.some(h=>h.art?.kind==='abyssRift')){assert(acts.every(e=>ordinary.has(e.act.k)),'major action overlaps fracture');if(acts.length)fractureOverlapFrames++;if(!liveCapture&&layer===3&&hard&&index===0&&B.hz.find(h=>h.art?.kind==='abyssRift')?.t>.6){capture('04-live-fracture');liveCapture=true;}}}if(overlapped)overlapFixtures++;console.log('ordinary overlapping in fixture:',layer,hard,index,overlapped);
   assert.equal(turns.size,2,'both elites actually attack');assert(B.abyssActN>=2);assert(B.abyssFissureN>=1,'fracture occurs in actual full combat');
   // Saved deterministic retry uses stored seed regardless of caller seed.
   Bt.stop();r=JSON.parse(JSON.stringify(save));B=await start(r,n,x=>result=x,777);assert.deepEqual(B.warn.map(w=>[w.x,w.y]),spots);advance(110);assert.deepEqual(B.abyssEnemies.map(e=>e.max),pairHp);
@@ -60,6 +60,7 @@ function stopMotion(B){for(const e of B.en){e.frz=1e6;e.touch=0;e.act=null;e.gOf
   Bt.hurt(b,1e12,{sub:true,src:C.otherStat('test','検証','ic_bomb')});advance(180);assert(result?.win&&result.abyss&&result.abyssDefeated===2&&!result.boss&&!result.forcedWin);assert.equal(C.abyssComplete(r,result),'abyss_core');assert(r.arts.includes('abyss_core'));assert.equal(C.abyssComplete(r,result),null);Bt.stop();
   console.log('OK pair',layer,hard,index,'spawn/HP/turns/warning/first defeat/retry/result');
  }
+ assert(overlapFixtures>0,'actual ordinary attacks overlap');assert(fractureOverlapFrames>0,'ordinary barrage shares actual fracture');console.log('Overlap fixtures',overlapFixtures,'fracture overlap frames',fractureOverlapFrames);
  // Artifact: trigger through real slot and an actual aura form launched into an enemy by Battle.tick.
  const run=C.newRun('forest',711,false);run.arts=['abyss_core'];run.balls=[C.mk('fire',3,run),C.mk('ice',3,run),C.mk('aura',4,run)];let B=await start(run,{type:'battle',r:1});assert(B.P.abyssCore);advance(110);open(B);B.en=[];B.warn=[];B.wave=B.waves.length;B.p.x=5.5;B.p.y=8.5;B.god=true;B.small=[];
  const e=Bt.addEnemy('rush',6.2,8.5);e.hp=e.max=1e6;e.frz=1e6;e.touch=0;
