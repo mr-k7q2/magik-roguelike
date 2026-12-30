@@ -102,3 +102,14 @@ for(const [tab,co,k,language] of checks){
 }
 delete u.meta.z.boss_mirror_1_0;u.dex(2,'mirror');assert(!names.screen().includes('boss_mirror_1_0'));assert(!names.modal().includes('反転ネヴラ語'));
 console.log('OK language labels appear only in discovered special names, including translated details');
+// All registered catalogue entries, including new content, have non-placeholder detail text.
+const entries=d.ui.dexTabs().flatMap(t=>t[1].flatMap(g=>g[1]));
+assert(entries.length>1200);
+for(const q of entries){assert(q.n&&q.t&&q.t.replace(/<[^>]+>/g,'').trim().length>=4,q.k);assert(!/undefined|null|上位個体|図形|破壊壁|完全踏破|プリズムに異化|未実装|調整案/.test(q.t),q.k);}
+for(const c of D.COURSES)for(const e of D.ELITE_C[c.id]){const q=entries.find(q=>q.k==='el_'+e.id);assert(q.t.includes(e.note)&&e.note.length>20,e.name);}
+for(const e of D.RIFT_MOBS){const q=entries.find(q=>q.k===e.img);assert(q.t.includes(e.role==='shot'?'予告':'接触するとダメージ')&&q.t.includes('クリアした後'),e.name);}
+const young=entries.find(q=>q.k==='ch_ion_young'),adult=entries.find(q=>q.k==='ch_ion');assert(young.t.includes('初期枠：10')&&young.t.includes('虹の閃き')&&young.t.includes('7発'));assert(adult.t.includes('初期枠：10')&&adult.t.includes('ブラックホール'));
+const hexEntry=entries.find(q=>q.k==='hx_trial');assert(hexEntry.t.includes('報酬の前にいずれか1つ'));
+const g=entries.find(q=>q.k==='sg_ow_shards');assert(g.t.includes('破片はその筋に沿って飛ぶ'));
+const anyNatural=entries.find(q=>q.k==='en_space_moonrabbit')||entries.find(q=>q.plain==='月うさぎ');assert(anyNatural&&anyNatural.t.includes('月うさぎ'));
+console.log('PASS catalogue detail text, 34 course elite notes, 14 altered mob warnings, Ion bomb, Hex acquisition, stage counter and natural name descriptions',entries.length);

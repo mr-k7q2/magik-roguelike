@@ -281,7 +281,7 @@ const RIFT_MOBS = [
  ['space','nebulaslug','星雲なめくじ','shot','渦巻く殻から小さな弾が飛ぶ。'],
  ['mirror','reflectkid','うつしっ子','rush','重なる輪郭のまま近づいてくる。'],
  ['mirror','glasssmith','ガラス職人','shot','欠けた器の先から弾を放つ。'],
-].map(([course,origin,name,role,note])=>({course,origin,originImg:'en_'+course+'_'+origin,id:course+'_'+origin,img:'en_rift_'+course+'_'+origin,name,role,note}));
+].map(([course,origin,name,role,note])=>({course,origin,originImg:'en_'+course+'_'+origin,id:course+'_'+origin,img:'en_rift_'+course+'_'+origin,name,role,note:note+(role==='shot'?(origin==='smokebird'?'光の予告に沿って1発の弾を放つ。':'光の予告に沿って2発の弾を放つ。')+'予告された向きから横へ離れよう。':'近づいて接触するとダメージを受ける。囲まれないよう移動しよう。')}));
 const RIFT_SWARM_RULES={rift:{cap:7,min:8,max:16},abyss:{cap:9,min:14,max:21}};
 const riftElitePool = layer => RIFT_ELITES.filter(e=>e.layer===(layer>=3?3:2));
 // 新規マップは専用ペアだけ。保存済みの従来ペアは本人が選んだ戦闘として維持する。
@@ -445,7 +445,7 @@ const BOMBS = {
   stitch:   {name:'影縫い',       desc:'爆発範囲の敵を影で短時間拘束', ch: true},
   meteor:   {name:'流星',         desc:'周囲の敵に6個の星を降らせる', ch: true},
   root:     {name:'根の檻',       desc:'爆発範囲の敵を根で短時間拘束', ch: true},
-  rainbow_flash:{name:'虹の閃き',desc:'爆発後、七色の光弾が近くの敵を追いかける', ch:true},
+  rainbow_flash:{name:'虹の閃き',desc:'爆発後、七色の光弾を7発放つ。近くの敵を追い、敵か壁に当たると消える', ch:true},
   seal:     {name:'呪印',         desc:'カースの所持数に応じて威力上昇（最大5つ分）', ch: true},
 };
 const initialBomb=(id,mode='power')=>id==='ion'&&mode==='normal'?'rainbow_flash':CHARS.find(c=>c.id===id)?.bomb;
@@ -888,7 +888,19 @@ const ELITE_C = {
   space:  [{id:'c_jelly', from:'jelly', name:'星雲クラゲ', pats:['spiral','home3'], hp:.9, gim:'phase'}, {id:'c_golem', from:'golem', name:'重力ゴーレム', pats:['pull','slam'], hp:1.2, gim:'armor'}, {id:'c_alien', from:'alien', name:'宇宙人の科学者', pats:['bouncers','home3'], hp:.95, gim:'guard'}, {id:'c_beast', from:'beast', name:'十二星座の獣', pats:['charge','ring'], hp:1.05, gim:'enrage'}],
   mirror: [{id:'c_fairy', from:'fairy', name:'合わせ鏡の妖精', pats:['ring','home3'], hp:.9, gim:'reflect'}, {id:'c_hand', from:'hand', name:'よろい手鏡', pats:['bouncers','fan3'], hp:1.05, gim:'guard'}, {id:'c_shadow', from:'shadow', name:'影の本体', pats:['clones','warpfan'], hp:.95, gim:'split'}, {id:'c_clown', from:'clown', name:'笑う仮面の道化', pats:['lob','warpfan'], hp:.95, gim:'phase'}],
 };
-for (const [c, l] of Object.entries(ELITE_C)) for (const e of l){ const x = EXTRA[c].find(q => q.id === e.from); e.id = c + '_' + e.from; e.img = `en_${c}_${e.from}`; e.layer = x.layer; e.course = c; e.base = x.name; }
+// Actual attack patterns of the ordinary course elites. Keep the notes separate from innate abilities.
+const COURSE_ELITE_NOTES={
+ forest:['突進と扇状の弾を交互に放つ。突進の横へ逃れ、攻撃直後を狙おう。','周囲に弾を広げ、弾を投げつける。反撃弾にも注意しよう。','途中で方向を変える弾を放ち、手下を呼ぶ。姿が戻った瞬間に攻撃しよう。','足元への一撃と降り注ぐ弾を使う。回復されないよう間を空けず攻撃しよう。'],
+ cave:['勢いよく突進し、追尾する弾を放つ。直線から横に逃れよう。','弾を投げ、壁で跳ね返る弾も放つ。分裂した後も油断しない。','投げた弾と扇状の弾で近づく者を狙う。反撃弾も飛んでくる。','突進と扇状の弾で前方を攻める。盾を避け、側面から玉を当てよう。'],
+ desert:['突進と扇状の弾で迫る。弱ると攻撃の間隔が短くなる。','周囲に弾を広げ、扇状にも放つ。命中時の反撃に注意しよう。','手下を呼び、足元へ一撃を加える。攻撃の間を空けると回復する。','突進しながら弾を投げる。通った跡の危険な床を避けよう。'],
+ glacier:['突進と追尾弾を使う。弱るとさらに動きが速くなる。','周囲に広がる弾と渦を描く弾を放つ。光の結界が消えてから狙おう。','足元への一撃と壁で跳ね返る弾を使う。技を終えた直後に鎧が開く。','足元への一撃と扇状の弾で守りを固める。旋回する盾も破壊できる。'],
+ volcano:['突進と投げた弾で襲う。尾が通った場所に危険な床が残る。','弾を投げ、周囲にも弾を広げる。分裂した個体にも注意しよう。','途中で方向を変える弾を放ち、子分を呼ぶ。姿が見える間に狙う。','突進と扇状の弾を使う。HPが減ると攻撃が速くなる。'],
+ space:['渦を描く弾と追尾弾を放つ。姿が見える間に攻撃しよう。','引き寄せる力と足元への一撃を使う。鎧が開く攻撃直後が狙い目。','壁で跳ね返る弾と追尾弾を放つ。旋回する盾を破壊できる。','突進し、周囲に弾を広げる。弱ると攻撃頻度が上がる。'],
+ mirror:['周囲に広がる弾と追尾弾を放つ。光の結界がある間は玉が無効になる。','壁で跳ね返る弾と扇状の弾で攻める。旋回する盾も壊せる。','分身を作り、途中で方向を変える弾を放つ。分裂後も複数方向に注意する。','投げた弾と途中で方向を変える弾を使う。姿が見える間に攻撃しよう。']
+};
+for (const [c,l] of Object.entries(ELITE_C)) for (const [i,e] of l.entries()){
+ const x=EXTRA[c].find(q=>q.id===e.from);e.id=c+'_'+e.from;e.img='en_'+c+'_'+e.from;e.layer=x.layer;e.course=c;e.base=x.name;e.note=COURSE_ELITE_NOTES[c][i];
+}
 // 外界のエリートは通常敵の上位個体ではなく、次元を食べる別種。
 ELITE_C.overworld=[
  {id:'overworld_membrane',from:'bloom',name:'膜の捕食者',layer:1,hp:1.12,gim:'trail',pats:['lob','charge','ring'],note:'他の生命の膜を奪って歩く、ひとつの表面。'},
@@ -898,7 +910,8 @@ ELITE_C.overworld=[
  {id:'overworld_paradox',from:'causality',name:'相反する存在',layer:3,hp:1.14,gim:'phase',gims:['phase','thorns'],pats:['ow_warpfan','ow_prism_wide','beam'],note:'相反する法則を同時に満たす、不可能な個体。'},
  {id:'overworld_fate',from:'chronoskin',name:'運命の織り手',layer:3,hp:1.16,gim:'armor',gims:['armor','trail'],pats:['ow_thread_cross','ow_rain','ow_prism_wide'],note:'未だ起きていない出来事を織り込み、回避経路を狭める。'},
 ];
-for(const e of ELITE_C.overworld){e.course='overworld';e.img='el_'+e.id;e.base=EXTRA.overworld.find(q=>q.id===e.from).name;NOTE[e.img]=e.note;}
+const OW_ELITE_ATTACKS=['投げた弾と突進、周囲に広がる弾を使う。危険な床から離れよう。','途中で方向を変える弾と追尾弾を使う。光の結界がなくなってから狙おう。','分身や手下を呼び、壁で跳ね返る弾を放つ。回復される前に攻撃を続けよう。','手下を呼び、引き寄せと足元への一撃を使う。逃げ道を残して戦おう。','方向を変える弾や光線で攻める。透明な間は攻撃を避けることに集中しよう。','交差する弾と降り注ぐ弾を組み合わせる。危険な床を避けて進路を確保しよう。'];
+for(const [i,e] of ELITE_C.overworld.entries()){e.note+=' '+OW_ELITE_ATTACKS[i];e.course='overworld';e.img='el_'+e.id;e.base=EXTRA.overworld.find(q=>q.id===e.from).name;NOTE[e.img]=e.note;}
 // The same pool is used by actual battle selection AND the debug picker.
 function elitePool(course, layer){ if(course==='overworld')return ELITE_C.overworld.filter(e=>e.layer===layer); return [...(ELITE_LAYERS[layer-1] || ELITES), ...(ELITE_C[course] || []).filter(e=>e.layer<=layer)]; }
 // ボスのギミックと必殺技 [ギミック, 必殺技の型, 必殺技の名前]
@@ -1209,12 +1222,52 @@ const NEVRA_TRUE_NAMES={
  '黒いほうき星':['ɬæru bøsh','黒いほうき星','common'],
  '星座の獣':['gɯr na tæŋ','星座の獣','common'],
  '十二星座の獣':['gɯr na tæŋ pæz','十二星座の獣','common'],
+ // Ordinary astronomical terms and a few transparent inherited titles. The Japanese battle name stays in use.
+ '小さな衛星':['sæŋ meni','小さな衛星','common'],
+ '小惑星':['tɯra meni','小さな惑星','common'],
+ 'ほうき星呼び':['dɯr na ɬæru','ほうき星を呼ぶ者','common'],
+ '星の羊飼い':['sæɬ na esh','星の羊飼い','common'],
+ 'またたく核':['ora vesh','またたく核','common'],
+ '軌道の王':['vɯr na ren','巡るものの王','common'],
+ '星くずのクジラ':['ɬuŋ na esh','星のクジラ','common'],
+ '地底の盲目竜':['græm na kɯl','深層の竜','common'],
+ '氷の竜':['græm na khai','氷の竜','common'],
+ '火の鳥':['fæl na zar','火の鳥','common'],
+ '鏡みがき':['sæl na ish','鏡を磨く者','common'],
+ 'ガラス文字の見習い':['ɬen meni na ish','鏡の文字を記す見習い','common'],
+ '月うさぎ':['sər na yɯl','月うさぎ','common'],
+ '星雲クラゲ':['mæl na vesu','星雲クラゲ','common'],
+ '星雲なめくじ':['ɬim na vesu','星雲なめくじ','common'],
+ '燃えさしの女王':['vɯr na tɯn','燃えさしの女王','common'],
+ // Regionally recognizable natural phenomena and creature descriptions; not invented personal histories.
+ '目玉の果実':['dæŋ na mɯr','眼の果実','common'],
+ '仮面の鹿':['ræn na kæm','仮面の鹿','common'],
+ '骨翅の蛾':['fɯsh na thar na kɯm','骨の翼を持つ蛾','common'],
+ '黒水晶のかたまり':['bær bøsh','黒い結晶','common'],
+ '深淵の目':['mɯr na kɯl','深淵の眼','common'],
+ '塩の像':['thalæn na sɯm','塩の像','common'],
+ '沈んだ王の影':['neth na vɯr dɯm','沈んだ王の影','common'],
+ '日だまりの精':['shæl na møra na səvər','太陽の光の精','common'],
+ '氷の棺':['vɯm na khai','氷の棺','common'],
+ 'オーロラ魚':['moɬ na shelən','オーロラの魚','common'],
+ '雪のひとだま':['lɯm na sæn','雪のひとだま','common'],
+ 'なだれの化身':['shæl na sænɯr','雪崩の化身','common'],
+ '溶岩の心臓':['bɯr na zær','溶岩の心臓','common'],
+ '硫黄のかたまり':['sɯk','硫黄のかたまり','common'],
+ '火のひとだま':['lɯm na zar','火のひとだま','common'],
+ 'けむり鳥':['fæl na dɯv','煙の鳥','common'],
+ '鎖つきの獣':['gɯr rakh','縛られた獣','common'],
+ '星くずクラゲ':['mæl na dɯn na esh','星くずクラゲ','common'],
+ '響きの雲霊':['shæl na sor na mər','響きの雲霊','common'],
+ '形なき深淵':['kɯl nør','形のない深淵','common'],
+
+
 };
 // Use the canonical chant encoder in the game. This identical alphabet fallback supports core-only tools/tests.
 const NAME_NEVRA_MAP='a e i o u b d f g h k l m n p r s t v y z sh th kh ch sep æ ø ə ɯ ŋ ɬ'.split(' ');
 const encodeTrueName=s=>root.CHANT?.NEVRA.enc(s)??s.replace(/-/g,'').replace(/sh|th|kh|ch|[a-zæøəɯŋɬ]|[=·]/g,k=>String.fromCharCode(0xE100+(NAME_NEVRA_MAP.indexOf(k)<0?25:NAME_NEVRA_MAP.indexOf(k))));
 // 衝突によって鏡へ取り込まれたネヴラ界の住人だけ。共通エリート、旅人、正体不明の者は含めない。
-const MIRROR_NATIVE_NAMES=new Set(['双子の魔女','仮面の奇術師','合わせ鏡の妖精','ガラス職人','笑う仮面の道化']);
+const MIRROR_NATIVE_NAMES=new Set(['双子の魔女','仮面の奇術師','合わせ鏡の妖精','ガラス職人','笑う仮面の道化','鏡みがき','ガラス文字の見習い']);
 const isMirrorNative=name=>MIRROR_NATIVE_NAMES.has(name);
 function mirrorRead(source){
   // 連字を分割せず、文字列ではなく音素の並びを反転する。長母音も一まとまりとして維持。
@@ -1583,7 +1636,7 @@ const STAGE_GIMMICKS=[
  {id:'sg_ow_morph',co:'overworld',name:'変形する世界',img:'sg_ow_morph',where:'各層の戦場',desc:'壁や柱の配置が絶えず組み替わる。深い層ほど変化が頻繁になる。',counter:'緑や紫の壁予告を見て、先に開く床へ移動する。逃げ道を追いながら玉を反射させる。'},
  {id:'sg_ow_pulse',co:'overworld',name:'世界の脈動',img:'sg_ow_pulse',where:'第3〜4層',desc:'青白い光が地面を先に走り、1秒遅れて同じ場所から赤橙色の衝撃波が広がる。敵をブレイクしても止まらない。',counter:'青白い光は無害。赤橙色の波が届く瞬間に回避する。波が通り過ぎた床は安全。'},
  {id:'sg_ow_wake',co:'overworld',name:'因果の床',img:'sg_ow_wake',where:'第2層以降',desc:'現在地と進路の床に赤いひび割れが現れ、少し遅れて危険な床へ変わる。発動後もしばらく残る。',counter:'赤く光った床すべてから離れるように、横へ抜ける。'},
- {id:'sg_ow_shards',co:'overworld',name:'八方の因果破片',img:'sg_ow_shards',where:'第3〜4層・通常難易度',desc:'因果の床の中心から、光の粒が示す八方向へ破片が飛び出す。',counter:'赤い床から離れつつ、光の粒の筋の間へ抜ける。その方向に破片が飛ぶ。'},
+ {id:'sg_ow_shards',co:'overworld',name:'八方の因果破片',img:'sg_ow_shards',where:'第3〜4層・通常難易度',desc:'因果の床の中心から、光の粒が示す八方向へ破片が飛び出す。',counter:'赤い床から離れつつ、光の粒が並ぶ筋を避ける。破片はその筋に沿って飛ぶ。'},
  {id:'sg_ow_echo',co:'overworld',name:'因果の残響',img:'sg_ow_echo',where:'第3〜4層・通常難易度',desc:'因果の床が発動した後、別の地点に新しい赤いひび割れが現れる。',counter:'最初の床を避けても止まらず、次に光った床からも離れる。二つ目も予告の位置から動かない。'},
  {id:'sg_ow_apex',co:'overworld',name:'極限の裂け目',img:'sg_ow_apex',where:'高い試練値の深層',desc:'足元と進路に大きな裂け目の予告が現れ、短時間だけ激しく実体化する。',counter:'両方のひび割れから離れるように横へ抜ける。回避は裂け目が開く瞬間に合わせる。'}
 ];
