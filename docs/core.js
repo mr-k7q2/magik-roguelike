@@ -441,6 +441,14 @@ const colDesc=(k,x)=>{
    if(f==='beam'||f==='quake')return '発射時、近くの敵へ照準を最大約20度補正';
    return '進む途中で近くの敵へゆるく方向を変える';
   }
+  if(k==='rang'&&f!=='ball'){
+   if(f==='aura')return '光の輪が縮む時、触れた敵を再攻撃（威力32%、異なる最大8体）';
+   if(f==='quake')return '衝撃波が内側へ戻り、再攻撃（威力32%、異なる最大8体、壁は越えない）';
+   if(f==='sat')return '衛星が逆方向に回り、触れた敵を再攻撃（1.1秒間、威力32%、異なる最大8体）';
+   if(f==='bolt')return '着弾点から最大3本、発射地点へ戻る追撃（威力32%、異なる最大8体）';
+   if(f==='egg')return '寄生後、飛んできた道に戻る追撃（威力32%）';
+   return '攻撃が終わると通った道を戻って追撃（威力32%、異なる最大8体）';
+  }
   if(k==='laser'){
    if(f==='ball')return '玉の速度1.9倍・敵を貫通・威力85%';
    if(f==='egg')return '卵の飛行を高速化（最大16マス/秒）。寄生すると貫通小卵を1つ放つ';
@@ -462,7 +470,14 @@ const colDesc=(k,x)=>{
 
 const addDesc = x => (x.add || []).map(k => '／' + colDesc(k, x)).join('');
 const shapeDesc=(k,x)=>{const q=D.BALLS[k],v=q.detail||q.desc;return k==='aura'&&els(x).includes('mirror')?v.replace('（敵弾は防がない）',''):v;};
-const normalBallDesc = x => customEvoShape(x)?[shapeDesc(x.shape,x),...evoIds(x).map(i=>D.EVOS[i].desc),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>D.EVOS[i].desc).join('／')+addDesc(x) : x.e !== null ? D.EVOS[x.e].desc + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : shapeDesc(k,x)).join('／');
+const adaptedEvoDesc=(i,x)=>{
+ const d=D.EVOS[i];if(shapeForDesc(x)==='ball')return d.desc;
+ if(d.k==='tour')return '実際に命中した地点から巡回弾を放つ。別の敵に最大6回命中し、魔法使いの元へ戻る（威力32%）';
+ if(d.k==='eternal')return '実際に命中した地点から巡回弾を放つ。最大10秒間、12回まで敵を巡り、魔法使いの元へ戻る（威力32%）';
+ if(d.k==='garden')return '反射地点に花が咲く。反射しない形は命中地点に咲く（発射ごとに最大3輪）';
+ return d.desc;
+};
+const normalBallDesc = x => customEvoShape(x)?[shapeDesc(x.shape,x),...evoIds(x).map(i=>adaptedEvoDesc(i,x)),...shapeExtras(x).map(k=>colDesc(k,x))].join('／'):x.e2 != null ? evoIds(x).map(i=>adaptedEvoDesc(i,x)).join('／')+addDesc(x) : x.e !== null ? adaptedEvoDesc(x.e,x) + addDesc(x) : els(x).map((k, i) => i ? colDesc(k, x) : shapeDesc(k,x)).join('／');
 const ballDesc = x => normalBallDesc(x) + (x.e!=null&&evoIds(x).some(i=>D.EVOS[i]?.els.includes('mirror'))&&!shapeExtras(x).includes('mirror')&&['beam','spin','wave','aura','bolt','tornado','sat','quake','chain','egg','virus'].includes(D.BALLS[els(x)[0]]?.form||(els(x)[0]==='laser'?'beam':els(x)[0]==='blade'?'spin':'ball'))?'／鏡：'+colDesc('mirror',x):'') + (jackpotOf(x) ? '／【大成功】' + jackpotOf(x).desc : '') + (formRankDesc(x)?'／【'+formLabel(x)+'】'+formRankDesc(x):'');
 const ballCol = x => x.e !== null ? D.EVOS[x.e].col : D.BALLS[x.c || x.b].col;
 function spec(x, P){ // 玉1つの、戦闘での性能

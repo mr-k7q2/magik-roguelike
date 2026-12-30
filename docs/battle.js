@@ -220,7 +220,7 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if (B.slots.some(s => s.s.form==='bolt'||s.s.newE18||s.s.newE43||s.s.newE79)&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
   if(B.slots.some(q=>q.s.eBloomHalo))names.push('bo_flower');
   if(B.slots.some(q=>q.s.newE58))names.push('b_mirror');if(B.slots.some(q=>q.s.newE61))names.push('b_bomb');
-  if(B.slots.some(q=>q.s.newE64))names.push('b_virus');if(B.slots.some(q=>q.s.newE67))names.push('b_rang');if(B.slots.some(q=>q.s.newE68))names.push('b_tornado');if(B.slots.some(q=>q.s.newE71))names.push('b_blade');
+  if(B.slots.some(q=>q.s.newE64))names.push('b_virus');if(B.slots.some(q=>q.s.newE67||q.s.rang&&q.s.form!=='ball'))names.push('b_rang');if(B.slots.some(q=>q.s.newE68))names.push('b_tornado');if(B.slots.some(q=>q.s.newE71))names.push('b_blade');
   // 追加演出が通信エラーでも通常の戦闘素材だけで開始できる。
   const signatureNames=[...signatureAssets(B.slots),...G4_FLAGS.flatMap((k,i)=>B.slots.some(q=>q.s[k])&&D.ASSET_REVISIONS?.['evo_'+(34+i)]?['evo_'+(34+i)]:[])];if(signatureNames.length)load(signatureNames).catch(()=>{});
   if(B.slots.some(q=>q.s.form==='egg'||q.s.orbEgg))names.push('b_egg');
@@ -2268,7 +2268,115 @@ function fiveDraw(){
     if(IMG.fx_poison){const im=IMG.fx_poison,w=q.r*T*1.25;g.save();g.globalAlpha=.38*a;g.drawImage(im,X(q.x)-w/2,Y(q.y)-w*.68,w,w*im.height/im.width);g.restore();}
   }
 }
-const fHit = (f, e, k, dir, stage=formStage(f), allowDerived=true) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1)*formGrow(f,stage), accelMul:formAccel(f,stage), growStage:stage, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: !allowDerived||f.rankExtra ? DV_MAX : f.dv || 0, small: f.mini || f.rankExtra,five:f.five,fiveForm:f.k,g4Owner:f};const before=e.hp;strike(b,e);formMoonFollow(f,e,before-e.hp);if(f.s.orbComet && f.k==='aura') cometSegment(f,e.x,e.y,e.x,e.y); jackpotForm(f, e); };
+// A boomerang-colored form keeps its original outbound damage. A bounded,
+// visible echo then returns along the attack's own path, never spawning another echo.
+const SHAPE_RETURN_CAP=16,SHAPE_RETURN_POWER=.32;
+const primaryShape=f=>!f.mini&&!f.rankExtra;
+const shapeWantsReturn=f=>primaryShape(f)&&f.s.rang&&f.k!=='ball';
+function shapeReturnRecord(f,x=f.x,y=f.y){
+ if(!shapeWantsReturn(f)||f.s.tour||f.s.eternal||!Number.isFinite(x)||!Number.isFinite(y)||solid(x,y))return;
+ const pts=f.returnPath||(f.returnPath=[]),q=pts.at(-1);
+ if(!q||hyp(x-q[0],y-q[1])>=.3){if(pts.length<64)pts.push([x,y]);}
+}
+function shapeGardenAt(f,x,y){
+ if(!f.s.garden||!primaryShape(f)||f.gardenN>=3||f.gardenNext>B.t||solid(x,y)||(B.tur||[]).length>=8)return false;
+ f.gardenN=(f.gardenN||0)+1;f.gardenNext=B.t+.25;
+ (B.tur||(B.tur=[])).push({x,y,t:0,l:5,cd:.5,dmg:f.s.dmg*.3,range:orbRange(f.s),src:f.s.stat});
+ B.formGardenN=(B.formGardenN||0)+1;return true;
+}
+function shapeGardenEnd(f){
+ if(!f.gardenN&&f.gardenFallback)shapeGardenAt(f,...f.gardenFallback);
+}
+function shapeReturnAdd(f,q){
+ if((B.shapeReturns||[]).length>=SHAPE_RETURN_CAP)return;
+ (B.shapeReturns||(B.shapeReturns=[])).push({s:f.s,form:f.k,range:orbRange(f.s),damage:f.s.dmg*SHAPE_RETURN_POWER*(f.mult||1),seen:new Set(),hits:0,visAt:0,...q});
+ B.shapeReturnN=(B.shapeReturnN||0)+1;
+}
+function shapeOnHit(f,e,actual){
+ if(actual<=0||!primaryShape(f))return;
+ if(f.s.garden){f.gardenFallback=[e.x,e.y];if(!['wave','tornado'].includes(f.k)&&!f.gardenN)shapeGardenAt(f,e.x,e.y);}
+ if(shapeWantsReturn(f)&&(f.s.tour||f.s.eternal)&&!f.returnPaid){
+  f.returnPaid=true;shapeReturnAdd(f,{mode:'tour',x:e.x,y:e.y,seen:new Set([e]),until:B.t+(f.s.eternal?10:4),eternal:!!f.s.eternal,maxHits:f.s.eternal?12:6});
+ }
+}
+function shapeReturnFinish(f){
+ shapeGardenEnd(f);
+ if(!shapeWantsReturn(f)||f.returnPaid)return;f.returnPaid=true;
+ if(f.s.tour||f.s.eternal)return; // a real hit starts the separate touring path
+ if(f.k==='aura'){shapeReturnAdd(f,{mode:'aura',rad:f.r,x:f.x,y:f.y});return;}
+ if(f.k==='quake'){shapeReturnAdd(f,{mode:'quake',rad:f.rad,ox:f.ox,oy:f.oy,a:f.a,half:f.half,rays:f.rays.slice(),width:f.th});return;}
+ if(f.k==='sat'){shapeReturnAdd(f,{mode:'sat',o:f.o||0,orbit:{...f},steps:0});return;}
+ if(f.k==='bolt'){
+  const seen=new Set(),budget={remaining:8};for(const p of (f.boltImpacts||[]).slice(0,3)){const end=g4Clip(p.x,p.y,B.p.x,B.p.y);if(end)shapeReturnAdd(f,{mode:'path',pts:[[p.x,p.y],end],x:p.x,y:p.y,index:1,seen,budget});}
+  return;
+ }
+ let pts=f.k==='beam'?f.pts?.slice().reverse():f.returnPath?.slice().reverse();
+ if(!pts?.length)return;
+ if(f.k!=='beam'&&Number.isFinite(f.x)&&Number.isFinite(f.y)&&!solid(f.x,f.y)&&f.k!=='wave'&&hyp(f.x-pts[0][0],f.y-pts[0][1])>.05)pts.unshift([f.x,f.y]);
+ if(pts.length<2)return;shapeReturnAdd(f,{mode:'path',pts,x:pts[0][0],y:pts[0][1],index:1});
+}
+function shapeReturnVisual(q,x,y){
+ if(q.visAt>B.t||solid(x,y))return;q.visAt=B.t+.075;
+ if(IMG.b_rang)g4Visual('img',q.s,x,y-.25,.48,.18,{img:'b_rang'});
+ else fx('fx_blade',x,y-.25,.52,.18);
+}
+function shapeReturnHurt(q,e){
+ if(q.budget&&q.budget.remaining<=0||q.hits>=8&&q.mode!=='tour'||q.seen.has(e)||!g4Live(e))return false;
+ q.seen.add(e);const hp=e.hp;hurt(e,q.damage,{sub:true,src:q.s.stat,returnHit:true});
+ if(e.hp<hp){q.hits++;if(e.dead&&e.chainQueued)B.shapeReturnChainKills=(B.shapeReturnChainKills||0)+1;if(q.budget)q.budget.remaining--;B.shapeReturnHits=(B.shapeReturnHits||0)+1;return true;}return false;
+}
+function shapeReturnSweep(q,ax,ay,bx,by,w=.36*q.range){
+ for(const e of B.en){if(q.seen.has(e)||!g4Live(e)||segD(e.x,e.y,ax,ay,bx,by)>=e.r+w)continue;
+  const d=(bx-ax)**2+(by-ay)**2,u=d?clamp(((e.x-ax)*(bx-ax)+(e.y-ay)*(by-ay))/d,0,1):0;
+  if(los(ax+(bx-ax)*u,ay+(by-ay)*u,e.x,e.y))shapeReturnHurt(q,e);}
+}
+function shapeReturnStep(dt){
+ if(!B.shapeReturns?.length||B.state!=='play')return;
+ for(const q of B.shapeReturns){
+  if(B.state!=='play')break;if(q.dead)continue;
+  if(q.mode==='path'){
+   let left=10*dt;
+   while(left>1e-4&&q.index<q.pts.length){
+    const [tx,ty]=q.pts[q.index],dx=tx-q.x,dy=ty-q.y,d=hyp(dx,dy);if(d<.001){q.index++;continue;}
+    const take=Math.min(left,d),nx=q.x+dx/d*take,ny=q.y+dy/d*take;
+    const end=g4Clip(q.x,q.y,nx,ny);if(!end||hyp(end[0]-nx,end[1]-ny)>.035){q.dead=true;break;}
+    shapeReturnSweep(q,q.x,q.y,nx,ny);q.x=nx;q.y=ny;left-=take;if(take>=d-.001)q.index++;
+   }
+   shapeReturnVisual(q,q.x,q.y);if(q.index>=q.pts.length)q.dead=true;
+  }else if(q.mode==='aura'){
+   const before=q.rad;q.rad=Math.max(0,q.rad-5.6*dt);q.x=B.p.x;q.y=B.p.y;
+   for(const e of B.en){const d=hyp(e.x-q.x,e.y-q.y);if(d<=before+e.r+.25&&d>=q.rad-e.r-.25&&los(q.x,q.y,e.x,e.y))shapeReturnHurt(q,e);}
+   // Actual contracting radius, shown with existing clay effect rather than a new geometric warning.
+   if(q.visAt<=B.t){q.visAt=B.t+.10;for(let i=0;i<4;i++){const a=i*TAU/4+B.t;fx('fx_clay_spark',q.x+Math.cos(a)*q.rad,q.y+Math.sin(a)*q.rad,.34,.14);}}
+   if(q.rad<=0)q.dead=true;
+  }else if(q.mode==='quake'){
+   const before=q.rad;q.rad=Math.max(0,q.rad-7.5*dt);const n=q.rays.length,da=2*q.half/(n-1);
+   for(const e of B.en){const dx=e.x-q.ox,dy=e.y-q.oy,d=hyp(dx,dy),a=Math.atan2(dy,dx),off=Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a));if(Math.abs(off)>q.half||d>before+q.width+e.r||d<q.rad-q.width-e.r)continue;
+    const u=clamp((off+q.half)/da,0,n-1),wall=Math.min(q.rays[Math.floor(u)],q.rays[Math.ceil(u)]);
+    if(d<=wall&&quakeWall(q.ox,q.oy,a,d)===Infinity)shapeReturnHurt(q,e);}
+   if(q.visAt<=B.t){q.visAt=B.t+.09;for(let i=0;i<5;i++){const ang=q.a-q.half+i*q.half/2,idx=Math.round(i*(n-1)/4);if(q.rad<=q.rays[idx])fx('fx_clay_spark',q.ox+Math.cos(ang)*q.rad,q.oy+Math.sin(ang)*q.rad,.34,.14);}}if(q.rad<=0)q.dead=true;
+  }else if(q.mode==='sat'){
+   q.steps+=dt;q.o-=3.2*dt;q.orbit.o=q.o;for(const n of satellitePoints(q.orbit).nodes){if(n.sub||!satNodeActive(n))continue;shapeReturnVisual(q,n.x,n.y);for(const e of B.en)if(satCanReach(n,e))shapeReturnHurt(q,e);}
+   if(q.steps>=1.1)q.dead=true;
+  }else if(q.mode==='tour'){
+   if(B.t>=q.until||q.hits>=q.maxHits){q.returning=true;}
+   let t=q.target;
+   if(!q.returning&&(!t||!g4Live(t)||q.seen.has(t))){
+    const candidates=B.en.filter(e=>g4Live(e)&&los(q.x,q.y,e.x,e.y)).sort((a,b)=>hyp(a.x-q.x,a.y-q.y)-hyp(b.x-q.x,b.y-q.y));
+    t=candidates.find(e=>!q.seen.has(e));if(!t&&q.eternal&&candidates.length){q.seen.clear();t=candidates[0];}
+    q.target=t;if(!t)q.returning=true;
+   }
+   const tx=q.returning?B.p.x:t?.x,ty=q.returning?B.p.y:t?.y;if(!Number.isFinite(tx))continue;
+   const dx=tx-q.x,dy=ty-q.y,d=hyp(dx,dy);
+   if(d<.3){if(q.returning){q.dead=true;continue;}if((q.nextHit||0)>B.t)continue;q.nextHit=B.t+.28;shapeReturnHurt(q,t);q.target=null;continue;}
+   const take=Math.min(d,9*dt),nx=q.x+dx/d*take,ny=q.y+dy/d*take;
+   if(solid(nx,ny)||quakeWall(q.x,q.y,Math.atan2(dy,dx),take)!==Infinity){if(q.returning){q.dead=true;}else{q.seen.add(t);q.target=null;}continue;}
+   q.x=nx;q.y=ny;shapeReturnVisual(q,q.x,q.y);
+  }
+ }
+ B.shapeReturns=B.shapeReturns.filter(q=>!q.dead);
+}
+const fHit = (f, e, k, dir, stage=formStage(f), allowDerived=true) => { if (e.dead || e.under || e.gone > B.t) return; const v = hyp(f.vx || 0, f.vy || 0) || 1, b = {s: f.s, slot: null, x: e.x, y: e.y, vx: dir ? dir[0] : (f.vx || (e.x - B.p.x)) / v, vy: dir ? dir[1] : (f.vy || (e.y - B.p.y)) / v, k: k*(f.mult||1)*formGrow(f,stage), accelMul:formAccel(f,stage), growStage:stage, n: f.n = (f.n || 0) + 1, t: 0, tr: [], hit: new Set(), form: 1, dv: !allowDerived||f.rankExtra ? DV_MAX : f.dv || 0, small: f.mini || f.rankExtra,five:f.five,fiveForm:f.k,g4Owner:f};const before=e.hp;strike(b,e);formMoonFollow(f,e,before-e.hp);shapeOnHit(f,e,before-e.hp);if(f.s.orbComet && f.k==='aura') cometSegment(f,e.x,e.y,e.x,e.y); jackpotForm(f, e); };
 const nearF = (x, y, r, skip) => { let t = null, d = r; for (const e of B.en) if (!e.dead && !e.under && !(skip && skip.has(e))) { const q = hyp(e.x - x, e.y - y); if (q < d) { d = q; t = e; } } return t; };
 const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return hyp(px - ax - dx * t, py - ay - dy * t); };
 const orbRange=s=>s?.rangeScale||1;
@@ -2381,10 +2489,10 @@ function boltDraw(f){
 }
 function formMake(S, a, o, mult=1, rankExtra=false,origin=null,five=null){
   if(S.form==='egg')return eggCreate(S,a,o,mult);
-  const p = origin || (o ? {x: o.x, y: o.y} : B.p), sc = o ? o.sc : 1, range=orbRange(S), f = {k: S.form, s: S, mult, range, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, rankExtra, dv: rankExtra ? DV_MAX : o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg,five}; B.fm = B.fm || [];
+  const p = origin || (o ? {x: o.x, y: o.y} : B.p), sc = o ? o.sc : 1, range=orbRange(S), f = {k: S.form, s: S, mult, range, x: p.x, y: p.y, ox: p.x, oy: p.y, sc, mini: !!o, rankExtra, dv: rankExtra ? DV_MAX : o ? o.dv : 0, vx: Math.cos(a), vy: Math.sin(a), a, t: 0, hc: new Map(), got: new Set(), lv: S.dmg,five}; B.fm = B.fm || [];shapeReturnRecord(f,p.x,p.y);
   if(five&&S.eQuakeBlast&&S.form==='quake')fiveQuakeStart(S,five,p.x,p.y,a,mult);
   if(five&&S.eBloomHalo&&S.form==='aura')fiveBloomStart(S,five,a,mult);
-  if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc * range && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts; if(S.orbComet) for(let i=1;i<pts.length;i++)cometSegment(f,...pts[i-1],...pts[i],i-1); f.beamLive=.6*(o?.6:1);f.l=f.beamLive+(S.radiationBeam?(o?.42:.85):0); if(S.echoBeam)beamEcho(f); if (!o) se('shoot'); }
+  if (f.k === 'beam') { const pts = [[p.x, p.y]]; let x = p.x, y = p.y, dx = f.vx, dy = f.vy, n = 0, L = 0; while (L < 34 * sc * range && n <= (o ? 1 : (S.bounce || 6))) { const nx = x + dx * .12, ny = y + dy * .12; if (solid(nx, ny)) { const hx = solid(nx, y), hy = solid(x, ny); if (hx || !hy) dx = -dx; if (hy || !hx) dy = -dy; pts.push([x, y]); n++; continue; } x = nx; y = ny; L += .12; } pts.push([x, y]); f.pts = pts;for(const q of pts.slice(1,-1).slice(0,3)){f.gardenNext=0;shapeGardenAt(f,...q);}if(S.orbComet) for(let i=1;i<pts.length;i++)cometSegment(f,...pts[i-1],...pts[i],i-1); f.beamLive=.6*(o?.6:1);f.l=f.beamLive+(S.radiationBeam?(o?.42:.85):0); if(S.echoBeam)beamEcho(f); if (!o) se('shoot'); }
   else if (f.k === 'spin') { f.l = 1.8 * sc; f.v = 9; if (!o) se('shoot'); }
   else if (f.k === 'wave') { f.l = 1.6 * sc; f.v = 6; f.d = .3; f.bn = o ? 0 : 1; if (!o) se('shoot'); }
   else if (f.k === 'aura') { f.l = o ? 1.1 : FIRE_T; f.r = (1.9 + Math.min(.9, S.dmg / 60)) * sc * range; } /* 2026-12-26 弱かったので広く */
@@ -2687,7 +2795,7 @@ function virusSporeStep(f,dt){
     if(!virusEligible(e)||f.got.has(e)||segD(e.x,e.y,ox,oy,nx,ny)>e.r+f.r||!los(ox,oy,e.x,e.y))continue;
     const order=hyp(e.x-ox,e.y-oy);if(order<best){best=order;hit=e;}
   }
-  cometSegment(f,ox,oy,nx,ny);f.x=nx;f.y=ny;f.travel+=reach;
+  cometSegment(f,ox,oy,nx,ny);f.x=nx;f.y=ny;f.travel+=reach;shapeReturnRecord(f,nx,ny);
   if(hit){f.got.add(hit);fHit(f,hit,.64);if(!f.s.pierce||f.mini||f.rankExtra||f.got.size>=2)f.t=f.l;else B.virusPierceN=(B.virusPierceN||0)+1;}
   else if(wall!==Infinity||f.travel>=f.maxDist-1e-6)f.t=f.l;
 }
@@ -2754,7 +2862,7 @@ function eggCreate(S,a,o,mult=1,owner=null,lane=0,five=null){
   if(kind==='main'&&list.filter(q=>!q.dead&&q.kind==='main').length>=R.mainCap)return null;
   if(kind==='mini'&&(list.filter(q=>!q.dead&&q.kind==='mini').length>=R.miniCap||list.filter(q=>!q.dead&&q.kind==='mini'&&q.key===key).length>=R.miniPerSource))return null;
   const q={k:'egg',kind,key,owner,lane,s:S,mult,rankExtra:lane>0,mini:kind==='mini',dv:kind==='mini'||lane>0?DV_MAX:0,x:pos.x,y:pos.y,ox:pos.x,oy:pos.y,vx:Math.cos(a),vy:Math.sin(a),a,t:0,l:kind==='mini'?R.miniLife:Infinity,r:.18*orbRange(S)*(kind==='mini'?.66:1),state:'flight',host:null,expire:kind==='mini'?B.t+R.miniLife:Infinity,hops:kind==='mini'?1:Infinity,n:0,five};
-  list.push(q);if(!q.rankExtra)satColorAdd(q,S,'form');g4Emit('cast',S,q,{x:q.x,y:q.y,a});return q;
+  list.push(q);shapeReturnRecord(q,q.x,q.y);if(!q.rankExtra)satColorAdd(q,S,'form');g4Emit('cast',S,q,{x:q.x,y:q.y,a});return q;
 }
 function eggFire(sl,a,mult=1,five=null){
   const rank=eggRank(sl),list=eggList(),used=new Set(list.filter(q=>!q.dead&&q.kind==='main'&&q.owner===sl).map(q=>q.lane)),angles=rank===1?[0]:rank===2?[-.12,.12]:[0,-.2,.2];
@@ -2772,7 +2880,7 @@ function eggAttach(q,e){
   const transferring=q.state!=='flight';q.host=e;q.goal=null;q.nav=null;q.state='attached';q.x=e.x;q.y=e.y;q.next=B.t+D.EGG_RULES.dotInterval/formTempo(q);if(q.s.timeCocoon){q.cocoonAt=B.t+2;q.cocoonHatched=false;}
   if(transferring)B.eggTransfers=(B.eggTransfers||0)+1;
   B.eggAttachN=(B.eggAttachN||0)+1;g4Emit('attach',q.s,q,{e,x:e.x,y:e.y});
-  if(q.kind!=='color')fHit(q,e,D.EGG_RULES.attachHit);
+  if(q.kind!=='color')fHit(q,e,D.EGG_RULES.attachHit);if(!transferring&&q.kind==='main'){shapeReturnRecord(q,e.x,e.y);shapeReturnFinish(q);}
   if(!transferring&&q.kind==='main'&&!q.rankExtra&&q.s.pierce&&!q.piercePaid){q.piercePaid=true;const a=Math.atan2(q.vy,q.vx),x=e.x+q.vx*.20,y=e.y+q.vy*.20;if(bodyClear(x,y,.10)){const n=eggCreate({...q.s,dmg:q.s.dmg*.55},a,{x,y,sc:MINI,dv:DV_MAX},q.mult);if(n){n.excludeHost=e;B.eggPierceN=(B.eggPierceN||0)+1;}}}
   if(B.fx.length<240)B.fx.push({k:'ring',x:e.x,y:e.y,t:0,l:.28,r:.42,col:D.BALLS.egg.col});
   return true;
@@ -2839,9 +2947,9 @@ function eggStep(dt){
     for(let i=0;i<n&&!q.dead&&q.state==='flight';i++){
       const nx=q.x+q.vx*v/n,ny=q.y+q.vy*v/n;
       if(!bodyClear(nx,ny,q.r*.6)){q.dead=true;break;}
-      cometSegment(q,q.x,q.y,nx,ny);q.x=nx;q.y=ny;eggContact(q);
+      cometSegment(q,q.x,q.y,nx,ny);q.x=nx;q.y=ny;shapeReturnRecord(q,nx,ny);eggContact(q);
     }
-  }B.eggs=B.eggs.filter(q=>!q.dead);
+  }for(const q of B.eggs)if(q.dead)shapeReturnFinish(q);B.eggs=B.eggs.filter(q=>!q.dead);
 }
 function eggDraw(){
   if(!B.eggs?.length||B.state!=='play')return;const groups=new Map(),counts=new Map();for(const q of B.eggs)if(!q.dead&&q.state==='attached'&&q.host)counts.set(q.host,(counts.get(q.host)||0)+1);
@@ -2874,12 +2982,12 @@ function formStep(dt){
     else if (f.k === 'quake') quakeStep(f,dt);
     else if (f.k === 'virus') virusSporeStep(f,dt);
     else if (f.k === 'spin' || f.k === 'chain' || f.k === 'tornado') { formHomeTurn(f,dt);const v = f.v * formTempo(f) * dt, nx = f.x + f.vx * v, ny = f.y + f.vy * v;
-      if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') {f.refl=(f.refl||0)+1;const sx=solid(nx,f.y),sy=solid(f.x,ny);if(sx||!sy)f.vx=-f.vx;if(sy||!sx)f.vy=-f.vy;g4Emit('reflect',f.s,f,{phase:'wall',a:Math.atan2(f.vy,f.vx)});} else { f.t = f.l; continue; } } else { cometSegment(f,f.x,f.y,nx,ny); f.x = nx; f.y = ny; }
+      if (f.stop) continue; if (solid(nx, ny)) { if (f.k === 'tornado') {shapeGardenAt(f,f.x,f.y);f.refl=(f.refl||0)+1;const sx=solid(nx,f.y),sy=solid(f.x,ny);if(sx||!sy)f.vx=-f.vx;if(sy||!sx)f.vy=-f.vy;g4Emit('reflect',f.s,f,{phase:'wall',a:Math.atan2(f.vy,f.vx)});} else { f.t = f.l; continue; } } else { cometSegment(f,f.x,f.y,nx,ny); f.x=nx;f.y=ny;shapeReturnRecord(f,nx,ny); }
       if (f.k === 'tornado') { const R = (f.tr || (f.mini ? 1.5 : 2.2))*range, hr = (f.mini ? .7 : 1.1)*range; for (const e of B.en) if (!e.dead) { const d = hyp(e.x - f.x, e.y - f.y); if (!e.big && d < R && d > .2) {const ox=e.x,oy=e.y;move(e,(f.x-e.x)/d*(f.pull||2.2)*(laserMoving(f)?shapeLaserRate(f):1)*dt,(f.y-e.y)/d*(f.pull||2.2)*(laserMoving(f)?shapeLaserRate(f):1)*dt,e.br);if(hyp(e.x-ox,e.y-oy)>1e-5)vortexMark(f,e);} if (d < hr) tick(e, .3, .22); } }
       else for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const w = .45 * (f.mini ? .7 : 1)*range, along = (e.x - f.x) * f.vx + (e.y - f.y) * f.vy, side = Math.abs((e.x - f.x) * -f.vy + (e.y - f.y) * f.vx); if (Math.abs(along) < e.r + .3*range && side < e.r + w) { f.got.add(e);
         if (f.k === 'chain') { fHit(f, e, 1); let from = e, sk = new Set([e]); for (let i=0;i<2+(!f.mini&&!f.rankExtra&&f.s.pierce?1:0);i++){const t=nearF(from.x,from.y,3*range,sk); if (!t) break; sk.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); cometSegment(f,from.x,from.y,t.x,t.y); cometSegment(f,t.x,t.y,t.x,t.y); fHit(f, t, .7); from = t; } if(!f.mini&&!f.rankExtra)for(let i=1;i<(f.s.formRank||1);i++){const t=nearF(e.x,e.y,3.6*range,sk);if(!t)break;sk.add(t);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:t.x,y2:t.y,t:0,l:.3,sd:rnd(99)});fHit({...f,rankExtra:true,s:{...f.s,dmg:f.s.dmg*.45,burn:(f.s.burn||0)*.45,poison:(f.s.poison||0)*.45,jackpot:null}},t,.7);} f.t = f.l; break; }
         fHit(f, e, 1.4); } } }
-    else if (f.k === 'wave') {if(!f.refl&&f.d>=0)formHomeTurn(f,dt,f.fx??f.ox,f.fy??f.oy);f.d += f.v * formTempo(f) * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t*(laserMoving(f)?shapeLaserRate(f):1)*1.2) * (f.mini ? .6 : 1)*range; const oldX=f.fx??f.ox,oldY=f.fy??f.oy;cometSegment(f,oldX,oldY,fx,fy); f.fx = fx; f.fy = fy; f.w = w; if (solid(fx, fy)) {const end=g4Clip(oldX,oldY,fx,fy)||[oldX,oldY],vx=f.vx,vy=f.vy,hx=solid(fx,oldY),hy=solid(oldX,fy),ra=Math.atan2(hy||!hx?-vy:vy,hx||!hy?-vx:vx);if(f.bn-- > 0){f.refl=(f.refl||0)+1; f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d;g4Emit('reflect',f.s,f,{x:end[0],y:end[1],a:Math.atan2(f.vy,f.vx),reflectA:ra,phase:'wall'});}else if(!f.g4WallImpact){f.g4WallImpact=true;g4Emit('reflect',f.s,f,{x:end[0],y:end[1],a:ra,reflectA:ra,phase:'wall',terminal:true});} } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
+    else if (f.k === 'wave') {if(!f.refl&&f.d>=0)formHomeTurn(f,dt,f.fx??f.ox,f.fy??f.oy);f.d += f.v * formTempo(f) * dt; const ox = f.mini ? f.ox : p.x, oy = f.mini ? f.oy : p.y, fx = ox + f.vx * f.d, fy = oy + f.vy * f.d, w = (.6 + f.t*(laserMoving(f)?shapeLaserRate(f):1)*1.2) * (f.mini ? .6 : 1)*range; const oldX=f.fx??f.ox,oldY=f.fy??f.oy;cometSegment(f,oldX,oldY,fx,fy); f.fx=fx;f.fy=fy;f.w=w;if(!solid(fx,fy))shapeReturnRecord(f,fx,fy);if(solid(fx,fy)) {const end=g4Clip(oldX,oldY,fx,fy)||[oldX,oldY],vx=f.vx,vy=f.vy,hx=solid(fx,oldY),hy=solid(oldX,fy),ra=Math.atan2(hy||!hx?-vy:vy,hx||!hy?-vx:vx);if(f.bn-- > 0){shapeGardenAt(f,...end);f.refl=(f.refl||0)+1; f.vx = -f.vx; f.vy = -f.vy; f.d = -f.d;g4Emit('reflect',f.s,f,{x:end[0],y:end[1],a:Math.atan2(f.vy,f.vx),reflectA:ra,phase:'wall'});}else if(!f.g4WallImpact){f.g4WallImpact=true;g4Emit('reflect',f.s,f,{x:end[0],y:end[1],a:ra,reflectA:ra,phase:'wall',terminal:true});} } for (const e of B.en) { if (e.dead || f.got.has(e)) continue; const along = (e.x - ox) * f.vx + (e.y - oy) * f.vy, side = Math.abs((e.x - ox) * -f.vy + (e.y - oy) * f.vx); if (Math.abs(along - f.d) < .5*range + e.r && side < w) { f.got.add(e); fHit(f, e, .65); } } }
     else if (f.k === 'aura') { if (!f.mini) { if(hyp(p.x-f.x,p.y-f.y)>.02)cometSegment(f,f.x,f.y,p.x,p.y); f.x = p.x; f.y = p.y; } for (const e of B.en) if (!e.dead && hyp(e.x - f.x, e.y - f.y) < f.r + e.r * .5) tick(e, .35, .5); }
     else if (f.k === 'sat') {
       if(f.t>=f.l)continue;
@@ -2906,7 +3014,7 @@ function formStep(dt){
         }
       }
     } }
-  for(const f of B.fm.slice())if(f.t>=f.l){if(f.k==='tornado')vortexCollapse(f);g4Emit('expire',f.s,f);}
+  for(const f of B.fm.slice())if(f.t>=f.l){shapeReturnFinish(f);if(f.k==='tornado')vortexCollapse(f);g4Emit('expire',f.s,f);}
   B.fm = B.fm.filter(f => f.t < f.l);
 }
 /* 範囲エフェクトの絵（ti-yo 12/27 納品。横一列のシート）。白い粘土の素地を、ゲームが玉の色に染める（染めたコマは小さく作って取っておく）。
@@ -3530,7 +3638,7 @@ function hurt(e, d, o = {}){
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
   if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
-  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
+  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x:e.x+(o.returnHit?0:rnd(-.3,.3)),y:e.y-e.h*.7,vx:o.returnHit?0:rnd(-1.1,1.1),d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (gh(e, 'split') && !e.boss && !e.split && e.hp > 0 && e.hp < e.max / 2) { // 分裂: 半分を切ったら2体になる
     e.split = true; se('squish'); const h = e.hp / 2; e.hp = h; e.h *= .86; let [x, y] = [e.x + .9, e.y]; if (solid(x, y)) [x, y] = freeSpot(1.5); const c = addEnemy({big: e.big, img: e.img, clone: true}, x, y); Object.assign(c, {hp: h, max: e.max, split: true, h: e.h, born: .3}); c.sib = e; e.sib = c; /* 分かれた2体。両方たおすと成功の音 */ B.total++; fx('fx_smoke', c.x, c.y - .4, 1.4, .4); se('elite'); }
   if (B.P.scythe && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)}); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */
@@ -3565,7 +3673,7 @@ function killChainStep(){
 function phaseOne(e){return !!(B.phase2Def&&B.phaseIndex===1&&e===B.boss&&e.boss);}
 function clearPhaseField(){
   // 予告中の壁／敵・残留弾・全範囲攻撃を次の形態に持ち越さない。
-  for(const k of ['eb','hz','rw','warn','grw','bombs','rainbowShots','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Signs=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];g5TwoAReset();if(typeof g5TwoBReset==='function')g5TwoBReset();if(typeof g5FourAReset==='function')g5FourAReset();if(typeof g5FourBReset==='function')g5FourBReset();
+  for(const k of ['eb','hz','rw','warn','grw','bombs','rainbowShots','balls','q','eggs','fm','satNodes','satColors','cometTails','virusAllies','fiveBooms','fiveFlowers','fiveBlades','fiveMists','shapeReturns','mirrorContacts','killQueue','tur','gates','chants','fx','txt'])B[k]=[];B.p.reversalSource=null;B.reversalCharges?.clear();B.p.g4BarrierSource=null;B.g4Epoch=(B.g4Epoch||0)+1;B.g4Lines=[];B.g4Signs=[];B.g4Banks?.clear();if(typeof g4BioReset==='function')g4BioReset();if(typeof g4DefenseReset==='function')g4DefenseReset();if(typeof g4TerrainReset==='function')g4TerrainReset();B.g4ScienceFields=[];B.g4ResonancePoints=[];g5TwoAReset();if(typeof g5TwoBReset==='function')g5TwoBReset();if(typeof g5FourAReset==='function')g5FourAReset();if(typeof g5FourBReset==='function')g5FourBReset();
   B.spc=null;B.forbid=null;B.gate=null;B.qT=0;B.virusN=0;B.later=B.later.filter(q=>q.keep&&!q.done);
   if(B.morph){B.morph.erase=[];B.morph.phase='rest';B.morph.wait=2.5;}
   // 発射済みの玉は手元へ戻す。既に消費された爆弾・薬やHPは戻さない。
@@ -5342,7 +5450,7 @@ function tick(dt){
   if (!(B.flowT > B.t)) { B.flow = flow(p.x, p.y); B.flowT = B.t + .2; }
   riftSwarmStep();
   for (const w of B.warn) { w.t += dt; if (w.t > .85) { w.dead = true; const e = addEnemy(w.s, w.x, w.y, w.mi); fx('fx_smoke', e.x, e.y, 1, .35); } } B.warn = B.warn.filter(w => !w.dead);
-  for (const e of B.en){if(B.state==='phaseChange')break;stepEnemy(e,dt);}if(B.state==='phaseChange')return; bossFun(dt); for (const b of B.balls){stepBall(b,dt);if(b.dead)g4Emit('expire',b.s,b);} B.balls = B.balls.filter(b => !b.dead);if(B.state==='phaseChange')return; B.satNodes=[]; const mirrorBefore=mirrorFormBefore();formStep(dt); eggStep(dt); mirrorFormAfter(mirrorBefore);satColorStep(dt); virusStep(dt); cometStep(); fiveStep(dt);g4Update(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
+  for (const e of B.en){if(B.state==='phaseChange')break;stepEnemy(e,dt);}if(B.state==='phaseChange')return; bossFun(dt); for (const b of B.balls){stepBall(b,dt);if(b.dead)g4Emit('expire',b.s,b);} B.balls = B.balls.filter(b => !b.dead);if(B.state==='phaseChange')return; B.satNodes=[]; const mirrorBefore=mirrorFormBefore();formStep(dt); eggStep(dt); mirrorFormAfter(mirrorBefore);satColorStep(dt);virusStep(dt);cometStep();fiveStep(dt);shapeReturnStep(dt);g4Update(dt); if (B.tur) { for (const t of B.tur) { t.t += dt; if ((t.cd -= dt) <= 0) { let q = null, qd = 3.6*(t.range||1); for (const e of B.en) if (!e.dead && !(e.gone > B.t)) { const l = hyp(e.x - t.x, e.y - t.y); if (l < qd) { qd = l; q = e; } } t.cd = q ? (t.zap ? .8 : 1) : .3; if (q) { const ts = t.zap ? B.en.filter(e => !e.dead && hyp(e.x - t.x, e.y - t.y) < 3.6).slice(0, t.zap) : [q]; for (const z of ts) { B.fx.push({k: 'bolt', x: t.x, y: t.y - .3, x2: z.x, y2: z.y, t: 0, l: .18, sd: rnd(99)}); hurt(z, t.dmg, {sub: true, src: t.src}); } B.turK = (B.turK || 0) + 1; } } } B.tur = B.tur.filter(t => t.t < t.l); }
   for (const b of B.bombs) { b.t += dt; if (b.t > 1+(b.holeDelay||0)) explode(b); } B.bombs = B.bombs.filter(b => !b.dead);if(B.state==='phaseChange')return; rainbowFlashStep(dt);if(B.state==='phaseChange')return;
   for (const b of B.eb) { if (B.stopT > 0 || b.dead) continue; if(ionHolePull(b,dt))continue; const bx0=b.x,by0=b.y; if (b.wv) { const v = hyp(b.vx, b.vy) || 1, w = b.wv * Math.cos(b.t * 5) * dt * 5 * (b.clockUntil > B.t ? .45 : 1); b.x += -b.vy / v * w; b.y += b.vx / v * w; } /* うねる弾 */ if (B.barT > 0 && !b.rf && hyp(b.x - p.x, b.y - p.y) < 1.8) { b.rf = true; b.vx *= -1; b.vy *= -1; } /* 鏡の結界 */ b.t += dt; if (b.ret && !b.rd && b.t >= b.ret) { b.rd = 1; b.vx *= -.8; b.vy *= -.8; } /* 頁: 一度だけ戻る */ if (b.sp && b.t >= b.sp && !b.dead) { b.dead = true; se('pop'); const o = rnd(TAU); for (let i = 0; i < 8; i++) rShoot(b.x, b.y, o + i / 8 * TAU, 2.6, {dmg: 5}); continue; } /* 分かれる呪い */ if (b.home && b.t < 3) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(p.y - b.y, p.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = a + clamp(da, -b.home * dt, b.home * dt), s = hyp(b.vx, b.vy); b.vx = Math.cos(n) * s; b.vy = Math.sin(n) * s; }
     const moveDt = dt * (b.clockUntil > B.t ? .45 : 1), nx = b.x + b.vx * moveDt, ny = b.y + b.vy * moveDt; if (solid(nx, ny)) { if (b.bn-- > 0) { const a = solid(nx, b.y), c = solid(b.x, ny); if (a || !c) b.vx = -b.vx; if (c || !a) b.vy = -b.vy; } else b.dead = true; } else { b.x = nx; b.y = ny; }
