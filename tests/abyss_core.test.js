@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),crypto=require('node:crypto'),C=requi
 const clone=x=>JSON.parse(JSON.stringify(x));
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const win={win:true,abyss:true,abyssDefeated:2,boss:false,lab:false,forcedWin:false,kills:2};
-const unlockedMeta=()=>({c:{rift_win:1},perks:[]}),freshMeta=()=>({c:{},perks:[]});
+const unlockedMeta=()=>({c:{rift_win:1,...Object.fromEntries(D.COURSES.map(c=>['w_'+c.id,1]))},z:{el_l2_waxcrab:1,el_l2_compass:1,el_l3_organ:1},perks:[]}),freshMeta=()=>({c:{},perks:[]});
+const eligible=C.riftEligible(unlockedMeta());
 const nodes=r=>r.flat().filter(n=>n.type==='abyss');
 const parent=(rows,n)=>rows.flat().filter(p=>p.next.includes(n.id));
 
@@ -20,13 +21,13 @@ for(let l=1;l<=4;l++){
  for(let seed=0;seed<400;seed++){
   const original=C.makeMap(seed,l,co);
   maps.push(original);
-  if(l===1||l===4)assert.deepEqual(C.makeMap(seed,l,co,true),original);
+  if(l===1||l===4)assert.deepEqual(C.makeMap(seed,l,co,true,eligible),original);
  }
  assert.equal(hash(maps),baseline[l-1],'locked maps byte-identical to baseline L'+l);
 }
 
 function inspect(seed,l,co){
- const base=C.makeMap(seed,l,co),changed=C.makeMap(seed,l,co,true),added=nodes(changed);
+ const base=C.makeMap(seed,l,co),changed=C.makeMap(seed,l,co,true,eligible),added=nodes(changed);
  assert(added.length<=1);
  if(!added.length){assert.deepEqual(changed,base);return 0;}
  const n=added[0],ps=parent(changed,n),by=Object.fromEntries(changed.flat().map(x=>[x.id,x]));
@@ -35,9 +36,9 @@ function inspect(seed,l,co){
  assert(changed[n.r].length>1&&!changed[n.r].some(q=>q.type==='rift'));
  assert(ps.every(q=>q.type!=='rift')&&n.next.every(id=>by[id].type!=='rift'));
  assert.equal(n.abyss.pair.length,2);assert.notEqual(...n.abyss.pair);
- const legal=D.riftElitePool(l).map(e=>e.id);assert(n.abyss.pair.every(k=>legal.includes(k)));
+ const legal=eligible;assert(n.abyss.pair.every(k=>legal.includes(k)));
  assert(Number.isInteger(n.abyss.seed)&&Number.isInteger(n.abyss.combatSeed));
- assert.deepEqual(C.makeMap(seed,l,co,true),changed,'map and pair repeat deterministically');
+ assert.deepEqual(C.makeMap(seed,l,co,true,eligible),changed,'map and pair repeat deterministically');
  const reverted=clone(changed),q=nodes(reverted)[0];q.type='battle';delete q.abyss;
  assert.deepEqual(reverted,base,'only one candidate node type/descriptor changed; every route and mandatory room preserved');
  return 1;
@@ -49,7 +50,7 @@ assert.equal(n2,142);assert.equal(n3,180);
 for(const co of D.COURSES.filter(x=>x.id!=='overworld')){
  for(let seed=0;seed<120;seed++)assert(inspect(seed,2,co.id)+inspect(seed,3,co.id)<=1);
 }
-for(let seed=0;seed<120;seed++)for(const l of [1,2,3,4])assert.deepEqual(C.makeMap(seed,l,'overworld',true),C.makeMap(seed,l,'overworld'));
+for(let seed=0;seed<120;seed++)for(const l of [1,2,3,4])assert.deepEqual(C.makeMap(seed,l,'overworld',true,eligible),C.makeMap(seed,l,'overworld'));
 console.log('PASS 9600+ eligible/locked map samples, 6000 run seeds: L2',n2,'L3',n3,'total',(100*(n2+n3)/N).toFixed(2)+'%');
 
 // Start-only snapshot, pre-existing/legacy run migration and permanent unlock.
@@ -57,11 +58,11 @@ assert(!C.abyssUnlocked(freshMeta()));assert(C.abyssUnlocked(unlockedMeta()));
 let locked=C.configureRun(C.newRun('forest',5),freshMeta(),false);
 assert.equal(locked.abyssEnabled,false);
 C.configureRun(locked,unlockedMeta(),false);assert.equal(locked.abyssEnabled,false,'later achievement cannot change existing start snapshot');
-let old=C.newRun('forest',5);delete old.abyssEnabled;old.phase='map';
+let old=C.newRun('forest',5);delete old.abyssEnabled;delete old.riftEligible;old.phase='map';
 assert(C.migrateRun(old,unlockedMeta(),true));assert(!old.abyssEnabled);
 assert(C.nextLayer(old));assert(!nodes(old.map).length);
 let opened=C.configureRun(C.newRun('forest',5),unlockedMeta());assert.equal(opened.abyssEnabled,true);
-assert(C.nextLayer(opened));assert.equal(opened.layer,2);assert.deepEqual(opened.map,C.makeMap(5,2,'forest',true));
+assert(C.nextLayer(opened));assert.equal(opened.layer,2);assert.deepEqual(opened.map,C.makeMap(5,2,'forest',true,eligible));
 
 function route(rows,id){ // valid ancestor chain to target, excluding target
  let n=rows.flat().find(n=>n.id===id),out=[];
