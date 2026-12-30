@@ -329,7 +329,7 @@ function g4Emit(ev,s,o,info={}){
   if(!B||B.state!=='play')return;
   if(ev==='absorb'||ev==='block'){
     if(!info.q||info.q.g4AbsorbSeen)return;info.q.g4AbsorbSeen=true;
-    C.recordSupport(B.weaponStats,s?.stat,ev==='block'?8+Math.min(12,Math.max(0,info.q.dmg||0)):4+Math.min(8,Math.max(0,info.q.dmg||0)));
+    combatSupport(s?.stat,ev==='block'?8+Math.min(12,Math.max(0,info.q.dmg||0)):4+Math.min(8,Math.max(0,info.q.dmg||0)));
     const source=s,seen=new Set();if(s){seen.add(g4Key(s));g4Local(ev,s,o,{...info,source,global:false});}
     for(const sl of B.slots||[]){const k=g4Key(sl.s);if(seen.has(k))continue;seen.add(k);g4Local(ev,sl.s,sl,{...info,source,global:true});}return;
   }
@@ -733,7 +733,7 @@ function g4BioTick(dt){
         if(q.blocks<=0||q.blockAt>B.t)break;
         if(b.dead||b.orb||b.special)continue;
         if(segD(q.x,q.y,b.x,b.y,b.x+(b.vx||0)*dt,b.y+(b.vy||0)*dt)<q.r+(b.r||.12)){
-          b.dead=true;q.blocks--;q.blockAt=B.t+.17;C.recordSupport(B.weaponStats,s.stat,8+Math.min(12,Math.max(0,b.dmg||0)));g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
+          b.dead=true;q.blocks--;q.blockAt=B.t+.17;combatSupport(s.stat,8+Math.min(12,Math.max(0,b.dmg||0)));g4Visual('boom',s,b.x,b.y,.43*range,.20);g4Count(30);g4SigB(30,b.x,b.y);se('shield');break;
         }
       }
       for(const e of g4BioNear(q.x,q.y,q.r+1.15*range).filter(e=>!e.big).slice(0,5)){
@@ -874,7 +874,7 @@ function g4Defense(ev,c){
    if(z.orbitRev===undefined)z.orbitRev=0;
    if(rev>z.orbitRev){z.orbitRev=rev;if(z.orbitHit&&!z.orbitPaid){
     const dest=B.slots.filter(v=>v.s.stat.key!==s.stat.key&&!v.ready&&v.reT>0).sort((u,v)=>v.reT-u.reT)[0];
-    if(dest){const before=dest.reT;dest.reT=Math.max(.08,dest.reT-.65);C.recordSupport(B.weaponStats,s.stat,8*Math.max(0,before-dest.reT)/.65);z.orbitPaid=true;g4SigD(39,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
+    if(dest){const before=dest.reT;dest.reT=Math.max(.08,dest.reT-.65);combatSupport(s.stat,8*Math.max(0,before-dest.reT)/.65);z.orbitPaid=true;g4SigD(39,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,1.3,.35,{col:'#ffe487'});}
    }z.orbitHit=false;}
   }
  }
@@ -892,7 +892,7 @@ function g4Defense(ev,c){
  // 42: next different real launch gets one modest damage multiplier, no reload spam.
  if(s.newE42&&ev==='absorb'&&q)b.prism=cap(b.prism,3);
  if(s.newE42&&ev==='precast'&&b.prism>0&&c.slot&&c.slot.s.stat.key!==s.stat.key&&!c.slot.small&&!c.slot.g4Boost){
-  c.slot.g4Boost=1+.14*b.prism;C.recordSupport(B.weaponStats,s.stat,4*b.prism);b.prism=0;g4SigD(42,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
+  c.slot.g4Boost=1+.14*b.prism;combatSupport(s.stat,4*b.prism);b.prism=0;g4SigD(42,B.p.x,B.p.y);g4Visual('ring',s,B.p.x,B.p.y,.9,.33,{col:'#f4c8ff'});
  }
  // 52: first actual hit anchors a singularity for 1.8 seconds. Only captured
  // hostile shots power the light release. Max 8 bullets, max 2 active per battle.
@@ -1267,7 +1267,7 @@ function g5TwoA(ev,c){
  }
  // #62 extra HP only if vampirism really restored HP on a full poison stack.
  if(s.newE62&&ev==='vamp'&&c.gain>0&&e.poi>=5&&e.poiT>0&&g4Cd(b,'poisonBloodAt',.36)){
-  const n=Math.max(0,Math.min(2,B.P.maxHp-B.hp));if(n>0){B.hp+=n;C.recordSupport?.(B.weaponStats,s.stat,n);g4Visual('bolt',s,x,y,.3,.32,{x2:B.p.x,y2:B.p.y,col:'#d69ba9'});fx('fx_heal',B.p.x,B.p.y-.6,.68,.35);hud();g4Sig(62,x,y);g4Count(62);}
+  const n=Math.max(0,Math.min(2,B.P.maxHp-B.hp));if(n>0){B.hp+=n;combatSupport(s.stat,n);g4Visual('bolt',s,x,y,.3,.32,{x2:B.p.x,y2:B.p.y,col:'#d69ba9'});fx('fx_heal',B.p.x,B.p.y-.6,.68,.35);hud();g4Sig(62,x,y);g4Count(62);}
  }
 }
 function g5TwoATick(dt){
@@ -2953,7 +2953,7 @@ function unlockHit(b, e){
   }
   if (s.orbClock && cd('clock',.6)) {
     const shots = B.eb.filter(q=>!q.dead&&hyp(q.x-e.x,q.y-e.y)<2.2*range);
-    if(shots.length){for(const q of shots){if(!((q.clockUntil||0)>B.t))C.recordSupport(B.weaponStats,s.stat,2);q.clockUntil=Math.max(q.clockUntil||0,B.t+1.2);}note('clock',e.x,e.y,2.2*range);}
+    if(shots.length){for(const q of shots){if(!((q.clockUntil||0)>B.t))combatSupport(s.stat,2);q.clockUntil=Math.max(q.clockUntil||0,B.t+1.2);}note('clock',e.x,e.y,2.2*range);}
   }
   if (s.orbDeflect && cd('deflect',.55)) {
     const q=B.eb.filter(q=>!q.dead&&hyp(q.x-e.x,q.y-e.y)<2.6*range).sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];
@@ -2964,17 +2964,17 @@ function unlockHit(b, e){
     const dur=e.big?.4:.9; e.orbSealNext=B.t+(e.big?4.5:2.6); e.orbSealUntil=B.t+dur;
     e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);
     for(const sl of e.slots||[])if(!sl.act)sl.cd=Math.max(sl.cd||0,dur+.05);
-    C.recordSupport(B.weaponStats,s.stat,3);note('seal',e.x,e.y,1.2);
+    combatSupport(s.stat,3);note('seal',e.x,e.y,1.2);
   }
   if (s.orbResonance && cd('resonance',.6)) {
     const q=B.slots.filter(q=>!q.ready&&q.reT>0&&q.s!==s&&q.s.stat?.key!==s.stat?.key).sort((a,b)=>b.reT-a.reT)[0];
-    if(q){const before=q.reT;q.reT=Math.max(.01,q.reT-.7);C.recordSupport(B.weaponStats,s.stat,8*Math.max(0,before-q.reT)/.7);note('resonance',B.p.x,B.p.y,1.3);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:B.p.x,y2:B.p.y,t:0,l:.22,sd:rnd(99)});}
+    if(q){const before=q.reT;q.reT=Math.max(.01,q.reT-.7);combatSupport(s.stat,8*Math.max(0,before-q.reT)/.7);note('resonance',B.p.x,B.p.y,1.3);B.fx.push({k:'bolt',x:e.x,y:e.y,x2:B.p.x,y2:B.p.y,t:0,l:.22,sd:rnd(99)});}
   }
 }
 function strike(b, e){
   if(e.dead || e.under || e.gone>B.t) return;
   const s = b.s, range=orbRange(s), wasFrz = e.frz > 0; let crit = battleRandom() < s.crit; if (s.sure && (b.growStage??b.n) >= s.sure) crit = true; if (B.P.first && (B.fc||0)<3 && !b.small) { crit = true; B.fc = (B.fc||0)+1; } /* 先手の羽根 */ if (s.meteor) { if (battleRandom() < meteorCritChance(b)) crit = true; } /* 加速流星玉 */ if (bon('scope') && battleRandom() < .5) crit = true;
-  combo(); B.hitN = (B.hitN || 0) + 1; se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? (B.P.critDamage||2) : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb, 40) * .01);
+  se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? (B.P.critDamage||2) : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb+1, 40) * .01);
   { const v = hyp(b.vx, b.vy) || 1; e.kk = 1; e.kx = b.vx / v; e.ky = b.vy / v; e.sq = e.big ? .5 : 1; b.sq = 1; if (B.fx.length < 240) B.fx.push({k: 'pop', x: (b.x + e.x) / 2, y: (b.y + e.y) / 2, t: 0, l: crit ? .16 : .11, r: (b.small ? .32 : .5) * (crit ? 1.5 : 1), col: crit ? '#fff2a0' : '#fff'}); if (crit && !set.soft && !(B.hs > B.t)) { B.stop = .045; B.hs = B.t + .2; B.shake = Math.max(B.shake, .1); } spark(b.x, b.y - LIFT, b.small ? 3 : crit ? 12 : 6, crit ? '#fff2a0' : s.col, crit ? 8 : 5.5); }
   d = react(b, e, d); if (e.held) d *= 1.5; if (e.down > B.t) d *= 2; else brkAdd(e, crit); if (B.P.backw && B.hp <= B.P.maxHp / 2) d *= 1.4; if (bon('pow')) d *= 1.6; if (pw('curse')) d *= 1.3; if (bon('rage')) d *= 2; if (B.ash) d *= 1.6; if (bon('giant')) d *= 1.3; if (bon('inc')) { e.poi = Math.min(5, e.poi + 2); statusSource(e, 'poiD', s.dmg * .12, s.stat); e.poiD = Math.max(e.poiD, s.dmg * .12); e.poiT = 5; } if (bon('fire')) { statusSource(e, 'burn', s.dmg * .4, s.stat); e.burn = Math.max(e.burn, s.dmg * .4); e.burnT = 3; } if (B.P.drum && B.t < 10) d *= 1.5; const eggHp=s.orbEgg?e.hp:0,fiveHp=b.five?e.hp:0,g4Hp=e.hp;hurt(e, d, {crit, b});if(e.hp<g4Hp)g4Emit('hit',s,b.g4Owner||b,{e,x:e.x,y:e.y,d:Math.min(g4Hp,g4Hp-e.hp),crit,a:Math.atan2(b.vy,b.vx),raw:b}); if(b.five&&e.hp<fiveHp)fiveHit(b,e,d); unlockHit(b, e);if(s.orbEgg&&!e.dead&&e.hp<eggHp)eggColorHit(b,e);
   if(B.prismRank>=2&&!b.small&&!e.under&&!(B.prismSplitAt>B.t)){
@@ -2998,7 +2998,7 @@ function strike(b, e){
   if (s.chain){ let from = e; const done = new Set([e]); for (let i = 0; i < s.chain; i++){ let t = null, td = 3.4*range; for (const q of B.en) if (!done.has(q)) { const l = hyp(q.x - from.x, q.y - from.y); if (l < td) { td = l; t = q; } } if (!t) break; done.add(t); B.fx.push({k: 'bolt', x: from.x, y: from.y, x2: t.x, y2: t.y, t: 0, l: .22, sd: rnd(99)}); hurt(t, d * .45, {sub: true, src: s.stat}); from = t; } if (done.size === 1) fx('fx_thunder', e.x, e.y, .6, .25); }
   if (s.boom && !(b.bt > B.t)){ b.bt = B.t + .3; if (B.P.trait === 'goggle') gogChain(e); B.fx.push({k: 'boom', col: s.col, sd: rnd(-.3, .3), x: b.x, y: b.y, t: 0, l: .35, r: s.boom}); for (const q of B.en) if (q !== e && hyp(q.x - b.x, q.y - b.y) < s.boom + q.r) hurt(q, s.dmg * .6, {sub: true, src: s.stat});g4Emit('bomb',s,b.g4Owner||b,{e,x:b.x,y:b.y,a:Math.atan2(b.vy,b.vx),r:s.boom,d:s.dmg*.6,raw:b}); }
   if (s.split && battleRandom() < s.split && (b.dv || 0) < DV_MAX){ const a = rnd(TAU); for (let i = 0; i < (s.shard ? 3 : 2); i++) shard(b.x, b.y, a + i * 2.1, b.k, s, 70, (b.dv || 0) + 1); }
-  if (s.vamp && battleRandom() < s.vamp && B.hp < B.P.maxHp) { const old=B.hp;B.hp = Math.min(B.P.maxHp, B.hp + 1); fx('fx_heal', B.p.x, B.p.y - .6, .6, .35); hud();g4Emit('vamp',s,b.g4Owner||b,{e,x:e.x,y:e.y,gain:B.hp-old,amount:B.hp-old,raw:b}); } // 吸血
+  if (s.vamp && battleRandom() < s.vamp && B.hp < B.P.maxHp) { const old=B.hp;B.hp = Math.min(B.P.maxHp, B.hp + 1);combatSupport(s.stat,2*(B.hp-old)); fx('fx_heal', B.p.x, B.p.y - .6, .6, .35); hud();g4Emit('vamp',s,b.g4Owner||b,{e,x:e.x,y:e.y,gain:B.hp-old,amount:B.hp-old,raw:b}); } // 吸血
   if (s.bug && battleRandom() < s.bug && B.balls.length < 70 && (b.dv || 0) < DV_MAX && evOk()) { const a = rnd(TAU), m = miniS(s); B.balls.push({s: {...m, img: 'b_bug', col: s.col, bugCol: s.col, dmg: s.dmg * .3, home: 7, bounce: 2, r: .13*range, poison: Math.max(m.poison || 0, s.bugP ? s.dmg * .2 : 0), bug: s.bug * .5, form: 'ball', laser: false, rang: false}, slot: null, x: e.x, y: e.y, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, bn: 2, t: 0, ret: false, k: 1, n: 0, tr: [], rot: 0, small: true, ig: .15, dv: (b.dv || 0) + 1}); } // 虫: 見た目は虫のまま、親の色（効き目と色）を受け継ぐ。3代まで虫が虫を呼べる
   if (s.grav) { for (const q of B.en) if (q !== e && !q.dead && !q.big) { const dx = e.x - q.x, dy = e.y - q.y, l = hyp(dx, dy); if (l < s.grav + q.r && l > .3) move(q, dx * .45, dy * .45, q.br); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .3, col: '#9a70c8', r: s.grav}); } // 重力
   if (s.tornC && !(b.tt > B.t) && (b.dv || 0) < DV_MAX) { b.tt = B.t + .6; miniForm({...s, form: 'tornado', tornC: s.tornC * .7}, e.x, e.y, rnd(TAU), (b.dv || 0) + 1); const f = B.fm[B.fm.length - 1]; if (f && f.mini && f.k === 'tornado') { f.pull = 1.6 * s.tornC; f.tr = 1.3 + .3 * s.tornC; } } // 竜巻の色: 当たった所に小さな竜巻（本当に引きよせる。小さな竜巻からまた竜巻が起きる＝渦の連鎖、3代まで）
@@ -3050,6 +3050,27 @@ function react(b, e, d){
 }
 // 覚醒コンボ: 100 / 200 / 300 HIT。最大段階はコンボが切れるまで維持。
 const CB = [100, 200, 300], CB_LABEL = ['覚醒！','OVERDRIVE！','限界の向こうへ！'], CB_COL = ['#ffe27a','#ffb0e0','#b8e8ff'];
+// One HIT for each real, positive direct orb/bomb impact. Secondary and
+// damage-over-time pulses are rate-limited per enemy AND source; legitimate
+// support sustains an existing chain without inventing a damage hit.
+function combatSupport(src,points){
+ C.recordSupport(B.weaponStats,src,points);
+ if(B.state==='play'&&B.cb>0&&Number.isInteger(src?.growthIndex)&&points>0){
+  const m=B.comboSupportAt||(B.comboSupportAt={}),idx=src.growthIndex;
+  if(!(m[idx]>B.t)){m[idx]=B.t+.4;B.cbT=B.t;B.cbShow=B.t;}
+ }
+}
+function comboDamage(e,src,o,amount){
+ if(B.state!=='play'||o.noStats||!(amount>0)||!src?.key)return;
+ if(!(src.key.startsWith('ball:')||src.key.startsWith('bomb:')||src.key==='other:moon'||src.key==='other:rift_prism'))return;
+ const m=e.comboCredit||(e.comboCredit=new Map()),key=String(src.growthIndex??src.key);
+ if(o.dot){
+  if(m.get(key+':dot')>B.t)return;m.set(key+':dot',B.t+.8);
+  if(m.get(key+':hit')>B.t){if(B.cb>0){B.cbT=B.t;B.cbShow=B.t;}return;}
+ }
+ if(m.get(key+':hit')>B.t)return;m.set(key+':hit',B.t+.16);
+ B.hitN=(B.hitN||0)+1;combo();
+}
 function combo(){
   B.cb++; trCombo(); if (B.cb === 30) bombGain('combo');
   if(pact('rhythm')&&B.cb%50===0&&(B.pactCoinN||0)<4){B.pactCoinN=(B.pactCoinN||0)+1;B.coins+=5;B.txt.push({x:B.p.x,y:B.p.y-1.5,t:0,v:'契約：+5金',w:1,col:'#ffd24a'});}
@@ -3080,7 +3101,7 @@ function hurt(e, d, o = {}){
   if (e.dead || e.under || B.state==='phaseChange') return;
   const src = o.src || (o.b && o.b.s && o.b.s.stat) || (o.bomb ? C.bombStat(B.P.bombT) : C.otherStat('unattributed', 'その他・発生元不明', 'ic_bomb'));
   if(pact('venom')&&o.dot&&src.key?.startsWith('ball:'))d*=1.35;
-  if (e.eyeOf) { if (!o.noStats) C.recordDamage(B.weaponStats, src, Math.max(0, Math.min(d, e.hp)), {dot: o.dot}); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
+  if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
   if (e.peace) { if (o.bomb) rareFight(e, '戦闘開始'); else return; } /* 放浪者: 最初の10秒は、こちらの攻撃（ねらった玉・爆弾）以外は当たらない */
   if (e.rare === 'maskbook' && !(e.open2 > B.t) && o.b && o.b.vx * (e.face || 1) < 0) d *= .5; /* 本の盾: 本が開いている間は、正面からの玉が半分 */
   if (e.rare === 'eyemage' && rEyes(e).filter(q => !q.under).length >= 3) d *= .75; /* 眼が3つ以上: 効きにくい */ if (e.auraT > B.t && !o.dot) d *= .5; if (e.open2 > B.t) { d *= 1.5; if (e.pun !== e.rs) { e.pun = e.rs; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '隙を突いた！', w: 1}); } } /* 守り役の輪・フェイントのすき */
@@ -3093,7 +3114,7 @@ function hurt(e, d, o = {}){
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
   if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
-  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
+  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x: e.x + rnd(-.3, .3), y: e.y - e.h * .7, vx: rnd(-1.1, 1.1), d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (gh(e, 'split') && !e.boss && !e.split && e.hp > 0 && e.hp < e.max / 2) { // 分裂: 半分を切ったら2体になる
     e.split = true; se('squish'); const h = e.hp / 2; e.hp = h; e.h *= .86; let [x, y] = [e.x + .9, e.y]; if (solid(x, y)) [x, y] = freeSpot(1.5); const c = addEnemy({big: e.big, img: e.img, clone: true}, x, y); Object.assign(c, {hp: h, max: e.max, split: true, h: e.h, born: .3}); c.sib = e; e.sib = c; /* 分かれた2体。両方たおすと成功の音 */ B.total++; fx('fx_smoke', c.x, c.y - .4, 1.4, .4); se('elite'); }
   if (B.P.scythe && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)}); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */

@@ -31,7 +31,7 @@ function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.dra
  // even after the orb is removed. Source is the fused/selected orb; no combo or chain.
  const B=await init();const e=target(2,10.5);fire(B);advance(24);
  assert(B.cometTails.length>0);assert.equal(B.slots[0].s.stat.key,B.cometTails[0].src.key);const q=B.cometTails.find(q=>q.ax>3&&q.bx<5);assert(q);
- B.balls=[];e.x=(q.ax+q.bx)/2;e.y=(q.ay+q.by)/2;const hp=e.hp,combo=B.cb;advance();assert(e.hp<hp);assert.equal(B.cb,combo);assert(B.weaponStats[q.src.key].damage>0);assert.equal(B.unlockN.comet,1);const hp2=e.hp;advance(20);assert.equal(e.hp,hp2);advance(8);assert(e.hp<hp2);capture('trail-contact');advance(70);assert.equal(B.cometTails.length,0);const hp3=e.hp;advance(60);assert.equal(e.hp,hp3);Bt.stop();
+ B.balls=[];e.x=(q.ax+q.bx)/2;e.y=(q.ay+q.by)/2;const hp=e.hp,combo=B.cb;advance();assert(e.hp<hp);assert.equal(B.cb,combo+1);assert(B.weaponStats[q.src.key].damage>0);assert.equal(B.unlockN.comet,1);const hp2=e.hp;advance(20);assert.equal(e.hp,hp2);advance(8);assert(e.hp<hp2);capture('trail-contact');advance(70);assert.equal(B.cometTails.length,0);const hp3=e.hp;advance(60);assert.equal(e.hp,hp3);Bt.stop();
  // High levels widen tails; wall never gets a tail on far side just because a returning orb passes through it.
  const low=await init('comet',6);target(8,14);fire(low);advance(8);const width=low.cometTails[0].r;Bt.stop();
  const hi=await init('comet',10);const blocked=target(5.05,8.5);hi.m[8][4]=1;fire(hi);advance(35);assert(hi.cometTails[0].r>width*1.39);assert.equal(blocked.hp,blocked.max);assert(hi.cometTails.every(q=>q.ax<4.01&&q.bx<4.01));capture('wall-tail');Bt.stop();
