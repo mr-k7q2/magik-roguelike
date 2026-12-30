@@ -8,7 +8,7 @@ const mockCtx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='createPattern'||k==='cr
 const cv=native?nc.createCanvas(390,844):{getContext:()=>mockCtx};cv.addEventListener=noop;cv.style={};
 const el=()=>({style:{setProperty:noop},dataset:{},classList:{toggle:noop,add:noop,remove:noop},addEventListener:noop,getContext:()=>mockCtx,querySelector:()=>null,querySelectorAll:()=>[],hidden:false});
 els.set('cv',cv);const document={getElementById:id=>{if(!els.has(id))els.set(id,el());return els.get(id)},createElement:tag=>tag==='canvas'&&native?nc.createCanvas(1,1):el(),body:el(),querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,hidden:false};
-class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert(fs.existsSync(path.join(base,s.split('?')[0]))||(process.env.ART_PENDING==='1'&&/assets\/el_rift_/.test(s)));queueMicrotask(()=>this.onload?.())} }
+class ImageMock{constructor(){this.width=384*9;this.height=192}set src(s){assert(fs.existsSync(path.join(base,s.split('?')[0])));queueMicrotask(()=>this.onload?.())} }
 const Img=native?class extends nc.Image{set src(s){super.src=fs.readFileSync(path.join(base,s.split('?')[0]))}}:ImageMock;
 class Matrix{translate(){return this}scale(){return this}}
 const math=Object.create(Math);math.random=()=>.01;
@@ -69,6 +69,19 @@ const soft=new Set(['ring','fan3','fan5','home3','spiral','bouncers','rift_tide'
    assert(B.hp<hp,def.id+' actual announced path causes damage');Bt.stop();
  }
  console.log('PASS all eight exact announced trajectories/floors cause actual damage only after warning');
+ // Walk the player with Battle's real movement input, away from fixed marks (no roll/invulnerability).
+ const seg=(x,y,q)=>{const dx=q.x2-q.x,dy=q.y2-q.y,u=Math.max(0,Math.min(1,((x-q.x)*dx+(y-q.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-q.x-u*dx,y-q.y-u*dy);};
+ for(const def of D.RIFT_ELITES){
+   const {r,n}=fixture(def.id,def.layer,false);const B=await start(r,n);advance(130);open(B);const e=B.boss;
+   e.x=5.5;e.y=6.5;B.p.x=5.5;B.p.y=10.5;e.gT=100;e.goal=[e.x,e.y];e.gf=null;e.cd=-1;e.act=null;e.pi=0;e.gOff=1e9;B.eb=[];B.hz=[];B.trialFractureAt=1e6;
+   advance();const a=e.act;assert(a?.k===def.id);
+   const rays=a.riftRays||[],marks=a.riftMarks||[],p=B.p,candidates=[];
+   for(let x=1.5;x<=9.5;x+=.25)for(let y=7;y<=12.5;y+=.25){const d=Math.hypot(x-p.x,y-p.y);if(d>=.7&&d<=a.w*B.P.spd*.72&&rays.every(q=>seg(x,y,q)>q.width+.43)&&marks.every(q=>Math.hypot(x-q.x,y-q.y)>q.r+.43)&&Math.hypot(x-e.x,y-e.y)>e.r+.65)candidates.push([x,y,d]);}
+   candidates.sort((a,b)=>a[2]-b[2]);assert(candidates.length,def.id+' walking escape');const [x,y]=candidates[0];B.bot=(B,move)=>{const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);move(d>.04?[dx/Math.max(d,.45),dy/Math.max(d,.45)]:[0,0]);};
+   B.hp=B.P.maxHp;B.p.inv=0;B.p.shield=false;B.p.orbBarrier=false;B.p.ward=0;B.god=false;const hp=B.hp;while(a.t<a.w-dt)advance();assert(Math.hypot(x-p.x,y-p.y)<.2);
+   for(let i=0;i<200;i++){advance();if(!e.act){e.cd=1e6;e.gT=1e6;e.goal=[e.x,e.y];e.gf=null;}assert.equal(B.hp,hp,def.id+' actual escape');}Bt.stop();
+ }
+ console.log('PASS real walking escape against all eight signatures without invulnerability');
  for(const layer of [2,3])for(const hard of [false,true])for(let pairIndex=0;pairIndex<2;pairIndex++){
   let r,n;for(let seed=10;seed<10000;seed++){r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1}});while(r.layer<layer)C.nextLayer(r);n=r.map.flat().find(q=>q.type==='abyss'&&q.abyss.pair.join()===D.ABYSS_PAIRS[layer][pairIndex].join());if(n)break;}
   assert(n);const parent=r.map.flat().find(q=>q.next.includes(n.id));r.pos=parent.id;C.enter(r,n.id);assert(C.abyssAccept(r));let result;const B=await start(r,n,q=>result=q);advance(130);assert.equal(B.abyssEnemies.length,2);assert(B.abyssEnemies.every(e=>e.big.riftElite));assert.equal(B.total,2);const casts=new Set();let overlap=0,major=0,fractures=0;
