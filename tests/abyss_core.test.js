@@ -35,7 +35,7 @@ function inspect(seed,l,co){
  assert(changed[n.r].length>1&&!changed[n.r].some(q=>q.type==='rift'));
  assert(ps.every(q=>q.type!=='rift')&&n.next.every(id=>by[id].type!=='rift'));
  assert.equal(n.abyss.pair.length,2);assert.notEqual(...n.abyss.pair);
- const legal=D.elitePool(co,l).map(e=>e.id);assert(n.abyss.pair.every(k=>legal.includes(k)));
+ const legal=D.riftElitePool(l).map(e=>e.id);assert(n.abyss.pair.every(k=>legal.includes(k)));
  assert(Number.isInteger(n.abyss.seed)&&Number.isInteger(n.abyss.combatSeed));
  assert.deepEqual(C.makeMap(seed,l,co,true),changed,'map and pair repeat deterministically');
  const reverted=clone(changed),q=nodes(reverted)[0];q.type='battle';delete q.abyss;

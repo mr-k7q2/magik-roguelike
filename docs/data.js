@@ -243,8 +243,24 @@ const ABYSS_RULES = {
   interval:8, warning:1.5, duration:1, width:.75, damageNormal:8, damageHard:10,
   resonance:{window:1.8,cooldown:3,base:24,perLevel:4,radius:2,maxTargets:4}
 };
-// 2体ともその深度で抽選される共通精鋭。再生・召喚・分裂の二重化は避ける。
+// 異界専用の異化個体。通常コース・オーバーワールドの通常敵抽選には混入させない。
+const RIFT_ELITES = [
+  {id:'rift_molt',name:'脱皮し続ける甲虫',layer:2,hp:1.10,gim:'enrage',pats:['rift_molt','charge','ring'],note:'脱いだ殻の輪郭が遅れて追う。最初の突進を避けた後も殻の軌道に注意。'},
+  {id:'rift_tide',name:'潮を抱く軟魚',layer:2,hp:1.08,gim:'phase',pats:['rift_tide','fan5','bouncers'],note:'体内に浮かぶ潮が押し引きする。波の隙間を見極める。'},
+  {id:'rift_dune',name:'砂を産む白い獣',layer:2,hp:1.14,gim:'front',pats:['rift_dune','slam','fan3'],note:'空へ逆流する砂が足元へ降り注ぐ。砂柱の予告を見て側面へ。'},
+  {id:'rift_frost',name:'逆さに眠る繭',layer:2,hp:1.08,gim:'armor',pats:['rift_frost','spiral','warpfan'],note:'左右で時の速さがずれ、異なる速さの氷弾が飛ぶ。'},
+  {id:'rift_cinder',name:'熱を喰む花冠',layer:3,hp:1.12,gim:'trail',pats:['rift_cinder','beam','ring'],note:'冷たい花弁に熱が滴る。半円の予告から熱線が開き、熱の跡が残る。'},
+  {id:'rift_lens',name:'空を折る巡礼',layer:3,hp:1.07,gim:'phase',pats:['rift_lens','warpfan','fan5'],note:'折れた空を通して弾道が曲がる。線の予告を見て、空白へ抜ける。'},
+  {id:'rift_stitch',name:'影を縫う獣',layer:3,hp:1.11,gim:'enrage',pats:['rift_stitch','bouncers','charge'],note:'影が肉体から離れ、糸がその間を結ぶ。対角線の予告と反転する弾を避ける。'},
+  {id:'rift_choir',name:'声だけの群生',layer:3,hp:1.13,gim:'armor',pats:['rift_choir','fan5','ring'],note:'複数の喉から響きが遅れて放たれる。輪の隙間と次の声の向きを見る。'}
+].map(e=>({...e,img:'el_'+e.id,riftElite:true}));
+const riftElitePool = layer => RIFT_ELITES.filter(e=>e.layer===(layer>=3?3:2));
+// 新規マップは専用ペアだけ。保存済みの従来ペアは本人が選んだ戦闘として維持する。
 const ABYSS_PAIRS = {
+  2:[['rift_molt','rift_tide'],['rift_dune','rift_frost']],
+  3:[['rift_cinder','rift_lens'],['rift_stitch','rift_choir']]
+};
+const LEGACY_ABYSS_PAIRS = {
   2:[['l2_bell','l2_lantern'],['l2_waxcrab','l2_compass']],
   3:[['l3_chainbeast','l3_organ'],['l3_hands','l3_door']]
 };
@@ -1069,6 +1085,8 @@ const OUTER_NAME_SIGNS={
  '冷炎の角王':[19,31,10,21], '小鬼の群体長':[17,29,8,27], '湾曲する使者':[16,31,3,21], '胞艦の船長':[7,29,17,12],
  '崩壊の法則':[11,32,25], '時間の抜け殻':[18,30,20], '因果の結び目':[27,32,13], '忘却の穴':[24,33,20,25],
  '異化したウロボロス':[22,30,22,18], '重力のアトラス':[16,32,23], '影となったナルキッソス':[15,31,25], '神話の断片群体':[17,29,21,14],
+ '脱皮し続ける甲虫':[18,36,22,2], '潮を抱く軟魚':[7,34,12,2], '砂を産む白い獣':[9,35,8,23], '逆さに眠る繭':[26,38,7,2],
+ '熱を喰む花冠':[19,34,24,8], '空を折る巡礼':[4,35,13,3], '影を縫う獣':[15,39,27,13], '声だけの群生':[6,37,17,14],
  '膜の捕食者':[5,34,24,25], '屈折する旅人':[10,35,3,21], '上書きされた記憶':[20,36,14,21], '群体の王':[17,37,27,14],
  '相反する存在':[21,38,26,2], '運命の織り手':[27,39,13,8],
  '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
@@ -1469,6 +1487,14 @@ const EN_FLAVOR = {
   el_shade:"物陰に入り込むと、別の影が一つ増える。かげぼうしの借りた影を返す習わしは、どの土地にもない。",
   el_mirror:"鏡の令嬢が持つ手鏡には、旅の手土産として花を刻む。この鏡はどこを見ても同じ花だけを映している。",
   el_bomber:"爆弾の導火線は長いほど高い。見習いの帳簿で一番よく売れているのは、火のつかない導火線である。",
+  el_rift_molt:"脱ぎ捨てた殻を集めて道を作っていた虫だ。今は殻が先に歩き、どちらが生きているのか判別できない。",
+  el_rift_tide:"地底の水脈を遡る小さな魚だった。水を失ったのではない。水脈そのものが、体の内で眠っている。",
+  el_rift_dune:"砂の下に家族と潜んでいた。今は体から砂が溢れ、誰もいない巣穴を空へ向けて掘っている。",
+  el_rift_frost:"吹雪をやり過ごすため繭に閉じこもった。春が来る時間だけが逆に流れ、まだ目を覚ましていない。",
+  el_rift_cinder:"火口で咲く花は熱を浴びて種を残した。今は熱を食べるほど冷たくなり、花冠だけが広がり続ける。",
+  el_rift_lens:"遠くの星に帰ろうとした旅人だ。星と星の間を折り畳んだ結果、帰る先の空だけが身体になった。",
+  el_rift_stitch:"鏡の影は持ち主の後を歩くものだった。今は影が身体を引き、切れた糸を静かに縫い直している。",
+  el_rift_choir:"裂け目に消えた者たちの呼び声が届く。声だけが集まり、それぞれが知らない名を呼び合っている。",
   el_l2_bell:"山道の番人には、帰る旅人の数だけ鐘を鳴らす務めがあった。山越えの晩に聞いた音は、今も最後の一打だけ続いている。",
   el_l2_lantern:"灯の向きが逆さになるのは、足元の影に火を分けるためである。かつて帰り道を照らす灯が、今は帰る者を待ち伏せる。",
   el_l2_spindle:"蜘蛛の糸は、切れた時より結んだ時によく響く。巣には、今も解かれぬ古い糸が残る。",
@@ -1505,6 +1531,6 @@ const STAGE_GIMMICKS=[
  {id:'sg_ow_echo',co:'overworld',name:'因果の残響',img:'sg_ow_echo',where:'第3〜4層・通常難易度',desc:'因果の床が発動した後、別の地点に時間差の円が予告される。',counter:'最初の床を避けても止まらず、次に現れた円からも出る。二つ目も予告された位置から動かない。'},
  {id:'sg_ow_apex',co:'overworld',name:'極限の裂け目',img:'sg_ow_apex',where:'高い試練値の深層',desc:'足元と進路に大きな裂け目の予告が現れ、短時間だけ激しく実体化する。',counter:'1つ目と2つ目の両方の円から離れる横の逃げ道を確保する。回避は実体化に合わせる。'}
 ];
-const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,ABYSS_RULES,ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,RIFT_ELITES,riftElitePool,ABYSS_RULES,ABYSS_PAIRS,LEGACY_ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

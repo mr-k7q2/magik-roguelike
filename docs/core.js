@@ -63,7 +63,7 @@ function makeMap(seed, layer = 1, cid, abyssEnabled = false){
         && !rows[n.r].some(q=>q.type==='rift')&& !parents(n).some(q=>q.type==='rift')
         && !n.next.some(id=>byId[id].type==='rift')&&parents(n).every(p=>p.next.some(id=>id!==n.id)));
       if(legal.length){
-        const n=pick(ar,legal),pool=D.elitePool(cid,layer),ids=new Set(pool.map(e=>e.id));
+        const n=pick(ar,legal),pool=D.riftElitePool(layer),ids=new Set(pool.map(e=>e.id));
         const pairs=(D.ABYSS_PAIRS[layer]||[]).filter(pair=>pair.length===2&&pair[0]!==pair[1]&&pair.every(id=>ids.has(id)));
         if(pairs.length){
           const pair=pick(rng(hash(seed,cid,layer,n.id,'abyss-pair')),pairs).slice();
@@ -806,14 +806,31 @@ function workshopApply(run, i, at, color,known=null) {
 const prismRank = run => run.arts.includes('rift_prism') ? clamp(run.riftRank || 1, 1, 3) : 0;
 const riftTrial = run => D.RIFT_TRIALS[Math.min(2, prismRank(run))];
 function riftPower(P, run) { const q = run ? riftTrial(run) : D.RIFT_TRIALS[0]; return {...P, ebul: P.ebul * q.bullet, bounce: Math.max(2, P.bounce - q.bounce)}; }
-function riftDescription(run){const q=riftTrial(run),n=v=>Math.round((v-1)*100);return q.name+'：敵HP +'+n(q.hp)+'%・敵弾速度 +'+n(q.bullet)+'%・反射回数 -'+q.bounce+'（最低2回）'+(q.count>1?'・敵数 約+'+n(q.count)+'%':'')+'。'+q.interval+'秒ごとに最大'+q.marks+'つの危険な裂け目が予告後に開く。';}
+// 承諾前は決定的な予告、承諾時は保存値を確定する。旧承諾済み（記録無し）は従来の戦闘を再開。
+const validEncounterSeed = n => Number.isInteger(n)&&n>=0&&n<=0xffffffff;
+function riftEncounter(run){
+  if(!run||!inRoom(run,'rift')||prismRank(run)>=3||!course(run.course)||![1,2,3].includes(run.layer))return null;
+  const pool=D.riftElitePool(run.layer);
+  if(run.st?.riftAccepted||Object.hasOwn(run.st||{},'riftEncounter')){
+    const q=run.st?.riftEncounter;
+    if(!q||!pool.some(e=>e.id===q.id)||!validEncounterSeed(q.seed)||!validEncounterSeed(q.combatSeed))return null;
+    return {id:q.id,seed:q.seed,combatSeed:q.combatSeed};
+  }
+  const seed=hash(run.seed,run.course,run.layer,run.node,'rift-arena-v2');
+  const id=pick(rng(hash(run.seed,run.course,run.layer,run.node,'rift-elite-v2')),pool).id;
+  return {id,seed,combatSeed:hash(seed,'rift-combat-v2')};
+}
+function riftEnemy(run){const q=riftEncounter(run);return q?D.RIFT_ELITES.find(e=>e.id===q.id):null;}
+function riftDescription(run){const q=riftTrial(run),n=v=>Math.round((v-1)*100),enemy=riftEnemy(run);return (enemy?'異化エリート1体：'+enemy.name+'。':'')+q.name+'：敵HP +'+n(q.hp)+'%・敵弾速度 +'+n(q.bullet)+'%・反射回数 -'+q.bounce+'（最低2回）'+(!enemy&&q.count>1?'・敵数 約+'+n(q.count)+'%':'')+'。'+q.interval+'秒ごとに最大'+q.marks+'つの危険な裂け目が予告後に開く。';}
 function prismDescription(rank){rank=clamp(+rank||0,0,3);return '威力 +'+15*rank+'%・反射回数 +'+rank+'<br>'+D.PRISM_EFFECTS.slice(0,rank).map((e,i)=>'段階'+(i+1)+'・'+e.name+'：'+e.desc).join('<br>');}
 function riftAccept(run) {
   if (!inRoom(run, 'rift') || run.st.riftAccepted || prismRank(run) >= 3) return false;
-  run.st.riftAccepted = true; return true;
+  const q=riftEncounter(run);if(!q)return false;
+  (run.st||={}).riftEncounter=q;run.st.riftAccepted = true; return true;
 }
 function riftComplete(run) {
   if (!inRoom(run, 'rift') || !run.st.riftAccepted || prismRank(run) >= 3) return null;
+  if(Object.hasOwn(run.st,'riftEncounter')&&!riftEncounter(run))return null;
   const rank = prismRank(run) + 1;
   if (rank === 1) run.arts.push('rift_prism');
   run.riftRank = rank; leave(run); return rank;
@@ -824,21 +841,21 @@ const abyssRoom = run => !!(run&&Array.isArray(run.map)&&inRoom(run,'abyss'));
 function abyssEncounter(run){
   if(!abyssRoom(run)||run.abyssEnabled!==true||![2,3].includes(run.layer)||!course(run.course)||run.course==='overworld')return null;
   const n=node(run,run.node),q=n.abyss;
-  const legal=(D.ABYSS_PAIRS[run.layer]||[]).some(pair=>Array.isArray(q?.pair)&&pair.length===q.pair.length&&pair.every((id,i)=>id===q.pair[i]));
+  const legal=[...(D.ABYSS_PAIRS[run.layer]||[]),...(D.LEGACY_ABYSS_PAIRS[run.layer]||[])].some(pair=>Array.isArray(q?.pair)&&pair.length===q.pair.length&&pair.every((id,i)=>id===q.pair[i]));
   if(!legal||!Number.isInteger(q.seed)||q.seed<0||q.seed>0xffffffff||!Number.isInteger(q.combatSeed)||q.combatSeed<0||q.combatSeed>0xffffffff)return null;
-  const ids=new Set(D.elitePool(run.course,run.layer).map(e=>e.id));
+  const ids=new Set([...D.elitePool(run.course,run.layer),...D.riftElitePool(run.layer)].map(e=>e.id));
   if(!q.pair.every(id=>ids.has(id)))return null;
   return {pair:q.pair.slice(),seed:q.seed,combatSeed:q.combatSeed};
 }
 function abyssPair(run){
   const q=abyssEncounter(run);if(!q)return [];
-  const pool=D.elitePool(run.course,run.layer);
+  const pool=[...D.elitePool(run.course,run.layer),...D.riftElitePool(run.layer)];
   return q.pair.map(id=>pool.find(e=>e.id===id));
 }
 function abyssDescription(run){
   const pair=abyssPair(run);
   if(pair.length!==2)return '異界の深淵の試練情報がありません。';
-  return 'エリート2体同時：'+pair.map(e=>e.name).join('・')+'。予告の後に亀裂が開く。敗北すると冒険終了。';
+  return (pair.every(e=>e.riftElite)?'異化':'')+'エリート2体同時：'+pair.map(e=>e.name).join('・')+'。予告の後に亀裂が開く。敗北すると冒険終了。';
 }
 function abyssAccepted(run){return abyssRoom(run)&&run.st?.abyssAccepted===true;}
 function abyssAccept(run){
@@ -934,6 +951,6 @@ function mergeFightStats(run, report) {
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
   return applyOrbGrowth(run,report);
 }
-const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftEncounter, riftEnemy, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);
