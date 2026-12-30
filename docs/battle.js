@@ -4026,11 +4026,29 @@ function earlyTerrain(){
   if(!B.earlyTerrainN&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'氷脈の割れ目',w:1,col:'#c0f3ff'});
   B.earlyTerrainN=(B.earlyTerrainN||0)+1;
 }
+// 火山の初期層: 地熱噴出口の予告。マークは固定で、既存の大技や衝撃波と重ねない。
+// 熱い床を横へ抜ける到達可能な経路が存在する場合のみ追加の噴出口を置く。
+const MAGMA_VENTS=[{at:3.6,cd:4.8,warn:1.35,r:1.72,dur:1.12,dmg:12},{at:3.8,cd:4.3,warn:1.35,r:1.84,dur:1.22,dmg:14}];
+function magmaVents(){
+  const q=B.co.id==='volcano'&&!B.run.hard&&!B.apex&&MAGMA_VENTS[B.li],p=B.p;
+  if(!q||B.lab||B.rift||B.rare||B.t<(B.magmaVentAt??q.at)||!B.en.some(e=>!e.dead&&!e.under&&!e.peace))return;
+  if(B.hz.some(h=>!h.mine&&h.art?.kind==='magmaVent')||B.rw?.some(w=>!w.cancel&&w.r<(w.maxR||WAVE_MAX))||B.en.some(e=>!e.dead&&e.big&&e.act&&e.act.t<e.act.w))return;
+  B.magmaVentAt=B.t+q.cd;
+  const reach=flow(p.x,p.y),spd=B.P.spd*(p.slow>0?.6:1),safe=floorSpots(.30).filter(([x,y])=>{
+    const d=reach[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3&&d+.65<q.warn*spd*.90&&hyp(x-p.x,y-p.y)<q.warn*spd*.78&&hyp(x-p.x,y-p.y)>q.r+.35&&B.hz.every(h=>h.mine||h.dead||hyp(x-h.x,y-h.y)>h.r+.35);
+  });
+  if(!safe.length)return;
+  const marks=[[p.x,p.y]],a=Math.hypot(p.svx||0,p.svy||0)>.15?Math.atan2(p.svy,p.svx):(B.magmaVentN||0)*Math.PI/2;
+  const [x,y]=[p.x+Math.cos(a)*2.55,p.y+Math.sin(a)*2.55];
+  if(bodyClear(x,y,.3)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.35))marks.push([x,y]);
+  for(const [mx,my] of marks){zone(mx,my,q.r,q.warn,q.dur,q.dmg,'fire',{kind:'magmaVent'});const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);}
+  B.magmaVentN=(B.magmaVentN||0)+1;
+}
 function tick(dt){
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();owTerrainPulse();owWakeEcho();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);apexFracture();trialFracture();earlyTerrain();magmaVents();owTerrainPulse();owWakeEcho();owCausalWake();if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
@@ -4428,6 +4446,13 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
     if(B.whiteArena&&!h.mine&&h.art?.kind==='erosion'){g.save();g.fillStyle=on?'rgba(242,237,225,.30)':'rgba(242,237,225,.10)';g.beginPath();g.arc(X(h.x),Y(h.y),h.r*T,0,TAU);g.fill();g.restore();}
     if(h.mine) artCircle('fx_pool_sheet',Math.floor((h.t+(h.ph||0))*10)%6,col,h.x,h.y,h.r,.78,.86);
     else { artCircle('fx_warn_sheet',on?6+Math.min(3,Math.floor((h.t-h.warn)/Math.max(.12,h.dur||.3)*4)):Math.min(5,Math.floor(k*6)),col,h.x,h.y,h.r,(B.co.id==='overworld'&&B.depth===3)?(on?1:.96):(on?.9:.78),.78);
+      if(h.art?.kind==='magmaVent'){
+        const cx=X(h.x),cy=Y(h.y),rr=h.r*T;g.save();g.beginPath();g.arc(cx,cy,rr,0,TAU);g.strokeStyle='#321713';g.lineWidth=T*.105;g.stroke();g.strokeStyle=on?'#ffb858':'#ffe8a6';g.lineWidth=T*.048;g.stroke();g.clip();
+        // 光る溶岩の亀裂は予告位置に固定。衝突円の外には描かない。
+        const a=h.x*.83+h.y*.61;
+        for(let i=0;i<5;i++){const u=a+i*TAU/5,dx=Math.cos(u),dy=Math.sin(u),tx=-dy,ty=dx;g.beginPath();g.moveTo(cx+dx*rr*.07,cy+dy*rr*.07);g.lineTo(cx+(dx*.32+tx*.08)*rr,cy+(dy*.32+ty*.08)*rr);g.lineTo(cx+(dx*.62-tx*.10)*rr,cy+(dy*.62-ty*.10)*rr);g.lineTo(cx+(dx*.92+tx*.05)*rr,cy+(dy*.92+ty*.05)*rr);g.strokeStyle='#4d1e19';g.lineWidth=rr*.055;g.stroke();g.strokeStyle=on?'#fff0a2':'#ffba52';g.globalAlpha=on?.88:.45+.4*k;g.lineWidth=rr*.024;g.stroke();g.globalAlpha=1;}
+        g.restore();
+      }
       const im=IMG[({fire:'fx_fire',ice:'fx_ice',dark:'fx_dark',poison:'fx_poison',bomb:'ic_bomb',smoke:'fx_smoke'})[h.k]];
       if(h.art?.kind==='letters') shDraw('fx_letters_sheet',on?3+Math.floor(h.t*12)%4:Math.min(2,Math.floor(k*3)),null,X(h.x),Y(h.y),2*h.r*T,.5,.5,h.art.rot,on?.95:.65,2.5);
       else if(im){const w=h.r*T*(on?1.4:.95),hh=w*im.height/im.width;g.save();g.globalAlpha=on?.65:.2+.3*k;g.drawImage(im,X(h.x)-w/2,Y(h.y)-hh/2,w,hh);g.restore();}
