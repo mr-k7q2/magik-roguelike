@@ -12,6 +12,16 @@ for(const e of D.RIFT_ELITES){
  assert(D.EN_FLAVOR[e.img]&&D.nameScript(e.name).system==='outer'&&D.nameScript(e.name).reading&&D.nameScript(e.name).etymology);
 }
 for(const c of D.COURSES)for(let l=1;l<=3;l++)assert(!D.elitePool(c.id,l).some(e=>ids.has(e.id)),'ordinary elite pools must be isolated');
+const originalElites=[...D.ELITE_LAYERS.flat(),...Object.values(D.ELITE_C).flat()];
+const expectedOrigins=['l2_waxcrab','cave_slime','desert_scorpion','glacier_fairy','forest_flower','l2_compass','mirror_shadow','l3_organ'];
+assert.deepEqual(D.RIFT_ELITES.map(e=>e.originId),expectedOrigins,'exact approved original species');
+for(const e of D.RIFT_ELITES){
+ const origin=originalElites.find(q=>q.id===e.originId);
+ assert(origin&&origin.img===e.originImg&&D.EN_FLAVOR[e.originImg]&&D.ASSET_REVISIONS[e.originImg]);
+ assert.notEqual(e.img,e.originImg,'altered visual must remain separate from its original');
+ assert(!D.EN_FLAVOR[e.img].includes(origin.name),'diary hints rather than directly revealing the original identity');
+}
+
 const visited=new Set();
 for(const c of D.COURSES)for(let l=1;l<=3;l++)for(let seed=0;seed<80;seed++){
  const run=C.configureRun(C.newRun(c.id,seed),meta);

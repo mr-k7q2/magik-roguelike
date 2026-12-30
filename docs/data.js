@@ -245,14 +245,14 @@ const ABYSS_RULES = {
 };
 // 異界専用の異化個体。通常コース・オーバーワールドの通常敵抽選には混入させない。
 const RIFT_ELITES = [
-  {id:'rift_molt',name:'脱皮し続ける甲虫',layer:2,hp:1.10,gim:'enrage',pats:['rift_molt','charge','ring'],note:'脱いだ殻の輪郭が遅れて追う。最初の突進を避けた後も殻の軌道に注意。'},
-  {id:'rift_tide',name:'潮を抱く軟魚',layer:2,hp:1.08,gim:'phase',pats:['rift_tide','fan5','bouncers'],note:'体内に浮かぶ潮が押し引きする。波の隙間を見極める。'},
-  {id:'rift_dune',name:'砂を産む白い獣',layer:2,hp:1.14,gim:'front',pats:['rift_dune','slam','fan3'],note:'空へ逆流する砂が足元へ降り注ぐ。砂柱の予告を見て側面へ。'},
-  {id:'rift_frost',name:'逆さに眠る繭',layer:2,hp:1.08,gim:'armor',pats:['rift_frost','spiral','warpfan'],note:'左右で時の速さがずれ、異なる速さの氷弾が飛ぶ。'},
-  {id:'rift_cinder',name:'熱を喰む花冠',layer:3,hp:1.12,gim:'trail',pats:['rift_cinder','beam','ring'],note:'冷たい花弁に熱が滴る。半円の予告から熱線が開き、熱の跡が残る。'},
-  {id:'rift_lens',name:'空を折る巡礼',layer:3,hp:1.07,gim:'phase',pats:['rift_lens','warpfan','fan5'],note:'折れた空を通して弾道が曲がる。線の予告を見て、空白へ抜ける。'},
-  {id:'rift_stitch',name:'影を縫う獣',layer:3,hp:1.11,gim:'enrage',pats:['rift_stitch','bouncers','charge'],note:'影が肉体から離れ、糸がその間を結ぶ。対角線の予告と反転する弾を避ける。'},
-  {id:'rift_choir',name:'声だけの群生',layer:3,hp:1.13,gim:'armor',pats:['rift_choir','fan5','ring'],note:'複数の喉から響きが遅れて放たれる。輪の隙間と次の声の向きを見る。'}
+  {id:'rift_molt',name:'殻を追う巨蟹',originId:'l2_waxcrab',originImg:'el_l2_waxcrab',layer:2,hp:1.10,gim:'enrage',pats:['rift_molt','charge','ring'],note:'巨蟹が先に突進し、剥がれた殻が遅れて同じ軌道を追う。'},
+  {id:'rift_tide',name:'潮を抱く軟体',originId:'cave_slime',originImg:'el_cave_slime',layer:2,hp:1.08,gim:'phase',pats:['rift_tide','fan5','bouncers'],note:'体液から二列の波弾を時間差で放つ。波の隙間を見極める。'},
+  {id:'rift_dune',name:'砂を産む白蠍',originId:'desert_scorpion',originImg:'el_desert_scorpion',layer:2,hp:1.14,gim:'front',pats:['rift_dune','slam','fan3'],note:'空へ逆流する砂が足元へ降り注ぐ。砂柱の予告を見て側面へ。'},
+  {id:'rift_frost',name:'逆さに眠る妖精',originId:'glacier_fairy',originImg:'el_glacier_fairy',layer:2,hp:1.08,gim:'armor',pats:['rift_frost','spiral','warpfan'],note:'左右で時の速さがずれ、異なる速さの氷弾が飛ぶ。'},
+  {id:'rift_cinder',name:'熱を喰む花冠',originId:'forest_flower',originImg:'el_forest_flower',layer:3,hp:1.12,gim:'trail',pats:['rift_cinder','beam','ring'],note:'冷たい花弁に熱が滴る。半円の予告から熱線が開き、熱の跡が残る。'},
+  {id:'rift_lens',name:'空を折る巡礼',originId:'l2_compass',originImg:'el_l2_compass',layer:3,hp:1.07,gim:'phase',pats:['rift_lens','warpfan','fan5'],note:'折れた空を通して弾道が曲がる。線の予告を見て、空白へ抜ける。'},
+  {id:'rift_stitch',name:'影を縫うもの',originId:'mirror_shadow',originImg:'el_mirror_shadow',layer:3,hp:1.11,gim:'enrage',pats:['rift_stitch','bouncers','charge'],note:'影を走る斜めの射線から、途中で反転する弾が放たれる。'},
+  {id:'rift_choir',name:'声だけの群生',originId:'l3_organ',originImg:'el_l3_organ',layer:3,hp:1.13,gim:'armor',pats:['rift_choir','fan5','ring'],note:'複数の喉から響きが遅れて放たれる。輪の隙間と次の声の向きを見る。'}
 ].map(e=>({...e,img:'el_'+e.id,riftElite:true}));
 const riftElitePool = layer => RIFT_ELITES.filter(e=>e.layer===(layer>=3?3:2));
 // 新規マップは専用ペアだけ。保存済みの従来ペアは本人が選んだ戦闘として維持する。
@@ -1085,8 +1085,8 @@ const OUTER_NAME_SIGNS={
  '冷炎の角王':[19,31,10,21], '小鬼の群体長':[17,29,8,27], '湾曲する使者':[16,31,3,21], '胞艦の船長':[7,29,17,12],
  '崩壊の法則':[11,32,25], '時間の抜け殻':[18,30,20], '因果の結び目':[27,32,13], '忘却の穴':[24,33,20,25],
  '異化したウロボロス':[22,30,22,18], '重力のアトラス':[16,32,23], '影となったナルキッソス':[15,31,25], '神話の断片群体':[17,29,21,14],
- '脱皮し続ける甲虫':[18,36,22,2], '潮を抱く軟魚':[7,34,12,2], '砂を産む白い獣':[9,35,8,23], '逆さに眠る繭':[26,38,7,2],
- '熱を喰む花冠':[19,34,24,8], '空を折る巡礼':[4,35,13,3], '影を縫う獣':[15,39,27,13], '声だけの群生':[6,37,17,14],
+ '殻を追う巨蟹':[18,36,22,2], '潮を抱く軟体':[7,34,12,2], '砂を産む白蠍':[9,35,8,23], '逆さに眠る妖精':[26,38,7,2],
+ '熱を喰む花冠':[19,34,24,8], '空を折る巡礼':[4,35,13,3], '影を縫うもの':[15,39,27,13], '声だけの群生':[6,37,17,14],
  '膜の捕食者':[5,34,24,25], '屈折する旅人':[10,35,3,21], '上書きされた記憶':[20,36,14,21], '群体の王':[17,37,27,14],
  '相反する存在':[21,38,26,2], '運命の織り手':[27,39,13,8],
  '混生の母胎':[14,40,8,29,7], '境界の脱皮者':[4,41,18,31,3],
@@ -1487,14 +1487,14 @@ const EN_FLAVOR = {
   el_shade:"物陰に入り込むと、別の影が一つ増える。かげぼうしの借りた影を返す習わしは、どの土地にもない。",
   el_mirror:"鏡の令嬢が持つ手鏡には、旅の手土産として花を刻む。この鏡はどこを見ても同じ花だけを映している。",
   el_bomber:"爆弾の導火線は長いほど高い。見習いの帳簿で一番よく売れているのは、火のつかない導火線である。",
-  el_rift_molt:"脱ぎ捨てた殻を集めて道を作っていた虫だ。今は殻が先に歩き、どちらが生きているのか判別できない。",
-  el_rift_tide:"地底の水脈を遡る小さな魚だった。水を失ったのではない。水脈そのものが、体の内で眠っている。",
-  el_rift_dune:"砂の下に家族と潜んでいた。今は体から砂が溢れ、誰もいない巣穴を空へ向けて掘っている。",
-  el_rift_frost:"吹雪をやり過ごすため繭に閉じこもった。春が来る時間だけが逆に流れ、まだ目を覚ましていない。",
-  el_rift_cinder:"火口で咲く花は熱を浴びて種を残した。今は熱を食べるほど冷たくなり、花冠だけが広がり続ける。",
-  el_rift_lens:"遠くの星に帰ろうとした旅人だ。星と星の間を折り畳んだ結果、帰る先の空だけが身体になった。",
-  el_rift_stitch:"鏡の影は持ち主の後を歩くものだった。今は影が身体を引き、切れた糸を静かに縫い直している。",
-  el_rift_choir:"裂け目に消えた者たちの呼び声が届く。声だけが集まり、それぞれが知らない名を呼び合っている。",
+  el_rift_molt:"剥がれた殻にも、同じ紋章が残っている。二つの紋章は向かい合うように並んでいた。",
+  el_rift_tide:"揺れる体の奥に、小さな灯が浮かんでいる。灯が一つ消えるたび、坑道で聞いた声を思い出す。",
+  el_rift_dune:"白い砂が降り積もる。足跡のいちばん深いところだけ、赤く濡れていた。",
+  el_rift_frost:"逆さになっても、冠の小さな花は落ちない。閉じた瞼の下を、一粒だけ水滴が伝っていた。",
+  el_rift_cinder:"花弁の隙間に小さな羽が貼りついている。触れれば温かいと思ったが、指先に残ったのは霜だった。",
+  el_rift_lens:"二本の針が止まったまま、周りの景色だけが折れ曲がる。地図の端には、何度も同じ印が刻まれていた。",
+  el_rift_stitch:"胸にある縫い目を数えてみた。壁に映る影には、一本だけ糸が足りない。",
+  el_rift_choir:"最初の音には聞き覚えがあった。最後の音が鳴るたび、ほかの管から別の声が聞こえる。",
   el_l2_bell:"山道の番人には、帰る旅人の数だけ鐘を鳴らす務めがあった。山越えの晩に聞いた音は、今も最後の一打だけ続いている。",
   el_l2_lantern:"灯の向きが逆さになるのは、足元の影に火を分けるためである。かつて帰り道を照らす灯が、今は帰る者を待ち伏せる。",
   el_l2_spindle:"蜘蛛の糸は、切れた時より結んだ時によく響く。巣には、今も解かれぬ古い糸が残る。",
