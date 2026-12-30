@@ -22,7 +22,9 @@ first.els.get('nw').onclick();first.els.get('nw').onclick();
 assert.equal(first.actions.length,1);assert(screen.classList.contains('busy'));assert(first.loaded.includes(D.assetUrl('tu_move')));
 first.complete();assert.match(screen.innerHTML,/class="page entry-arrive"/);assert.match(screen.innerHTML,/コース選択/);
 assert(!screen.classList.contains('busy'));assert(!modal.hidden);assert.match(modal.innerHTML,/遊び方/);
-first.els.get('mClose').onclick();assert(modal.hidden);assert.match(screen.innerHTML,/コース選択/);assert(first.ui.meta.tut);
+assert.match(modal.innerHTML,/移動・回避/);assert.match(modal.innerHTML,/<b>画面をすばやく2回タップ<\/b>/);
+for(let i=0;i<6;i++){assert(!modal.hidden);first.els.get('nx').onclick();}
+assert(modal.hidden);assert.match(screen.innerHTML,/コース選択/);assert(first.ui.meta.tut);
 const normal=boot(true);normal.els.get('nw').onclick();normal.complete();assert.match(normal.els.get('screen').innerHTML,/コース選択/);assert(normal.els.get('modal').hidden);
 const reduced=boot(true,true);reduced.els.get('nw').onclick();reduced.complete();assert.match(reduced.els.get('screen').innerHTML,/entry-arrive entry-soft/);
 console.log('OK 1回目の遊び方はコース選択上で表示、2度押し抑止、先読み、演出軽減、再開後は通常の選択へ');

@@ -27,7 +27,7 @@ const guide=['tu_move','tu_fire','tu_fuse','tu_map','tu_item','tu_wall'];
 for(const n of guide){assert.deepEqual(sizeWebp(n),[1536,1024]);assert(D.assetUrl(n).includes('?v='));}
 assert.deepEqual(sizeWebp('ic_bottle'),[192,256]); // preserved gameplay icon
 const p=boot(false),modal=p.els.get('modal');p.els.get('tu').onclick();
-const observed=[];
+const observed=[];assert.match(modal.innerHTML,/移動・回避/);assert.match(modal.innerHTML,/<b>画面をすばやく2回タップ<\/b>/);assert.match(modal.innerHTML,/移動中は別の指で2回タップ/);assert.match(modal.innerHTML,/右下の回避ボタン/);assert.match(modal.innerHTML,/回避中は無敵/);assert.match(modal.innerHTML,/ジャスト回避で反撃/);assert.match(modal.innerHTML,/Shift・R・ダブルクリック/);
 for(let i=0;i<7&&!modal.hidden;i++){
  const match=modal.innerHTML.match(/<img class="tut" src="([^"]+)" width="1536" height="1024" alt="">/);
  assert(match,modal.innerHTML);const n=match[1].match(/assets\/(tu_\w+)\.webp/)[1];

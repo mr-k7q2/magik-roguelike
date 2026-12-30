@@ -243,6 +243,29 @@ function abyssSpawnSpots(){
 /* 3層目のエリートは、ギミックをもう1つ持つ。組み合わせは毎回くじで、相性の悪いもの（分裂と再生など）は避ける */
 const GIM_NG = {split: ['regen', 'phase'], regen: ['split'], phase: ['split', 'guard'], guard: ['phase']};
 function gims2(b, boss){ if(b.gims)return [...b.gims]; const a = [b.gim]; if (boss || ((B.run && B.run.layer) || 1) < (B.T && B.T.gim2 ? 2 : 3)) return a; /* うしろのコースは2層から ギミック2つ */ if(b.gim2)return [b.gim,b.gim2]; const ks = Object.keys(D.GIM).filter(k => k !== b.gim && !(GIM_NG[b.gim] || []).includes(k)); a.push(ks[Math.floor(battleRandom() * ks.length)]); return a; }
+// 通常戦の深い層は、敵の攻撃力を上げずに一撃で倒れにくくする。
+// 異界・ボス・手下はそれぞれ専用の調整を持つため、この倍率を重ねない。
+const DEPTH_MOB_HP=Object.freeze({
+  forest:[1,1.65,2.2],cave:[1,1.65,2.2],desert:[1,1.8,2.4],glacier:[1,1.5,1.75],
+  volcano:[1,1.75,2.3],space:[1,1.3,1.5],mirror:[1,1.35,1.5],overworld:[1,1.35,1.65]
+});
+// Recovery: exact historical role coefficients were not retained; attenuate
+// only the extra HP of already durable enemies and the small/splitting roles.
+const DEPTH_ROLE_WEIGHT=Object.freeze({swarm:.65,tank:.65,shield:.75,split:.75,bomber:.70});
+function depthEnemyBalance(e,s,minion){
+  if(B.rift||B.riftElite||B.abyss||B.lab||minion||e.minion||e.riftMob||e.child||e.mini||e.pin||e.eyeOf||e.labDummy||e.thief||e.glut||s?.clone||s?.rare||s?.boss||e.big?.rareBoss)return;
+  if(e.big){
+    if(B.kind!=='elite'||e.boss)return;
+    const hp=(['forest','cave'].includes(B.co.id)?[1.15,1.3,1.4]:[1,1.1,1.2])[B.li];
+    e.hp*=hp;
+    if(hp>1)e.cd*=.95; // only the first attack, not the cycle or tells
+    return;
+  }
+  if(B.kind!=='battle'||B.depth<2||B.depth>3)return;
+  const hp=DEPTH_MOB_HP[B.co.id]?.[B.li]||1;
+  const role=e.role||(e.heavy||e.brute?'tank':null);
+  e.hp*=1+(hp-1)*(DEPTH_ROLE_WEIGHT[role]??1);
+}
 function addEnemy(s, x, y, minion){
   const co = B.co, e = {id: ++uid, x, y, vx: 0, vy: 0, face: 1, t: rnd(1), born: 0, cd: rnd(.8, 2), goal: null, gT: 0, burn: 0, burnT: 0, poi: 0, poiD: 0, poiT: 0, slow: 0, slowK: 0, frz: 0, hit: 0, hc: new Map(), kx: 0, ky: 0, act: null, pi: 0, lean: 0, minion};
   if (typeof s === 'object'){
@@ -287,6 +310,7 @@ function addEnemy(s, x, y, minion){
   // Lv10解放後も終極だけは育成し切った構築を前提にした固定難度。レベル連動はしない。
   if(B.apex&&B.li===2&&e.big&&!e.rare&&!e.pin)e.hp*=e.boss?2.15:1.45;
   if(B.whiteArena&&e.big?.id==='ow_final_threat'){Object.assign(e,{whiteCore:true,x:WHITE_CORE.x,y:WHITE_CORE.y,r:WHITE_CORE.r,br:.46,h:1.3,spd:0,touch:0});}
+  depthEnemyBalance(e,s,minion);
   e.fast = co.fast || 1; e.spd *= e.fast; if (B.hard) e.spd *= B.hard.spd; e.max = e.hp;
   // 通常の波・エリート・ボス・分裂・直接召喚も、全てこの入口を通して円の入る床に置く。
   // 放浪者は rareInit() で半径.5に変わる。
