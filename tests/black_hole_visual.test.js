@@ -27,7 +27,7 @@ const bullet=(x,y)=>({x,y,vx:0,vy:0,t:0,l:10,dmg:10,r:.13,bn:0});
 const states={};let B;
 function state(){return {t:B.t,hp:B.hp,p:[B.p.x,B.p.y,B.p.inv],bombs:B.bombs.map(b=>({...b})),en:B.en.map(e=>[e.x,e.y,e.hp,e.dead]),eb:B.eb.map(e=>[e.x,e.y,e.vx,e.vy,e.r,e.dmg,e.dead]),hz:B.hz.map(h=>[h.x,h.y,h.r,h.t,h.warn,h.dmg]),walls:B.m,bombsLeft:B.bombs_left,absorbed:B.ionAbsorbed||0};}
 function scene(name){const before=JSON.stringify(state());B.shLog={};Bt.draw();assert.equal(JSON.stringify(state()),before);states[name]=JSON.parse(before);
- if(!process.env.BATTLE_SRC){if(B.bombs.length){assert(B.shLog.hole_cosmos?.size,'full cosmos layer is drawn');assert(B.shLog.fx_clay_spark?.size);assert(B.shLog.warning_patch?.size,'hazard stays visible');}else assert(!B.shLog.hole_cosmos,'cosmos only while actual bomb exists');}
+ if(!process.env.BATTLE_SRC){if(B.bombs.length){assert(B.shLog.hole_cosmos?.size,'full cosmos layer is drawn');assert(B.shLog.hole_lens_generated?.size,'generated clay lens preferred to procedural fallback');assert(B.shLog.fx_clay_spark?.size);assert(B.shLog.warning_patch?.size,'hazard stays visible');}else assert(!B.shLog.hole_cosmos,'cosmos only while actual bomb exists');}
  if(native&&out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,name+'.png'),cv.toBuffer('image/png'));}}
 (async()=>{
  await Bt.start({run,node:{type:'battle',r:0},P:C.derive(run),seed:8,combatSeed:44,set:{auto:false,soft:process.env.SOFT==='1',shake:false},onEnd:noop});
