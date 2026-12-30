@@ -1285,6 +1285,10 @@ function mirrorRead(source){
   return {glyph,system:'mirror',reading:spoken.reverse().join(''),source};
 }
 function nameScript(name){name=String(name??'');if(Object.hasOwn(OUTER_NAMES,name))return OUTER_NAMES[name];if(Object.hasOwn(NEVRA_TRUE_NAMES,name)){const [reading,meaning,kind]=NEVRA_TRUE_NAMES[name];return isMirrorNative(name)?{...mirrorRead(reading),meaning,kind}:{glyph:encodeTrueName(reading),system:'nevra',reading,kana:root.CHANT?.NEVRA.read(reading),meaning,kind};}return {glyph:name,system:null};}
+// Shared gameplay display convention: all assigned native names use their existing script.
+// The mirror translation preference is retained; the dictionary always keeps the original.
+function gameNameScript(name,translate=false){const q=nameScript(name);return q.system==='mirror'&&translate?{glyph:String(name??''),system:null}:q;}
+
 
 // 長く世界を歩いてきた観察者の記録。戦闘情報の NOTE とは分け、未発見の図鑑には出さない。
 const EN_FLAVOR = {
@@ -1640,6 +1644,6 @@ const STAGE_GIMMICKS=[
  {id:'sg_ow_echo',co:'overworld',name:'因果の残響',img:'sg_ow_echo',where:'第3〜4層・通常難易度',desc:'因果の床が発動した後、別の地点に新しい赤いひび割れが現れる。',counter:'最初の床を避けても止まらず、次に光った床からも離れる。二つ目も予告の位置から動かない。'},
  {id:'sg_ow_apex',co:'overworld',name:'極限の裂け目',img:'sg_ow_apex',where:'高い試練値の深層',desc:'足元と進路に大きな裂け目の予告が現れ、短時間だけ激しく実体化する。',counter:'両方のひび割れから離れるように横へ抜ける。回避は裂け目が開く瞬間に合わせる。'}
 ];
-const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,RIFT_ELITES,RIFT_MOBS,RIFT_SWARM_RULES,riftElitePool,RIFT_ORIGIN_PAIRS,ABYSS_RULES,ABYSS_PAIRS,LEGACY_ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, initialBomb, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
+const API = {STAGE_GIMMICKS,EN_FLAVOR, CURSE_TUNING, OUTER_ALPHABET,OUTER_SOUNDS,outerRead,OUTER_ROOTS,OUTER_LEXICON,OUTER_GRAMMAR,OUTER_MARKS,OUTER_MARK_GROUPS,OUTER_NAMES,NEVRA_TRUE_NAMES,isMirrorNative,mirrorRead,nameScript,gameNameScript,assetUrl, ASSET_REVISIONS, CHAR_SPELLS, ION_GLYPHS, ION_YOUNG_GLYPHS, ION_EXISTENCE_MARK, charName, EGG_RULES,RANK_FORMS,FORM_RANK_ART,FORM_RANK_DESC,RIFT_TRIALS,RIFT_ELITES,RIFT_MOBS,RIFT_SWARM_RULES,riftElitePool,RIFT_ORIGIN_PAIRS,ABYSS_RULES,ABYSS_PAIRS,LEGACY_ABYSS_PAIRS,PRISM_EFFECTS,ASC_LEGACY,ASC_TARGETS,OMENS,BALL_UNLOCKS,UNLOCKABLE_BALLS,LEGACY_ACH,ACH_GROUPS,ASCENSION,JACKPOTS,LONG, RARE, MOVE, CHARS, CURSE_INV, initialBomb, bombImg, heroImg, FORM_ELS, TUNES, FAM, DEEP_ART, exImg, ROLES, ITEMS, POTIONS, PCOLS, ITEM_MAX, POT, BOMBS, OLD_ELS, NEW_ELS, GIM, SPECIAL, ELITE_C, BSP, EXTRA, BL, DEEP, LAYERS, NOTE,CURSES,HEXES,HARD,TITLE,SUB,VERSION,ELS,BALLS,EVOS,RAR,STATS,ARTS,COURSES,ELITES,ELITE_LAYERS,elitePool,BOSS_RARE,RARE_BOSS_RATE,NORMAL_FINAL_BOSSES,HARD_FINAL_BOSSES,OW_FINAL_ZONE,courseFinalLayer,fixedFinalBoss,specialFinalBosses,bossPool,pickBoss,BOSSES,NODES,ACH,EVENTS,pct};
 if (typeof module !== 'undefined') module.exports = API; else root.D = API;
 })(typeof window !== 'undefined' ? window : globalThis);

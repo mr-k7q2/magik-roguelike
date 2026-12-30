@@ -43,3 +43,12 @@ const mirror=new Set(['鏡みがき','ガラス文字の見習い']),allNames=ne
 for(const n of added){assert(allNames.has(n),n);const [r,m,k]=D.NEVRA_TRUE_NAMES[n],q=D.nameScript(n);assert.equal(k,'common');assert.equal(q.kind,'common');assert.equal(q.meaning,m);check(r);if(mirror.has(n)){assert.equal(q.system,'mirror');assert.equal(q.source,r);assert.equal(q.glyph,D.mirrorRead(r).glyph);}else{assert.equal(q.system,'nevra');assert.equal(q.glyph,NEVRA.enc(r));assert.equal([...q.glyph].map(c=>c===' '?' ':reverse[c]).join(''),r);}}
 assert.equal(new Set(added.map(n=>D.NEVRA_TRUE_NAMES[n][0])).size,added.length);
 console.log('PASS 36 additional natural names, exact lexical tokens, 34 regular + 2 mirror readings, common-kind display');
+
+// Native scripts are consistent in gameplay and encyclopedia, including common lexical names.
+// Preserve the original translation behavior only for reversed mirror names.
+for(const n of [...Object.keys(D.NEVRA_TRUE_NAMES),...Object.keys(D.OUTER_NAMES)]){
+ const q=D.nameScript(n);assert.deepEqual(D.gameNameScript(n,false),q,n);
+ const tr=D.gameNameScript(n,true);if(q.system==='mirror')assert.deepEqual(tr,{glyph:n,system:null});else assert.deepEqual(tr,q,n);
+}
+for(const n of ['星の杖の魔女','天文台の博士','？？？','サソリ'])assert.deepEqual(D.gameNameScript(n,false),{glyph:n,system:null});
+console.log('PASS all preexisting native names plus 41 common additions use consistent battle script, translation and unchanged ordinary Japanese names');
