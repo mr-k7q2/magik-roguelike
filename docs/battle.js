@@ -3211,7 +3211,20 @@ function nkShadow(){
   B.trN=(B.trN||0)+1;
 } /* ネロ：最大3体に計3斬。単体なら3回、倒れた対象の残りは生存対象へ。 */
 function hsStar(e){ if (B.P.trait !== 'hoshi' || !(B.t > (B.hsT || 0))) return; const al = nearEn(e.x, e.y, 7, e); if (!al.length) return; B.hsT = B.t + .3; const q = al[Math.floor(battleRandom() * al.length)]; later(.15, () => { if (!B || q.dead) return; spark(q.x, q.y - 1, 10, '#ffe27a', 8); B.fx.push({k: 'pop', x: q.x, y: q.y - .4, t: 0, l: .16, r: .6}); hurt(q, 14 * (B.P.atk || 1), {sub: true, src: C.otherStat('trait_hoshi', '特性・星の追撃', 'hero_hoshi')}); B.trN = (B.trN || 0) + 1; }); } /* ホシ: 会心で、別の敵に星（0.3秒に1回） */
-function mcWall(x, y){ if (B.P.trait !== 'mocha') return; if ((B.mcH = B.mcH || 0) < 20 && B.hp < B.P.maxHp) { const a = Math.min(2, B.P.maxHp - B.hp); B.hp += a; B.mcH += a; fx('fx_heal', B.p.x, B.p.y - .6, .5, .3); hud(); } const sl = B.slots.find(q => q.s && q.s.seed) || bestSlot(), t = nearEn(x, y, 8)[0]; if (sl && t) shard(x, y, Math.atan2(t.y - y, t.x - x), 1, sl.s, 90); B.trN = (B.trN || 0) + 1; } /* モカ: 壁を壊すと HP+2（戦闘ごとに20まで）と種の小玉 */
+function mcWall(x,y){
+  if(B.P.trait!=='mocha')return;
+  B.mcH=B.mcH||0;
+  if(B.mcH<20&&B.hp<B.P.maxHp){const a=Math.min(2,20-B.mcH,B.P.maxHp-B.hp);B.hp+=a;B.mcH+=a;fx('fx_heal',B.p.x,B.p.y-.6,.5,.3);hud();}
+  const seedSlot=B.slots.find(q=>q.s&&q.s.seed),sl=seedSlot||bestSlot(),t=nearEn(x,y,8)[0];
+  if(sl&&t){
+    // Retain the actual owned seed power. If it was traded away, the
+    // character still produces seed, not a copy of an unrelated orb.
+    // Preserve the previous best-slot damage, stat attribution and target.
+    const seed=seedSlot?sl.s:{...C.spec(C.mk('seed',B.run.balls[sl.i]?.lv||1,B.run),B.P),dmg:sl.s.dmg,stat:sl.s.stat,rangeScale:sl.s.rangeScale};
+    shard(x,y,Math.atan2(t.y-y,t.x-x),1,seed,90);
+  }
+  B.trN=(B.trN||0)+1;
+} /* モカ：1戦最大20回復、近い敵へ種の小玉1つ。 */
 function lnStep(dt){ if (B.P.trait !== 'luna' || (B.lnN || 0) >= 3 || !B.small[0]) return; if ((B.lnT = (B.lnT || 0) + dt) < 8) return; B.lnT = 0; B.lnN = (B.lnN || 0) + 1; B.small.push({s: B.small[0].s, ready: true, cd: 0, i: -1, small: true}); spark(B.p.x, B.p.y - .7, 10, '#fff3c8', 6); se('heal'); B.trN = (B.trN || 0) + 1; } /* ルナ: 8秒ごとに月の小玉が1つ増える（3つまで） */
 /* 爆弾の補充（2026-12-27 爆弾ビルド。数字は仮）: 倒した数・コンボ30・時間で1つずつ。1回の戦闘で3つまで（ゴーグルは5つ）。持てる数の上限は「最初の数+2」 */
 function bombGain(why){if(B.labUnlimitedBombs)return; const gog = B.P.trait === 'goggle', need = Math.round((gog ? 12 : 20) * (B.P.fuse ? .6 : 1)); if (why === 'kill') { if ((B.bgK = (B.bgK || 0) + 1) < need) return; B.bgK = 0; }

@@ -362,7 +362,7 @@ const ARTS = {
 const POTIONS = {
   heal:    {name:'回復の薬', drink:'HPを30%回復',              thr:'着弾点に回復の泉を5秒間作る'},
   power:   {name:'力の薬',   drink:'15秒間、玉の威力 +60%',       thr:'着弾点で範囲爆発'},
-  haste:   {name:'速さの薬', drink:'15秒間、移動速度・玉の速度 +35%', thr:'着弾範囲の敵を減速'},
+  haste:   {name:'速さの薬', drink:'15秒間、移動速度 +35%・発射する丸い玉の速度 +30%', thr:'着弾範囲の敵を減速'},
   ice:     {name:'氷の薬',   drink:'8秒間、被ダメージ50%軽減', thr:'着弾範囲の敵を凍結'},
   poison:  {name:'毒の薬',   drink:'HP -12',          thr:'着弾点に毒霧を残す'},
   thunder: {name:'雷の薬',   drink:'10秒間、命中ごとに電撃',    thr:'着弾点から周囲の敵に電撃が連鎖'},
@@ -392,7 +392,7 @@ const ITEMS = {
   chain:   {kind:'battle', grp:'戦闘アイテム', name:'重りの鎖',     desc:'ボス・エリートを3秒間拘束'},
   seal:    {kind:'battle', grp:'戦闘アイテム', name:'封じの呪符',   desc:'8秒間、ボス・エリートのギミックを封じる'},
   scope:   {kind:'battle', grp:'戦闘アイテム', name:'ねらいの眼鏡', desc:'10秒間、通常なら会心にならない命中も50%で会心'},
-  quick:   {kind:'battle', grp:'戦闘アイテム', name:'つばめの羽',   desc:'10秒間、玉の帰還・発射が速くなる'},
+  quick:   {kind:'battle', grp:'戦闘アイテム', name:'つばめの羽',   desc:'10秒間、発射から1秒を過ぎた丸い玉を早く帰還させる'},
   stars:   {kind:'battle', grp:'戦闘アイテム', name:'星の砂',       desc:'画面内の敵へ合計12個の星を降らせる'},
   decoy:   {kind:'battle', grp:'戦闘アイテム', name:'身代わり人形', desc:'設置した人形に8秒間、敵弾を誘導'},
   feather: {kind:'passive', grp:'戦闘アイテム', name:'よみがえりの羽', desc:'所持中に力尽きると最大HP30%で復活（1回限り、使用後消滅）'},
@@ -931,12 +931,12 @@ for (const e of EVENTS) if (['stone', 'shrine', 'fountain', 'altar', 'bonealtar'
 for (const l of Object.values(ELITE_C)) for (const e of l) e.img = 'el_' + e.id; // コースのエリートの専用の絵
 /* 遊べるキャラ（2026-12-27 絵: ti-yo）。名前と能力は仮。今は「最初の玉の選択肢に、その子の玉が必ず入る」だけ（春さんが決めるまで） */
 const CHARS = [
-  {id: '',       name: 'リタ', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ'},
+  {id: '',       name: 'リタ', ball: null,     bomb: 'starf',    col: '#4a6fc4', tr: '10コンボごとに小玉を3つ放つ。発動は1.2秒に1回まで'},
   {id: 'yuki',   name: 'スニェルヴュル', ball: 'ice',    bomb: 'ice',      col: '#8cc4f0', tr: '氷の玉で一定確率で凍結。凍結すると周囲も短時間凍る'},
   {id: 'kinoko', name: 'ンバルカ',     ball: 'poison', bomb: 'poison',   col: '#d9473a', tr: '毒状態の敵を倒すと、胞子で周囲の敵にも毒を広げる'},
   {id: 'goggle', name: 'ポッポ',   ball: 'bomb',   bomb: 'firework', col: '#f07a2a', tr: '爆発が命中すると、一定確率で小さな追加爆発'},
   {id: 'neko',   name: 'ネロ', fullName:'ネロ・アルフォンス・ミュスカ・バルタザール・フォン・ノクス・デ・ラ・シャトル', ball: 'blade',  bomb: 'stitch',   col: '#6a5470', tr: 'ジャスト回避時、影が近くの敵を3回斬る'},
-  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '壁を壊すとHPが2回復し、種の小玉が生まれる。壁からアイテムが出やすくなる'},
+  {id: 'mocha',  name: 'モカ',       ball: 'seed',   bomb: 'root',     col: '#8a5a3a', tr: '壁を壊すとHPが2回復し、近くの敵へ種の小玉を放つ。回復は1戦最大20。壁からアイテムが出やすくなる'},
   {id: 'hoshi',  name: 'エシュレン',       ball: 'star',   bomb: 'meteor',   col: '#9a5cc0', tr: '会心時、小さな星が別の敵に降る'},
   {id: 'luna',   name: 'イシュメル',       ball: 'moon',   bomb: 'sand',     col: '#d8d2c8', tr: '戦闘中8秒ごとに月の小玉 +1（最大3）'},
   {id: 'curse',  name: 'ネスヴォル',   ball: null,     bomb: 'seal',     col: '#5a3a6a', tr: 'HP・攻撃力は低め。カース・ヘックスの代償を恩恵に変え、合計所持数に応じて攻撃力上昇（最大5つ）', tmp: true},
