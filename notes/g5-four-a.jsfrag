@@ -4,7 +4,7 @@ function g5FourAData(){return B.g5FourAData||(B.g5FourAData={wells:[],paths:[],d
 function g5FourAReset(){if(B)B.g5FourAData=null;}
 function g5FourAEnemy(e){return e&&!e.dead&&!e.under&&!e.peace&&!(e.gone>B.t)&&e.hp>0;}
 function g5FourADanger(q){return q&&!q.dead&&!q.orb&&!q.boss&&!q.unblockable;}
-function g5FourAId(s){return s.newE84?84:s.newE83?83:s.newE82?82:s.newE76?76:s.newE75?75:s.newE74?74:s.newE73?73:72;}
+const G5_FOUR_A_IDS=[72,73,74,75,76,82,83,84];
 function g5FourASeal(e){
  if(!g5FourAEnemy(e)||e.g5LabSeal>B.t)return;
  const dur=e.big?.35:.85;e.g5LabSeal=B.t+(e.big?4:2.4);e.mute=Math.max(e.mute||0,B.t+dur);e.cd=Math.max(e.cd||0,dur+.05);
@@ -21,23 +21,29 @@ function g5FourAHitSegment(s,ax,ay,bx,by,w,d,seen,max,seal=false){
  }
 }
 function g5FourA(ev,c){
- const {s,o,state:z,bank:b,e,x,y,a,d,q}=c;
- if(!s||!z||!b||!(s.newE72||s.newE73||s.newE74||s.newE75||s.newE76||s.newE82||s.newE83||s.newE84))return;
- const id=g5FourAId(s),power=Math.max(0,s.dmg||0),P=g5FourAData();
+ const {s,state,bank}=c;if(!s||!state||!bank)return;
+ for(const id of G5_FOUR_A_IDS)if(s['newE'+id]){
+  const z=(state.g5FourA||(state.g5FourA={}))[id]||((state.g5FourA)[id]={});
+  const b=(bank.g5FourA||(bank.g5FourA={}))[id]||((bank.g5FourA)[id]={});
+  g5FourAOne(id,ev,c,z,b);
+ }
+}
+function g5FourAOne(id,ev,c,z,b){
+ const {s,o,e,x,y,a,d,q}=c,power=Math.max(0,s.dmg||0),P=g5FourAData();
  // Time reversal and labyrinth: first contact anchors a well, which records
  // sampled real hostile-shot trajectories. No empty-well dummy counterfire.
- if((s.newE72||s.newE84)&&ev==='hit'&&d>0&&!z.reverseWell){
+ if((id===72||id===84)&&ev==='hit'&&d>0&&!z.reverseWell){
   z.reverseWell=true;
-  if(P.wells.length<3)P.wells.push({s,o,x,y,r:2.6,until:B.t+1.85,tracks:new Map(),captured:[],next:B.t});
+  if(P.wells.length<3)P.wells.push({id,s,o,x,y,r:2.6,until:B.t+1.85,tracks:new Map(),captured:[],next:B.t});
  }
  // Heat builds only on actual critical damage, per-cast cooldown prevents
  // a multi-target beam from instantly filling the furnace on every tick.
- if((s.newE73||s.newE83)&&ev==='hit'&&d>0&&c.crit&&!(b.flareNext>B.t)){
+ if((id===73||id===83)&&ev==='hit'&&d>0&&c.crit&&!(b.flareNext>B.t)){
   b.flareNext=B.t+.16;b.flareHeat=Math.min(3,(b.flareHeat||0)+1);
   g4Visual('ring',s,x,y,.4+b.flareHeat*.16,.28,{col:'#ffca76'});
   if(b.flareHeat>=3&&!(b.flareRelease>B.t)){
    b.flareHeat=0;b.flareRelease=B.t+1.2;const dir=Number.isFinite(a)?a:0;
-   if(s.newE83){
+   if(id===83){
     // A real curved ray: polygonal arc with clipped segments; sweeps
     // toward a nearby live target, bends incrementally rather than teleport.
     const target=B.en.filter(t=>g5FourAEnemy(t)&&t!==e&&los(x,y,t.x,t.y)).sort((u,v)=>hyp(u.x-x,u.y-y)-hyp(v.x-x,v.y-y))[0];
@@ -57,7 +63,7 @@ function g5FourA(ev,c){
  }
  // Aurora canopy: genuine orbital defense nodes cancel visible hostile shots;
  // every actual block adds charge, with a capped area counterattack.
- if(s.newE74){
+ if(id===74){
   if(ev==='cast'&&P.domes.length<4){
    const dome={s,o,until:B.t+3.1,angle:0,blocks:0,next:B.t,nodes:[]};P.domes.push(dome);g4Sig(id,B.p.x,B.p.y);
   }
@@ -68,12 +74,12 @@ function g5FourA(ev,c){
  }
  // Three weather phases, independent of equipped shape. Tornado follows
  // original moving form, while a reverse-color projectile follows its body.
- if(s.newE75&&ev==='cast'&&P.weather.length<4){
+ if(id===75&&ev==='cast'&&P.weather.length<4){
   P.weather.push({s,o,x,y,a,born:B.t,until:B.t+2.7,phase:-1,next:B.t,seen:new Set()});
  }
  // Lunar scythe: actual contact yields a single pull and crossing slash, with
  // geometry clipped to floor. Explicit cap per cast/source.
- if(s.newE76&&ev==='hit'&&d>0&&(z.scytheN||0)<2&&!(b.scytheNext>B.t)){
+ if(id===76&&ev==='hit'&&d>0&&(z.scytheN||0)<2&&!(b.scytheNext>B.t)){
   z.scytheN=(z.scytheN||0)+1;b.scytheNext=B.t+.42;
   const dir=(Number.isFinite(a)?a:0)+Math.PI/2;
   for(const t of g4Targets(x,y,2.1,6)){if(t.big)continue;const dist=hyp(x-t.x,y-t.y);if(dist>.2)move(t,(x-t.x)/dist*.48,(y-t.y)/dist*.48,t.br);}
@@ -87,7 +93,7 @@ function g5FourA(ev,c){
  }
  // Golden thunder hammer: six distinct positive hits (one per target per cast, at most four
  // charge units per cast). One discharge, all currently live enemies.
- if(s.newE82&&ev==='hit'&&d>0&&e){
+ if(id===82&&ev==='hit'&&d>0&&e){
   const seen=z.skyTargets||(z.skyTargets=new Set());
   if(!seen.has(e)&&seen.size<4){seen.add(e);b.skyCharge=Math.min(6,(b.skyCharge||0)+1);g4Visual('ring',s,x,y,.42,.25,{col:'#ffe298'});}
   if(b.skyCharge>=6&&!(b.skyRelease>B.t)){
@@ -112,10 +118,10 @@ function g5FourATick(dt){
   if(B.t>=w.until||w.captured.length>=5){
    w.dead=true;
    for(const record of w.captured){if(P.paths.length>=15)break;
-    const pts=record.slice().reverse();if(pts.length<2)continue;if(w.s.newE84)pts.push(...record.slice(1));
-    P.paths.push({s:w.s,pts,idx:1,x:pts[0][0],y:pts[0][1],draw:[],got:new Set(),until:B.t+1.6});
+    const pts=record.slice().reverse();if(pts.length<2)continue;if(w.id===84)pts.push(...record.slice(1));
+    P.paths.push({id:w.id,s:w.s,pts,idx:1,x:pts[0][0],y:pts[0][1],draw:[],got:new Set(),until:B.t+1.6});
    }
-   if(w.captured.length){g4Sig(g5FourAId(w.s),w.x,w.y);g4Count(g5FourAId(w.s));}continue;
+   if(w.captured.length){g4Sig(w.id,w.x,w.y);g4Count(w.id);}continue;
   }
   for(const q of B.eb){
    if(w.captured.length>=5||!g5FourADanger(q)||!los(w.x,w.y,q.x,q.y))continue;
@@ -136,7 +142,7 @@ function g5FourATick(dt){
    if(r<.001){f.idx++;continue;}
    const n=Math.min(r,budget),nx=f.x+dx/r*n,ny=f.y+dy/r*n;
    if(!los(f.x,f.y,nx,ny)||solid(nx,ny)){f.dead=true;break;}
-   g5FourAHitSegment(f.s,f.x,f.y,nx,ny,.24,f.s.dmg*(f.s.newE84?.65:.78),f.got,5,!!f.s.newE84);
+   g5FourAHitSegment(f.s,f.x,f.y,nx,ny,.24,f.s.dmg*(f.id===84?.65:.78),f.got,5,f.id===84);
    f.draw.push([f.x,f.y,nx,ny]);if(f.draw.length>12)f.draw.shift();
    f.x=nx;f.y=ny;budget-=n;if(n>=r-.001)f.idx++;
   }
