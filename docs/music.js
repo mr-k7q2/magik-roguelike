@@ -767,15 +767,15 @@
   const LOOK = .35; /* 何秒先まで音を予約するか。タイトルの動きが重いスマホでも間に合うように（.15 → .35） */
   function start(id){
     const A = window.SFX && SFX.ctx ? SFX.ctx() : null, S = SONG[id] && floorOf(SONG[id]); if (!A || !S) return; ac = A; const key = id + (MUS.form||S.ow ? '@' + (MUS.floor || 1) : '');
-    if (cur === key && timer) return; stop(true); if(id==='clear')rate=rateT=1;
+    if (cur === key && timer) return; stopSynth(true); if(id==='clear')rate=rateT=1;
     const G = graph(ac, ac.destination, S.step), K = kit(ac, G), m = G.m; master = m; m.gain.setValueAtTime(0, ac.currentTime); m.gain.linearRampToValueAtTime(vol * .32 * (S.gain || 1), ac.currentTime + (S.once ? .05 : 1.2)); gain = S.gain || 1;
-    cur = key; MUS.cur = id; if (MUS.heard) MUS.heard(id); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false; clk = {t0: next, step: S.step};
-    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + LOOK){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stop(true); };
+    cur = key; MUS.cur = id; if (MUS.heard) MUS.heard(id,MUS.floor); const c = cursor(S), R = rng(7); let next = ac.currentTime + .08, done = false; clk = {t0: next, step: S.step};
+    const tick = () => { if (!ac || master !== m) return; while (!done && next < ac.currentTime + LOOK){ done = stepOnce(S, K, c, next, R, heat); rate += (rateT - rate) * .02; next += S.step / rate; } /* rate: 体力が減ると少し速くなる */ if (done && ac.currentTime > next + 3) stopSynth(true); };
     tick(); timer = setInterval(tick, 25);
   }
-  function stop(now){
+  function stopSynth(now){
     if (timer) clearInterval(timer); timer = null; if (master && ac){ const m = master; m.gain.cancelScheduledValues(ac.currentTime); m.gain.setValueAtTime(m.gain.value, ac.currentTime); m.gain.linearRampToValueAtTime(0, ac.currentTime + (now ? .05 : .8)); setTimeout(() => m.disconnect(), now ? 100 : 900); }
-    master = null; cur = null; MUS.cur = null;
+    master = null; cur = null; clk = null; MUS.cur = null;
   }
   // 確かめ用: 曲を音のデータにする。hf(秒) でコンボの層を時間で変えられる
   async function render(id, sec, hf, from = 0){
@@ -794,8 +794,77 @@
   const lv = n => n >= 300 ? 3 : n >= 200 ? 2 : n >= 100 ? 1 : 0;
   /* 3層それぞれの曲名（ti-yo 案・図鑑に出す候補）。同じ主題が層ごとに変わる */
   const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊'],battle_overworld:['境界の発芽','骨は森を夢見る','あらゆるものの臨界']};
-  const MUS = {clearMarks:CLEAR_MARKS,owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1, titles: TITLES, ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); }, on: true, cur: null, songs: Object.keys(SONG), names: Object.fromEntries(Object.entries(SONG).map(([k, s]) => [k, s.name])),
-    play(id){ if (MUS.on) start(id); else stop(); }, stop: () => stop(false), render, trace, heat(n){ heat = lv(n); }, level: () => heat,
-    vol(v){ vol = v; if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); }, playing: () => !!timer, step: () => (clk ? clk.step : null), pos: () => (timer && clk && ac && ac.state === 'running' ? Math.max(0, (ac.currentTime - clk.t0) / clk.step) : null)}; /* 曲の時計（16分音符の数）: タイトルの絵を拍に合わせる */
+  const BASE_NAMES=Object.fromEntries(Object.entries(SONG).map(([k,s])=>[k,s.name]));
+  const R=()=>window.RECORDEDBGM;
+  let recordedRequest=null, transportGeneration=0, musicOn=true;
+  // All routing passes through one transport. Synth is heard while a master decodes;
+  // when the actual recorded source is running it replaces, rather than layers over, it.
+  const clampFloor=n=>Math.max(1,Math.min(3,Math.floor(+n||1)));
+  const oldRoute=(co,layer,node)=>{
+    const id=node==='elite'&&co!=='overworld'?'elite':(node==='boss'?'boss_':'battle_')+co;
+    return {id,floor:clampFloor(layer),fallback:id,recorded:false};
+  };
+  function legacy(id,floor){
+    if(typeof id==='string'&&id.startsWith('elite_'))return id==='elite_overworld'?'battle_overworld':'elite';
+    if(id==='battle_overworld'&&floor===4)return 'boss_overworld';
+    return id;
+  }
+  function fallback(id,floor){
+    const selected=MUS.floor;
+    MUS.floor=clampFloor(floor);
+    try{start(id);}finally{MUS.floor=selected;}
+  }
+  function stop(now=false){
+    transportGeneration++;recordedRequest=null;
+    // Mute is immediate. Scene changes retain the old synth's original fade.
+    R()?.stop?.(now||!musicOn);stopSynth(now||!musicOn);
+  }
+  function play(id,{floor=MUS.floor,fallbackId=legacy(id,floor)}={}){
+    if(!musicOn){stop(true);return;}
+    if(typeof id!=='string')return;
+    const r=R(), key=r?.keyFor(id,floor);
+    if(r?.resolve(id,floor)){
+      if(recordedRequest?.key===key&&(r.active===key||r.pending===key))return;
+      const token=++transportGeneration;
+      recordedRequest={key,token,id,floor,fallbackId};
+      // Do not let a synth from a different scene survive while loading a recording.
+      // If the loader succeeds the ready callback fades this temporary fallback.
+      fallback(fallbackId,floor);
+      const valid=()=>recordedRequest?.token===token&&token===transportGeneration&&musicOn&&r.enabled;
+      const accepted=r.play(id,floor,{
+        onReady:()=>{if(!valid())return;stopSynth(true);MUS.cur=id;MUS.heard?.(id,floor);},
+        onFail:()=>{if(!valid())return;recordedRequest=null;fallback(fallbackId,floor);}
+      });
+      if(!accepted&&valid()){recordedRequest=null;fallback(fallbackId,floor);}
+      return;
+    }
+    transportGeneration++;recordedRequest=null;r?.stop?.(false);fallback(fallbackId,floor);
+  }
+  const availableKeys=()=>R()?.enabled?R().keys():[];
+  function names(){
+    const out={...BASE_NAMES};
+    for(const k of availableKeys())if(k.startsWith('elite_'))out[k]=R().entry(k).name;
+    return out;
+  }
+  function titles(){
+    const out={...TITLES};
+    for(const k of availableKeys()){
+      const [id,layer]=k.split('@');if(!layer)continue;
+      if(!out[id]||out[id]===TITLES[id])out[id]=[...(TITLES[id]||[])];
+      out[id][+layer-1]=R().entry(k).name;
+    }
+    return out;
+  }
+  const MUS = {clearMarks:CLEAR_MARKS,owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1,
+    get titles(){return titles();},get songs(){return Object.keys(names());},get names(){return names();},
+    ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); },
+    get on(){return musicOn;},set on(v){musicOn=!!v;if(!musicOn)stop(true);},cur:null,
+    setRecorded(v){const r=R();if(!r)return;const before=r.enabled;r.enabled=!!v;if(before&&!r.enabled){const old=recordedRequest;transportGeneration++;recordedRequest=null;if(old&&musicOn)fallback(old.fallbackId,old.floor);}},get recordedEnabled(){return !!R()?.enabled;},
+    playBattle(course,layer,node){const route=R()?.route(course,layer,node)||oldRoute(course,layer,node);MUS.floor=route.floor;play(route.id,{floor:route.floor,fallbackId:route.fallback});},
+    play,stop:()=>stop(false),pause:()=>R()?.pause(),resume:()=>R()?.resume(),
+    render, trace, heat(n){ heat = lv(n); }, level: () => heat,
+    vol(v){ vol = v; R()?.setVol(v); if (master && ac) master.gain.setTargetAtTime(v * .32 * gain, ac.currentTime, .05); },
+    playing: () => !!(timer||R()?.active), step: () => R()?.active ? (R().clock()?.step??null) : (clk ? clk.step : null),
+    pos: () => R()?.active ? (R().clock()?.pos??null) : (timer && clk && ac && ac.state === 'running' ? Math.max(0, (ac.currentTime - clk.t0) / clk.step) : null)}; /* 曲の時計（16分音符の数）: タイトルの絵を拍に合わせる */
   window.MUS = MUS;
 })();
