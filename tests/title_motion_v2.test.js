@@ -62,7 +62,6 @@ function setup(soft=false){
 }
 function tick(t){now=t;const f=nextRaf;nextRaf=null;if(f)f(now);runTimers();}
 function advance(a,b,step=16,onFrame=()=>{}){for(let t=a;t<=b;t+=step){tick(t);onFrame(t);}}
-function timingBeforeCatch(el,start,t){return t-start<R.broomArrival(R.GROUPS[0]);}
 function visible(el){const im=el.querySelector('img');return el.classList.contains('windy')?!!el.children.find(x=>x.className==='wind')?.draws.length:!!im.naturalWidth;}
 (async()=>{
  // No forgotten/placeholder files and no reuse of old cached title paths.
@@ -101,68 +100,53 @@ function visible(el){const im=el.querySelector('img');return el.classList.contai
  assert.equal(R.GROUPS[0].broomReach,R.GROUPS[0].poses.find(([,n])=>n==='hero_title_ground_catch')[0]);
  assert.equal(R.broomArrival(R.GROUPS[0]),350+(770-350)*2/3);
  console.log('OK 主人公の穏やかな3コマを固定アンカーで描画、他の2組は8コマの風を維持（画素変形なし）');
- const midSeen=box.children.map(()=>new Set());
- let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now, poses=box.children.map(()=>[]), cams=[], flashes=[],heroXs=[],heroTilts=[];let separate=false, merged=false,approach=false,waited=false,reached=false;
- advance(base+16,base+1952,16,()=>{
-   box.children.forEach((e,i)=>{assert.ok(visible(e),'empty '+e.dataset.g);const ps=poses[i];if(ps.at(-1)!==e.dataset.pose)ps.push(e.dataset.pose);if(e.dataset.frame?.includes("inbetween/"))midSeen[i].add(e.dataset.frame);});
-   const hero=box.children[0], broom=hero.children.some(x=>x.className==='broom');
-   if(timingBeforeCatch(hero,base,now)) assert(!hero.classList.contains('launched'),'hero cannot launch before grounded catch');
-   if(hero.classList.contains('launched')){assert(R.hasCaughtBroom({pose:hero.dataset.pose,frame:hero.dataset.frame}),'hero never launches before grasp');heroXs.push(parseFloat(hero.style.left));heroTilts.push(+hero.style.transform.match(/rotate\(([^)]+)deg\)/)[1]);}
-   if(broom){separate=true;const br=hero.children.find(x=>x.className==='broom');if(parseFloat(br.style.left)<-hero.offsetLeft)approach=true;}
-   if(box.children[1].classList.contains('launched')&&box.children[2].classList.contains('launched')&&!hero.classList.contains('launched'))waited=true;
-   if(R.hasCaughtBroom({pose:hero.dataset.pose,frame:hero.dataset.frame})){assert.equal(broom,false,'duplicate broom');merged=true;}else if(hero.dataset.pose==='hero_title_ground_reach'){assert(broom,'separate broom must approach open hand during reach');reached=true;}
-   cams.push(+sc.style['--cam']||1);flashes.push(+(flash?.style.opacity||0));
+ // Start now preserves the waiting silhouettes, size, floor anchors and actual wind.
+ for(const e of box.children)assert.deepEqual(Object.keys(e._pre),[R.GROUPS.find(q=>q.id===e.dataset.g).wait]);
+ const positions=box.children.map(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight,e.querySelector('img').src]);
+ const oldDraws=box.children.map(e=>e.children.find(x=>x.className==='wind').draws.length);
+ let done=0;R.enter(()=>done++);R.enter(()=>done+=100);const base=now,flashes=[];
+ advance(base+16,base+432,16,()=>{
+   box.children.forEach((e,i)=>{
+     assert.ok(visible(e),'empty '+e.dataset.g);assert.equal(e.dataset.pose,R.GROUPS[i].wait);
+     assert(!e.classList.contains('launched'));assert(!e.children.some(x=>x.className==='broom'));
+     assert.deepEqual([e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight,e.querySelector('img').src],positions[i]);
+     assert.equal(e.style.left,undefined);assert.equal(e.style.top,undefined);assert.equal(e.style.transform,undefined);assert.equal(e.style.opacity,undefined);
+   });
+   assert(!box.classList.contains('diving'));
+   assert.equal(sc.style['--cam'],undefined);assert.equal(sc.style['--rush'],undefined);assert.equal(sc.style['--suck'],undefined);
+   flashes.push(+(flash?.style.opacity||0));
  });
- for(let i=0;i<3;i++)assert.deepEqual(poses[i],[R.GROUPS[i].wait,...R.GROUPS[i].poses.map(([,n])=>n)]);
- for(let i=0;i<3;i++)assert.equal(midSeen[i].size,R.GROUPS[i].poses.length*2,JSON.stringify([...midSeen[i]]));
- assert.ok(separate&&merged&&approach&&waited&&reached);assert.equal(done,1);
- assert(heroXs.length>45&&heroXs.every((v,i)=>!i||v>=heroXs[i-1]-1e-7),'hero must not recoil left during the flight');
- assert(heroTilts.every(x=>Math.abs(x)<=3.5+1e-9),'hero no excessive rotations');assert.deepEqual(sounds.filter(x=>x[0]==='gateStep').map(x=>x[1]),[3,6,0]);assert.equal(sounds.filter(x=>x[0]==='gateLift').length,1);
- assert.ok(sounds.find(x=>x[0]==='gateFinal')[2]>sounds.filter(x=>x[0]==='gateStep').at(-1)[2]);
- assert.ok(cams.every((v,i)=>v<=2.25&&(!i||v>=cams[i-1])));assert.equal(cams.at(-1),2.25);
+ assert.equal(done,1);assert.ok(box.children.some((e,i)=>e.children.find(x=>x.className==='wind').draws.length>oldDraws[i]));
  assert.ok(flashes.every((v,i)=>!i||v>=flashes[i-1]));assert.equal(flashes.at(-1),1);
- console.log('OK 全ての姿を順に表示、箒は一重、二重タップ防止、鏡への連続ズーム2.25倍、光は単調増加、組ごとのSE、1.95秒で入場');
- // Callback deliberately leaves title connected. Its original wait pose and wind must recover.
- tick(base+2368);assert.equal(R.state.go,false);assert.ok(box.children.every((e,i)=>e.dataset.pose===R.GROUPS[i].wait&&e.classList.contains('windy')));
- console.log('OK タイトルが残った場合も元の絵と風に復帰');
- // Slow decode: if a frame isn't ready, keep the previous ready pose rather than
- // blank out, and never turn back to a stale image after its scheduled time.
- let resolve;const p=new Promise(ok=>resolve=ok);readyLater.set('c_pair_turn',{p});
- const slow=setup();await Promise.resolve();advance(16,1200);R.enter(()=>{});const b=now;
- advance(b+16,b+450,16,()=>{assert.ok(slow.box.children.every(visible));});
- assert.equal(slow.box.children[1].dataset.pose,'c_pair_rise');
- tick(b+510);assert.equal(slow.box.children[1].dataset.pose,'c_pair_push');resolve();await Promise.resolve();tick(b+610);assert.equal(slow.box.children[1].dataset.pose,'c_pair_leap');
- readyLater.clear();console.log('OK デコード遅延で無表示にならず、遅れて届いた古い姿を出さない');
- // Slow catch art: the approaching broom remains in the reaching hand until
- // a baked-in broom sprite is actually decoded, even after arrival time.
- let resolveCatch;const waitCatch=new Promise(ok=>resolveCatch=ok);readyLater.set('hero_title_ground_catch',{p:waitCatch});
- const slowCatch=setup();await Promise.resolve();advance(16,1200);R.enter(()=>{});const c0=now,g=R.GROUPS[0];
- advance(c0+16,c0+900,16);
- const h=slowCatch.box.children[0], loose=h.children.find(x=>x.className==='broom');
- assert(loose,'catch loading must not hide separate broom');
- assert(h.dataset.pose==='hero_title_ground_reach');assert.equal(R.hasCaughtBroom({pose:h.dataset.pose,frame:h.dataset.frame}),false);
- const target=R.broomPoint(g,R.broomArrival(g),1,100);
- assert.equal(target.u,1);assert(Math.abs(target.x-g.broomTarget.x)<1e-8);assert.equal(target.w,g.broomTarget.w);assert.equal(target.y,g.broomTarget.y);assert.equal(target.tilt,g.broomTarget.tilt);
- resolveCatch();await Promise.resolve();tick(c0+920);
- assert(R.hasCaughtBroom({pose:h.dataset.pose,frame:h.dataset.frame}));assert(!h.children.some(x=>x.className==='broom'));
- readyLater.clear();
- console.log('OK 箒キャッチの読み込み遅延時も飛来箒を保持、握った画に切り替わったフレームだけで消す');
- // Real page replacement: the old canvas disconnects while the cover is fully opaque.
+ assert(!sounds.some(x=>['gateLift','gateStep','gateFinal'].includes(x[0])));
+ console.log('OK 地上の全員・位置・風を維持し、鏡への飛行/箒/ズーム/門SEなし。均一フェード、二重タップ防止');
+ // Callback deliberately leaves title connected: layout resumes without reloading or moving the cast.
+ advance(base+448,base+896,16);assert.equal(R.state.go,false);assert.ok(box.children.every((e,i)=>e.dataset.pose===R.GROUPS[i].wait&&e.classList.contains('windy')));assert.equal(done,1);
+ // Slow wind decode during the transition retains the grounded still, then starts at frame zero.
+ let resolve;const p=new Promise(ok=>resolve=ok);readyLater.set('c_pair_wait_wind_sheet',{p});
+ const slow=setup();await Promise.resolve();advance(16,320);const pair=slow.box.children[1];assert(!pair.classList.contains('windy'));
+ R.enter(()=>{});const atSlow=now;advance(atSlow+16,atSlow+144,16,()=>assert.ok(slow.box.children.every(visible)));
+ resolve();await Promise.resolve();tick(atSlow+160);assert.equal(pair.children.find(x=>x.className==='wind').dataset.frame,'0');assert.equal(pair.dataset.pose,'c_pair_wait');readyLater.clear();
+ // Real page replacement: old canvas disconnects while the neutral cover is fully opaque.
  const landing=setup();await Promise.resolve();advance(16,416);let landed=0;
  R.enter(()=>{assert.equal(flash?.style.opacity,'1');landing.cv.isConnected=false;landed++;});
- const at=now;advance(at+16,at+1968);assert.equal(landed,1);assert.equal(flash?.style.opacity,'1');
- tick(at+2020);assert.equal(flash?.style.opacity,'0');assert.match(flash?.style.transition,/\.56s/);
- tick(at+2612);assert.equal(flash,null);assert.equal(landed,1);
- // Throttled background/repaint path: fallback must cover before callback, and only once.
+ const at=now;advance(at+16,at+432);assert.equal(landed,1);assert.equal(flash?.style.opacity,'1');
+ tick(at+480);assert.equal(flash?.style.opacity,'0');assert.match(flash?.style.transition,/\.32s/);
+ tick(at+832);assert.equal(flash,null);assert.equal(landed,1);
+ // Throttled background/repaint path: fallback covers before callback, once only.
  const slowLanding=setup();await Promise.resolve();advance(16,320);let skipped=0;
  R.enter(()=>{assert.equal(flash?.style.opacity,'1');slowLanding.cv.isConnected=false;skipped++;});
- now=2600;runTimers();now=2616;runTimers();assert.equal(skipped,1);
- now=2670;runTimers();assert.equal(flash?.style.opacity,'0');
- now=3280;runTimers();assert.equal(flash,null);assert.equal(skipped,1);
- console.log('OK 鏡の光で覆った状態で画面を交換、短い連続フェード、描画停止時のフォールバックも一度だけ');
- const reduced=setup(true);await Promise.resolve();advance(16,400);
- assert.ok(reduced.box.children.every(el=>!el.children.some(x=>x.className==='wind')));
- let short=0;R.enter(()=>short++);advance(416,752);assert.equal(short,1);assert.deepEqual(sounds.map(x=>x[0]),['gateLift','gateFinal']);
- console.log('OK 動きを減らす設定は描き下ろし風・飛び込みを停止、0.35秒');
+ now=1200;runTimers();now=1216;runTimers();assert.equal(skipped,1);
+ now=1250;runTimers();assert.equal(flash?.style.opacity,'0');
+ now=1610;runTimers();assert.equal(flash,null);assert.equal(skipped,1);
+ console.log('OK 画面交換中も均一色で覆い、短いフェードで開く。描画停止時のフォールバックは一度だけ');
+ const reduced=setup(true);await Promise.resolve();advance(16,400);assert.ok(reduced.box.children.every(el=>!el.children.some(x=>x.className==='wind')));
+ let short=0;R.enter(()=>short++);advance(416,544);assert.equal(short,1);assert.equal(flash,null);assert(!sounds.some(x=>['gateLift','gateStep','gateFinal'].includes(x[0])));
+ console.log('OK 動きを減らす設定は風の静止・120msの切替、門SEなし');
+ // Swappable future asset accepts the existing anchor and never changes geometry.
+ const vm=require('node:vm'),code=fs.readFileSync(require.resolve('../docs/ritual.js'),'utf8'),ctx={window:{D:{ASSET_REVISIONS:{title_nevra_gate:'test'}}}};vm.runInNewContext(code,ctx);
+ assert.equal(R.TITLE_GATE,'c_mirror_sacred');assert.equal(ctx.window.RIT.TITLE_GATE,'title_nevra_gate');
+ for(const q of R.GROUPS)assert.deepEqual(JSON.parse(JSON.stringify(ctx.window.RIT.geometry(390,844).groups[q.id])),R.geometry(390,844).groups[q.id]);
+ console.log('OK 新ネヴラ門の素材IDを登録すると同じ位置/倍率で切替可能');
  R.stop();
 })().catch(e=>{console.error(e);process.exitCode=1;});

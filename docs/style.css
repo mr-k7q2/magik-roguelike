@@ -292,24 +292,23 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .title.rit .logo.logoF img{display:block;width:min(48vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2));height:auto;aspect-ratio:1220/820}
 @media(orientation:landscape){.title.rit .logo.logoF img{width:min(30vw,48vh,360px)}}
 
-/* 入場のカメラ: 景色・キャラ・前景の砂ぼこりを、同じ軸（鏡の中心）で同じ倍率に寄せる */
+/* タイトルのカメラを固定する。開始時も背景・人物・砂塵の倍率は1。 */
 .title.rit .rbg{transform:none}
-.scene-c .cworld,.title.rit #rfx,.title.rit .cast,.title.rit #rfg{transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
-#wflash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;background:radial-gradient(circle at 70% 30%,#fffaf0,#fff1d6 55%,#f4dcb8)}
+.scene-c .cworld,.title.rit #rfx,.title.rit .cast,.title.rit #rfg{transform:scale(1);transform-origin:50% 50%}
+#wflash{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;background:#f3e5d1}
 @media(prefers-reduced-motion:reduce){#wflash{display:none}}
 .title.rit .cast span img.ghost{position:absolute;left:50%;bottom:0;width:auto;transform:translateX(-50%);animation:none!important;pointer-events:none}
 
 /* 鏡の光はキャラの前に（後ろにあると、床と足の間だけ明るくなって浮いて見える。春さん 2026-12-28） */
-.title.rit .clight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
+.title.rit .clight{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;transform:scale(1);transform-origin:50% 50%}
 .title.rit .clight .choly{opacity:calc(.6 + var(--pulse,0)*.12)}
 
 /* 鏡のまわりの雲の渦は、キャラより前に（2人がもやの下＝奥になる。春さん 2026-12-28「レイヤーを下に」） */
-.title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(var(--cam,1));transform-origin:var(--mx,81%) var(--my,22%)}
+.title.rit .cmist{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;opacity:.82;transform:scale(1);transform-origin:50% 50%}
 
-/* 入場: 寄るにつれて消す（チカチカしないように。2026-12-28 実機の動画で確認） */
-.title.rit .cmist{opacity:calc(.82 * var(--fade,1))}.title.rit .clight{opacity:var(--fade,1)}.title.rit #rfg{opacity:var(--fade,1)}
-#wflash{background:radial-gradient(circle at 70% 30%,#fffaf0,#fff3dc 60%,#fbe9cc)}
-.title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 寄るとき、描き直さずに絵をそのまま大きくする */
+/* 画面切替は均一な淡い紙色のフェードだけ。嵐と鏡の光は最後まで同じ位置。 */
+.title.rit .cmist{opacity:.82}.title.rit .clight,.title.rit #rfg{opacity:1}
+.title.rit .cworld,.title.rit #rfx,.title.rit .cast,.title.rit .cmist,.title.rit .clight,.title.rit #rfg{will-change:transform;backface-visibility:hidden} /* 既存の描画レイヤーは維持 */
 
 /* コースクリア: 認識している各キャラ（戦闘・選択画面と共通素材）で集合絵を組む。 */
 .victory-party{height:clamp(242px,38vh,380px);isolation:isolate;margin:2px auto 6px;width:100%;max-width:640px;border-radius:24px;background:radial-gradient(ellipse at 50% 48%,#fff9e0 0%,#ffe6a2 39%,#ecc394 75%,#d7a67d 100%);overflow:hidden;border:2px solid #e5b56f;box-shadow:inset 0 2px 18px #fff7d9,0 4px 0 #b48655}
@@ -976,3 +975,12 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .abyss-legend-danger{display:block;color:#802941;font-size:10px;font-weight:900}
 .abyss-intro{line-height:1.55}
 .abyss-prize{border-color:#a477a6}
+
+/* 非対称の空の裂け目には、旧鏡の円形の渦や後光を重ねない。
+   遠近の雲・砂塵・既存の人物アンカーは共通のまま。 */
+.title.rit.title-nevra-rift .cswirl,.title.rit.title-nevra-rift .choly::before{display:none}
+.title.rit.title-nevra-rift .choly{opacity:.26}
+@keyframes skyRiftIn{from{opacity:0}to{opacity:1}}
+.title.rit.scene-ground.title-nevra-rift .cgate{animation:skyRiftIn 1.2s ease-out both}
+.title.rit.scene-ground.title-nevra-rift.c-soft .cgate{animation:none!important}
+@media(prefers-reduced-motion:reduce){.title.rit.scene-ground.title-nevra-rift .cgate{animation:none!important}}
