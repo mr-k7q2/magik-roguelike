@@ -43,8 +43,23 @@ async function init(co,layer,kind,hard=false){
  // A second living caster cannot start a concurrent pulse, and stopping the caster during preview cancels it.
  {const [B,e]=await init('space',1,'battle');const other=Bt.addEnemy('shot',7.5,5.5);other.wvC=0;other.born=3;other.cd=1e6;other.spd=0;advance(30);assert.equal(B.rw.length,1);assert.equal(B.rw[0].owner,e);e.down=B.t+2;advance();assert.equal(B.rw.length,0);Bt.stop();}
  // Layer 3 and unrelated courses keep old behavior: no Space-specific pulse or spread.
- for(const [co,layer,kind] of [['space',3,'elite'],['space',3,'battle'],['volcano',1,'boss'],['forest',2,'elite'],['volcano',1,'battle']]){
+ for(const [co,layer,kind] of [['space',3,'elite'],['space',3,'battle'],['volcano',1,'boss'],['forest',3,'elite'],['volcano',1,'battle']]){
    const [B,e]=await init(co,layer,kind);advance(3);assert(!B.rw?.length);Bt.stop();
+ }
+ // Forest-only early tuning: all five locked launch vectors share the existing
+ // visible .62-second tell. Cave stays at three, first/third layers and hard retain existing rules.
+ for(const [co,layer,kind,raw] of [['forest',1,'battle',15],['forest',2,'battle',18],['forest',1,'boss',22],['forest',2,'boss',22],['forest',2,'elite',22],['cave',1,'battle',10],['cave',2,'battle',12]]){
+   const [B,e]=await init(co,layer,kind);const hp=B.hp;advance();assert(B.rw?.length===1);const w=B.rw[0];assert.equal(w.dmg,raw);assert.equal(w.v,5.8);
+   for(let i=1;i<59;i++){advance();assert(!w.live);assert.equal(B.hp,hp);}
+   advance();assert(w.live);while(w.r<4.65)advance();B.p.rollCd=0;assert(Bt.roll(0,0));while(!w.hit)advance();assert.equal(B.hp,hp);Bt.stop();
+ }
+ for(const [co,layer,count] of [['forest',1,5],['forest',2,5],['cave',1,3],['forest',3,1]]){
+   const [B,e]=await init(co,layer,'battle');e.wvC=1e6;e.cd=0;advance();assert(e.wind>0);const ang=e.entryAim;
+   if(count>1){assert(Number.isFinite(ang));assert.equal(e.wind,.62);B.p.x=6.5;advance(20);assert.equal(e.entryAim,ang);assert(!B.eb.length);Bt.draw();}
+   for(let i=0;i<50&&!B.eb.length;i++)advance();
+   assert.equal(B.eb.length,count);
+   if(count>1){const offsets=count===5?[-.64,-.32,0,.32,.64]:[-.4,0,.4];for(let j=0;j<count;j++)assert(Math.abs(Math.atan2(B.eb[j].vy,B.eb[j].vx)-ang-offsets[j])<1e-8);}
+   Bt.stop();
  }
  // Three locked launch directions are previewed for .62s and all are actual visible bullets.
  for(const [co,layer,count] of [['space',1,3],['space',2,3],['space',3,1],['volcano',1,1]]){

@@ -33,8 +33,8 @@ async function init(co,layer,hard,soft=true){
   const [B,e]=await init(co,layer,hard);const hp=B.hp;
   // Place the boss and player 6 tiles apart. This passes through the harmless ring first.
   advance();assert(B.rw?.length===1,co+' '+layer);const w=B.rw[0];
-  const sand=co==='desert'&&layer===2&&!hard, pressure=hard&&co!=='overworld';
-  assert.equal(w.x,5.5);assert.equal(w.y,5.5);assert.equal(w.v,pressure?6.6:sand?6.3:B.T.wave.v);assert.equal(w.th,.55);assert.equal(w.dmg,pressure?27:sand?23:14);if(sand)assert.equal(w.maxR,12);
+  const sand=co==='desert'&&layer===2&&!hard, pressure=hard&&co!=='overworld',forest=co==='forest'&&layer===2&&!hard;
+  assert.equal(w.x,5.5);assert.equal(w.y,5.5);assert.equal(w.v,pressure?6.6:sand?6.3:forest?5.8:B.T.wave.v);assert.equal(w.th,.55);assert.equal(w.dmg,pressure?27:sand?23:forest?22:14);if(sand)assert.equal(w.maxR,12);
   const v=w.v,ox=w.x,oy=w.y;
   // Boss movement after preview must not move the recorded source.
   e.x=4.5;e.y=4.5;

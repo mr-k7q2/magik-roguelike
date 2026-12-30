@@ -3393,9 +3393,11 @@ const spaceSpread=e=>B.co.id==='space'&&B.li<2&&e.k==='shot'&&e.d.pat==='home';
 const SPACE_SPREAD=[-.44,0,.44];
 const hardSpread=e=>!!B.hard&&B.co.id!=='overworld'&&!B.lab&&!B.rift&&!e.nr&&!e.big&&e.k==='shot'&&!spaceSpread(e);
 const HARD_FLANK=[-.67,-.335,.335,.67];
-// 森・洞窟の通常1〜2層。入口の初戦は単発のまま、中盤から3方向の構えを学ぶ。
+// 森・洞窟の通常1〜2層。入口の初戦は単発のまま、中盤は森5方向・洞窟3方向の予告を読む。
 const entrySpread=e=>!B.hard&&!B.lab&&!B.rift&&B.kind==='battle'&&!B.rare&&B.li<2&&B.row>0&&['forest','cave'].includes(B.co.id)&&!e.nr&&!e.big&&e.k==='shot'&&['single','bounce'].includes(e.d.pat);
 const ENTRY_SPREAD=[-.40,0,.40];
+const forestEntry=()=>B.co.id==='forest'&&!B.hard&&!B.lab&&!B.rift&&!B.rare&&!B.rareBoss&&B.li<2;
+const entryAngles=()=>forestEntry()?[-.64,-.32,0,.32,.64]:ENTRY_SPREAD;
 function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
   if(spaceSpread(e)&&Number.isFinite(e.spaceAim)){const ang=e.spaceAim;delete e.spaceAim;
     for(const d of SPACE_SPREAD)shoot(e.x,e.y,ang+d,2.6,d===0?{home:1.3,r:.16,l:5}:{r:.13,dmg:7,l:5});
@@ -3403,7 +3405,7 @@ function shotBy(e){ const a = toP(e) + rnd(-.08, .08), m = e.d.pat;
   }
   if(Number.isFinite(e.entryAim)){
     const ang=e.entryAim;delete e.entryAim;
-    for(const d of ENTRY_SPREAD)shoot(e.x,e.y,ang+d,m==='bounce'?3.4:3.3,d===0?{bn:m==='bounce'?2:0}:{dmg:6,bn:m==='bounce'?1:0,l:4.5});
+    for(const d of entryAngles())shoot(e.x,e.y,ang+d,m==='bounce'?3.4:3.3,d===0?{bn:m==='bounce'?2:0}:{dmg:6,bn:m==='bounce'?1:0,l:4.5});
     return;
   }
   if(hardSpread(e)&&Number.isFinite(e.hardAim)){
@@ -3495,8 +3497,8 @@ const spacePulseFight = e => B.co.id==='space'&&!e.rare&&!B.rareBoss&&((B.li===0
 // 高難度の各通常コース：一度に1体の術者だけが広い衝撃波を使用。倒す・ブレイク・回避で対処できる。
 const hardPulse=e=>!!B.hard&&B.co.id!=='overworld'&&!B.lab&&!B.rift&&!e.rare&&!B.rareBoss&&
   !spacePulseFight(e)&&((e.boss||e.big)||spacePulseNormal(e));
-// 森と洞窟の初戦以外の雑魚・第一層ボスで回避の基本を学ぶ。二、三層ボスの従来波は変更しない。
-const entryWave=e=>!B.hard&&!B.lab&&!B.rift&&!e.rare&&!B.rareBoss&&['forest','cave'].includes(B.co.id)&&((B.li===0&&e.boss)||(B.li<2&&B.row>0&&spacePulseNormal(e)));
+// 森・洞窟の初戦以外と第一層ボス。森の第二層では通常エリート・ボスにも同じ予告。三層・高難度は不変。
+const entryWave=e=>!B.hard&&!B.lab&&!B.rift&&!e.rare&&!B.rareBoss&&['forest','cave'].includes(B.co.id)&&((B.li===0&&e.boss)||(forestEntry()&&B.li===1&&(e.big||e.boss))||(B.li<2&&B.row>0&&spacePulseNormal(e)));
 // 砂漠の通常戦では射手1体だけ、短い小砂嵐を使う。撃つ間は他の射撃を休止する。
 const desertCaster=e=>!e.dead&&!e.under&&!e.big&&!e.mini&&!e.pin&&(e.k==='shot'&&!e.nr||['fan','mortar','wave','ring','homing','kite'].includes(e.nr));
 const desertMobWave=e=>B.kind==='battle'&&!B.rare&&desertCaster(e)&&B.en.find(desertCaster)===e;
@@ -3508,12 +3510,12 @@ function waveStep(e, dt){
   const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), sandMob=sand&&!e.big&&!e.boss, pressure=hardPulse(e), entry=entryWave(e), ow=owEarlyWave(e), wave=ow?{v:5.9}:entry?{v:5.8}:pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:sandMob?5.0:(B.li===0?5.7:6.3)}:B.T?.wave;
   if (!wave || (!sand&&!pressure&&!entry&&!ow&&!B.T) || (!e.boss&&!space&&!sand&&!pressure&&!entry&&!ow) || e.dead || e.down > B.t) return;
   if (e.wvW) return;
-  e.wvC = (e.wvC ?? (ow?2.5:entry?(normal?3.3:3.5):pressure?2.2:sand?(sandMob?2.5:2.0):space?3:5)) - dt*(e.apexRage?1.35:1);
+  e.wvC = (e.wvC ?? (ow?2.5:entry?(forestEntry()?(normal?2.0:2.4):(normal?3.3:3.5)):pressure?2.2:sand?(sandMob?2.5:2.0):space?3:5)) - dt*(e.apexRage?1.35:1);
   if (e.wvC <= 0 && !((space||pressure||entry)&&(e.waveClear>B.t||e.wind>0||B.rw?.some(w=>(w.space||w.pressure||w.entry)&&!w.cancel&&w.r<(w.maxR||WAVE_MAX)))) && !e.act && !e.apexGate && !(e.orbSealUntil > B.t)) {
     if(ow&&(e.wind>0||e.rs||e.waveClear>B.t||(B.rw||[]).some(w=>w.ow&&!w.cancel&&w.r<w.maxR)))return;
     if(sand&&((sandMob&&(e.wind>0||e.rs||e.waveClear>B.t))||(B.rw||[]).some(w=>w.sand&&!w.cancel&&(sandMob||!w.hit)&&w.r<w.maxR)))return;
-    e.wvC = ow?6.2:entry?7.5:pressure?(normal?4.3:5.0):sand?(sandMob?4.7:B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
-    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:ow?17:entry?(normal?(B.li===0?10:12):16):pressure?(normal?20:27):sand?(sandMob?17:23):space?(normal?16:28):e.apexRage?18:14,space,sand,sandMob,pressure,entry,ow,th:.55,maxR:ow?12:sand?(sandMob?7.8:12):WAVE_MAX,hit:false,live:false});
+    e.wvC = ow?6.2:entry?(forestEntry()?5.2:7.5):pressure?(normal?4.3:5.0):sand?(sandMob?4.7:B.li===0?4.0:3.6):rnd(6.5, 8.5) / (wave.f || 1); e.wvW = B.t + WAVE_LEAD;
+    (B.rw = B.rw || []).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v:(wave.v||6.5)*(e.apexRage?1.16:1),dmg:ow?17:entry?(forestEntry()?(normal?(B.li===0?15:18):22):(normal?(B.li===0?10:12):16)):pressure?(normal?20:27):sand?(sandMob?17:23):space?(normal?16:28):e.apexRage?18:14,space,sand,sandMob,pressure,entry,ow,th:.55,maxR:ow?12:sand?(sandMob?7.8:12):WAVE_MAX,hit:false,live:false});
     if(sand&&!e.sandTold&&B.txt.length<40){e.sandTold=true;B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'砂嵐の輪',w:1,col:'#ffdf8c'});}
     se('tel'); e.hit = .25;
   }
@@ -4548,7 +4550,7 @@ function actor(a){ if(a.va){virusAllyDraw(a.va);return;} if(a.e&&a.e.eyeOf)retur
   if(e.nr==='aura'&&!e.dead)artCircle('fx_aura_sheet',Math.floor(B.t*12)%8,'#9fd8ff',e.x,e.y,2.6,.55,.89,1.76);
   if (e.burnT > 0 && !e.dead) { const f = IMG.fx_fire, s = .5 + .08 * Math.sin(e.t * 18); g.globalAlpha = .85; g.drawImage(f, X(e.x - s / 2), Y(e.y - .2 - s / 2), s * T, s * T); g.globalAlpha = 1; }
   if (e.wind > 0) { glow(B.co.bul, e.x - e.face * -.5, e.y - .7, .55, .9);
-    if(Number.isFinite(e.spaceAim)||Number.isFinite(e.hardAim)||Number.isFinite(e.entryAim))for(const d of (Number.isFinite(e.spaceAim)?SPACE_SPREAD:Number.isFinite(e.entryAim)?ENTRY_SPREAD:[...HARD_FLANK,0])){const a=(e.spaceAim??e.hardAim??e.entryAim)+d;
+    if(Number.isFinite(e.spaceAim)||Number.isFinite(e.hardAim)||Number.isFinite(e.entryAim))for(const d of (Number.isFinite(e.spaceAim)?SPACE_SPREAD:Number.isFinite(e.entryAim)?entryAngles():[...HARD_FLANK,0])){const a=(e.spaceAim??e.hardAim??e.entryAim)+d;
       // 壁で切れる方向の予告。中央は追尾するため短い光（直線の最終経路ではない）。
       const dx=Math.cos(a),dy=Math.sin(a),cap=d===0?2.1:4.2;let len=.12;
       while(len<cap&&!solid(e.x+dx*len,e.y+dy*len))len+=.12;
