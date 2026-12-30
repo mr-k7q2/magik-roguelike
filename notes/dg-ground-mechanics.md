@@ -9,3 +9,5 @@ Matched spot check normal seeds 1000,1037,1074, skills novice/mid/expert. Compar
 - Glacier 0/3,3/3,3/3 both before/after; all expert final HP same 131,115,95. Intermediate seed1000 HP70→59, other intermediate HP2,70 same.
 - Real contacts occurred in both courses; actual active seconds identified in route logs. No timeouts.
 This is a small spot test, not a re-estimate of the entire original 10-seed difficulty data. Player movement has a slight local extra consideration; enemies unchanged.
+
+Additional HARD expert seed1000 in each course: both cleared at 111 HP (same baseline), encountered and touched new local ground. All 20 full trials resolved; raw gzip and outcomes in dg-ground-results/.
