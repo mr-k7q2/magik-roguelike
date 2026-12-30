@@ -28,8 +28,8 @@ vm.runInContext(fs.readFileSync(path.join(base,'battle.js'),'utf8').replace('win
  Bt.hurt(dev,10,{noStats:true,src:S.stat});Bt.hurt(bo,10,{bomb:true});Bt.hurt(self,10);assert.equal(B.killQueue.length,0);
  // Exact thresholds, no repeat beyond 300, existing 2.2s timeout resets.
  B.cb=0;B.awakeN=0;B.cbBig=null;B.glare=null;
- for(let n=1;n<=350;n++){ctx.testCombo();assert.equal(M.level(),n<100?0:n<200?1:n<300?2:3);assert.equal(B.awakeN,Math.min(3,Math.floor(n/100)));}
- assert.equal(B.cbBig.n,300);assert.equal(B.glare,null);assert.equal(B.cbMax,350);
+ for(let n=1;n<=1050;n++){ctx.testCombo();assert.equal(M.level(),n<100?0:n<200?1:n<300?2:3);assert.equal(B.awakeN,[100,200,300,500,1000].filter(x=>n>=x).length);}
+ assert.equal(B.cbBig.n,1000);assert.equal(B.glare,null);assert.equal(B.cbMax,1050);
  // Actual low HP just dodge vs high HP: don't modify invulnerability.
  B.balls=[];B.fm=[];B.en=[keeper];B.stop=0;B.eb=[];B.p.inv=0;
  function dodge(hp){B.hp=hp;B.p.roll=null;B.p.rollCd=0;B.p.inv=0;assert(Bt.roll(1,0));const inv=B.p.inv; B.eb=[{x:B.p.x,y:B.p.y,vx:0,vy:0,r:.15,t:0,l:3,dmg:10}];Bt.tick(.016);assert(B.p.inv<=inv);B.eb=[];}

@@ -8,7 +8,7 @@ for(const [k,j] of Object.entries(D.JACKPOTS)){
   const a=C.fuse(r,0,1);assert.equal(a.j,k);assert.equal(a.e,null);assert.equal(a.b,j.base);assert.equal(a.lv,3);
   assert.deepEqual(C.els(a),[j.base,...colors]);assert.equal(C.ballName(a),j.name);assert(C.ballDesc(a).includes(j.desc));
   const s=C.spec(clone(a),C.derive(r));assert.equal(s.jackpot,k);assert.deepEqual(s.els,C.els(a));assert.equal(s.form,C.spec(C.mk(j.base),C.derive(r)).form);
-  const extra=D.ELS.find(x=>!C.els(a).includes(x));r.balls.push(C.mk(extra,6));
+  const extra=D.ELS.find(x=>!C.els(a).includes(x)&&C.evoSet([...C.els(a),x])<0);r.balls.push(C.mk(extra,6));
   const q=C.fuse(r,0,1);assert.equal(q.j,k);assert.equal(C.els(q).length,4);assert.equal(q.lv,6);assert(C.ballName(q).includes(j.name));
   const change=C.workshopPreview(a,1,extra);assert(change&&!change.j&&!C.spec(change,C.derive(r)).jackpot);
   const preserve=C.workshopPreview(q,3,D.ELS.find(c=>!C.els(q).includes(c)));assert(preserve&&preserve.j===k);
@@ -18,6 +18,7 @@ for(const [k,j] of Object.entries(D.JACKPOTS)){
  }
  const reverse=make([j.colors[0],j.base,j.colors[1]]);C.fuse(reverse,0,1);assert(!C.fuse(reverse,0,1).j);
 }
+{const z=make(['tornado','ice','thunder','fire']);C.fuse(z,0,1);C.fuse(z,0,1);const v=C.fuse(z,0,1);assert.equal(D.EVOS[v.e].name,'天候機関');}
 assert.equal(new Set(Object.values(D.JACKPOTS).map(q=>q.base)).size,Object.keys(D.JACKPOTS).length);
 const r=make(['fire','bomb','thunder','pierce']);C.fuse(r,0,1);C.fuse(r,1,2);const u=C.fuse(r,0,1);assert(u.e2!==null&&!u.j&&C.spec(u,C.derive(r)).ult);
 console.log('OK 6 deterministic jackpot recipes, valid attributes, persist, known preview and ordinary/ultimate intact');

@@ -240,7 +240,7 @@ function recordBossPast(meta,run,r){
 function achievementBattle(run,r){
   const list=[], add=(k,n=1)=>{if(n>0)list.push([k,n]);};
   add('dodge',r.dodges||0);add('limit',r.limit||0);add('killchain',r.chain||0);add('bombuse',r.bombs||0);add('barrier_guard',r.barriers||0);add('mikiri',r.mikiri||0);
-  for(const n of [100,200,300])if(r.combo>=n)add('combo'+n);
+  for(const n of [100,200,300,500,1000])if(r.combo>=n)add('combo'+n);
   for(const a of Object.values(r.weaponStats||{})){add('dot',a.dot||0);for(const k of D.ELS)if(k!=='barrier'&&(a.key===ballStat(mk(k,1)).key||a.baseForm===k))add('wd_'+k,a.damage||0);}
   if(r.rareFled)add('rare_flee');
   if(r.win){add('wins');if(r.boss&&r.rareBoss&&D.BOSS_RARE.some(q=>q.id===r.rareBoss))add('rare_boss_'+r.rareBoss);if(r.rareWin)add('rare_'+r.rareWin);if(r.boss){add('boss_'+run.course+'_'+(run.layer||1));if(r.nodmg)add('bossno');if(!r.bombs)add('no_bomb');}if(run.node&&node(run,run.node)?.type==='elite')add('elitewin');if(r.hp<=10&&r.hp>0)add('closecall');}

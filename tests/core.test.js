@@ -66,7 +66,7 @@ ok(D.ELS.length === 36 && D.ELS.filter(k => !D.BALL_UNLOCKS[k]).length === 30 &&
 { const run = C.newRun('forest', 1), P = C.derive(run), sp = k => C.spec(C.mk(k, 3), P);
   ok(sp('vamp').vamp > 0 && sp('accel').accel > 0 && sp('laser').laser && sp('laser').pierce && sp('bug').bug > 0 && sp('rang').rang && sp('blade').blade && sp('grav').grav > 0 && sp('wind').wind > 0 && sp('mirror').mirror && sp('seed').seed > 0, '新しい玉の力');
   const f = C.fused(C.mk('vamp', 2), C.mk('fire', 2)); ok(C.ballImg(f) === 'b_vamp' && C.ballDots(f).length === 1, '新しい玉の合成は、もとの絵＋点 ' + C.ballImg(f));
-  const g = C.fused(C.mk('fire', 2), C.mk('ice', 2)); ok(C.ballImg(g) === 'f_fire_ice' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
+  const g = C.fused(C.mk('fire', 2), C.mk('moon', 2)); ok(C.ballImg(g) === 'f_fire_moon' && C.ballDots(g).length === 0, '前の合成の絵はそのまま');
   for (const a of D.ELS) for (const b of D.ELS) if (a !== b) { const z = C.fused(C.mk(a, 2), C.mk(b, 2)); ok(has(C.ballImg(z)), '合成の絵がある ' + a + b); } }
 // 第2弾のアーティファクトと爆弾
 ok(Object.keys(D.ARTS).filter(k => !D.ARTS[k].sp).length === 45 && Object.keys(D.ARTS).filter(k => D.ARTS[k].sp).join() === 'forbid,rift_prism' && Object.keys(D.BOMBS).filter(k => !D.BOMBS[k].ch && D.BOMBS[k].r !== 3).length === 8 && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].r === 3).join() === 'meteor_legend' && Object.keys(D.BOMBS).filter(k => D.BOMBS[k].ch).length === 5, 'アーティファクト45（ほかに放浪者の専用1）・爆弾8＋レジェンド1（キャラ専用5は別） ' + Object.keys(D.ARTS).length);

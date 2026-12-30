@@ -3054,8 +3054,9 @@ function react(b, e, d){
   if (B.o.onSeen) B.o.onSeen('rx_' + k);
   return d;
 }
-// 覚醒コンボ: 100 / 200 / 300 HIT。最大段階はコンボが切れるまで維持。
-const CB = [100, 200, 300], CB_LABEL = ['覚醒！','OVERDRIVE！','限界の向こうへ！'], CB_COL = ['#ffe27a','#ffb0e0','#b8e8ff'];
+// 覚醒コンボ: 100 / 200 / 300 / 500 / 1000 HIT。最大段階はコンボが切れるまで維持。
+const CB = [100,200,300,500,1000],CB_LABEL=['覚醒！','OVERDRIVE！','限界の向こうへ！','超越！','神域！'],CB_COL=['#ffe27a','#ffb0e0','#b8e8ff','#ffad70','#fff1aa'];
+const cbStage=n=>CB.reduce((stage,t,i)=>n>=t?i:stage,-1);
 // One HIT for each real, positive direct orb/bomb impact. Secondary and
 // damage-over-time pulses are rate-limited per enemy AND source; legitimate
 // support sustains an existing chain without inventing a damage hit.
@@ -3083,11 +3084,12 @@ function combo(){
   if (window.MUS) MUS.heat(B.cb); B.cbT = B.t; B.cbShow = B.t; B.cbMax = Math.max(B.cbMax,B.cb);
   const i = CB.indexOf(B.cb); if (i < 0) return;
   B.cbBig = {t:B.t,n:B.cb,stage:i}; B.awakeN = (B.awakeN || 0) + 1;
-  if (!(window.ADAPT && ADAPT.ready && ADAPT.se(i===2?'ultimate':i===1?'combo_32':'combo_8'))) se('awakening',{n:B.cb});
-  spark(B.p.x,B.p.y-.6,12+i*8,CB_COL[i],5+i*2);
+  if (!(i<3&&window.ADAPT&&ADAPT.ready&&ADAPT.se(i===2?'ultimate':i===1?'combo_32':'combo_8'))) se('awakening',{n:B.cb});
+  spark(B.p.x,B.p.y-.6,Math.min(36,12+i*8),CB_COL[i],5+i*2);
+  if(i>=3&&B.fx.length<200){B.fx.push({k:'ring',x:B.p.x,y:B.p.y,t:0,l:.55,col:CB_COL[i],r:i===4?2.8:2.1});}
   for(let j=0;j<=i;j++) fx('fx_star',B.p.x+(j-i/2)*.65,B.p.y-.55,1.05,.65);
 }
-const cbCol = n => n >= 300 ? CB_COL[2] : n >= 200 ? CB_COL[1] : n >= 100 ? CB_COL[0] : '#fff';
+const cbCol=n=>CB_COL[cbStage(n)]||'#fff';
 function specialThresholds(){return B.P.mask?[3/4,1/2,1/4]:B.P.maskI?[1/2]:[2/3,1/3];}
 function releaseApexGate(e){if(!e.apexGate)return;e.apexPassed=Math.max(e.apexPassed||0,e.apexGate.phase+1);e.apexGate=null;se('opening');fx('fx_star',e.x,e.y-e.h*.45,1.7,.5);if(B.txt.length<40)B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'防壁崩壊',w:1});}
 function apexGateDamage(e,d){
@@ -4437,7 +4439,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   if (B.ouch !== undefined && B.t - B.ouch < .45){ const k = 1 - (B.t - B.ouch) / .45, v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, 'rgba(255,40,30,0)'); v.addColorStop(1, `rgba(255,40,30,${(set.soft ? .3 : .55) * k * k})`); g.fillStyle = v; g.fillRect(0, 0, W, H); } // 当たったら画面のふちが赤く光る
   { const n = B.cb, e = B.cbEnd && B.t - B.cbEnd.t < .5 ? B.cbEnd : null; if (n >= 3 || e) { const v = n >= 3 ? n : e.n, k = n >= 3 ? 0 : (B.t - e.t) / .5, pop = n >= 3 && !set.soft ? Math.max(0, .14 - (B.t - B.cbShow)) * 3.5 : 0, z = (1 + Math.min(.7, v / 70) + pop) * (set.soft ? .85 : 1), bg = B.cbBig && B.t - B.cbBig.t < .8 ? 1 - (B.t - B.cbBig.t) / .8 : 0, cx = OX + CO * T / 2, cy = OY + T * 1.8;
     g.save(); g.globalAlpha = 1 - k; g.translate(cx, cy - k * T * .6); g.scale(z, z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (bg) { g.save(); g.globalAlpha = bg; g.scale(1 + (set.soft?0:(1-bg)*.35), 1 + (set.soft?0:(1-bg)*.35)); sprAt(CB_LABEL[B.cbBig.stage], Math.round(T * .5), CB_COL[B.cbBig.stage], T * .14, 0, -T * .72); g.restore(); }
-    sprAt(String(v), Math.round(T * 1.05), cbCol(v), T * .2, -T * .7, 0); sprAt('HIT', Math.round(T * .5), '#fff', T * .14, T * .05, T * .12, 'left'); if (n >= 100 && !bg) sprAt(n>=300?'覚醒 MAX':n>=200?'覚醒 II':'覚醒 I', Math.round(T*.3), cbCol(n), T*.09, 0, -T*.95); if (n >= 3) sprAt('威力 ×' + (1 + Math.min(n, 40) * .01).toFixed(2), Math.round(T * .32), '#ffe27a', T * .1, 0, T * .68, 'center', '#2b1a12', 'system-ui,sans-serif'); { const dd = n >= 3 ? Math.round(B.cbD || 0) : e && e.d; if (dd >= 30) sprAt('合計 ' + dd.toLocaleString(), Math.round(T * (n >= 3 ? .42 : .55)), dd >= 1000 ? '#ff9a3a' : '#fff', T * .12, 0, T * (n >= 3 ? 1.12 : 1.05)); } g.restore(); } }
+    sprAt(String(v), Math.round(T * 1.05), cbCol(v), T * .2, v>=1000?-T*.58:-T*.7, 0); sprAt('HIT', Math.round(T * .5), '#fff', T * .14, v>=1000?T*.90:T*.05, T * .12, 'left'); if (n >= 100 && !bg) sprAt(['覚醒 I','覚醒 II','覚醒 III','覚醒 IV','覚醒 MAX'][cbStage(n)], Math.round(T*.3), cbCol(n), T*.09, 0, -T*.95); if (n >= 3) sprAt('威力 ×' + (1 + Math.min(n, 40) * .01).toFixed(2), Math.round(T * .32), '#ffe27a', T * .1, 0, T * .68, 'center', '#2b1a12', 'system-ui,sans-serif'); { const dd = n >= 3 ? Math.round(B.cbD || 0) : e && e.d; if (dd >= 30) sprAt('合計 ' + dd.toLocaleString(), Math.round(T * (n >= 3 ? .42 : .55)), dd >= 1000 ? '#ff9a3a' : '#fff', T * .12, 0, T * (n >= 3 ? 1.12 : 1.05)); } g.restore(); } }
   if (B.state==='play' && limitOn()) { sprAt('限界突破 '+Math.ceil(B.limitUntil-B.t)+'秒', Math.round(T*.42), '#ffacdc', T*.12, X(B.p.x), Y(B.p.y-1.5)); }
   if (B.glare){ const q = B.glare, k = 1 - q.t / q.l; g.globalAlpha = q.a * k * k; g.fillStyle = q.c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   g.save();g.translate(sx,sy);
