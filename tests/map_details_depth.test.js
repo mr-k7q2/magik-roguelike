@@ -30,7 +30,7 @@ function delegated(el){assert(el);staticEls.screen.handlers.click({target:el});}
 const r=C.newRun('mirror',71);r.phase='map';r.char='kinoko';r.bomb='poison';r.balls=[C.mk('wave',4),C.mk('comet',3)];C.fuse(r,0,1);r.balls.push(C.mk('seed',4));r.pos=r.map[0][0].id;r.path=[r.pos];UI.run=r;UI.map();
 const snapshot=JSON.stringify(r);
 const legend=staticEls.screen.querySelectorAll('[data-map-detail]').filter(q=>q.dataset.mapDetail!=='hero');
-assert.equal(legend.length,Object.keys(D.NODES).length);
+assert.equal(legend.length,Object.keys(D.NODES).filter(k=>k!=='abyss'||r.map.flat().some(n=>n.type==='abyss')).length);
 for(const el of legend){click(el);assert(staticEls.modal.innerHTML.includes('<h1>'+D.NODES[el.dataset.mapDetail]+'</h1>'));click(document.getElementById('mClose'));}
 click(staticEls.screen.querySelectorAll('[data-map-detail]').find(q=>q.dataset.mapDetail==='hero'));assert.match(staticEls.modal.innerHTML,/ンバルカ/);assert.match(staticEls.modal.innerHTML,/毒の霧/);assert.match(staticEls.modal.innerHTML,/彗星の波/);click(document.getElementById('mClose'));
 delegated(staticEls.screen.querySelector('[data-bag]'));assert.match(staticEls.modal.innerHTML,/character-summary/);assert.match(staticEls.modal.innerHTML,/所持玉 2/);assert.match(staticEls.modal.innerHTML,/ンバルカ/);click(document.getElementById('mClose'));assert.equal(JSON.stringify(r),snapshot);

@@ -360,6 +360,7 @@ const NODE_DETAILS = {
  shop:'玉・アイテム・アーティファクトの購入やHPの回復。',
  workshop:'玉の色を1回無料で追加・交換。形・Lv・進化は変わらない。',
  rift:'異界の試練。勝つと専用のプリズムを入手・強化。',
+ abyss:'危険：エリート2体との同時戦闘。亀裂を避け、両方倒すと専用のアーティファクトを入手。挑戦は任意。',
  altar:'供物と引き換えに祝福を得る。何も捧げずに去ってもよい。',
  boss:'層の最後の強敵。倒すと次の層へ。最終層ならクリア。'
 };
@@ -379,21 +380,31 @@ function bindMapDetails(root,peek){
   mapDetail(k,()=>{map(true);modal.querySelector('.mapscroll').scrollTop=pos;});
  },root);
 }
-function map(peek){ peek = peek === true; /* ボタンから呼ぶとクリックの印が来るので、true のときだけ */ if(!peek&&pendingDescent(run))return deeper();if(!peek&&run.phase==='map'){if(C.initBagGift(run))save();if(run.bagGift>0)return bagGiftPick();} if (!peek) MUS.play('map'); /* peek: イベントの途中に見るだけの地図（春さん 2026-12-27） */
+function map(peek){ peek = peek === true; /* ボタンから呼ぶとクリックの印が来るので、true のときだけ */ if(!peek&&C.abyssAccepted?.(run))return room();if(!peek&&pendingDescent(run))return deeper();if(!peek&&run.phase==='map'){if(C.initBagGift(run))save();if(run.bagGift>0)return bagGiftPick();} if (!peek) MUS.play('map'); /* peek: イベントの途中に見るだけの地図（春さん 2026-12-27） */
   const co = C.course(run.course), can = C.choices(run), H = (run.layer===4?125:96), top = 110, N = run.map.length - 1, total = top + N * H + 70, x = n => n.type === 'boss' ? 50 : 11 + n.c * 19.5 + (C.hash(run.seed, n.id) % 5 - 2) * .6, y = n => n.type === 'boss' ? top - 20 : top + (N - n.r) * H - 10 + (C.hash(run.seed, n.id, 'y') % 21 - 10), all = run.map.flat(), id = Object.fromEntries(all.map(n => [n.id, n])), cur = run.pos ? id[run.pos] : null, went = [...run.path];
   let reach = new Set(), q = [...can]; while (q.length) { const i = q.pop(); if (!reach.has(i)) { reach.add(i); q.push(...id[i].next); } }
   const lines = all.flatMap(n => n.next.map(i => { const m = id[i], done = went.includes(n.id) && went[went.indexOf(n.id) + 1] === i, go = cur === n && can.includes(i); return `<line x1="${x(n)}%" y1="${y(n)}" x2="${x(m)}%" y2="${y(m)}" stroke="${co.mirror ? done ? '#f0a020' : go ? '#2a4a9a' : '#4a6aa8' : done ? '#ffd34a' : go ? '#fff8d8' : '#fff3dc'}" stroke-opacity="${done || go ? 1 : reach.has(n.id) ? .8 : .3}" stroke-width="${done || go ? 6 : 4}" stroke-dasharray="${done ? '' : '2 10'}" stroke-linecap="round"/>`; })).join('');
   const visualLayer=Math.min(3,run.layer||1),deep = visualLayer>1&&(D.DEEP_ART[co.id]||[]).includes(visualLayer)?`map_${co.id}_L${visualLayer}`:null; /* 深い層の専用の景色（縦にくり返せる絵） */ const isles = deep ? [`<div class="deepmap" style="background-image:url(${url(deep)})"></div>`] : []; if (!deep) for (let k = 0, s = 246; k * s < total; k++) isles.push(`<img class="isle" src="${url('map_'+co.id)}" alt="" style="top:calc(${k} * min(66vw, 370px));${k % 2 ? `transform:scale${co.mirror ? 'Y' : 'X'}(-1)` : ''}">`);
-  const board = `<div class="mapscroll ${co.id} L${run.layer || 1}"><div class="board" style="height:${total}px;overflow:hidden">${isles.join('')}${(run.layer || 1) > 1 && !deep ? '<i class="dk"></i>' : ''}<svg aria-hidden="true">${lines}</svg>${all.map(n => `<button class="nd ${n.type === 'boss' ? 'boss' : ''} ${can.includes(n.id) ? 'can' : 'off'} ${went.includes(n.id) ? 'was' : ''} ${!reach.has(n.id) && !went.includes(n.id) ? 'gone' : ''}" data-n="${n.id}" style="left:${x(n)}%;top:${y(n)}px" aria-label="${n.trialElite?'試練の精鋭（通常報酬）':D.NODES[n.type]}" ${can.includes(n.id) ? '' : 'disabled'}><i>${n.trialElite?'試練の精鋭':D.NODES[n.type]}</i>${img('node_' + n.type)}</button>`).join('')}${cur ? `<button class="me" data-map-detail="hero" aria-label="キャラクター詳細" style="left:${x(cur)}%;top:${y(cur) + 20}px">${img('hero')}</button>` : ''}</div></div>
-   <div class="legend">${Object.entries(D.NODES).map(([k, v]) => `<button data-map-detail="${k}" aria-label="${v}の説明">${img('node_' + k)}${v}</button>`).join('')}`;
+  const board = `<div class="mapscroll ${co.id} L${run.layer || 1}"><div class="board" style="height:${total}px;overflow:hidden">${isles.join('')}${(run.layer || 1) > 1 && !deep ? '<i class="dk"></i>' : ''}<svg aria-hidden="true">${lines}</svg>${all.map(n => `<button class="nd ${n.type === 'boss' ? 'boss' : n.type==='abyss'?'abyss':''} ${can.includes(n.id) ? 'can' : 'off'} ${went.includes(n.id) ? 'was' : ''} ${!reach.has(n.id) && !went.includes(n.id) ? 'gone' : ''}" data-n="${n.id}" style="left:${x(n)}%;top:${y(n)}px" aria-label="${n.type==='abyss'?'異界の深淵：危険、エリート2体':n.trialElite?'試練の精鋭（通常報酬）':D.NODES[n.type]}" ${can.includes(n.id) ? '' : 'disabled'}><i>${n.trialElite?'試練の精鋭':D.NODES[n.type]}</i>${img('node_' + n.type)}${n.type==='abyss'?'<span class="abyss-danger" aria-hidden="true">危険</span>':''}</button>`).join('')}${cur ? `<button class="me" data-map-detail="hero" aria-label="キャラクター詳細" style="left:${x(cur)}%;top:${y(cur) + 20}px">${img('hero')}</button>` : ''}</div></div>
+   <div class="legend">${Object.entries(D.NODES).filter(([k])=>k!=='abyss'||all.some(n=>n.type==='abyss')).map(([k, v]) => `<button data-map-detail="${k}" aria-label="${v}の説明">${img('node_' + k)}${v}${k==='abyss'?'<small class="abyss-legend-danger">危険</small>':''}</button>`).join('')}`;
   if (peek) { open(`${head('地図')}<div class="peekmap" style="--mb:${co.bg}">${board.replace(/ disabled>/g, '>').replace(/data-n=/g, 'tabindex="-1" data-n=')}</div></div>`); $('mClose').onclick = close; const sc = modal.querySelector('.mapscroll'), t = y(cur || id[can[0]]); sc.scrollTop = t - sc.clientHeight * .6; bindMapDetails(modal,true); return; }
   page(`<div class="maphead"><div class="top"><h1>${co.name.length > 3 ? co.name : co.name + 'のマップ'}<small class="ly">${run.layer===4?'第4層・'+D.OW_FINAL_ZONE:D.LAYERS[(run.layer||1)-1].name+(co.depthNames?'・'+co.depthNames[(run.layer||1)-1]:'')}</small></h1>${ballBtn()}<button class="round" id="hm" aria-label="タイトルへ">${img('bt_home')}</button><button class="round" id="se" aria-label="設定">${img('bt_gear')}</button></div>${chips()}</div>
 ${board}</div>`, 'mapwrap');
   scr.firstChild.style.setProperty('--mb', co.bg); const sc = scr.querySelector('.mapscroll'), t = y(id[can[0]]); sc.scrollTop = t - sc.clientHeight * .6;
   $('hm').onclick = title; $('se').onclick = settings; $('bb').onclick = () => balls(map); on('.nd.can', e => enter(e.dataset.n)); bindMapDetails(scr,false);
 }
-function enter(id){ if(resumeRewind())return;if(run.layer===4&&!C.choices(run).includes(id))return; C.enter(run, id); save(); room(); }
-function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: fight, boss: fight, rest, chest, shop, event, workshop, rift, altar})[t](); }
+function enter(id){ if(resumeRewind())return;if(run.layer===4&&!C.choices(run).includes(id))return;
+  if(C.abyssAccepted?.(run))return room();
+  if(C.node(run,id)?.type==='abyss'){
+    if(!C.choices(run).includes(id))return;
+    const prior=outcomeCopy(run);C.enter(run,id);
+    if(!save()){run=prior;return;}
+    if(C.abyssEncounter(run))seen(['node_abyss']);
+    return room();
+  }
+  C.enter(run, id); save(); room();
+}
+function room(){ const t = C.node(run, run.node).type; ({battle: fight, elite: fight, boss: fight, rest, chest, shop, event, workshop, rift, abyss, altar})[t](); }
 
 // ---------- 鏡の世界の物語（原画スプライトを使用） ----------
 const STORY = {
@@ -463,19 +474,20 @@ function fight(){
   const n = C.node(run, run.node); $('tray').innerHTML = run.balls.map(b => `<span class="slot">${img(C.ballImg(b))}${dots(b)}<em>${b.lv}${C.formRank(b)>1?["","","Ⅱ","Ⅲ"][C.formRank(b)]:""}</em></span>`).join(''); $('tray').style.setProperty('--n', run.balls.length>8?6:Math.max(6,run.balls.length)); $('tray').classList.toggle('many-orbs',run.balls.length>8); $('tray').classList.toggle('wide-tray',run.balls.length>6); $('tray').scrollLeft=0; page('<p class="say" style="margin:auto">準備中…</p>');
   if (n.type === 'boss' && run.arts.includes('neck')) run.hp = P().maxHp; /* ボスの首飾り */
   const p = P(); if (DEV && dev.pow) { p.atk *= 10; p.bpow *= 10; }
-  if (DEV && dev.ra) run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
+  if (DEV && dev.ra && n.type!=='abyss') run.forceRare = dev.ra; /* 開発用: 低確率の強敵を必ず出す */
   const savedRetry=run.rewindRetry,retry=savedRetry&&savedRetry.course===run.course&&savedRetry.layer===run.layer&&savedRetry.node===run.node?savedRetry:null;if(savedRetry&&!retry)delete run.rewindRetry;
   const priorCP=run.rewindCheckpoint,before=priorCP?.before;
   const savedCP=C.rewindEligible(run)&&before?.seed===run.seed&&before.course===run.course&&before.layer===run.layer&&before.node===run.node&&!!before.hard===!!run.hard?priorCP:null;
   // 古い保存で準備薬だけ消されていた場合も、決戦の元の記録から取り戻す。
   if(savedCP&&!Object.hasOwn(run,'preDrinks')&&Array.isArray(savedCP.before.preDrinks))run.preDrinks=[...savedCP.before.preDrinks];
   if(savedCP&&!Object.hasOwn(run,'preItems')&&Array.isArray(savedCP.before.preItems))run.preItems=[...savedCP.before.preItems];
-  const seed=retry?.seed??savedCP?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??savedCP?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
+  const encounter=n.type==='abyss'?C.abyssEncounter(run):null;
+  const seed=encounter?.seed??retry?.seed??savedCP?.seed??((run.layer || 1)>1?C.hash(run.seed,run.node,'arena',run.layer):C.hash(run.seed,run.node,'arena')),big=retry?.big??savedCP?.big??(!DEV?-1:n.type==='elite'?dev.el:n.type==='boss'?dev.bo:-1);
   if(!labSession&&C.rewindEligible(run)){
     const prior=run.rewindCheckpoint;run.rewindCheckpoint=savedCP||C.rewindCheckpoint(run,seed,big);
     if(!write(K.run,run)){run.rewindCheckpoint=prior;page('<p class="say">ボス戦の記録を保存できませんでした。</p><button class="btn main" id="re">再試行</button>');$('re').onclick=fight;return;}
   }
-  const checkpoint=run.rewindCheckpoint,combatSeed=checkpoint||retry?C.hash(seed,'rewind-combat'):undefined;
+  const checkpoint=run.rewindCheckpoint,combatSeed=encounter?.combatSeed??(checkpoint||retry?C.hash(seed,'rewind-combat'):undefined);
   music(); Battle.start({run, node: n, P: p, big, onSeen: k => seen([k]), seed, combatSeed,bossKey:retry?.bossKey??checkpoint?.bossKey,onBossSelected:checkpoint?key=>{checkpoint.bossKey=key;return write(K.run,run);}:undefined, set, onPreparedDrinks: () => { if(checkpoint||retry)return;const snap = read(K.run, null); if (snap) { delete snap.preDrinks; delete snap.preItems; write(K.run, snap); } }, onEnd: ended}).then(() => { if (DEV && Battle.B) Battle.B.god = dev.god; }).catch(e => { Battle.stop(); page(`<p class="say" style="margin:auto">読み込みに失敗しました。接続を確認して再試行してください。</p><button class="btn main" id="re">もう一度</button>`); $('re').onclick = fight; console.error(e); });
 }
 const music = () => { if (!run) return; if (window.Battle && Battle.B && Battle.B.rareBgm && window.RAREBGM) { if (MUS.on) RAREBGM.start(Battle.B.rareBgm); else RAREBGM.stop(); return; } /* 低確率の強敵の専用曲 */ const n = C.node(run, run.node); MUS.heat(0); if (ADAPT.on && run.course === 'forest') { MUS.stop(); ADAPT.start('forest'); return; } MUS.floor = Math.min(3,run.layer||1); /* 層ごとの曲 */ /* 試作の層の音楽（開発メニューで切り替え） */ MUS.play(n && n.type === 'elite' && run.course !== 'overworld' ? 'elite' : (n && n.type === 'boss' ? 'boss_' : 'battle_') + run.course); }; // 戦闘はコースの曲、エリートはハウス、ボスはボスの曲
@@ -498,23 +510,42 @@ function commitBattleOutcome(apply){
  return retryOutcome();
 }
 function ended(r,abandoned=false){
+  if(r?.abyss&&!C.abyssAccepted?.(run))return;
   if(!abandoned&&!labSession&&C.rewindLoss(run,r)){run.rewindPending=JSON.parse(JSON.stringify(r));Battle.stop();ADAPT.stop();return rewindChoice();}
   return commitBattleOutcome(()=>applyBattleOutcome(r));
 }
 function applyBattleOutcome(r){
   if(run){delete run.rewindCheckpoint;delete run.rewindRetry;}
+  const abyssNode=run&&C.node(run,run.node)?.type==='abyss';
+  if(abyssNode&&r.win&&(!C.abyssAccepted(run)||!C.abyssEncounter(run)||run.arts.includes('abyss_core')||r.win!==true||r.abyss!==true||r.abyssDefeated!==2||r.boss!==false||r.lab||r.forcedWin)){
+    Battle.stop();ADAPT.stop();return ()=>abyssRetry();
+  }
   if(!labSession&&C.recordBossPast(meta,run,r)){meta.z||={};meta.z[r.bossKey]=1;meta.zn=[...new Set([...(meta.zn||[]),r.bossKey])];saveMeta();}
   const story=r.win&&r.boss?C.storyKind(meta,run,'victory'):null;
   Battle.stop(); ADAPT.stop(); if (r.win) MUS.play('map'); const growth=C.mergeFightStats(run,r)||[]; run.time += r.time; run.kills += r.kills; run.combo = Math.max(run.combo || 0, r.combo || 0); const end = !r.win || r.boss; for(const [k,n] of C.achievementBattle(run,r))ach(k,n,end); if (r.kills) ach('kill', r.kills, end); if (r.bombK) ach('bombk', r.bombK, end);
   if (!r.win) { const s = run; run = null; save(); return ()=>over(s, r); }
   run.hp = r.hp; const pactVictory=C.omenVictory(run,r,perm());run.gold+=pactVictory.gold;if(pactVictory.gold||pactVictory.heal)say('旅の契約：'+[pactVictory.gold?'+'+pactVictory.gold+'金':'',pactVictory.heal?'HP +'+pactVictory.heal:''].filter(Boolean).join('・')); const curseLoss=C.curseWinCost(run); if (r.nodmg) ach('nodmg', 1, end); if (r.big) ach('big', 1, end); if (r.rareWin) ach('rare', 1, end); delete run.forceRare;
   const n = C.node(run, run.node), p = P();
+  if(n.type==='abyss'){
+    oathCut();
+    // Keep only picked-up coins and existing passive victory benefits.
+    const gold=Math.round(r.coins*p.gold*(run.hard?D.HARD.gold:1))+(run.arts.includes('tree')?8:0);
+    const h=p.regen?C.heal(run,p.regen,perm()):0;
+    let egg='';
+    if(run.arts.includes('egg')&&(run.eggN=(run.eggN||0)+1)%3===0){
+      const c=run.balls.filter(b=>b.lv<C.levelCap(run));if(c.length){const b=C.pick(R('abyss-egg'),c);b.lv++;egg=C.ballName(b)+' Lv'+b.lv;}
+    }
+    run.gold=Math.max(0,run.gold+gold);
+    const prize=C.abyssComplete(run,r);
+    if(!prize){save();return ()=>abyssRetry();}
+    save();return ()=>abyssWin(prize,{growth,gold,curseLoss,h,egg});
+  }
   if (n.type === 'rift') {
-    const er = R('egg'), rank = C.riftComplete(run);
-    if (!rank) { save(); return ()=>map(); } ach('rift_win',1,true); ach('visit_rift',1,true);
+    const er = R('egg'), rank = C.riftComplete(run), abyssWasOpen=!!C.abyssUnlocked?.(meta);
+    if (!rank) { save(); return ()=>map(); } ach('rift_win',1,true); ach('visit_rift',1,true); const abyssNew=!abyssWasOpen&&!!C.abyssUnlocked?.(meta);
     oathCut(); const h = p.regen ? C.heal(run, p.regen, perm()) : 0, gold = Math.round(r.coins * p.gold * (run.hard ? D.HARD.gold : 1)) + (run.arts.includes('tree') ? 8 : 0); run.gold = Math.max(0, run.gold + gold);
     let egg = ''; if (run.arts.includes('egg') && (run.eggN = (run.eggN || 0) + 1) % 3 === 0) { const c = run.balls.filter(b => b.lv < C.levelCap(run)); if (c.length) { const b = C.pick(er, c); b.lv++; egg = `／卵：${C.ballName(b)} Lv${b.lv}`; } }
-    save(); return ()=>{SFX.play('jackpot');return done(`<b>異界のプリズム</b><br>段階 ${rank}/3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank-1].name}<br><small>金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>`, ['sc_room_rift', 'hero_cheer'], null, fold(C.prismDescription(rank)));};
+    save(); return ()=>{SFX.play('jackpot');return done(`<b>異界のプリズム</b><br>段階 ${rank}/3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank-1].name}<br><small>金貨 ${gold >= 0 ? '+' : ''}${gold}${curseLoss?'／狩られる者 -'+curseLoss+'金':''}${h ? '／HP +' + h : ''}${egg}</small>${abyssNew?'<br><small>次の旅から異界の深淵がまれに現れる。</small>':''}`, ['sc_room_rift', 'hero_cheer'], null, fold(C.prismDescription(rank)));};
   }
   // Overworld Layer 3 now leads directly to three consecutive preparation rooms. No extra card/art roll or automatic layer heal.
   if(r.boss&&run.course==='overworld'&&run.layer===3&&C.finalLayer(run)===4){
@@ -623,6 +654,31 @@ function rift(){
   MUS.play('event_amb'); const rank = C.prismRank(run);
   page(`${roomHead('異界の裂け目')}${scene('sc_room_rift', 'npc_mirror')}<p class="say">亀裂の先には異界の試練が待つ。</p>${fold(C.riftDescription(run)+' 勝てば先へ進む。敗北すると冒険終了。','試練の詳細')}<div class="item">${img('ar_rift_prism')}<div>異界のプリズム<small>${rank>=3?'最大段階 3/3':`勝利で段階 ${rank} → ${rank+1}／3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank].name}`}</small></div></div>${fold(C.prismDescription(Math.min(3,rank+1))+(rank<3?'<br>効果は積み重なる。プリズムはこの部屋限定。通常報酬はない。':''))}<div class="row grow"><button class="btn main" id="challenge" ${rank >= 3 ? 'disabled' : ''}>試練に挑む</button><button class="btn" id="nx">挑戦せず去る</button></div>${chips()}`);
   specialNav(); $('challenge').onclick = () => { if (!C.riftAccept(run)) return; save(); fight(); };
+}
+// 特別な部屋。承諾前だけ引き返せる。承諾を保存してから同じ戦闘を開始。
+function abyss(){
+  if(C.abyssAccepted(run))return fight();
+  MUS.play('event_amb');
+  const artifact=D.ARTS.abyss_core,encounter=C.abyssEncounter(run);
+  if(!encounter)return abyssRetry();
+  const current=run,id=run.node, rules=D.ABYSS_RULES, foes=C.abyssPair(run);
+  const detail='相手：'+foes.map(e=>enemyName(e.name)).join('・')+'<br>およそ'+rules.interval+'秒ごとに亀裂が開く。'+rules.warning+'秒前の予告を見て、光った範囲から離れよう。';
+  page(`${roomHead('異界の深淵')}${scene('sc_room_abyss')}<p class="say abyss-intro"><b>エリート2体が同時に襲う。</b><br>亀裂の予告を見て避けよう。<br><small>敗北すると旅は終わる。挑戦は任意。</small></p>${fold(detail,'試練の詳細')}<div class="item">${img(artifact.img)}<div><b>${artifact.name}</b><small>2体を倒すと手に入る。</small></div></div>${fold(artifact.desc,'共鳴核の効果')}<button class="btn main" id="challenge" ${run.arts.includes('abyss_core')?'disabled':''}>深淵に挑む</button><div class="row grow"><button class="btn" id="abyssBack">地図に戻る</button><button class="btn" id="abyssSkip">挑戦せず通過</button></div>${chips()}`);
+  const valid=()=>run===current&&run.node===id&&run.phase==='node'&&!C.abyssAccepted(run);
+  const move=act=>{if(!valid())return;const prior=outcomeCopy(run);if(!act(run))return;if(!save()){run=prior;abyss();return;}map();};
+  $('evmap').onclick=()=>map(true);
+  $('abyssBack').onclick=()=>move(C.abyssBack);
+  $('abyssSkip').onclick=()=>move(C.abyssSkip);
+  $('challenge').onclick=()=>{if(!valid())return;const prior=outcomeCopy(run);if(!C.abyssAccept(run))return;if(!save()){run=prior;abyss();return;}fight();};
+}
+function abyssRetry(){
+  page('<p class="say">深淵の試練はまだ終わっていない。</p><button class="btn main" id="abyssRetry">再挑戦</button>');
+  $('abyssRetry').onclick=()=>{if(C.abyssAccepted(run))fight();else {close();map();}};
+}
+function abyssWin(prize,{growth=[],gold=0,curseLoss=0,h=0,egg=''}={}){
+  const artifact=D.ARTS[prize];SFX.play('jackpot');MUS.play('map');
+  page(`<div class="plate">${img('ui_clear')}<b>深淵を抜けた</b></div>${scene('sc_room_abyss','hero_cheer','l')}<div class="item abyss-prize">${img(artifact.img)}<div><b>${artifact.name}</b><small>手に入れた！</small></div></div>${fold(artifact.desc,'共鳴核の効果')}${(growth.length||gold||curseLoss||h||egg)?'<div class="row">'+(gold?'<span class="chip">'+img('ic_coin')+'+'+gold+'</span>':'')+(curseLoss?'<span class="chip cu">狩られる者 -'+curseLoss+'金</span>':'')+(h?'<span class="chip">'+img('fx_heal')+'HP +'+h+'</span>':'')+(egg?'<span class="chip">卵から… '+egg+'</span>':'')+growth.map(g=>`<span class="chip orb-growth">${img(g.img)} Lv${g.from}→${g.to}</span>`).join('')+'</div>':''}${chips()}<button class="btn main" id="nx">マップへ</button>`);
+  $('nx').onclick=map;
 }
 function altar(){
   MUS.play('event_amb'); const max = P().maxHp;
@@ -867,13 +923,14 @@ function dexTabs(){
     ['エリート', [...D.COURSES.map(c => [c.name, [...(D.ELITE_C[c.id] || [])].sort((a,b)=>a.layer-b.layer).map(e => it('el_' + e.id, e.img, e.name, `${e.note || (e.base+'の上位個体。')}${gm(e)}<small>${c.name}の${e.layer}層${c.strictDepth?'限定':'以降'}</small>`)), c.id]), ['共通エリート'+commonRange,D.ELITE_LAYERS.flat().map(e=>it(e.img,e.img,e.name,D.NOTE[e.img]+gm(e)+`<small>${commonDetail}第${e.layer}層限定</small>`)), 'common'], ['異端者'+commonRange, Object.values(D.RARE).map(q => it(q.img, q.img, q.name, D.NOTE[q.img] + `<small>${q.layer}層目にまれに出現${q.at === 'battle' ? '（通常戦闘に乱入）' : '（エリートと入れ替わり）'}</small>`)), 'rare']]],
     ['ボス', [...D.COURSES.map(c => [c.name, [...D.BL[c.id].flatMap((bs,L)=>bs.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b,c.id)+`<small>${c.name}の${L+1}層・ボス</small>`))),...D.specialFinalBosses(c.id).map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b,c.id)+`<small>${c.name}の第4層・${b===D.HARD_FINAL_BOSSES[c.id]?'高難易度':'通常難易度'}限定</small>`))], c.id]), ['稀少ボス'+commonRange,D.BOSS_RARE.map(b=>it(b.img,b.img,b.name,D.NOTE[b.img]+gm(b)+'<small>'+(mirrorKnown?'森～鏡の':'')+'大迷宮の第3層ボスとまれに入れ替わる</small>')), 'rare']]],
     ['玉', [['基本', D.ELS.filter(b => !D.BALL_UNLOCKS[b]).map(b => it('b_' + b, 'b_' + b, el(b), D.BALLS[b].detail||D.BALLS[b].desc))], ['実績で解放する玉', Object.keys(D.BALL_UNLOCKS).map(b => ({...it('b_'+b,'b_'+b,el(b),(D.BALLS[b].detail||D.BALLS[b].desc)+'<small>解放：'+D.UNLOCKABLE_BALLS[b]+'</small>', (C.unlockedBallIds ? C.unlockedBallIds(meta) : []).includes(b)), requirement:D.UNLOCKABLE_BALLS[b]}))], ['進化', D.EVOS.map((e, i) => it('evo_' + i, e.tmp ? 'b_' + e.els[0] : 'evo_' + i, e.name, `${e.desc}<small>${e.els.map(el).join(' ＋ ')}${e.ordered ? '（この順番）' : ''}</small>`))], ['形の進化',D.RANK_FORMS.flatMap(k=>[2,3].map(fr=>{const b={...C.mk(k,2),fr};return it(C.formDexKey(b),C.ballImg(b),C.ballName(b),C.formRankDesc(b)+'<small>同じ形の玉を合成（段階不問）</small>');}))], ['合成', fu], ['合成大成功', Object.entries(D.JACKPOTS).map(([k,q]) => it('jackpot_'+k,'b_'+q.base,q.name,q.desc+'<small>形：'+el(q.base)+'／色：'+q.colors.map(el).join(' ＋ ')+'</small>'))], ['極み', [...new Set([...D.EVOS.slice(0,34).flatMap((x,a)=>D.EVOS.slice(0,34).map((y,b)=>[a,b]).filter(([a,b])=>a<b&&D.EVOS[a].els.length===2&&D.EVOS[b].els.length===2&&!D.EVOS[a].els.some(k=>D.EVOS[b].els.includes(k))).map(v=>v.join('_'))),...Object.keys(meta.z||{}).filter(k=>/^u_\d+(?:_\d+){1,3}$/.test(k)).map(k=>k.slice(2))])].map(k=>k.split('_').map(Number)).filter(ids=>ids.every(i=>D.EVOS[i])).map(([a,b,...more])=>{const u={b:null,e:a,e2:b,eMore:more,lv:1}; return it(C.ultKey(u), C.ballImg(u), C.ultName(u), `${C.ballDesc(u)}<small>${C.evoIds(u).map(i=>D.EVOS[i].name).join(' ＋ ')}</small>`); })], ['組み合わせ', [['melt', 'b_fire', 'とける', '凍った敵に炎の玉。1.6倍で、とけた敵は濡れる'], ['shatter', 'b_ice', '砕ける', '凍った敵に、氷と炎いがいの玉。2.5倍'], ['steam', 'b_ice', '蒸気', '燃えている敵に氷の玉。まわりの敵にも当たり、みんな濡れる'], ['shock', 'b_thunder', '感電', '濡れた敵に雷の玉。1.8倍で、電気が遠くまで3回とび、少し止まる'], ['ignite', 'b_poison', '引火', '毒が2つ以上の敵に炎の玉。毒が多いほど大きく爆発']].map(([k, im, n, t]) => it('rx_' + k, im, n, t))]]],
-    ['アーティファクト', [['', Object.entries(D.ARTS).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}${k === 'rift_prism' ? '／異界の裂け目限定' : a.unlock?'／'+D.ACH.find(q=>q.k===a.unlock).cond+'で解放':''}</small>`))], ['アイテム', Object.entries(D.ITEMS).map(([k, q]) => it('it_' + k, C.itemImg({p: k}), q.kind === 'potion' && k !== 'mix' ? q.name : q.name, (q.kind === 'potion' && k !== 'mix' ? `飲む: ${q.drink}<br>投げる: ${q.thr}<small>薬の色と効果は冒険ごとに変化。使用または鑑定で判明</small>` : q.desc + `<small>${{battle: '戦闘の中で使う', map: 'マップのもちもので使う', passive: '持っているだけで効く', potion: '戦闘の中で、飲むか投げる'}[q.kind]}${q.dark ? '・不穏な品' : ''}</small>`)))], ['爆弾', Object.entries(D.BOMBS).map(([k, b]) => it('bo_' + k, D.bombImg(k), b.name, `${b.desc}<small>${b.ch ? 'キャラの最初の爆弾（報酬やお店には出ない）' : b.r === 3 ? 'レジェンド限定の報酬で出る' : 'エピック以上の報酬で出る'}／装備上限：1種類</small>`))]]],
+    ['アーティファクト', [['', Object.entries(D.ARTS).filter(([k])=>k!=='abyss_core'||all||C.abyssUnlocked?.(meta)||has('art_abyss_core')).map(([k, a]) => it('art_' + k, a.img, a.name, `${a.desc}<small>${D.RAR[a.r].name}${k === 'rift_prism' ? '／異界の裂け目限定' : k==='abyss_core'?'／異界の深淵限定':a.unlock?'／'+D.ACH.find(q=>q.k===a.unlock).cond+'で解放':''}</small>`))], ['アイテム', Object.entries(D.ITEMS).map(([k, q]) => it('it_' + k, C.itemImg({p: k}), q.kind === 'potion' && k !== 'mix' ? q.name : q.name, (q.kind === 'potion' && k !== 'mix' ? `飲む: ${q.drink}<br>投げる: ${q.thr}<small>薬の色と効果は冒険ごとに変化。使用または鑑定で判明</small>` : q.desc + `<small>${{battle: '戦闘の中で使う', map: 'マップのもちもので使う', passive: '持っているだけで効く', potion: '戦闘の中で、飲むか投げる'}[q.kind]}${q.dark ? '・不穏な品' : ''}</small>`)))], ['爆弾', Object.entries(D.BOMBS).map(([k, b]) => it('bo_' + k, D.bombImg(k), b.name, `${b.desc}<small>${b.ch ? 'キャラの最初の爆弾（報酬やお店には出ない）' : b.r === 3 ? 'レジェンド限定の報酬で出る' : 'エピック以上の報酬で出る'}／装備上限：1種類</small>`))]]],
     ['カース', [['',Object.entries(D.CURSES).map(([k,c])=>it('cu_'+k,c.img,c.name,`<span class="gb good">${c.good}</span><span class="gb bad">${c.bad}</span>`))]]],
     ['ヘックス', [['高難易度限定',Object.entries(D.HEXES).map(([k,q])=>it('hx_'+k,q.img,q.name,`<small>高難易度の戦闘報酬のみ・選択は任意。この冒険中は解除できない</small><span class="gb good">${q.good}</span><span class="gb bad">${q.bad}</span><span class="gb good inv">${q.inv}</span>`))]]],
     ['キャラ', [['', [...D.CHARS.filter(c=>all||C.charUnlocked(meta,c.id)).map(c => it('ch_' + (c.id || 'hero'), D.heroImg(c.id), charDisplay(c), `${dexCharSpell(c)}${ritaDiary(c.id||'hero')}${c.tr}<small>初期爆弾： ${D.BOMBS[c.bomb].name}（${D.BOMBS[c.bomb].desc}）${c.ball ? '・最初の玉の選択肢に ' + D.BALLS[c.ball].name + (D.BALLS[c.ball].notama ? '' : '玉') : ''}</small>`,undefined,(c.id==='ion'||D.CHAR_SPELLS[c.id])?statEsc(c.name):undefined)), ...(all||C.charUnlocked(meta,'ion')?[it('ch_ion_young',D.heroImg('ion','','normal'),charDisplay(D.CHARS.find(c=>c.id==='ion'),'normal'),dexIonSpelling(true)+ritaDiary('ion_young')+ionNormalText+'<small>イオンの解放後、出発時に選択可能。初期爆弾：ブラックホール</small>',true,'幼少期のイオン')]:[])]]]],
     ['実績', [['', D.ACH.map((a,i)=>({a,i})).filter(({a})=>all||C.achievementVisible(meta,a)).map(({a,i}) => { const t = C.tier(meta, a); return it('md_' + i, a.img, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>現在：${'★'.repeat(t) || '★なし'}</small>${C.rewardUnlocks(a.k).map(q=>'<small>★'+q.tier+'で'+q.kind+'解放：'+q.name+(t>=q.tier?'（解放済み）':'')+'</small>').join('')}`, t > 0); })]]],
     ['旅の契約', [['', Object.entries(D.OMENS).map(([id,q])=>({...it('omen_'+id,q.img,q.name,omenText(q)+'<small>解放：'+C.omenRequirement(q)+'／次の冒険から適用</small>',C.unlockedOmens(meta).includes(id)),requirement:C.omenRequirement(q)}))]]],
     ['ステージギミック', D.COURSES.map(c=>[c.name,D.STAGE_GIMMICKS.filter(q=>q.co===c.id).map(q=>it(q.id,q.img,q.name,q.desc+'<small>'+q.where+'</small>'+(q.hard?'<p>'+q.hard+'</p>':'')+'<section class="dex-observation"><b>対処法</b><p>'+q.counter+'</p></section>')),c.id]).filter(g=>g[1].length)],
+    ...(D.NODES.abyss&&(all||C.abyssUnlocked?.(meta))?[['異界', [['', [it('node_abyss','node_abyss','異界の深淵',NODE_DETAILS.abyss+'<small>第2・3層にまれに出現</small><p>エリート2体と亀裂。予告を見て距離を取ろう。</p>')]]]]]:[]),
   ];
 }
 // 図鑑の「BGM」「効果音」: 押すと鳴る。集める数には入れない
@@ -1114,10 +1171,10 @@ function settings(){
   on('.sw2', e => { set[e.dataset.k] = !set[e.dataset.k]; write(K.set, set); FX.soft = !!set.soft; SFX.on = set.sound !== false; MUS.on = set.music !== false; if (!MUS.on) { MUS.stop(); if (window.RAREBGM) RAREBGM.stop(); } else if (inB) music(); else if(e.dataset.k==='music')MUS.play('title'); if (run && !inB) { run.hp = Math.min(run.hp, P().maxHp); save(); if (run.phase === 'map' && scr.querySelector('.mapwrap')) map(); } settings(); }); $('mv').oninput = e => { set.mvol = +e.target.value; MUS.vol(set.mvol); ADAPT.setVol(set.mvol); if (window.RAREBGM) RAREBGM.setVol(set.mvol); e.target.previousElementSibling.querySelector('small').textContent = Math.round(set.mvol * 100); }; $('mv').onchange = () => write(K.set, set); $('sv').oninput = e => { set.svol = +e.target.value; SFX.vol(set.svol); e.target.previousElementSibling.querySelector('small').textContent = Math.round(set.svol * 100); }; $('sv').onchange = () => { write(K.set, set); const o = SFX.on; SFX.on = true; SFX.play('confirm'); SFX.on = o; }; /* 離したときに試しに鳴らす */ if ($('ms')) $('ms').onchange = e => { if (e.target.value && canHear('bgm_'+e.target.value) && MUS.songs.includes(e.target.value)) { if(window.RAREBGM)RAREBGM.stop(); MUS.on = true; if(MUS.titles[e.target.value]?.length&&!dexFloorHeard(e.target.value,MUS.floor||1))MUS.floor=MUS.titles[e.target.value].findIndex((_,f)=>dexFloorHeard(e.target.value,f+1))+1||1; MUS.play(e.target.value); } settings(); }; if ($('qt')) $('qt').onclick = () => confirmBox('今の冒険を終了しますか？途中の進行状況は失われます。', 'あきらめる', () => { run = null; save(); title(); });
 }
 function tutorial(then){
-  const T = [['tu_move', '移動', 'ドラッグで移動。ダブルタップか右下の回避ボタンで回避できる。回避中は無敵。<br>PC：WASDで移動。Shiftかダブルクリックで回避。'], ['tu_fire', '射撃', 'タップした方向に玉を放つ。玉は壁と敵で反射し、手元へ戻る。<br>PC：マウスで照準・射撃'], ['tu_wall', '壁を壊す', '壊せる壁は通常の玉が3回、小玉が6回当たると壊れる。爆弾なら一撃。<br>金貨やアイテムが出ることもある。外壁など丈夫な壁は壊せない。'], ['tu_fuse', '合成', 'Lv2以上の玉を2つ合成すると、新たな玉に変化'], ['tu_map', '探索', '道を選び、ボスを目指す。中断した場合は現在のマスから再開'], ['tu_item', 'アイテム', '戦闘中は右下のアイテムをタップし、飲む・投げる・使うから選ぶ。投げる場合は照準の方向へ。選択中は戦闘が止まる。<br>マップの「もちもの」から、戦闘前にも一部のアイテムを使える。']]; let i = 0;
+  const T = [['tu_move', '移動', 'ドラッグで移動。ダブルタップか右下の回避ボタンで回避できる。回避中は無敵。<br>PC：WASDで移動。Shiftかダブルクリックで回避。'], ['tu_fire', '射撃', 'タップした方向に玉を放つ。玉は壁と敵で反射し、手元へ戻る。<br>PC：マウスで照準・射撃'], ['tu_wall', '壁を壊す', '壊せる壁は通常の玉が3回、小玉が6回当たると壊れる。爆弾なら一撃。<br>金貨やアイテムが出ることもある。外壁など丈夫な壁は壊せない。'], ['tu_fuse', '合成', 'Lv2以上の玉を2つ合成すると、新たな玉に変化'], ['tu_map', '探索', '道を選び、ボスを目指す。中断した場合は現在のマスから再開'], ['tu_item', 'アイテム', '戦闘中は右下のアイテムをタップし、飲む・投げる・使うから選ぶ。投げる場合は照準の方向へ。選択中は戦闘が止まる。<br>マップの「もちもの」から、戦闘前にも一部のアイテムを使える。']]; if(C.abyssUnlocked?.(meta)||DEV)T.push(['sc_room_abyss','異界の深淵','第2・3層にまれに出現。エリート2体と同時に戦う。亀裂の予告を避けよう。<br>挑戦前は引き返すか通過を選べる。勝利で専用のアーティファクト、敗北すると旅は終わる。']); let i = 0;
   const show = () => { open(`${head('遊び方')}<img class="tut" src="${url(T[i][0])}" width="1536" height="1024" alt=""><p class="say"><b>${T[i][1]}</b><br><small>${T[i][2]}</small></p><div class="dots">${T.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><button class="btn main" id="nx">${i < T.length - 1 ? '次へ' : 'OK'}</button>`); const end = () => { close(); meta.tut = true; saveMeta(); if (then) then(); }; $('mClose').onclick = end; $('nx').onclick = () => { if (++i < T.length) show(); else end(); }; }; show();
 }
-function pause(){ if (!Battle.active) return; if(labSession)return labPause(); Battle.paused = true; open(`${head('一時停止')}<button class="btn main" id="a">再開</button><button class="btn" id="b">設定</button><button class="btn" id="c">マップへ戻る<small>この戦闘の最初から再挑戦</small></button>`); $('mClose').onclick = $('a').onclick = () => { close(); Battle.paused = false; }; $('b').onclick = settings; $('c').onclick = () => { close(); Battle.stop(); run = read(K.run, run); map(); }; }
+function pause(){ if (!Battle.active) return; if(labSession)return labPause(); const abyssBattle=!!C.abyssAccepted?.(run); Battle.paused = true; open(`${head('一時停止')}<button class="btn main" id="a">再開</button><button class="btn" id="b">設定</button><button class="btn" id="c">${abyssBattle?'再挑戦':'マップへ戻る'}<small>この戦闘の最初から再挑戦</small></button>`); $('mClose').onclick = $('a').onclick = () => { close(); Battle.paused = false; }; $('b').onclick = settings; $('c').onclick = () => { close(); Battle.stop(); run = read(K.run, run); if(abyssBattle)room();else map(); }; }
 $('btnPause').onclick = pause; title();
 return {pause, title, map, get run(){ return run; }, set run(v){ run = v; save(); }, get meta(){ return meta; }, get set(){ return set; }, get dev(){ return DEV; },get slot(){return activeSlot;},perm, dex, enter, resume, reward, bag};
 })();
