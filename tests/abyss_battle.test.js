@@ -19,12 +19,12 @@ const dt=1/60, advance=(n=1)=>{for(let i=0;i<n;i++)Bt.tick(dt)};
 function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.draw();fs.writeFileSync(path.join(out,name+'.png'),cv.toBuffer('image/png'));}}
 
 function fixture(layer,hard,index=0){
- for(let seed=100;seed<10000;seed++){
-  const r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1}});while(r.layer<layer)C.nextLayer(r);
-  const n=r.map.flat().find(q=>q.type==='abyss');if(!n||n.abyss.pair.join()!==D.ABYSS_PAIRS[layer][index].join())continue;
-  n.abyss.pair=D.LEGACY_ABYSS_PAIRS[layer][index].slice();
-  const parent=r.map.flat().find(q=>q.next.includes(n.id));assert(parent);r.pos=parent.id;C.enter(r,n.id);r.balls=[C.mk('fire',3,r),C.mk('aura',3,r)];assert(C.abyssAccept(r));return {r,n};
- }throw Error('No deterministic fixture');
+ // Exact 0.36.3 legacy map seeds, before the nineteen-entry weighted draw.
+ const seed=({2:[462,302],3:[117,276]})[layer][index];
+ const r=C.configureRun(C.newRun('forest',seed,hard),{c:{rift_win:1,...Object.fromEntries(D.COURSES.map(c=>['w_'+c.id,1]))},z:Object.fromEntries(D.RIFT_ELITES.map(e=>[e.originImg,1])),perks:[]});while(r.layer<layer)C.nextLayer(r);
+ const n=r.map.flat().find(q=>q.type==='abyss');assert(n);
+ n.abyss.pair=D.LEGACY_ABYSS_PAIRS[layer][index].slice();r.riftEligible=null; // legacy save predates eligibility snapshot
+ const parent=r.map.flat().find(q=>q.next.includes(n.id));assert(parent);r.pos=parent.id;C.enter(r,n.id);r.balls=[C.mk('fire',3,r),C.mk('aura',3,r)];assert(C.abyssAccept(r));return {r,n};
 }
 async function start(run,node,cb=noop,seed=9){await Bt.start({run,node,P:C.derive(run),seed,combatSeed:seed,set:{auto:false,soft:true,shake:false},big:0,onEnd:cb});const B=Bt.B;B.manual=true;B.god=true;return B;}
 const open=B=>B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));
