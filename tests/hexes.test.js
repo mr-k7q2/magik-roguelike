@@ -46,7 +46,13 @@ const hc=k=>({k:'hex',h:k,r:4});
  B=await fight(['trial'],'curse','elite');assert(!B.P.hexTrial&&B.P.hexEliteHp===.9);B.hz=[];Bt.tick(.02);assert(!B.hz.some(q=>q.r===1.12));Bt.stop();
  // Render real UI card function in a small VM.
  const ui=fs.readFileSync(path.join(base,'ui.js'),'utf8'), start=ui.indexOf('function card(c,'), end=ui.indexOf('const curses =',start);
- const uc=vm.createContext({run:r,C,D,img:k=>'<img src="'+k+'">',pimg:()=>''});const html=vm.runInContext(ui.slice(start,end)+"card({k:'hex',h:'scar',r:4})",uc);
- assert(html.includes('curse hex')&&html.includes('ヘックス・高難易度限定')&&html.includes(D.HEXES.scar.bad)&&html.includes('解除不可'));
+ // The compact-card implementation registers shared popup listeners and uses
+ // the real detail formatter, which lives just after the extracted card block.
+ const detailFormat=ui.slice(ui.indexOf('function detailLines('),ui.indexOf('function orbSummary('));
+ const uc=vm.createContext({run:r,C,D,img:k=>'<img src="'+k+'">',pimg:()=>'',document:{addEventListener:()=>{}}});
+ const html=vm.runInContext(ui.slice(start,end)+detailFormat+"card({k:'hex',h:'scar',r:4})",uc);
+ const face=html.split('</button>')[0],detail=html.match(/<template class="detail-content">([\s\S]*?)<\/template>/)?.[1]||'';
+ assert(face.includes('curse hex')&&face.includes('ヘックス・高難易度限定')&&face.includes('解除不可'));
+ assert(detail.includes(D.HEXES.scar.bad),'full irreversible penalty stays in the independent detail popup');
  console.log('OK 4000 normal/hard roll batches, 8 hexes & all ordinary curses, normal chest/shop/event exclusion, persistence, separate UI card, real battle echo/elite warning/bomb cost/reload/roll & Curse inversion, healing/pricing/fusion/HP floor.');
 })().catch(e=>{console.error(e);process.exitCode=1});

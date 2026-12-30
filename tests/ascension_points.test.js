@@ -66,10 +66,10 @@ console.log('OK actual course selection shows ultimate label at high difficulty 
 // Actual resting page applies the displayed half-recovery; actual reward reroll keeps the two-card limit.
 const restSrc=ui.slice(ui.indexOf('function rest(){'),ui.indexOf('function chest(){'));
 const restRun=trialRun(['restless']);restRun.hp=20;const restEls=new Map();let restHtml='',doneMsg='';
-const rc=vm.createContext({C,D,run:restRun,MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(restRun),perm:()=>({}),page:x=>restHtml=x,scene:()=>'',ballBtn:()=>'',chips:()=>'',done:x=>doneMsg=x,$:k=>{if(!restEls.has(k))restEls.set(k,{});return restEls.get(k)}});
+const rc=vm.createContext({C,D,roomKey:k=>'rest:'+k,run:restRun,MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(restRun),perm:()=>({}),page:x=>restHtml=x,scene:()=>'',ballBtn:()=>'',chips:()=>'',done:x=>doneMsg=x,$:k=>{if(!restEls.has(k))restEls.set(k,{});return restEls.get(k)}});
 vm.runInContext(restSrc+';rest()',rc);assert.match(restHtml,/HP \+14/);restEls.get('a').onclick();assert.equal(restRun.hp,34);assert.match(doneMsg,/HP \+14/);
 const rerollRun=trialRun(['narrow']);rerollRun.reward={cards:C.cards(rerollRun,C.rng(1),2),gold:10};rerollRun.reroll=1;const rrEls=new Map();let rrHtml='',rrSaved=null;
-const rr=vm.createContext({C,D,run:rerollRun,busy:false,page:x=>rrHtml=x,img:()=>'',rimg:()=>'',card:c=>'<div class="testcard">'+c.k+'</div>',P:()=>C.derive(rerollRun),R:()=>C.rng(11),ballBtn:()=>'',chips:()=>'',on:noop,save:()=>rrSaved=clone(rerollRun),$:k=>{if(!rrEls.has(k))rrEls.set(k,{});return rrEls.get(k)}});
+const rr=vm.createContext({C,D,roomKey:k=>'reward:'+k,run:rerollRun,busy:false,page:x=>rrHtml=x,img:()=>'',rimg:()=>'',card:c=>'<div class="testcard">'+c.k+'</div>',P:()=>C.derive(rerollRun),R:()=>C.rng(11),ballBtn:()=>'',chips:()=>'',on:noop,save:()=>rrSaved=clone(rerollRun),$:k=>{if(!rrEls.has(k))rrEls.set(k,{});return rrEls.get(k)}});
 vm.runInContext(ui.slice(ui.indexOf('function reward(show){'),ui.indexOf('function artPick(){'))+';reward(false)',rr);assert.match(rrHtml,/狭き門：報酬2択/);rrEls.get('rr').onclick();assert.equal(rrSaved.reroll,0);assert.equal(rrSaved.reward.cards.length,2);
 console.log('OK actual rest button and reward reroll callbacks retain trial effects');
 
