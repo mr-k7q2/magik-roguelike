@@ -31,7 +31,7 @@ const workshop=screen.innerHTML;
 assert(workshop.includes('形にした場合')&&workshop.replace(/<br>/g,'').includes(D.BALLS.wave.cdesc));
 assert(workshop.includes('detail-trigger')&&workshop.includes('detail-content'));
 assert.equal(JSON.stringify(r),before);
-ui.balls(noop);click('#modal button.ball',0);assert(modal.innerHTML.includes('もう1つ選ぶ'));
+ui.balls(noop);box.scrollTop=245;click('#modal button.ball',0);assert.equal(box.scrollTop,245);assert(modal.innerHTML.includes('もう1つ選ぶ'));
 click('#modal button.ball',1);const selected=modal.innerHTML;assert(selected.includes('id="fu"'));
 assert(selected.includes('id="mixPreview"'));assert(selected.includes('detail-trigger'));
 assert(selected.includes('fusion-mix'));assert(selected.includes('fusion-grid'));

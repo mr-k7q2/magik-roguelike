@@ -5,7 +5,7 @@ const clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{};
 function harness(run){
  const els=new Map(),handlers=new Map();let html='',saved=null,finished=0,fail=false;
  const ctx=vm.createContext({C,D,run,busy:false,meta:{},page:x=>html=x,img:()=>'',rimg:()=>'',card:(c,o)=>'<button class="card" '+(o?.dis?'disabled':'')+'>'+C.cardInfo(ctx.run,c).name+'</button>',P:()=>C.derive(ctx.run),R:s=>C.rng(C.hash(ctx.run.seed,ctx.run.layer,ctx.run.node,s)),ballBtn:()=>'',orbPeekBtn:()=>'',chips:()=>'',enemyName:x=>x,on:(k,f)=>handlers.set(k,f),save:()=>fail?false:(saved=clone(ctx.run)),$:k=>{if(!els.has(k))els.set(k,{});return els.get(k)},SFX:{play:noop},pick:(e,r,nx)=>nx(),map:()=>finished++,deeper:()=>finished++,leaveTracked:()=>C.leave(ctx.run),deal:noop,balls:cb=>cb(),perm:()=>({}),FX:{at:noop},scr:{firstChild:{classList:{add:noop}}}});
- vm.runInContext(code+';reward(false)',ctx);
+ vm.runInContext('const activeSlot=1;'+ui.match(/^const roomKey=.*;$/m)[0]+code+';reward(false)',ctx);
  return {get run(){return ctx.run},ctx,els,handlers,view:()=>html,saved:()=>saved,finished:()=>finished,fail:v=>fail=v};
 }
 function make(extra=true,elite=false){

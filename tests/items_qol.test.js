@@ -50,10 +50,10 @@ vm.runInContext(fs.readFileSync(require.resolve('../docs/ui.js'),'utf8').replace
  const old=JSON.stringify(r.st.cs);const h=document.getElementById('h');staticEls.screen.scrollTop=297;h.onclick();
  assert.equal(r.hp,41);assert.equal(r.gold,365);assert.equal(staticEls.screen.scrollTop,297);assert.match(staticEls.screen.innerHTML,/HP 41\/70/);assert(document.getElementById('h').disabled);assert.equal(calls.length,1);assert.equal(JSON.stringify(r.st.cs),old);
  h.onclick();assert.equal(r.gold,365,'old disabled callback cannot charge again');
- UI.bag();assert.match(staticEls.modal.innerHTML,/41 \/ 70/);let b=staticEls.modal.querySelectorAll('[data-drink]')[0];b.onclick();assert.match(staticEls.modal.innerHTML,/HP \+21/);
- document.getElementById('no').onclick();assert.equal(r.hp,41);assert.equal(r.items.length,3);
+ UI.bag();assert.match(staticEls.modal.innerHTML,/41 \/ 70/);staticEls.modal.querySelector('.box').scrollTop=276;let b=staticEls.modal.querySelectorAll('[data-drink]')[0];b.onclick();assert.match(staticEls.modal.innerHTML,/HP \+21/);
+ document.getElementById('no').onclick();assert.equal(r.hp,41);assert.equal(r.items.length,3);assert.equal(staticEls.modal.querySelector('.box').scrollTop,276,'cancel returns to bag location');
  staticEls.modal.querySelectorAll('[data-drink]')[0].onclick();document.getElementById('yes').onclick();
- assert.equal(r.hp,62);assert.equal(r.items.length,2);assert.match(staticEls.screen.innerHTML,/HP 62\/70/);assert.match(staticEls.modal.innerHTML,/62 \/ 70/);
+ assert.equal(r.hp,62);assert.equal(r.items.length,2);assert.equal(staticEls.modal.querySelector('.box').scrollTop,276,'item confirm returns to bag location');assert.match(staticEls.screen.innerHTML,/HP 62\/70/);assert.match(staticEls.modal.innerHTML,/62 \/ 70/);
  staticEls.modal.querySelectorAll('[data-drink]')[0].onclick();document.getElementById('yes').onclick();
  assert.deepEqual(r.preDrinks,['power']);assert.equal(r.items.length,1);assert.match(staticEls.modal.innerHTML,/次の戦闘で発動/);assert.match(staticEls.screen.innerHTML,/次の戦闘：薬 1種/);
  let saved=JSON.parse(store.get('mahoudama.run'));assert.deepEqual(saved.preDrinks,['power']);assert.equal(saved.hp,62);
