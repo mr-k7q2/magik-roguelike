@@ -1,0 +1,117 @@
+// Generation 5 #54–62. Bounded moving effects reuse the exact common swept
+// collision helpers; a generated attack never calls strike or produces colors.
+function g5TwoAObjects(){return B.g5TwoAObjects||(B.g5TwoAObjects=[]);}
+function g5TwoAAdd(type,s,x,y,a,l,r,d,extra={}){
+ const list=g5TwoAObjects();if(list.length>=36||list.filter(z=>z.type===type).length>=14||solid(x,y))return null;
+ const q={type,s,x,y,a,l,r,d,born:B.t,seen:new Set(),...extra};list.push(q);return q;
+}
+function g5TwoASeal(s,e,t){
+ if(!g4Live(e)||e.g5PrisonNext>B.t)return false;
+ const dur=e.big?Math.min(.38,t):t;e.g5PrisonNext=B.t+(e.big?3.5:2.3);
+ e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);
+ return true;
+}
+function g5TwoAReturn(s,z,pts){
+ if(!pts||pts.length<2||z.g5Return)return;z.g5Return=true;
+ const path=pts.slice(0,24).map(p=>p.slice()).reverse(),seen=new Set();
+ for(let i=1;i<path.length;i++)g4Later(.26+(i-1)*.035,()=>{
+  const [ax,ay]=path[i-1],[bx,by]=path[i],end=g4Clip(ax,ay,bx,by);if(!end)return;
+  g4Line(s,ax,ay,...end,.33*orbRange(s),0,0,'fx_wave_sheet');
+  for(const e of B.en)if(g4Live(e)&&seen.size<7&&!seen.has(e)&&segD(e.x,e.y,ax,ay,...end)<e.r+.33*orbRange(s)&&los(ax,ay,e.x,e.y)){seen.add(e);g4Damage(s,e,s.dmg*.58);}
+  if(i===1){g4Count(57);g4Sig(57,ax,ay);}
+ });
+}
+function g5WindHit(s,n,e,p){
+ const b=g4Bank(s),cd=b.g5WindHits||(b.g5WindHits=new Map());for(const [q,t] of cd)if(t<=B.t||!g4Live(q))cd.delete(q);
+ if(!g4Live(e)||cd.has(e)||cd.size>=8)return;
+ cd.set(e,B.t+.5);const dx=n.x-p.x,dy=n.y-p.y,L=hyp(dx,dy)||1;
+ if(!e.big)move(e,-dy/L*.48,dx/L*.48,e.br);g4Damage(s,e,s.dmg*.28);
+ g4Visual('ring',s,n.x,n.y,.65*orbRange(s),.22,{col:'#a4e6ce'});g4Sig(55,n.x,n.y);g4Count(55);
+}
+function g5TwoA(ev,c){
+ const {s,o,state:z,bank:b,e,q,x,y,a}=c,R=orbRange(s),primary=!o.mini&&!o.small&&!o.rankExtra&&!o.dv;
+ if(s.newE54&&ev==='status'&&primary&&c.d>0&&g4Live(e)&&(c.wasFrz||e.frz>0)&&(e.burnT>0&&e.burn>0)&&g4Cd(b,'steamAt',.35)){
+  b.steam=Math.min(3,(b.steam||0)+1);g4Visual('ring',s,e.x,e.y,.42+.12*b.steam,.28,{col:'#c8d8df'});
+  if(b.steam>=3){b.steam=0;const dir=Number.isFinite(a)?a:0,xx=e.x,yy=e.y;g4Line(s,xx,yy,xx+Math.cos(dir)*4.5*R,yy+Math.sin(dir)*4.5*R,.48*R,s.dmg*.9,7,'fx_wave_sheet');g4Sig(54,xx,yy);g4Count(54);}
+ }
+ if(s.newE55&&primary&&e&&((ev==='hit'&&o.k==='sat')||ev==='sathit')){const n=ev==='sathit'?(o.node||e):(satellitePoints(o).nodes.filter(n=>!n.sub).sort((u,v)=>hyp(e.x-u.x,e.y-u.y)-hyp(e.x-v.x,e.y-v.y))[0]||e);g5WindHit(s,n,e,o.carrier||B.p);}
+ // #56 charge only genuine canceled hostile bullets belonging to this source.
+ if(s.newE56&&ev==='absorb'&&!c.global&&q&&!q.orb&&primary){
+  b.rod=Math.min(3,(b.rod||0)+1);g4Visual('img',s,x,y,.28+.06*b.rod,.25,{img:'fx_thunder'});
+  if(b.rod===3&&g4Cd(b,'rodAt',.65)){b.rod=0;const foes=g4Targets(x,y,3.0*R,5);for(const t of foes){g4Visual('bolt',s,x,y,.3,.25,{x2:t.x,y2:t.y});g4Damage(s,t,s.dmg*.58);}g4Visual('ring',s,x,y,1.1*R,.28);g4Count(56);g4Sig(56,x,y);}
+ }
+ // #57 travel path is captured before each real swept step; contact draws
+ // neighbours into the blade path and the backward trace is real damage.
+ if(s.newE57&&primary&&ev==='trail'&&!o.ret){g4Path(z,c.fromX,c.fromY,x,y);}
+ if(s.newE57&&primary&&ev==='hit'&&g4Cd(z,'gravCutAt',.25)){
+  const dx=Math.cos(a),dy=Math.sin(a);
+  for(const t of g4Targets(x,y,1.7*R,6)){if(t.big)continue;const u=clamp((t.x-x)*dx+(t.y-y)*dy,-1.1*R,1.1*R),xx=x+dx*u,yy=y+dy*u;move(t,(xx-t.x)*.52,(yy-t.y)*.52,t.br);}
+  g4Visual('ring',s,x,y,.95*R,.25,{col:'#c6ade5'});
+  if(!o.slot&&!['spin','wave','chain','tornado'].includes(o.k)&&!z.path?.length){const ax=x-dx*.8*R,ay=y-dy*.8*R,end=g4Clip(ax,ay,x+dx*.8*R,y+dy*.8*R);if(end)g5TwoAReturn(s,z,[[ax,ay],end]);}
+ }
+ if(s.newE57&&primary&&(ev==='expire'||ev==='trail'&&o.ret)&&z.path?.length>1)g5TwoAReturn(s,z,z.path);
+ // #58 exactly one ordinary projectile from a consumed shield; reflection
+ // travels backwards along its incoming vector rather than instantly targeting.
+ if(s.newE58&&ev==='block'&&!c.global&&q&&!q.orb&&g4Cd(b,'castleAt',.25)){
+  const dir=Math.atan2(-(q.vy||0),-(q.vx||1)),speed=clamp(hyp(q.vx||0,q.vy||0),4,10);
+  if(g5TwoAAdd('mirror',s,x,y,dir,1.1,.19*R,Math.min(s.dmg*.9,Math.max(1,q.dmg||s.dmg*.45)*2),{speed})){g4Count(58);g4Sig(58,x,y);}
+ }
+ if(s.newE59&&ev==='hit'&&primary&&g4Cd(z,'prisonAt',1.2)&&g4Live(e)){
+  if(g5TwoAAdd('prison',s,x,y,0,1.65,1.5*R,0)){g4Count(59);g4Sig(59,x,y);}
+ }
+ // #60 successful physical acceleration on a genuine bounce, including
+ // reflected native forms. One recharge per cast with a small source cap.
+ if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal)){
+  const speed=c.speed??formAccel(o);if(speed>1.04&&speed>(z.g5LastSpeed||1)+.025){
+   z.g5LastSpeed=speed;const n=z.g5ResonanceN||0,dest=B.slots.filter(sl=>sl.s.stat?.key!==s.stat?.key&&!sl.ready&&sl.reT>.06).sort((u,v)=>v.reT-u.reT)[0];
+   if(dest&&n<3&&g4Cd(b,'engineAt',.35)){z.g5ResonanceN=n+1;dest.reT=Math.max(.04,dest.reT-Math.min(.65,.18+(speed-1)*.48));g4Visual('bolt',s,x,y,.3,.25,{x2:B.p.x,y2:B.p.y});g4Count(60);g4Sig(60,x,y);}
+  }
+ }
+ if(s.newE60&&primary&&ev==='cast'&&o.k==='beam'&&o.pts?.length>2){
+  for(let i=1;i<Math.min(4,o.pts.length-1);i++)g4Later(.08*i,()=>g5TwoA('speed',{...c,x:o.pts[i][0],y:o.pts[i][1],speed:accelFactor(s,i)}));
+ }
+ // #61 the true native explosion triggers three independently visible
+ // projectiles. Impact/expiry makes a small wall-safe blast once per fragment.
+ if(s.newE61&&ev==='bomb'&&primary&&g4Cd(z,'splitBombAt',.65)){
+  const n=z.g5BombN||0;if(n>=2)return;z.g5BombN=n+1;
+  let made=0;for(let i=0;i<3;i++){const dir=a+(i-1)*.85;if(g5TwoAAdd('bomb',s,x,y,dir,.45+i*.15,.23*R,s.dmg*.48,{speed:4.2,blast:.72*R}))made++;}
+  if(made){g4Count(61);g4Sig(61,x,y);}
+ }
+ // #62 extra HP only if vampirism really restored HP on a full poison stack.
+ if(s.newE62&&ev==='vamp'&&c.gain>0&&e.poi>=5&&e.poiT>0&&g4Cd(b,'poisonBloodAt',.36)){
+  const n=Math.max(0,Math.min(2,B.P.maxHp-B.hp));if(n>0){B.hp+=n;C.recordSupport?.(B.weaponStats,s.stat,n);g4Visual('bolt',s,x,y,.3,.32,{x2:B.p.x,y2:B.p.y,col:'#d69ba9'});fx('fx_heal',B.p.x,B.p.y-.6,.68,.35);hud();g4Sig(62,x,y);g4Count(62);}
+ }
+}
+function g5TwoATick(dt){
+ // #55 actual main and color satellite nodes drive the tangential blades.
+ // Each enemy can only be carried once per .5s per equipped source.
+ for(const n of B.satNodes||[]){const s=n.owner?.s;if(!s?.newE55||n.sub||n.owner.mini||!satNodeActive(n))continue;
+  for(const e of g4Targets(n.x,n.y,.65*orbRange(s),3))g5WindHit(s,n,e,n.owner.carrier||B.p);
+ }
+ const list=B.g5TwoAObjects||[];
+ for(const q of list.slice()){
+  if(q.dead)continue;const {s,x,y,r,d}=q,age=B.t-q.born;
+  if(q.type==='prison'){
+   if(age>=q.l){q.dead=true;continue;}
+   for(const e of g4Targets(x,y,r,6))if(!q.seen.has(e)&&q.seen.size<6&&g5TwoASeal(s,e,.9))q.seen.add(e);
+   for(const b of B.eb)if(!b.dead&&!b.orb&&hyp(b.x-x,b.y-y)<r&&los(x,y,b.x,b.y))b.clockUntil=Math.max(b.clockUntil||0,B.t+.12);
+   continue;
+  }
+  const xx=x+Math.cos(q.a)*q.speed*dt,yy=y+Math.sin(q.a)*q.speed*dt,end=g4Clip(x,y,xx,yy),wall=!end||hyp(end[0]-xx,end[1]-yy)>.015;
+  if(end){q.x=end[0];q.y=end[1];}
+  const e=B.en.find(e=>g4Live(e)&&segD(e.x,e.y,x,y,q.x,q.y)<e.r+r&&los(x,y,e.x,e.y));
+  if(q.type==='mirror'&&e){g4Damage(s,e,d);g4Visual('pop',s,q.x,q.y,.4,.19);q.dead=true;}
+  if(q.type==='bomb'&&(wall||age>=q.l||e)){g4Area(s,q.x,q.y,q.blast,d,4);q.dead=true;}
+  if(wall||age>=q.l)q.dead=true;
+ }
+ B.g5TwoAObjects=list.filter(q=>!q.dead);
+}
+function g5TwoADraw(){
+ for(const q of B.g5TwoAObjects||[]){
+  const u=clamp((B.t-q.born)/q.l,0,1);
+  if(q.type==='prison'){artCircle('fx_ring_sheet',Math.floor(u*7),q.s.col,q.x,q.y,q.r,.5*(1-u*.55),.9);continue;}
+  const im=IMG[q.type==='bomb'?'b_bomb':'b_mirror'];if(im?.width){g.save();g.translate(X(q.x),Y(q.y-LIFT*.4));g.rotate(q.a+(q.type==='bomb'?u*6:0));fsp(im,q.r*2.2);g.restore();}
+  else artCircle('fx_hit_sheet',Math.min(4,Math.floor(u*5)),q.s.col,q.x,q.y,q.r,.8,.9);
+ }
+}
+function g5TwoAReset(){B.g5TwoAObjects=[];}
