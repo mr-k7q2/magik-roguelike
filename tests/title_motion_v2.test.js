@@ -48,7 +48,11 @@ class Img extends El {
 global.Image=Img;
 global.document={body:new El('body'),createElement:tag=>tag==='img'?new Img():new El(tag),getElementById:id=>id==='wflash'?flash:null};
 require('../docs/ritual.js');
-const R=window.RIT;assert.equal(R.TITLE_GATE,'title_nevra_gate');
+const R=window.RIT;assert.equal(R.TITLE_GATE,'title_nevra_gate');assert.equal(R.INTEGRATED_RIFT,true);
+for (const [w,h,x,y] of [[390,844,.735,.223],[360,640,.735,.223],[844,390,.754,.238],[1280,720,.754,.238]]){
+ R.setFloor(.735,0);const g=R.geometry(w,h);assert.equal(g.c[0],w*x);assert.equal(g.c[1],h*y*g.groundFit);assert.deepEqual(g.c,g.gate);
+ for(const [id,[px,py,k]] of Object.entries(g.groups)){const end=R.flightPoint({x:px*w,y:py*h},{x:g.c[0],y:g.c[1]},1,R.GROUPS.findIndex(q=>q.id===id),w);assert.ok(Math.abs(end.x-g.c[0])<1e-9);assert.ok(Math.abs(end.y-g.c[1])<1e-9);assert.equal(end.opacity,0);}
+}R.setFloor(1,0);
 const assetDir=path.join(__dirname,'../docs/assets/title-motion-v2');
 function setup(soft=false){
   now=0; timers=[]; sounds=[]; flash=null;

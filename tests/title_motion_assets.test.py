@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'docs/assets'
 MOTION = ASSETS / 'title-motion-v2'
 geometry = subprocess.check_output(['node','-e',"""
-global.window={}; require('./docs/ritual.js'); const R=window.RIT;
+global.window={D:require('./docs/data.js')}; require('./docs/ritual.js'); const R=window.RIT;
 console.log(JSON.stringify({groups:R.GROUPS, layouts:[[390,844],[360,640],[1280,720],[844,390]].map(([w,h])=>({...R.geometry(w,h),w,h}))}));
 """], cwd=ROOT)
 d = json.loads(geometry)
@@ -70,10 +70,17 @@ print('OK 全姿と風3組8コマ、透明・寸法・別コマを確認')
 for layout in d['layouts']:
     W,H = layout['w'],layout['h']
     masks = {}
-    gate=Image.open(ASSETS/'c_mirror_sacred.webp').convert('RGBA').resize((round(layout['gw']),round(layout['gh'])))
-    q=Image.new('RGBA',(W,H))
-    q.alpha_composite(gate,(round(layout['gate'][0]-gate.width/2),round(layout['gate'][1]-gate.height/2)))
-    masks['gate']=[q.getchannel('A').point(lambda x:255 if x>128 else 0)]
+    backdrop=Image.open(ASSETS/('ground_bg_nevra_tall.webp' if W<=H else 'ground_bg_nevra_wide.webp'))
+    assert backdrop.size==((844,1500) if W<=H else (1600,900))
+    assert backdrop.mode=='RGB'
+    assert layout['c']==layout['gate']
+    # The actual art has a deep cool-violet opening, not a separate image. Check
+    # that the chosen entrance is in its dark interior, not on a bright clay lip.
+    cx,cy=layout['c']
+    px=round(cx/W*(backdrop.width-1));py=round(cy/(H*layout['groundFit'])*(backdrop.height-1))
+    r,g,b=backdrop.getpixel((px,py))
+    assert b>r and b>g, (W,H,(r,g,b),px,py)
+    print(f'OK baked fissure entrance center {px},{py} on {backdrop.size}: sky depth RGB={r,g,b}')
     for g in d['groups']:
         w,h=g['size']; x,y,k=layout['groups'][g['id']]
         p=Image.open(MOTION/(g['wind']+'.webp')).convert('RGBA')

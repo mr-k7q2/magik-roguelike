@@ -10,9 +10,10 @@ const RIT = (() => {
   /* 画面に対する割合。depth = [足の y, 大きさ] の点（3人組の床を1）。足が下（手前）ほど大きく、上の段（奥）ほど小さい。点のあいだは直線でつなぐ。
      mr = 裂け目の奥行きでの大きさ。基準の大きさ k0 = min(kw×幅, kh×高さ) ÷ 3人の絵の幅（725）。組は [x, 足の y]。
      主人公はいちばん手前、3人組は少し奥の床、2人組は上の段（横の画面では鏡に重ならないよう左寄り） */
+  const INTEGRATED_RIFT = !!(window.D?.ASSET_REVISIONS?.ground_bg_nevra_tall && window.D?.ASSET_REVISIONS?.ground_bg_nevra_wide);
   const ART = {
-    tall: {gate: [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.539, .74], [.770, 1], [.801, 1.14]], mr: .42, groups: {blue: [.26, .801], trio: [.67, .770], pair: [.54, .539]}},
-    wide: {gate: [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.51, .72], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.64, .51]}},
+    tall: {gate: INTEGRATED_RIFT ? [.735,.223] : [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.539, .74], [.770, 1], [.801, 1.14]], mr: .42, groups: {blue: [.26, .801], trio: [.67, .770], pair: [.54, .539]}},
+    wide: {gate: INTEGRATED_RIFT ? [.754,.238] : [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.51, .72], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.64, .51]}},
   };
   /* 各組は同じ原画キャンバスと足のアンカー。既存の奥行きと飛び込み時刻を維持する。
      画像名は新しい版の専用ディレクトリで解決（更新前のブラウザキャッシュを使わない）。
@@ -83,7 +84,7 @@ const RIT = (() => {
       const y = portrait ? y0 * groundFit : right > floorX ? Math.min(y0, floorMax) : y0;
       return [id, [x, y, k0 * depthAt(b, y/groundFit)]];
     }));
-    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, groundFit, mr: b.mr, depth: y => depthAt(b, y/groundFit), groups};
+    return {W: w, H: h, s: gw / 250, gate: [cx, cy], gw, gh, c: INTEGRATED_RIFT ? [cx,cy] : [cx + (MIR.cx - .5) * gw, cy + (MIR.cy - .5) * gh], rx: MIR.rx * gw, ry: MIR.ry * gh, rot: MIR.rot, r: Math.min(MIR.rx * gw, MIR.ry * gh), k0, groundFit, mr: b.mr, depth: y => depthAt(b, y/groundFit), groups};
   }
   function fit(){ const d = Math.min(1.5, devicePixelRatio || 1); for (const [c, x] of [[cv, g], [fg, gf]]) { if (!c) continue; const r = c.getBoundingClientRect(), w=Math.round(r.width*d), h=Math.round(r.height*d); // 初期読み込み時の同一寸法の resize で canvas を消さない。
     if(c.width!==w||c.height!==h){c.width=w;c.height=h;} x.setTransform(d, 0, 0, d, 0, 0); } const r = cv.getBoundingClientRect(); A = geometry(r.width, r.height); }
@@ -134,7 +135,7 @@ const RIT = (() => {
     if (!soft){ const want = [30, 40]; for (let L = 0; L < 2; L++){ let n = dust.filter(p => p.L === L && !p.rain && !p.smoke).length; while (n++ < want[L]) dust.push(mkDust(t < .1, L)); } { let n = dust.filter(p => p.rain).length; while (n++ < 22) dust.push(mkDust(t < .1, 1, 'rain')); n = dust.filter(p => p.smoke).length; while (n++ < 8) dust.push(mkDust(t < .1, 1, 'smoke')); } dust = dust.filter(p => p.x > -260 && p.y < A.H + 120); drawDust(g, dust, dt, t);
       if (gf){ { let n = fore.filter(p => !p.rain && !p.smoke).length; while (n++ < 46) fore.push(mkDust(t < .1, 2)); n = fore.filter(p => p.rain).length; while (n++ < 42) fore.push(mkDust(t < .1, 2, 'rain')); n = fore.filter(p => p.smoke).length; while (n++ < 10) fore.push(mkDust(t < .1, 2, 'smoke')); } fore = fore.filter(p => p.x > -260 && p.y < A.H + 120); gf.globalCompositeOperation = 'source-over'; drawDust(gf, fore, dt, t); } }
     g.globalCompositeOperation = 'lighter';
-    if(TITLE_GATE==='c_mirror_sacred')ripples(t, open, rush); // the asymmetric Nevra fissure never has mirror ripples
+    if(!INTEGRATED_RIFT&&TITLE_GATE==='c_mirror_sacred')ripples(t, open, rush); // the asymmetric Nevra fissure never has mirror ripples
     // 鏡のまわりの光の粒: 白金色で、ゆっくり昇って消える
     const wantM = soft ? 8 : 22; while (motes.length < wantM) motes.push({x: A.c[0] + rnd(-1.3, 1.3) * A.gw * .7, y: A.c[1] + rnd(-.4, 1.1) * A.gh * .6, v: rnd(6, 16), l: rnd(2, 5), r: rnd(1.2, 2.8) * Math.max(.7, A.s), a: rnd(.25, .5), ph: rnd(0, 6)});
     for (const p of motes){ p.y -= p.v * dt; p.x += Math.sin(t + p.ph) * .15; p.l -= dt; glow(g, p.x, p.y, p.r * 2.6, '#fff3cf', Math.min(1, p.l) * p.a * open); } motes = motes.filter(p => p.l > 0);
@@ -278,6 +279,6 @@ const RIT = (() => {
     if (window.SFX) SFX.play('gateLift');
     const thisGo = go; setTimeout(() => { if (go === thisGo && !go.done) finishEntry(thisGo); }, go.d + 250);
   }
-  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; if(cv&&!go) fit() }, ART, GROUPS, MIR, MIRROR, TITLE_GATE, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
+  return {start, stop, enter, prepare, wind, asset: ASSET, poseAt, poseSample, hasCaughtBroom, broomArrival, broomPoint, windFrame, windSample, windAt: t => windAt(t), setFloor: (v, x = 0) => { floorMax = v > .3 && v <= 1 ? v : 1; floorX = x; if(cv&&!go) fit() }, ART, GROUPS, MIR, MIRROR, TITLE_GATE, INTEGRATED_RIFT, geometry, flightPoint, get winds(){ return winds.filter(w => w.el.isConnected).length; }, get state(){ return {t: cv ? (performance.now() - t0) / 1000 : 0, first, go: !!go, bar: lastBar, beat: beat(performance.now()), bolt: !!bolt, soft}; }};
 })();
 window.RIT = RIT;

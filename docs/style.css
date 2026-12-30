@@ -1049,3 +1049,13 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 #modal .box:has(.fusion-grid){gap:6px}
 #modal .box:has(.fusion-grid) .inspect-hint{margin:0;font-size:12px}
 @media(max-width:370px){.owned-orbs .owned-orb{grid-template-columns:30px minmax(0,1fr) 52px;padding:3px 5px;gap:4px}.owned-orbs .owned-orb>img{width:30px;height:30px}.fusion-mix{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr) 12px minmax(0,1.25fr);gap:2px;padding:4px}.ball-wrap>.ball .lv{font-size:10px}.ball-wrap>.ball .mk{font-size:9px}}
+
+/* Approved integrated clay backdrop: a single painted opening, no separate gate or backlight.
+   Keep moving storm layers on the left, feathering them into the painted sky before the opening.
+   The portrait image and cast continue sharing --ground-fit; no independent cropping. */
+.title.rit.scene-ground.title-nevra-integrated .rbg img{filter:none}
+.title.rit.title-nevra-integrated .cgate,.title.rit.title-nevra-integrated .clight,.title.rit.title-nevra-integrated .ccloud-light{display:none}
+.title.rit.title-nevra-integrated .ccloud-dark{opacity:.16;mask-image:linear-gradient(90deg,#000 35%,transparent 92%)}
+.title.rit.title-nevra-integrated .clay-storm{position:absolute;inset:0;pointer-events:none;mask-image:linear-gradient(90deg,#000 0%,#000 28%,transparent 59%)}
+.title.rit.title-nevra-integrated .cband{opacity:.14}
+.title.rit.title-nevra-integrated .cb-mid{opacity:.12}
