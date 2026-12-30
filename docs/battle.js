@@ -913,6 +913,7 @@ function g4DefenseTick(dt){
  }
  pool.wells=pool.wells.filter(w=>!w.dead);
 }
+function g4DefenseReset(){B.g4DefenseData=null;}
 function g4DefenseDraw(){
  const pool=B.g4DefenseData;if(!pool)return;
  g.save();
@@ -1079,6 +1080,7 @@ function g4TerrainTick(dt){
   B.g4TerrainHeat=list.filter(q=>q.until>B.t&&!solid(q.x,q.y));
   for(const [e,t] of hitCD)if(t<=B.t||!g4TerrainLive(e))hitCD.delete(e);
 }
+function g4TerrainReset(){B.g4TerrainHeat=[];B.g4TerrainHeatHit=new Map();}
 function g4TerrainDraw(){} // Existing common FX render each bounded footprint.
 function g4Terrain(ev,c){
   const {s,o,state,bank,e,crit}=c,range=Math.min(1.65,s.rangeScale||1);

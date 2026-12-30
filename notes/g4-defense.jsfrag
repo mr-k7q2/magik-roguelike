@@ -140,6 +140,7 @@ function g4DefenseTick(dt){
  }
  pool.wells=pool.wells.filter(w=>!w.dead);
 }
+function g4DefenseReset(){B.g4DefenseData=null;}
 function g4DefenseDraw(){
  const pool=B.g4DefenseData;if(!pool)return;
  g.save();
