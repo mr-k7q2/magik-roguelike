@@ -906,3 +906,51 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 /* タイトルはアドレスバーの出入りで縦に押し縮めない。最初から同じ舞台寸法。
    画面回転・実際の端末サイズ変更は自然に再計算。古いブラウザは従来の100%を使う。 */
 @supports(height:100svh){.title.rit.scene-ground{height:min(100%,100svh)}#screen:has(>.title.rit.scene-ground){background:#211b24}}
+
+/* 携帯の読みやすさ: 320–430px の縦画面だけ。
+   粘土調の表面、色、演出、折り畳みの状態は変更しない。 */
+@media (orientation:portrait) and (max-width:430px){
+  /* 通常カードは絵の横幅を少し譲り、説明と長い名称を優先する。 */
+  .page{padding-inline:clamp(12px,3.5vw,14px)}
+  .top{gap:8px}
+  .top h1{min-width:0;overflow-wrap:anywhere;font-size:22px;line-height:1.25}
+  .card,.card.curse{gap:10px;padding:9px 11px 9px 8px}
+  .card .frame,.card.curse .frame{width:clamp(70px,21vw,90px)}
+  .card .nm{font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+  .card .ds{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+  .card .tg{font-size:13px;line-height:1.25}
+  .card .pr{font-size:16px;gap:2px}
+  .card .pr img{width:19px}
+  .chip{font-size:15px;padding:3px 8px;line-height:1.35}
+  .btn.mini{font-size:14px;min-height:44px;padding-inline:10px}
+  .btn small,.set small{font-size:13px;line-height:1.45}
+  .item small,.itemHelp,.preparedList{font-size:14px;line-height:1.45}
+  .compact-detail{font-size:14px;line-height:1.55}
+  .compact-detail>summary{min-height:40px;padding-block:9px}
+  .card-wrap>.compact-detail:not([open])>summary{min-height:40px;padding:8px 10px}
+  .maphead .top h1{font-size:20px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  .legend{font-size:12px;gap:2px;align-items:stretch}
+  .legend button{flex:1 1 0;min-height:44px;padding:3px 1px;line-height:1.15}
+  .legend img{width:26px}
+  .ball b{font-size:15px;line-height:1.25;overflow-wrap:anywhere;max-width:100%}
+  /* 盾や残敵数が出てもHPの数字が潰れない。長いボス名は折り返せる。 */
+  #hud{gap:5px;padding-inline:6px}
+  #hud .pill{padding:3px 6px;gap:3px;font-size:14px}
+  #hud .pill img{height:19px}
+  #hud .pill b{font-size:18px}
+  .bar.hp b{left:25%;right:6%;font-size:clamp(12px,3.5vw,15px)}
+  .bar.boss{width:min(270px,calc(100vw - 36px));margin-left:0;transform:translateX(-50%)}
+  .bar.boss b{font-size:clamp(12px,3.25vw,14px);line-height:1.08;white-space:normal;overflow-wrap:anywhere;text-align:center}
+  #bossPhaseLabel{font-size:12px}
+  /* 7〜8玉を1行に無理に押し込まず、必要なときは2段にする。
+     9玉以上は従来の横スクロールを保ち、同じ大きさで読めるようにする。 */
+  #tray{--s:clamp(32px,calc((100vw - 110px)/var(--n,6) - 5px),50px);left:8px;gap:5px;max-width:calc(100vw - 102px);flex-wrap:wrap;row-gap:8px}
+  #tray .slot{flex:0 0 var(--s);min-width:var(--s)}
+  #tray .slot em{right:-2px;bottom:-4px;font-size:12px;line-height:1.15;padding:1px 4px}
+  #tray.many-orbs{--s:clamp(34px,calc((100vw - 126px)/6),44px);width:min(calc(var(--s)*6 + 45px),calc(100vw - 102px));max-width:calc(100vw - 102px);gap:7px;row-gap:8px;padding:3px 6px 9px}
+  body:has(#tray .slot:nth-child(7)) #btnRoll{bottom:calc(130px + var(--sab))}
+  #items button span{font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+  #items button img{width:27px;max-height:27px}
+  .itemHint{font-size:13px}
+  .itemHint small{font-size:11px}
+}
