@@ -18,7 +18,7 @@ assert(!face.includes('増加分回復'));assert.match(detail,/<button type="but
 ({face,detail}=getParts(ui.card({k:'up',i:0,n:1,r:0})));assert.match(face,/Lv2 → 3/);assert(!face.includes(D.BALLS.wave.desc));assert(detail.replace(/<br>/g,'').includes(D.BALLS.wave.desc));
 const before=JSON.stringify(r);ui.balls(noop);let html=getElementById('modal').innerHTML;
 assert.match(html,/玉を2つ選ぶ/);assert.match(html,/Lv2以上/);assert.match(html,/>合成の詳細<\/button>/);assert(!html.replace(/<template[\s\S]*?<\/template>/g,'').includes(D.BALLS.wave.desc));assert.equal(JSON.stringify(r),before);
-ui.balls(noop,[0,1]);assert.match(getElementById('modal').innerHTML,/形Ⅱへ進化/);
+ui.balls(noop,[0,1]);assert.match(getElementById('modal').innerHTML,/形Ⅱに進化/);
 getElementById('fu').onclick();html=getElementById('modal').innerHTML;
 assert.match(html,/<p class="say"><b[^>]*>波・形Ⅱ Lv\d+<\/b><br>二連波を放つ<\/p>/);
 assert.match(html,/<button type="button" class="detail-trigger"[^>]*>詳細<\/button>/);assert(html.replace(/<br>/g,'').includes(C.ballDesc(ui.run.balls[0])));assert.equal(C.formRank(ui.run.balls[0]),2);
