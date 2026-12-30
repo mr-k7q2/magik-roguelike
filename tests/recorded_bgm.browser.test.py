@@ -1,4 +1,4 @@
-"""Native Chromium / actual game entry point, DEV-only opt-in and exact PCM cycle.
+"""Native Chromium / actual game entry point, released catalog default and exact PCM cycle.
 Uses a test-only internally generated periodic sine tone (no production media registration).
 Run from repo root: python tests/recorded_bgm.browser.test.py
 """
@@ -39,10 +39,10 @@ with tempfile.TemporaryDirectory() as td:
    page.on('pageerror',lambda e:errors.append(str(e)))
    page.on('request',lambda req:requests.append(req.url) if '/audio/musa/' in req.url else None)
    page.goto(base+'/?debug',wait_until='domcontentloaded')
-   assert page.evaluate("RECORDEDBGM.keys().length===0 && !MUS.recordedEnabled")
+   assert page.evaluate("RECORDEDBGM.keys().length===33 && MUS.recordedEnabled")
    page.evaluate("localStorage.setItem('mahoudama.dev.opt',JSON.stringify({recorded:true,dex:true}))")
    page.reload(wait_until='domcontentloaded')
-   assert not page.evaluate('MUS.recordedEnabled')
+   assert page.evaluate('MUS.recordedEnabled')
    assert page.locator('#devBtn').count()==0 and not requests
    page.evaluate("localStorage.setItem('mahoudama.dev.opt',JSON.stringify({recorded:false,dex:true}))")
    page.goto(base+'/?dev=1&debug',wait_until='domcontentloaded')
@@ -51,9 +51,9 @@ with tempfile.TemporaryDirectory() as td:
    toggle=page.locator('button[data-d="recorded"]')
    assert toggle.get_attribute('aria-checked')=='false'
    toggle.click();assert toggle.get_attribute('aria-checked')=='true'
-   assert page.evaluate("MUS.recordedEnabled && RECORDEDBGM.keys().length===0")
+   assert page.evaluate("MUS.recordedEnabled && RECORDEDBGM.keys().length===33")
    page.locator('#mClose').click()
-   assert not requests,'empty candidate must never request recorded assets'
+   assert not requests,'title must not preload recorded assets'
    page.evaluate("""()=>{window.testLoop=[];const fn=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(t,o){if(this.loop&&this.loopEnd>0&&this.buffer)window.testLoop.push({t,o,start:this.loopStart,end:this.loopEnd,buffer:this.buffer});return fn.apply(this,arguments);};
     RECORDEDBGM.configure({'battle_overworld@4':{src:'audio/musa/guard-tone.mp3',name:'Guard test only',gain:.55,bpm:120,loopStartFrame:12000,loopEndFrame:60000,sourceRate:48000,duration:1.5,channels:2}});
@@ -78,6 +78,6 @@ with tempfile.TemporaryDirectory() as td:
    assert page.evaluate("!MUS.recordedEnabled && RECORDEDBGM.active===null && RECORDEDBGM.pending===null && MUS.cur==='boss_overworld'")
    page.locator('#mClose').click()
    assert not errors,errors
-   print('PASS native DEV opt-in/default OFF/empty catalog, actual MP3 guard loop, same-track idempotence, pause/resume, fallback',info)
+   print('PASS native release default ON/DEV opt-out/no preload, actual MP3 guard loop, same-track idempotence, pause/resume, fallback',info)
    browser.close()
  finally:server.shutdown()

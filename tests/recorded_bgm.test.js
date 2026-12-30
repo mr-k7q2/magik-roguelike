@@ -30,7 +30,7 @@ function setup({deviceMemory=8,realSynth=false}={}){
 }
 (async()=>{
  const a=setup(),r=a.R;
- assert.equal(r.enabled,false);assertPlain(r.keys(),[]);assert.equal(a.fetches.length,0);
+ assert.equal(r.enabled,false);assert.equal(r.keys().length,33,'release catalog is present but nothing fetches on boot');assert.equal(a.fetches.length,0);
  assert.equal(r.configure({...CATALOG,invalid:CATALOG.elite_cave,'battle_forest@9':CATALOG.elite_cave}),33);
  assert.equal(r.keys().length,33);
  assertPlain(r.route('forest',2,'elite'),{id:'elite',floor:2,fallback:'elite',recorded:false});
@@ -71,7 +71,7 @@ function setup({deviceMemory=8,realSynth=false}={}){
 
  // Truncated/invalid catalog, bounded bytes and safe stream fallback.
  const b=setup(),q=b.R;const full=CATALOG['battle_forest@1'];
- assert.equal(q.configure({'battle_forest@1':{...full,src:'https://bad.invalid/a.mp3'},'battle_cave@1':{...full,loopEndFrame:-1},'battle_space@1':{...full,bpm:0},'elite_forest':{...full,sourceRate:0}}),0);
+ assert.equal(q.configure({'battle_forest@1':{...full,src:'https://bad.invalid/a.mp3'},'battle_cave@1':{...full,loopEndFrame:-1},'battle_space@1':{...full,bpm:0},'elite_forest':{...full,sourceRate:0},'elite_space':{...full,revision:'../evil'}}),0);
  q.configure({'battle_forest@1':full,'battle_forest@2':guarded});q.enabled=true;b.setBuffer(pcm(47872));
  let streamReady=0,bad=0;
  q.play('battle_forest',1,{onReady:()=>streamReady++,onFail:()=>bad++});await wait();

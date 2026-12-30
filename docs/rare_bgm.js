@@ -36,7 +36,7 @@
    const token=++generation;
    try{const a=ctx();if(!a)return false;const buffer=await decode(id);if(token!==generation||!normalEnabled())return false;
      const old=current;const src=a.createBufferSource(),g=a.createGain();src.buffer=buffer;src.loop=true;
-     src.loopStart=0;src.loopEnd=Math.min(INFO[id].end,buffer.duration);src.connect(g);g.connect(a.destination);
+     src.loopStart=0;src.loopEnd=Math.min(INFO[id].end,buffer.duration);src.connect(g);g.connect(window.SFX?.mixDestination?.(a)||a.destination);
      const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*MIXK,t+fade);
      // Start only once decoding succeeds, then stop ordinary music. Protect against stale async loads.
      window.MUS?.stop?.();window.ADAPT?.stop?.();src.start(t+.01);fadeOut(old,fade);
