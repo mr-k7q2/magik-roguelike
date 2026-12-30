@@ -170,6 +170,43 @@ EVOS.push(
   {"a":"grav","b":"clock","els":["grav","clock","star","moon","mirror"],"k":"newE52","name":"事象の地平線","col":"#9c8ee7","desc":"星と月の時空の井戸が実際の敵弾を捕らえ、限界で蓄えた光を放つ。","visual":"暗い球と金銀の光輪"},
   {"a":"virus","b":"seed","els":["virus","seed","egg","bug","split"],"k":"newE53","name":"生命の奔流","col":"#a9d28c","desc":"感染した敵を倒すと孵化と胞子の連携が起こり、上限内で次の宿主に伝わる。","visual":"粘土の胞子花と繭"}
 );
+// 第5弾：2・4・5素材の追加34案。ID87〜120。
+EVOS.push(
+  {"a":"fire","b":"ice","els":["fire","ice"],"k":"newE54","name":"蒸気機関","col":"#e7cbc0","desc":"凍結と加熱で圧力を溜め、一定量で太い蒸気噴射。","tmp":true},
+  {"a":"sat","b":"wind","els":["sat","wind"],"k":"newE55","name":"風車","col":"#8cd7c1","desc":"回転する羽根で敵を押し流し、旋回の外周で追撃。","tmp":true},
+  {"a":"deflect","b":"thunder","els":["deflect","thunder"],"k":"newE56","name":"避雷針","col":"#eed178","desc":"実際に吸収した敵弾を電荷に変え、周囲へ放電。","tmp":true},
+  {"a":"blade","b":"grav","els":["blade","grav"],"k":"newE57","name":"引力断","col":"#ab93d0","desc":"斬撃で敵を軌道へ引き寄せ、戻りの刃も当てる。","tmp":true},
+  {"a":"barrier","b":"mirror","els":["barrier","mirror"],"k":"newE58","name":"反鏡の城","col":"#bfe0e8","desc":"バリアで防いだ敵弾を1発だけ反射して撃ち返す。","tmp":true},
+  {"a":"clock","b":"seal","els":["clock","seal"],"k":"newE59","name":"時の封牢","col":"#9daddd","desc":"敵の詠唱を封じ、敵弾の時間を遅くする小領域。","tmp":true},
+  {"a":"resonance","b":"accel","els":["resonance","accel"],"k":"newE60","name":"共鳴機関","col":"#e8a36d","desc":"反射で速度が上がるほど、別の玉の再発射を短縮。","tmp":true},
+  {"a":"bomb","b":"split","els":["bomb","split"],"k":"newE61","name":"分裂爆雷","col":"#ff9c66","desc":"爆発後に少数の小爆弾が飛び、時間差で爆発。","tmp":true},
+  {"a":"vamp","b":"poison","els":["vamp","poison"],"k":"newE62","name":"毒血","col":"#b88196","desc":"毒が最大まで溜まった敵への吸血で回復増加。","tmp":true},
+  {"a":"sat","b":"moon","els":["sat","moon"],"k":"newE63","name":"月の潮","col":"#afcee8","desc":"周囲を回る衛星が月の引力を利用して敵へ湾曲。","tmp":true},
+  {"a":"mirror","b":"virus","els":["mirror","virus"],"k":"newE64","name":"反射感染","col":"#a4b883","desc":"実際に消した敵弾が少数の感染胞子に変わる。","tmp":true},
+  {"a":"egg","b":"seed","els":["egg","seed"],"k":"newE65","name":"孵化庭","col":"#acd29c","desc":"寄生した宿主が移動した後に、短命の花が残る。","tmp":true},
+  {"a":"quake","b":"ice","els":["quake","ice"],"k":"newE66","name":"氷河断層","col":"#baddef","desc":"地割れを冷やし、凍った線に沿って敵を減速させる。","tmp":true},
+  {"a":"rang","b":"echo","els":["rang","echo"],"k":"newE67","name":"逆響のブーメラン","col":"#d1b9e4","desc":"帰路に少し遅れて残響が同じ軌道を往復。","tmp":true},
+  {"a":"tornado","b":"split","els":["tornado","split"],"k":"newE68","name":"双竜巻","col":"#a3e4d2","desc":"親竜巻から二つの小竜巻が分岐、挟み込む。","tmp":true},
+  {"a":"seed","b":"grav","els":["seed","grav"],"k":"newE69","name":"根の罠","col":"#acb783","desc":"咲いた花の周囲へ敵が引かれ、花の射撃が集中する。","tmp":true},
+  {"a":"egg","b":"seal","els":["egg","seal"],"k":"newE70","name":"封魔繭","col":"#ba8aab","desc":"寄生先の新しい攻撃を短時間だけ妨害する。","tmp":true},
+  {"a":"blade","b":"wind","els":["blade","wind"],"k":"newE71","name":"撃砕の風刃","col":"#b8dccf","desc":"吹き飛んだ敵を追う幅広い風の斬撃。","tmp":true},
+  {"a":"grav","b":"clock","els":["grav","clock","mirror","echo"],"k":"newE72","name":"時空反転","col":"#a89cdd","desc":"時空の井戸に吸収した弾の軌跡が逆向きに再生され、敵を撃つ。","tmp":true},
+  {"a":"laser","b":"fire","els":["laser","fire","poison","star"],"k":"newE73","name":"太陽フレア","col":"#ffc369","desc":"放射熱線が会心で蓄熱し、閾値で扇状に灼熱光線を噴出。","tmp":true},
+  {"a":"aura","b":"rainbow","els":["aura","rainbow","barrier","sat"],"k":"newE74","name":"極光の天蓋","col":"#c8abe7","desc":"極光の衣に回転する防御環が追加され、実際に防いだ弾で範囲反撃。","tmp":true},
+  {"a":"tornado","b":"fire","els":["tornado","fire","ice","thunder"],"k":"newE75","name":"天候機関","col":"#d5bde2","desc":"熱対流の竜巻が三相を切り替え、吹雪、熱風、落雷を順に連携。","tmp":true},
+  {"a":"blade","b":"grav","els":["blade","grav","moon","clock"],"k":"newE76","name":"月蝕の大鎌","col":"#ac9bc4","desc":"引力断の斬撃を引き寄せ、月光の大鎌が少し遅れて交差する。","tmp":true},
+  {"a":"quake","b":"bomb","els":["quake","bomb","seed","grav"],"k":"newE77","name":"大地の顎","col":"#cfa46a","desc":"爆砕地鳴りの裂け目から根が伸びて敵を集め、床が順番に爆発。","tmp":true},
+  {"a":"mirror","b":"echo","els":["mirror","echo","chain","resonance"],"k":"newE78","name":"双界の弦","col":"#d8c6e7","desc":"量子の残像が同じ反射を返し、実際に結んだ鎖の敵に時間差追撃。","tmp":true},
+  {"a":"bolt","b":"chain","els":["bolt","chain","resonance","thunder"],"k":"newE79","name":"雷神の大槌","col":"#f5d477","desc":"雷神の鎖の全員同時雷槌が重なった敵へ余震の雷撃。","tmp":true},
+  {"a":"comet","b":"rainbow","els":["comet","rainbow","accel","star"],"k":"newE80","name":"星間航路","col":"#e6ba84","desc":"彗光の軌跡が加速、反射、会心で強化され、交差点の星光が炸裂。","tmp":true},
+  {"a":"seed","b":"ice","els":["seed","ice","fire","wind"],"k":"newE81","name":"四季の庭","col":"#b5d9ba","desc":"氷晶林から育つ花が季節循環し、氷針、火花、風の種を順番に飛ばす。","tmp":true},
+  {"a":"bolt","b":"chain","els":["bolt","chain","resonance","thunder","star"],"k":"newE82","name":"極天雷槌","col":"#ffe599","desc":"雷神の大槌の連撃を蓄え、全敵への黄金雷槌と交差する地上雷。","tmp":true},
+  {"a":"laser","b":"fire","els":["laser","fire","poison","star","grav"],"k":"newE83","name":"プロミネンス","col":"#ffb78e","desc":"太陽フレアの光が重力で湾曲し、熱波を放ちながら巨大な弧を描く。","tmp":true},
+  {"a":"grav","b":"clock","els":["grav","clock","mirror","echo","seal"],"k":"newE84","name":"時の迷宮","col":"#9688bf","desc":"時空反転の反撃軌跡が折り返し、通過した敵の新攻撃を短く封じる。","tmp":true},
+  {"a":"seed","b":"ice","els":["seed","ice","fire","wind","barrier"],"k":"newE85","name":"世界樹","col":"#b9d396","desc":"四季の庭が各季節の花を同時に育て、攻守の陣地を形成する。","tmp":true},
+  {"a":"resonance","b":"accel","els":["resonance","accel","echo","clock","mirror"],"k":"newE86","name":"永久機関","col":"#dbc1e9","desc":"共鳴機関に時間差残響と反射を重ねて、実際に循環した運動だけを再装填へ変える。","tmp":true},
+  {"a":"sat","b":"star","els":["sat","star","resonance","moon","clock"],"k":"newE87","name":"天体の合奏","col":"#ead1a7","desc":"星の軌道共鳴を月と時間で周期同期し、満ちた瞬間に複数の玉が同時発射される。","tmp":true}
+);
 EVOS.forEach(e => { e.els = e.els || [e.a, e.b]; }); // 材料の属性
 // 合成大成功：土台（形）と必須の色。順番はどちらでもよく、余分な1色を足しても消えない。
 const JACKPOTS = {
