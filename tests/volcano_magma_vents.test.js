@@ -29,19 +29,20 @@ async function init(co,layer,hard){
  if(B.morph)B.morph.wait=1e6;B.owTerrainAt=1e9;B.owWakeAt=0;B.magmaVentAt=0;B.t=8;B.hz=[];B.rw=[];return B;
 }
 (async()=>{
- for(const layer of [1,2]){
-  const B=await init('volcano',layer,false),hp=B.hp;advance();
+ for(const [layer,hard] of [[1,false],[2,false],[1,true],[2,true]]){
+  const B=await init('volcano',layer,hard),hp=B.hp;advance();
   const marks=B.hz.filter(h=>h.art?.kind==='magmaVent');
-  assert(marks.length>=1&&marks.length<=(layer===2?3:2));assert(marks.every(h=>h.k==='fire'&&h.warn>=1.35&&h.dur>=1.12&&!h.on));
+  assert(marks.length>=1&&marks.length<=(hard?(layer===2?2:1):(layer===2?3:2)));assert(marks.every(h=>h.k==='fire'&&h.warn>=1.35&&h.dur===(layer===2?1.75:1.65)&&h.dmg===(layer===2?16:14)&&!h.on));
   const fixed=marks.map(h=>[h.x,h.y]);assert.equal(B.magmaVentN,1);
   const safe=[];for(let x=2;x<=8;x++)for(let y=5;y<=11;y++){const px=x+.5,py=y+.5;if(Math.hypot(px-B.p.x,py-B.p.y)<=3&&marks.every(h=>Math.hypot(px-h.x,py-h.y)>h.r+.35))safe.push([px,py]);}
   assert(safe.length,'nearby safe floor remains');
-  for(let i=0;i<Math.floor(marks[0].warn*60)-3;i++){advance();assert.equal(B.hp,hp,'warning harmless');assert.deepEqual(marks.map(h=>[h.x,h.y]),fixed);if(i===30&&layer===2)capture('01-fixed-magma-cracks');}
-  B.p.x=safe[0][0];B.p.y=safe[0][1];while(!marks[0].on)advance();assert.equal(B.hp,hp,'reachable unmarked floor safe');advance(10);if(layer===2)capture('02-magma-eruption');
+  for(let i=0;i<Math.floor(marks[0].warn*60)-3;i++){advance();assert.equal(B.hp,hp,'warning harmless');assert.deepEqual(marks.map(h=>[h.x,h.y]),fixed);if(i===30&&layer===2&&!hard)capture('01-fixed-magma-cracks');}
+  B.p.x=safe[0][0];B.p.y=safe[0][1];while(!marks[0].on)advance();assert.equal(B.hp,hp,'reachable unmarked floor safe');advance(10);if(layer===2&&!hard)capture('02-magma-eruption');
   B.p.x=marks[0].x;B.p.y=marks[0].y;B.p.inv=0;advance();assert(B.hp<hp,'actual hot circle damages while erupting');Bt.draw();Bt.stop();
  }
- for(const [co,layer,hard] of [['volcano',1,true],['volcano',2,true],['volcano',3,false],['desert',1,false],['forest',2,false]]){
+ for(const [co,layer,hard] of [['volcano',3,true],['volcano',3,false],['desert',1,false],['forest',2,false]]){
   const B=await init(co,layer,hard);advance(100);assert(!B.hz.some(h=>h.art?.kind==='magmaVent'));assert(!B.magmaVentN);Bt.stop();
  }
- console.log('PASS normal volcano stage magma: visible fixed and harmless warning, reachable safe floor, active damage, correct scope.');
+ const B=await init('volcano',1,true);B.hz.push({x:1,y:1,r:1,t:0,warn:10,dur:.3,dmg:1,k:'fire'});advance(30);assert(!B.magmaVentN,'hard existing floor takes precedence');B.hz=[];advance();assert(B.magmaVentN,'same volcano hazard appears after conflict clears');Bt.stop();
+ console.log('PASS volcano stage magma: visible fixed and harmless warning, reachable safe floor, active damage, correct scope.');
 })().catch(e=>{console.error(e);process.exitCode=1});

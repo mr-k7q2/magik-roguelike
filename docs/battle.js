@@ -4030,18 +4030,20 @@ function earlyTerrain(){
 // 熱い床を横へ抜ける到達可能な経路が存在する場合のみ追加の噴出口を置く。
 const MAGMA_VENTS=[{at:3.3,cd:4.0,warn:1.35,r:1.85,dur:1.65,dmg:14},{at:3.5,cd:3.8,warn:1.4,r:2.0,dur:1.75,dmg:16}];
 function magmaVents(){
-  const q=B.co.id==='volcano'&&!B.run.hard&&!B.apex&&MAGMA_VENTS[B.li],p=B.p;
+  const q=B.co.id==='volcano'&&!B.apex&&MAGMA_VENTS[B.li],p=B.p,hard=!!B.run.hard;
   if(!q||B.lab||B.rift||B.rare||B.t<(B.magmaVentAt??q.at)||!B.en.some(e=>!e.dead&&!e.under&&!e.peace))return;
   if(B.hz.some(h=>!h.mine&&h.art?.kind==='magmaVent')||B.rw?.some(w=>!w.cancel&&w.r<(w.maxR||WAVE_MAX))||B.en.some(e=>!e.dead&&e.big&&e.act&&e.act.t<e.act.w))return;
-  B.magmaVentAt=B.t+q.cd;
+  // 高難度は既存の敵波・火の床を優先し、同じ地熱を余裕のある時間帯だけ出す。
+  if(hard&&(B.hz.some(h=>!h.mine&&!h.dead)||B.en.some(e=>!e.dead&&(e.wvW||e.waveClear>B.t||e.wind>0||e.rs||e.big&&e.act))))return;
+  B.magmaVentAt=B.t+(hard?6.5:q.cd);
   const reach=flow(p.x,p.y),spd=B.P.spd*(p.slow>0?.6:1),safe=floorSpots(.30).filter(([x,y])=>{
     const d=reach[Math.floor(y)*CO+Math.floor(x)];return d>=0&&d<=3&&d+.65<q.warn*spd*.90&&hyp(x-p.x,y-p.y)<q.warn*spd*.78&&hyp(x-p.x,y-p.y)>q.r+.35&&B.hz.every(h=>h.mine||h.dead||hyp(x-h.x,y-h.y)>h.r+.35);
   });
   if(!safe.length)return;
   const marks=[[p.x,p.y]],a=Math.hypot(p.svx||0,p.svy||0)>.15?Math.atan2(p.svy,p.svx):(B.magmaVentN||0)*Math.PI/2;
   const [x,y]=[p.x+Math.cos(a)*2.55,p.y+Math.sin(a)*2.55];
-  if(bodyClear(x,y,.3)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.35))marks.push([x,y]);
-  if(B.li===1){const b=a+((B.magmaVentN||0)%2?1:-1)*Math.PI*.5,m=[p.x+Math.cos(b)*2.55,p.y+Math.sin(b)*2.55];if(bodyClear(...m,.3)&&safe.some(([sx,sy])=>[...marks,m].every(z=>hyp(sx-z[0],sy-z[1])>q.r+.35)))marks.push(m);}
+  if((!hard||B.li===1)&&bodyClear(x,y,.3)&&safe.some(([sx,sy])=>hyp(sx-x,sy-y)>q.r+.35))marks.push([x,y]);
+  if(!hard&&B.li===1){const b=a+((B.magmaVentN||0)%2?1:-1)*Math.PI*.5,m=[p.x+Math.cos(b)*2.55,p.y+Math.sin(b)*2.55];if(bodyClear(...m,.3)&&safe.some(([sx,sy])=>[...marks,m].every(z=>hyp(sx-z[0],sy-z[1])>q.r+.35)))marks.push(m);}
   for(const [mx,my] of marks){zone(mx,my,q.r,q.warn,q.dur,q.dmg,'fire',{kind:'magmaVent'});const h=B.hz.at(-1);h.warn=Math.max(h.warn,q.warn);}
   B.magmaVentN=(B.magmaVentN||0)+1;
 }
