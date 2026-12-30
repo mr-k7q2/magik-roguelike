@@ -432,7 +432,7 @@ function bagGiftPick(){
 }
 const alteredElites=()=>Object.values(D.RIFT_ELITES||{});
 const alteredEligible=m=>C.riftEligible?.(m)||[];
-const discoveredAltered=m=>alteredElites().some(e=>m?.z?.[e.img]);
+const discoveredAltered=m=>alteredElites().some(e=>m?.z?.[e.img])||(D.RIFT_MOBS||[]).some(e=>m?.z?.[e.img]);
 const riftKnown=m=>!!(m?.z?.node_rift||m?.c?.rift_win||discoveredAltered(m));
 const abyssKnown=m=>!!(m?.z?.node_abyss||C.abyssUnlocked?.(m));
 const isAlteredElite=e=>!!e&&alteredElites().some(q=>q.id===(typeof e==='string'?e:e.id));
@@ -738,7 +738,7 @@ function rift(){
   MUS.play('event_amb'); const rank = C.prismRank(run), foe=C.riftEnemy?.(run);
   seen(['node_rift']);
   const detail=C.riftDescription(run), safeDetail=foe?detail.split(foe.name).join(revealedFoeName(foe)):detail;
-  page(`${roomHead('異界の裂け目')}${scene('sc_room_rift', 'npc_mirror')}<p class="say">${foe?'異化エリート1体が待ち構えている。':'亀裂の先には異界の試練が待つ。'}<br><small>亀裂を避けて敵を倒そう。敗北すると旅は終わる。</small></p>${fold(safeDetail,'試練の詳細')}<div class="item">${img('ar_rift_prism')}<div>異界のプリズム<small>${rank>=3?'最大段階 3/3':`勝利で段階 ${rank} → ${rank+1}／3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank].name}`}</small></div></div>${fold(C.prismDescription(Math.min(3,rank+1))+(rank<3?'<br>効果は積み重なる。プリズムはこの部屋限定。通常報酬はない。':''))}<div class="row grow"><button class="btn main" id="challenge" ${rank >= 3 ? 'disabled' : ''}>試練に挑む</button><button class="btn" id="nx">挑戦せず去る</button></div>${chips()}`, 'page', roomKey('rift'));
+  page(`${roomHead('異界の裂け目')}${scene('sc_room_rift', 'npc_mirror')}<p class="say">${foe?'異化エリート1体が待ち構えている。'+(C.riftMobPool(run).length?' 敵が順に加わる。':''):'亀裂の先には異界の試練が待つ。'}<br><small>亀裂を避けて敵を倒そう。敗北すると旅は終わる。</small></p>${fold(safeDetail,'試練の詳細')}<div class="item">${img('ar_rift_prism')}<div>異界のプリズム<small>${rank>=3?'最大段階 3/3':`勝利で段階 ${rank} → ${rank+1}／3<br>威力 +15%・反射回数 +1<br>新効果：${D.PRISM_EFFECTS[rank].name}`}</small></div></div>${fold(C.prismDescription(Math.min(3,rank+1))+(rank<3?'<br>効果は積み重なる。プリズムはこの部屋限定。通常報酬はない。':''))}<div class="row grow"><button class="btn main" id="challenge" ${rank >= 3 ? 'disabled' : ''}>試練に挑む</button><button class="btn" id="nx">挑戦せず去る</button></div>${chips()}`, 'page', roomKey('rift'));
   const current=run,id=run.node;specialNav(); $('challenge').onclick = () => { if(run!==current||run.node!==id)return;const prior=outcomeCopy(run);if (!C.riftAccept(run)) return; if(!save()){run=prior;rift();return;}fight(); };
 }
 // 特別な部屋。承諾前だけ引き返せる。承諾を保存してから同じ戦闘を開始。
@@ -748,9 +748,9 @@ function abyss(){
   const artifact=D.ARTS.abyss_core,encounter=C.abyssEncounter(run);
   if(!encounter)return abyssRetry();
   const current=run,id=run.node, rules=D.ABYSS_RULES, foes=C.abyssPair(run);
-  const altered=alteredPair(foes),names=foes.map(revealedFoeName);
-  const detail='相手：'+(names.length===2&&names.every(n=>n==='未知の異化エリート')?'未知の異化エリート2体':names.join('・'))+'<br>およそ'+rules.interval+'秒ごとに亀裂が開く。'+rules.warning+'秒前の予告を見て、光った範囲から離れよう。';
-  page(`${roomHead('異界の深淵')}${scene('sc_room_abyss')}<p class="say abyss-intro"><b>${altered?'異化':''}エリート2体が同時に襲う。</b><br>亀裂の予告を見て避けよう。<br><small>敗北すると旅は終わる。挑戦は任意。</small></p>${fold(detail,'試練の詳細')}<div class="item">${img(artifact.img)}<div><b>${artifact.name}</b><small>2体を倒すと手に入る。</small></div></div>${fold(artifact.desc,'共鳴核の効果')}<button class="btn main" id="challenge" ${run.arts.includes('abyss_core')?'disabled':''}>深淵に挑む</button><div class="row grow"><button class="btn" id="abyssBack">地図に戻る</button><button class="btn" id="abyssSkip">挑戦せず通過</button></div>${chips()}`, 'page', roomKey('abyss'));
+  const altered=alteredPair(foes),names=foes.map(revealedFoeName),swarm=altered&&C.riftMobPool(run).length>0;
+  const detail='相手：'+(names.length===2&&names.every(n=>n==='未知の異化エリート')?'未知の異化エリート2体':names.join('・'))+'<br>'+(swarm?'異化した敵が順に加わる。すべて倒すと勝利。<br>':'')+(swarm&&run.hard?'危険な亀裂が短い間隔で開く。1.05秒前の予告を見て離れよう。':'およそ'+rules.interval+'秒ごとに亀裂が開く。'+rules.warning+'秒前の予告を見て、光った範囲から離れよう。');
+  page(`${roomHead('異界の深淵')}${scene('sc_room_abyss')}<p class="say abyss-intro"><b>${altered?'異化':''}エリート2体が同時に襲う。</b><br>亀裂の予告を見て避けよう。<br><small>敗北すると旅は終わる。挑戦は任意。</small></p>${fold(detail,'試練の詳細')}<div class="item">${img(artifact.img)}<div><b>${artifact.name}</b><small>${swarm?'すべて倒すと手に入る。':'2体を倒すと手に入る。'}</small></div></div>${fold(artifact.desc,'共鳴核の効果')}<button class="btn main" id="challenge" ${run.arts.includes('abyss_core')?'disabled':''}>深淵に挑む</button><div class="row grow"><button class="btn" id="abyssBack">地図に戻る</button><button class="btn" id="abyssSkip">挑戦せず通過</button></div>${chips()}`, 'page', roomKey('abyss'));
   const valid=()=>run===current&&run.node===id&&run.phase==='node'&&!C.abyssAccepted(run);
   const move=act=>{if(!valid())return;const prior=outcomeCopy(run);if(!act(run))return;if(!save()){run=prior;abyss();return;}map();};
   $('evmap').onclick=()=>map(true);
@@ -1002,6 +1002,7 @@ function dexTabs(){
   const commonRange = mirrorKnown ? '（森～鏡）' : '', commonDetail = mirrorKnown ? '森～鏡・' : '';
   const fu = D.OLD_ELS.flatMap(a => D.OLD_ELS.filter(b => b !== a && C.evoOf(a, b) < 0).map(b => { const x = {b: a, c: b, e: null, lv: 1}; return it(`f_${a}_${b}`, `f_${a}_${b}`, C.ballName(x), `${C.ballDesc(x)}<small>${el(a)}（形）＋ ${el(b)}（色）</small>`); }));
   const foundAltered=alteredElites().filter(e=>has(e.img)).map(e=>it(e.img,e.img,e.name,(e.note||'')+gm(e)+'<small>異界の裂け目・異界の深淵</small>'));
+  const foundAlteredMobs=D.COURSES.map(c=>[c.name+'・異化した敵',(D.RIFT_MOBS||[]).filter(e=>e.course===c.id&&has(e.img)).map(e=>it(e.img,e.img,e.name+'（異化）',e.note+'<small>異界の裂け目・異界の深淵</small>',true))]).filter(g=>g[1].length);
   const seenAbyssRoom=has('node_abyss'),seenRiftRoom=all||riftKnown(meta);
   const otherworldRooms=[
     ...(seenRiftRoom?[it('node_rift','node_rift','異界の裂け目',NODE_DETAILS.rift+'<p>亀裂の予告から離れよう。</p>',true)]:[]),
@@ -1019,7 +1020,7 @@ function dexTabs(){
     ['実績', [['', D.ACH.map((a,i)=>({a,i})).filter(({a})=>all||C.achievementVisible(meta,a)).map(({a,i}) => { const t = C.tier(meta, a); return it('md_' + i, a.img, a.name, `${a.cond}　${a.need.join('・')}回で★<br>${a.t(a.per * Math.max(1, t))}<small>現在：${'★'.repeat(t) || '★なし'}</small>${C.rewardUnlocks(a.k).map(q=>'<small>★'+q.tier+'で'+q.kind+'解放：'+q.name+(t>=q.tier?'（解放済み）':'')+'</small>').join('')}`, t > 0); })]]],
     ['旅の契約', [['', Object.entries(D.OMENS).map(([id,q])=>({...it('omen_'+id,q.img,q.name,omenText(q)+'<small>解放：'+C.omenRequirement(q)+'／次の冒険から適用</small>',C.unlockedOmens(meta).includes(id)),requirement:C.omenRequirement(q)}))]]],
     ['ステージギミック', D.COURSES.map(c=>[c.name,D.STAGE_GIMMICKS.filter(q=>q.co===c.id).map(q=>it(q.id,q.img,q.name,q.desc+'<small>'+q.where+'</small>'+(q.hard?'<p>'+q.hard+'</p>':'')+'<section class="dex-observation"><b>対処法</b><p>'+q.counter+'</p></section>')),c.id]).filter(g=>g[1].length)],
-    ...(otherworldRooms.length||foundAltered.length?[['異界', [['試練の場所',otherworldRooms],['異化エリート',foundAltered]].filter(g=>g[1].length)]]:[]),
+    ...(otherworldRooms.length||foundAltered.length||foundAlteredMobs.length?[['異界', [['試練の場所',otherworldRooms],['異化エリート',foundAltered],...foundAlteredMobs].filter(g=>g[1].length)]]:[]),
   ];
 }
 // 図鑑の「BGM」「効果音」: 押すと鳴る。集める数には入れない
@@ -1212,7 +1213,7 @@ function labPause(){
 }
 function devRun(){ // 確認に使う冒険がなければ作る
   if (run && run.phase !== 'start' && !(run.phase === 'map' && C.choices(run)[0] === 'boss')) { if (run.phase !== 'map') { run.phase = 'map'; run.node = null; run.reward = null; run.st = {}; } return; }
-  run = C.newRun(dev.co, (Math.random() * 2 ** 31) | 0, dev.hard); if(C.riftEligible){run.riftEligible=C.riftEligible(meta);run.abyssEnabled=C.abyssUnlocked(meta);} if ((dev.ly || 1) > 1) { run.layer = Math.min(dev.ly,C.finalLayer(run)); run.map = C.makeMap(run.seed, run.layer,run.course,run.abyssEnabled===true,run.riftEligible); } run.balls = [C.mk('fire', 3), C.mk('ice', 2)]; run.gold = 300; run.ascension=run.hard?C.ascSelection(meta,true):[]; C.prepareAscRun(run); run.phase = 'map'; run.hp = P().maxHp; save();
+  run = C.newRun(dev.co, (Math.random() * 2 ** 31) | 0, dev.hard); if(C.riftEligible){run.riftEligible=C.riftEligible(meta);run.riftMobEligible=C.riftMobEligible(meta);run.abyssEnabled=C.abyssUnlocked(meta);} if ((dev.ly || 1) > 1) { run.layer = Math.min(dev.ly,C.finalLayer(run)); run.map = C.makeMap(run.seed, run.layer,run.course,run.abyssEnabled===true,run.riftEligible); } run.balls = [C.mk('fire', 3), C.mk('ice', 2)]; run.gold = 300; run.ascension=run.hard?C.ascSelection(meta,true):[]; C.prepareAscRun(run); run.phase = 'map'; run.hp = P().maxHp; save();
 }
 function devMenu(){
   if(labSession)return Battle.active?labPause():labMenu();

@@ -30,6 +30,9 @@ function fixture(id,layer,hard,rank=0){
  }throw Error(id+' fixture');
 }
 async function start(r,n,cb=noop,seen=noop,seed=9){
+ // Legacy accepted snapshots have no mob snapshot. Isolate the 19 signature attacks
+ // here; new staggered-roster invariants are exercised in rift_swarm.test.js.
+ delete r.riftMobEligible;
  await Bt.start({run:r,node:n,P:C.derive(r),seed,combatSeed:seed,set:{auto:false,soft:true,shake:false},big:0,onEnd:cb,onSeen:seen});
  const B=Bt.B;B.manual=true;B.god=true;return B;
 }

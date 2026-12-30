@@ -48,9 +48,10 @@ function stopMotion(B){for(const e of B.en){e.frz=1e6;e.touch=0;e.act=null;e.gOf
   // Saved deterministic retry uses stored seed regardless of caller seed.
   Bt.stop();r=JSON.parse(JSON.stringify(save));B=await start(r,n,x=>result=x,777);assert.deepEqual(B.warn.map(w=>[w.x,w.y]),spots);advance(110);assert.deepEqual(B.abyssEnemies.map(e=>e.max),pairHp);
   // Same normal elite at the same layer/row and stats gives precise HP multiplier.
-  const actual=[...B.abyssEnemies.map(e=>e.max)],defs=[...B.abyssPair];Bt.stop();for(let j=0;j<2;j++){
-   const cmp=JSON.parse(JSON.stringify(save)),pool=D.elitePool(cmp.course,layer);await Bt.start({run:cmp,node:{type:'elite',r:n.r},P:C.derive(cmp),seed:11,set:{auto:false,soft:true},big:pool.findIndex(q=>q.id===defs[j].id),onEnd:noop});advance(110);assert(Math.abs(actual[j]/Bt.B.boss.max-(hard?D.ABYSS_RULES.hpHard:D.ABYSS_RULES.hpNormal))<1e-9);Bt.stop();
-  }
+  for(const e of B.abyssEnemies){
+   const base=780*e.big.hp*B.sc*(B.P.wrath?1.2:1)*(B.P.wrathI?.88:1)*(B.P.hexEliteHp||1)*(B.T?.bigHp||1)*D.LONG.hp[B.li];
+   assert(Math.abs(e.max/base-(hard?D.ABYSS_RULES.hpHard:D.ABYSS_RULES.hpNormal))<1e-9);
+  }Bt.stop();
   // Fixed exact warning and active damage. An escape remains; move there, then step deliberately into hot zone.
   r=JSON.parse(JSON.stringify(save));B=await start(r,n,x=>result=x);advance(110);open(B);stopMotion(B);B.hz=[];B.eb=[];B.p.x=5.5;B.p.y=9.5;B.p.inv=0;B.god=false;B.p.shield=false;B.p.orbBarrier=false;B.p.ward=0;B.hp=B.P.maxHp;B.abyssFissureAt=0;advance();let marks=B.hz.filter(h=>h.art?.kind==='abyssRift');assert(marks.length>=1);assert(marks.every(h=>h.warn>=1.2&&h.dur===D.ABYSS_RULES.duration));const fixed=marks.map(h=>[h.x,h.y]),hp=B.hp;
   const safe=[];for(let x=3;x<=7;x++)for(let y=7;y<=12;y++){const px=x+.5,py=y+.5;if(Math.hypot(px-B.p.x,py-B.p.y)<=3&&marks.every(h=>Math.hypot(px-h.x,py-h.y)>h.r+.36)&&alive(B).every(e=>Math.hypot(px-e.x,py-e.y)>e.r+.45))safe.push([px,py]);}assert(safe.length);
