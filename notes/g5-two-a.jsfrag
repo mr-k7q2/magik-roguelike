@@ -9,7 +9,7 @@ function g5TwoASeal(s,e,t){
  if(!g4Live(e)||e.g5PrisonNext>B.t)return false;
  const dur=e.big?Math.min(.38,t):t;e.g5PrisonNext=B.t+(e.big?3.5:2.3);
  e.orbSealUntil=Math.max(e.orbSealUntil||0,B.t+dur);e.mute=Math.max(e.mute||0,e.orbSealUntil);e.cd=Math.max(e.cd||0,dur+.05);for(const sl of e.slots||[])if(!sl.act)sl.cd=Math.max(sl.cd||0,dur+.05);
- return true;
+ C.recordSupport?.(B.weaponStats,s.stat,dur*2);return true;
 }
 function g5TwoAReturn(s,z,pts){
  if(!pts||pts.length<2||z.g5Return)return;z.g5Return=true;
@@ -64,7 +64,7 @@ function g5TwoA(ev,c){
  if(s.newE60&&primary&&(ev==='speed'||ev==='reflect'&&typeof o.k==='string'&&!c.terminal||ev==='step'&&typeof o.k==='string'&&!['beam','wave','tornado'].includes(o.k))){
   const speed=c.speed??formAccel(o);if(speed>1.04&&speed>(z.g5LastSpeed||1)+.025){
    z.g5LastSpeed=speed;const n=z.g5ResonanceN||0,dest=B.slots.filter(sl=>sl.s.stat?.key!==s.stat?.key&&!sl.ready&&sl.reT>.06).sort((u,v)=>v.reT-u.reT)[0];
-   if(dest&&n<3&&g4Cd(b,'engineAt',.35)){z.g5ResonanceN=n+1;dest.reT=Math.max(.04,dest.reT-Math.min(.65,.18+(speed-1)*.48));g4Visual('bolt',s,x,y,.3,.25,{x2:B.p.x,y2:B.p.y});g4Count(60);g4Sig(60,x,y);}
+   if(dest&&n<3&&g4Cd(b,'engineAt',.35)){z.g5ResonanceN=n+1;const old=dest.reT;dest.reT=Math.max(.04,dest.reT-Math.min(.65,.18+(speed-1)*.48));C.recordSupport?.(B.weaponStats,s.stat,2*(old-dest.reT));g4Visual('bolt',s,x,y,.3,.25,{x2:B.p.x,y2:B.p.y});g4Count(60);g4Sig(60,x,y);}
   }
  }
  if(s.newE60&&primary&&ev==='cast'&&o.k==='beam'&&o.pts?.length>2){
@@ -79,7 +79,7 @@ function g5TwoA(ev,c){
  }
  // #62 extra HP only if vampirism really restored HP on a full poison stack.
  if(s.newE62&&ev==='vamp'&&c.gain>0&&e.poi>=5&&e.poiT>0&&g4Cd(b,'poisonBloodAt',.36)){
-  const n=Math.max(0,Math.min(2,B.P.maxHp-B.hp));if(n>0){B.hp+=n;C.recordSupport?.(B.weaponStats,s.stat,n);g4Visual('bolt',s,x,y,.3,.32,{x2:B.p.x,y2:B.p.y,col:'#d69ba9'});fx('fx_heal',B.p.x,B.p.y-.6,.68,.35);hud();g4Sig(62,x,y);g4Count(62);}
+  const n=Math.max(0,Math.min(2,B.P.maxHp-B.hp));if(n>0){B.hp+=n;C.recordSupport?.(B.weaponStats,s.stat,2*n);g4Visual('bolt',s,x,y,.3,.32,{x2:B.p.x,y2:B.p.y,col:'#d69ba9'});fx('fx_heal',B.p.x,B.p.y-.6,.68,.35);hud();g4Sig(62,x,y);g4Count(62);}
  }
 }
 function g5TwoATick(dt){
