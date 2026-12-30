@@ -20,7 +20,7 @@ function capture(name){if(out&&native){fs.mkdirSync(out,{recursive:true});Bt.dra
 async function init(co,layer,kind,hard=false){
  const r=C.newRun(co,14,hard);r.layer=layer;r.balls=[C.mk('fire',2,r)];
  await Bt.start({run:r,node:{type:kind,r:kind==='boss'?8:2},P:C.derive(r),seed:8,big:0,set:{auto:false,soft:true,shake:false},onEnd:noop});
- const B=Bt.B;B.manual=true;B.god=true;B.state='play';advance(60);B.warn=[];B.eb=[];B.grw=[];B.small=[];B.wT=1e9;B.god=false;
+ const B=Bt.B;B.manual=true;B.god=true;if(B.mirrorTrial)require('./mirror_clone_fixture')(Bt,B,C);else{B.state='play';advance(60);}B.warn=[];B.eb=[];B.grw=[];B.small=[];B.wT=1e9;B.god=false;
  B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===B.m[0].length-1||y===B.m.length-1?1:0));
  B.p.x=5.5;B.p.y=11.5;B.hp=B.P.maxHp;B.p.inv=0;B.p.shield=false;B.p.ward=0;B.p.orbBarrier=false;
  const e=kind==='boss'?B.boss:kind==='elite'?B.en.find(q=>q.big):Bt.addEnemy('shot',5.5,5.5);

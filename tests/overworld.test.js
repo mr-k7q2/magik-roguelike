@@ -79,7 +79,7 @@ const bodyClear=(B,e)=>{
    await Bt.start({run:r,node:{id:'pressure',type:'boss',r:9},P:C.derive(r),seed:77,set:{auto:false,soft:true},big:0,onEnd:noop});
    result.push({dmg:Bt.B.dmg,sc:Bt.B.sc});
    if(hard&&l===3&&coId!=='overworld'){
-    const b=Bt.B;b.god=true;b.manual=true;let waves=0,actions=0;
+    const b=Bt.B;b.god=true;b.manual=true;require('./mirror_clone_fixture')(Bt,b,C);let waves=0,actions=0;
     for(let j=0;j<1200;j++){Bt.tick(1/30);const e=b.boss;if(!e||e.rare)continue;
      if(e.wvW||e.waveClear>b.t){assert(!e.act,'hard boss warning overlap');waves++;}
      if(e.act)actions++;

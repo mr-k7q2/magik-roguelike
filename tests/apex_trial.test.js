@@ -15,7 +15,7 @@ const all=D.ASCENSION.map(a=>a.id),maxMeta={ascBest:30,c:Object.fromEntries(D.AC
 const make=async (co,hard,layer,list,big=0,kind='boss')=>{
  const r=C.newRun(co,22,hard);C.configureRun(r,{...maxMeta,ascension:list},true,true);r.layer=layer;r.room=layer-1;r.balls=[C.mk('fire',1)];r.hp=C.derive(r).maxHp;
  await Bt.start({run:r,node:{type:kind,r:kind==='elite'?5:9,id:'apex'},P:C.derive(r),seed:25,big,set:{auto:false,soft:true},onEnd:noop});
- const B=Bt.B;B.god=true;B.manual=true;for(let i=0;i<160&&!B.boss;i++)Bt.tick(1/30);assert(B.boss);return B;
+ const B=Bt.B;B.god=true;B.manual=true;require('./mirror_clone_fixture')(Bt,B,C);for(let i=0;i<160&&!B.boss;i++)Bt.tick(1/30);assert(B.boss);return B;
 };
 (async()=>{
  assert.equal(C.ascPts(all),30);
