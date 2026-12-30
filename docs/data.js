@@ -915,7 +915,7 @@ ASCENSION.push(
  {id:'poor',name:'空の財布',desc:'初期所持金 -20',img:'ar_purse',pts:2,unlock:4},
  {id:'restless',name:'眠れない夜',desc:'休憩マスの回復量が半分（玉強化は同じ）',img:'ar_moon',pts:3,unlock:8},
  {id:'scarcity',name:'物価高騰',desc:'ショップの価格 +25%',img:'ar_coin',pts:3,unlock:8},
- {id:'narrow',name:'狭き門',desc:'戦闘の通常報酬3択が2択になる（専用の宝は維持）',img:'frame_rare',pts:4,unlock:13},
+ {id:'narrow',name:'狭き門',desc:'戦闘の通常報酬は3択→2択、玉素材は4択→3択（専用の宝は維持）',img:'frame_rare',pts:4,unlock:13},
  {id:'silence',name:'契約なき旅',desc:'旅の契約が発動しない',img:'ar_book',pts:2,unlock:18},
  {id:'eliteworld',name:'精鋭の世界',desc:'全層の通常戦マスがエリート戦に変化（報酬は通常戦相当）',img:'node_elite',pts:6,unlock:18}
 );

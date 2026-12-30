@@ -529,6 +529,37 @@ function ballCard(run, R, r, used, fresh){ // fresh: まだ持っていない玉
   if(i>=opts.length+ups.length){const b=mats[i-opts.length-ups.length];used.add('m'+b);return {k:'ball',b,n:Math.max(2,r+1),r,duplicate:true};}
   const u = ups[i - opts.length]; used.add('u' + u); return {k: 'up', i: u, img: ballImg(run.balls[u]), n: r + 1, r};
 }
+// A separate material reward after each eligible battle. Preserve the ordinary
+// rarity table and rare/elite/boss artifact reward. The new pack contains no
+// stats, relics, items, or gold; it helps the player actually complete fusions.
+function rewardMaterialCards(run,R,n=4){
+ const available=availableBalls(run),cap=levelCap(run);
+ const own=k=>run.balls.find(b=>b.b===k&&b.c==null&&b.e==null);
+ const usable=available.filter(k=>!own(k)||own(k).lv<cap); // new cards remain visible at full inventory; fuse before taking one
+ const affinity=new Map();
+ for(const b of run.balls){
+   const have=els(b);
+   for(const e of D.EVOS){
+     if(e.els.length<=have.length||!have.every(k=>e.els.includes(k))||!e.els.every(k=>available.includes(k)))continue;
+     const missing=e.els.filter(k=>!have.includes(k)),weight=(1+have.length*.6)/(missing.length*missing.length);
+     for(const k of missing)if(usable.includes(k)&&(!own(k)||own(k).lv<2))affinity.set(k,(affinity.get(k)||0)+weight);
+   }
+ }
+ const out=[],used=new Set(),add=k=>{if(!k||used.has(k)||!usable.includes(k))return;used.add(k);const b=own(k),lv=b?1:R()<Math.min(.30,.15+.075*Math.max(0,(run.layer||1)-1))?2:1;out.push({k:'ball',b:k,n:lv,r:lv-1,material:true});};
+ const weighted=(keys)=>{const ws=keys.map(k=>affinity.get(k)||0),sum=ws.reduce((a,b)=>a+b,0);if(!sum)return null;let v=R()*sum;for(let i=0;i<keys.length;i++){v-=ws[i];if(v<=0)return keys[i];}return keys.at(-1);};
+ // Two recipe-aware candidates, an independent fresh material and a level-up.
+ for(let j=0;j<2&&out.length<n;j++)add(weighted(usable.filter(k=>!used.has(k)&&affinity.has(k))));
+ const fresh=usable.filter(k=>!own(k)&&!used.has(k));if(out.length<n&&fresh.length)add(pick(R,fresh));
+ const ups=run.balls.map((b,i)=>({b,i})).filter(({b})=>b.lv<cap&&(!used.has(b.b)||b.c!=null||b.e!=null));
+ if(out.length<n&&ups.length){const ready=ups.filter(({b})=>b.lv<2),{b,i}=pick(R,ready.length?ready:ups);if(b.e==null&&b.c==null)add(b.b);else out.push({k:'up',i,img:ballImg(b),orbKey:ballStat(b).key,n:1,r:0,material:true});}
+ while(out.length<n){const rest=usable.filter(k=>!used.has(k));if(!rest.length)break;add(pick(R,rest));}
+ return out;
+}
+function materialRewardLegal(run,c){
+ if(!c||!c.material)return false;
+ if(c.k==='up'){const b=run.balls[c.i];return !!b&&b.lv<levelCap(run)&&(!c.orbKey||ballStat(b).key===c.orbKey);}
+ return c.k==='ball'&&!shopBlockReason(run,c);
+}
 function artCard(run, R, used, max = 3, min = 1){ const c = Object.keys(D.ARTS).filter(a => !D.ARTS[a].sp && !run.arts.includes(a) && !used.has(a) && D.ARTS[a].r <= max && D.ARTS[a].r >= min); if (!c.length) return null; const w = c.map(a => [0, 6, 3, 1][D.ARTS[a].r]); let x = R() * w.reduce((a, b) => a + b, 0), i = 0; while ((x -= w[i]) > 0 && i < c.length - 1) i++; used.add(c[i]); return {k: 'art', a: c[i], r: D.ARTS[c[i]].r}; }
 function statCard(run, R, r, used){ const c = Object.keys(D.STATS).filter(s => !used.has(s) && r >= (D.STATS[s].min || 0)); const s = pick(R, c); used.add(s); return {k: 'stat', s, r}; }
 function cards(run, R, n, opt = {}){
@@ -729,6 +760,6 @@ function mergeFightStats(run, report) {
   const f = run.fightStats || (run.fightStats = {battles: 0, taken: 0, bombs: 0, dodges: 0});
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
 }
-const API = {fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {rewardMaterialCards,materialRewardLegal,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

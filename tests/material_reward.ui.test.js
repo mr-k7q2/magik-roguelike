@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../docs/core'),D=require('../docs/data');
+const ui=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8'),code=ui.slice(ui.indexOf('function reward(show){'),ui.indexOf('function finalDescent('));
+const clone=x=>JSON.parse(JSON.stringify(x)),noop=()=>{};
+function harness(run){
+ const els=new Map(),handlers=new Map();let html='',saved=null,finished=0;
+ const ctx=vm.createContext({C,D,run,busy:false,meta:{},page:x=>html=x,img:()=>'',rimg:()=>'',card:(c,o)=>'<button class="card" '+(o?.dis?'disabled':'')+'>'+C.cardInfo(run,c).name+'</button>',P:()=>C.derive(run),R:s=>C.rng(C.hash(run.seed,run.layer,run.node,s)),ballBtn:()=>'',orbPeekBtn:()=>'',chips:()=>'',enemyName:x=>x,on:(k,f)=>handlers.set(k,f),save:()=>saved=clone(run),$:k=>{if(!els.has(k))els.set(k,{});return els.get(k)},SFX:{play:noop},pick:(e,r,nx)=>nx(),map:()=>finished++,deeper:()=>finished++,leaveTracked:()=>C.leave(run),deal:noop,balls:cb=>cb(),perm:()=>({}),FX:{at:noop},scr:{firstChild:{classList:{add:noop}}}});
+ vm.runInContext(code+';reward(false)',ctx);
+ return {run,ctx,els,handlers,view:()=>html,saved:()=>saved,finished:()=>finished};
+}
+function make(extra=true,elite=false){
+ const r=C.newRun('forest',101);r.balls=[C.mk('fire',1)];r.phase='reward';r.node=C.choices({...r,phase:'map'})[0];r.reward={gold:10,h:0,materialPending:extra,cards:[{k:'ball',b:'wind',n:1,r:0}],...(elite?{arts:[{k:'art',a:'heart',r:1}],elite:true}:{})};return r;
+}
+let r=make(),h=harness(r);const regular=h.handlers.get('.card');regular({},0);
+assert(r.reward.cardDone);assert.match(h.view(),/追加の玉素材/);assert.equal(r.reward.materialCards.length,4);assert.equal(r.balls.length,2);
+let saved=clone(h.saved());regular({},0);assert.equal(r.balls.length,2);
+h=harness(saved);assert.deepEqual(h.run.reward.materialCards,r.reward.materialCards);assert.match(h.view(),/追加の玉素材/);
+const idx=h.run.reward.materialCards.findIndex(c=>C.materialRewardLegal(h.run,c));assert(idx>=0);
+const cb=h.handlers.get('.material-cards .card');cb({},idx);const after=clone(h.run);cb({},idx);assert.deepEqual(h.run,after);assert.equal(h.finished(),1);assert.equal(h.run.phase,'map');assert.equal(h.run.reward,null);
+r=make(true,true);h=harness(r);h.handlers.get('.card')({},0);h.els.get('materialSkip').onclick();assert.match(h.view(),/エリートの宝/);assert(r.reward.materialDone&&r.reward.cardDone);h.handlers.get('.card')({},0);assert(r.arts.includes('heart'));assert.equal(r.phase,'map');assert.equal(h.finished(),1);
+r=make(false);h=harness(r);h.handlers.get('.card')({},0);assert.equal(r.phase,'map');assert.equal(h.finished(),1);
+console.log('OK extra material reward: one extra pick, old saves, resume, skip, double-click safety, elite artifacts preserved');
