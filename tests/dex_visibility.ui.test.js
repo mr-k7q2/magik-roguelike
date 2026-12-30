@@ -10,7 +10,7 @@ function boot(dev=false,full=true,mem=new Map()){
  const get=k=>{if(!els.has(k))els.set(k,el());return els.get(k)};
  const screen=()=>get('screen').innerHTML, modal=()=>get('modal').innerHTML;
  const queryAll=q=>{
-  const rows=q==='.tabs button'?[...screen().matchAll(/<button role="tab" data-tab="(\d+)"[^>]*>/g)]:q==='.dx:not(.no)'?[...screen().matchAll(/<button class="dx" data-k="([^"]+)"/g)]:[];
+  const rows=q==='.tabs button'?[...screen().matchAll(/<button role="tab" data-tab="(\d+)"[^>]*>/g)]:q==='.dx:not(.no)'?[...screen().matchAll(/<div class="dx" data-k="([^"]+)"/g)]:[];
   const map=q==='.tabs button'?tab:cards,k=q==='.tabs button'?'tab':'k';map.clear();
   return rows.map(r=>{const e=el();e.dataset[k]=r[1];map.set(r[1],e);return e});
  };
