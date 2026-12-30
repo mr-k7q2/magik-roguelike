@@ -970,3 +970,9 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 /* 特性は選択前に読めることを優先し、3行で切り捨てない。 */
 .chr .ctr{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:12px}
 .chr .cbn{font-size:12px}
+
+/* 深淵だけは入る前にも危険度が分かる。既存ノードのサイズは変えない。 */
+.nd.abyss .abyss-danger{position:absolute;z-index:4;bottom:-6%;left:50%;transform:translateX(-50%);padding:1px 5px;border:1px solid #f7c8a5;border-radius:8px;background:#762a45;color:#fff2d6;font-size:10px;font-weight:900;line-height:1.2;white-space:nowrap;pointer-events:none;box-shadow:0 2px 2px #290d21aa}
+.abyss-legend-danger{display:block;color:#802941;font-size:10px;font-weight:900}
+.abyss-intro{line-height:1.55}
+.abyss-prize{border-color:#a477a6}
