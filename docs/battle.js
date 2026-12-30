@@ -3764,7 +3764,7 @@ const PAT = {
 };
 // 異界の裂け目・深淵の専用8体。固定起点・時間差・壁までの実射程を予告する。
 // 複数の射線や床を使う場合、少なくとも1つの身体幅の退避地点を残してから発動。
-const RIFT_COL={rift_molt:'#ffb08e',rift_tide:'#8de8ed',rift_dune:'#f5c580',rift_frost:'#d5f5ff',rift_cinder:'#ffa675',rift_lens:'#f5b0ff',rift_stitch:'#e5b0ff',rift_choir:'#e5e5fa'};
+const RIFT_COL={rift_molt:'#ffb08e',rift_tide:'#8de8ed',rift_dune:'#f5c580',rift_frost:'#d5f5ff',rift_cinder:'#ffa675',rift_lens:'#f5b0ff',rift_stitch:'#e5b0ff',rift_choir:'#e5e5fa',rift_root:'#d7f7a5',rift_vault:'#f6d3ab',rift_wrap:'#e8c6a7',rift_wolf:'#bae6ff',rift_tail:'#ffb188',rift_furnace:'#ff785c',rift_orbit:'#e0cbff',rift_mass:'#dcadeb',rift_jester:'#f8d78e',rift_reverse:'#a2f8d6',rift_knot:'#ffb5de'};
 function riftRay(x,y,angle,range,speed,at=0,kind='shot',width=.15){
   const len=Math.min(range,quakeWall(x,y,angle,range));if(len<.35)return null;
   return {x,y,angle,len,speed,at,kind,width,x2:x+Math.cos(angle)*len,y2:y+Math.sin(angle)*len};
@@ -3821,7 +3821,13 @@ function riftGo(e,a){
     shoot(q.x,q.y,q.angle,q.speed,{dmg:9,r:q.width,l:len/v,ex:{bn:0,riftSignature:a.k,riftReturn:q.kind==='return',ret:q.kind==='return'?len/v*.52:0}});
     if(B.eb.length>before){B.riftSignatureShots=(B.riftSignatureShots||0)+1;const b=B.eb.at(-1);if(q.kind==='return')b.l=Math.min(b.l*1.18,5);}
   }
-  for(const q of a.riftMarks||[]){if(q.done||t<q.at)continue;q.done=true;zone(q.x,q.y,q.r,.04,.34,11,'dark',{kind:'riftEliteFloor'});B.hz.at(-1).warn=.04;}
+  for(const q of a.riftMarks||[]){if(q.done||t<q.at)continue;q.done=true;zone(q.x,q.y,q.r,.04,.34,11,q.kind||'dark',{kind:'riftEliteFloor'});B.hz.at(-1).warn=.04;}
+}
+// Fixed ports are floor-checked and kept away from the player at wind-up.
+function riftPort(x,y,p,min=2.5){return bodyClear(x,y,.20)&&hyp(x-p.x,y-p.y)>min?[x,y]:null;}
+function riftPorts(e,side=2.5){const p=B.p,ang=toP(e)+Math.PI/2;return [-1,1].map(k=>riftPort(e.x+Math.cos(ang)*side*k,e.y+Math.sin(ang)*side*k,p));}
+function riftAimPort(port,p,off,range,speed,at=0,kind='shot',width=.15){
+ if(!port)return null;return riftRay(port[0],port[1],Math.atan2(p.y-port[1],p.x-port[0])+off,range,speed,at,kind,width);
 }
 Object.assign(PAT,{
   rift_molt:{w:1.25,dur:1.2,wind(e,a){
@@ -3853,6 +3859,68 @@ Object.assign(PAT,{
   rift_choir:{w:1.15,dur:1.2,wind(e,a){
     const ang=toP(e),side=ang+Math.PI/2;
     const rays=[-1,0,1].flatMap((k,i)=>{const x=e.x+Math.cos(side)*k*.65,y=e.y+Math.sin(side)*k*.65;if(!bodyClear(x,y,.17))return [];return [-.34,.0,.34].map(d=>riftRay(x,y,ang+d+k*.15,6.6,3.2,i*.42));});riftPlans(e,a,rays);
+  },tick:riftGo},
+  // 森: 足元へ向かう三つの根柱。初点は手前、後点は進行先へ時間差で伸びる。
+  rift_root:{w:1.45,dur:1.05,wind(e,a){
+    const p=B.p,ang=toP(e),d=[-1.45,0,1.45];riftPlans(e,a,[],d.map((k,i)=>({x:p.x+Math.cos(ang)*k,y:p.y+Math.sin(ang)*k,r:.80,at:i*.29,kind:'smoke'})));
+  },tick:riftGo},
+  // 洞窟: 宝箱の離れた左右の開口から、交差する2組の弾。
+  rift_vault:{w:1.35,dur:1.1,wind(e,a){
+    const p=B.p,ports=riftPorts(e,2.65),ang=toP(e),rays=ports.flatMap((q,i)=>[-.27,.27].map(d=>riftAimPort(q,p,d+(i?-.19:.19),7.0,3.5,i*.57)));
+    riftPlans(e,a,rays.some(Boolean)?rays:riftFan(e,{a:ang},[-.52,.52],3.4));
+  },tick:riftGo},
+  // 砂漠: 幅のある二本の布帯。右の帯が遅れて開くため中央か外側へ抜ける。
+  rift_wrap:{w:1.22,dur:1.18,wind(e,a){
+    a.a=toP(e);const side=a.a+Math.PI/2,rays=[-1,1].flatMap((k,i)=>[-.22,0,.22].map(d=>{
+      const x=e.x+Math.cos(side)*(k*.65+d),y=e.y+Math.sin(side)*(k*.65+d);return bodyClear(x,y,.17)?riftRay(x,y,a.a+k*.30,7.1,3.0,i*.60,'shot',.17):null;}));
+    riftPlans(e,a,rays);
+  },tick:riftGo},
+  // 氷河: すれ違う二つの低い氷弾列。発射源は固定され、発射方向は互いに向く。
+  rift_wolf:{w:1.28,dur:1.0,wind(e,a){
+    const p=B.p,ang=toP(e),side=ang+Math.PI/2,ports=riftPorts(e,1.7);
+    const rays=ports.flatMap((q,i)=>{const k=i?1:-1;return [-.15,.15].map(d=>riftAimPort(q,p,-k*.18+d,7.5,i?3.8:4.35,i*.38,'shot',.17));});
+    riftPlans(e,a,rays.some(Boolean)?rays:riftFan(e,{a:ang},[-.38,.38],3.8));
+  },tick:riftGo},
+  // 火山の尾: 敵の後方から現在のプレイヤー方向へ曲がる軌跡上に、爆発が順に走る。
+  rift_tail:{w:1.50,dur:1.2,wind(e,a){
+    const ang=toP(e),side=ang+Math.PI/2,turn=(e.pi%2?1:-1),p=B.p;
+    const marks=[0,1,2].map(i=>{const d=(i-1)*1.40,off=i===1?0:turn*.86;return {x:p.x+Math.cos(ang)*d+Math.cos(side)*off,y:p.y+Math.sin(ang)*d+Math.sin(side)*off,r:.78,at:i*.33,kind:'fire'};});
+    riftPlans(e,a,[],marks);
+  },tick:riftGo},
+  // 炉: 同じ開口を通れる二重放射輪。第二輪だけ位相をずらすが連続する広い切れ目を残す。
+  rift_furnace:{w:1.30,dur:1.25,wind(e,a){
+    const ang=toP(e),rays=[];for(let wave=0;wave<2;wave++)for(let i=2;i<10;i++){
+      const d=ang+i*TAU/11+(wave?.16:0);rays.push(riftRay(e.x,e.y,d,6.4,wave?3.4:2.65,wave*.68));
+    }riftPlans(e,a,rays);
+  },tick:riftGo},
+  // 宇宙の軌道器官: 三つの固定器官が接線方向へ離れていく弾を射出する。
+  rift_orbit:{w:1.30,dur:1.20,wind(e,a){
+    const ang=toP(e)-Math.PI/2,rays=[];for(let i=0;i<3;i++){
+      const t=ang+i*TAU/3,x=e.x+Math.cos(t)*1.05,y=e.y+Math.sin(t)*1.05;if(!bodyClear(x,y,.18))continue;
+      const v=t+Math.PI/2;for(const d of [-.16,.16])rays.push(riftRay(x,y,v+d,6.8,3.5,i*.44));
+    }riftPlans(e,a,rays);
+  },tick:riftGo},
+  // 宇宙の質量: プレイヤーを動かさず、周囲の三つの重い発射点から緩い圧弾が集まる。
+  rift_mass:{w:1.45,dur:1.10,wind(e,a){
+    const p=B.p,ang=toP(e),rays=[];for(let i=0;i<3;i++){
+      const t=ang+(i-1)*1.18,x=p.x-Math.cos(t)*3.5,y=p.y-Math.sin(t)*3.5,q=riftPort(x,y,p,2.8);
+      if(q)rays.push(riftAimPort(q,p,0,5.0,2.75,i*.31,'shot',.28));
+    }riftPlans(e,a,rays.length?rays:[riftRay(e.x,e.y,ang,6.4,2.8,0,'shot',.28)]);
+  },tick:riftGo},
+  // 鏡の道化: 片側へ開く扇を逆側へ振る。三段の照準は予告開始で固定。
+  rift_jester:{w:1.20,dur:1.30,wind(e,a){
+    a.a=toP(e);riftPlans(e,a,[-1,1,-1].flatMap((k,i)=>riftFan(e,{a:a.a+k*.48},[-.30,0,.30],i===1?3.7:3.1,i*.43,6.0)));
+  },tick:riftGo},
+  // 外界の膜: 幅のある弧を中心から外へほどく。全方向ではなく正面の弧だけ。
+  rift_reverse:{w:1.32,dur:1.24,wind(e,a){
+    const ang=toP(e),rays=[];for(let i=0;i<3;i++)for(const k of [-1,1]){
+      const d=k*(.17+i*.40);rays.push(riftRay(e.x,e.y,ang+d,7.0,3.1+i*.28,i*.35,'shot',.18));
+    }riftPlans(e,a,rays);
+  },tick:riftGo},
+  // 外界の結び目: 二つの固定射線を交差させ、熱線・弾を順次通す。危険技扱いで同時に重ねない。
+  rift_knot:{w:1.55,dur:1.45,wind(e,a){
+    const p=B.p,ports=riftPorts(e,2.2),rays=ports.flatMap((q,i)=>[riftAimPort(q,p,0,7.0,0,i*.44,'beam',.27),riftAimPort(q,p,0,7.0,3.5,.88+i*.33)]);
+    riftPlans(e,a,rays.some(Boolean)?rays:[riftRay(e.x,e.y,toP(e),7.0,0,0,'beam',.27)]);
   },tick:riftGo}
 });
 function riftAttackDraw(e){
@@ -3866,7 +3934,7 @@ function riftAttackDraw(e){
    g.strokeStyle=active?'#fffdf1':col;g.globalAlpha=active?1:.9;g.lineWidth=T*(active?q.width:.055);if(!active)g.setLineDash(q.at>0?[T*.12,T*.16]:[T*.25,T*.10]);g.stroke();g.setLineDash([]);
    g.beginPath();g.arc(X(q.x),Y(q.y),T*.15,0,TAU);g.stroke();g.restore();
  }
- for(const q of a.riftMarks||[]){if(q.done)continue;g.save();g.beginPath();g.arc(X(q.x),Y(q.y),q.r*T,0,TAU);g.fillStyle='rgba(234,117,75,.25)';g.fill();g.lineWidth=T*.12;g.strokeStyle='#392033';g.stroke();g.lineWidth=T*.055;g.strokeStyle=col;g.stroke();g.restore();}
+ for(const q of a.riftMarks||[]){if(q.done)continue;g.save();g.beginPath();g.arc(X(q.x),Y(q.y),q.r*T,0,TAU);g.fillStyle='rgba(234,117,75,.25)';g.fill();g.lineWidth=T*.12;g.strokeStyle='#392033';g.stroke();g.lineWidth=T*.055;g.strokeStyle=col;if(['rift_root','rift_tail'].includes(a.k)&&q.at>0)g.setLineDash(q.at>.5?[T*.1,T*.12]:[T*.22,T*.10]);g.stroke();g.restore();}
 }
 const every = (a, s) => { a.n = a.n || 0; if (a.t - a.w >= a.n * s) { a.n++; return true; } return false; };
 /* ギミックは1つか2つ（3層目のエリートは2つ） */
@@ -3990,7 +4058,7 @@ function pinchDraw(){ const r = B.hp / B.P.maxHp; if (B.state !== 'play' || r >=
 function forbidArt(dt){ if (!B.run.arts.includes('forbid') || B.state !== 'play') return; if ((B.fbA = (B.fbA || 0) + dt) < 8) return; B.fbA = 0; const p = B.p, s = B.slots[0] ? B.slots[0].s : null, l = B.en.filter(e => !e.dead && !e.under && !e.peace).sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y)).slice(0, 3); if (!l.length) return; se('dark'); for (const e of l) { B.fx.push({k: 'bolt', x: p.x, y: p.y - .4, x2: e.x, y2: e.y - .5, t: 0, l: .3, sd: rnd(99), col: '#ff4a6a'}); hurt(e, (s ? s.dmg : 10) * 3, {sub: true, src: C.otherStat('forbid', '禁呪の眼の手', 'ar_forbid')}); } glow('#ff3a5a', p.x, p.y - .5, 1.2, .8); }
 // Only recognizable ordinary barrages may overlap after staggered starts.
 // Any unfamiliar attack is treated as a major threat, not guessed safe.
-const ABYSS_BARRAGES=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord','rift_tide','rift_frost','rift_lens','rift_stitch','rift_choir']);
+const ABYSS_BARRAGES=new Set(['ring','fan3','fan5','home3','spiral','bouncers','bell_echo','compass_rose','door_hunger','eye_lights','organ_chord','rift_tide','rift_frost','rift_lens','rift_stitch','rift_choir','rift_vault','rift_wrap','rift_wolf','rift_furnace','rift_orbit','rift_mass','rift_jester','rift_reverse']);
 const abyssBarrage=a=>!!a&&ABYSS_BARRAGES.has(a.k);
 const abyssLong=()=>!!B.abyss&&B.t>=(B.hard?15:20);
 const riftLong=()=>!!B.riftElite&&B.t>=(B.hard?15:20);
