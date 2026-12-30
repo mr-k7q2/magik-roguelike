@@ -40,8 +40,10 @@ with sync_playwright() as pw:
  g.wait_for_timeout(2400)
  g.evaluate("""()=>{window.timeline=[];let prev='';let start=performance.now();function sample(){const b=document.querySelector('#cast [data-g=blue]'),p=document.querySelector('#cast [data-g=pair]'),t=document.querySelector('#cast [data-g=trio]');if(!b)return;const r=b.querySelector('.broom')?.getBoundingClientRect();const data={t:performance.now()-start,b:b.classList.contains('launched'),p:p.classList.contains('launched'),tr:t.classList.contains('launched'),pose:b.dataset.pose,broom:r?{x:r.x,w:r.width}:null};const key=[data.b,data.p,data.tr,data.pose,!!r].join();if(key!==prev){window.timeline.push(data);prev=key;}requestAnimationFrame(sample);}sample();document.getElementById('nw').click()}""")
  g.wait_for_timeout(2150)
- log=g.evaluate('window.timeline');print('GROUNDED TITLE',log)
- assert log and all(not x['broom'] and not x['b'] and not x['p'] and not x['tr'] and x['pose']=='hero_ground' for x in log)
- assert g.locator('.course').count()>0
+ log=g.evaluate('window.timeline');print('BROOM',log)
+ assert any(x['broom'] and x['broom']['x']<0 for x in log)
+ assert any(x['p'] and x['tr'] and not x['b'] for x in log)
+ assert any(x['pose']=='hero_title_catch_broom' and not x['b'] for x in log)
+ assert any(x['b'] for x in log)
  b.close()
 sv.shutdown()
