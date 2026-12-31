@@ -10,7 +10,7 @@ const requests=[],checks=[],errors=[],profile=fs.mkdtempSync(path.join(os.tmpdir
 let blocked=null;
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.m4a':'audio/mp4','.json':'application/json','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
- const url=new URL(req.url,'http://localhost'),f=url.pathname.replace(/^\/+/,'')||'index.html';
+ const url=new URL(req.url,'http://localhost'),f=url.pathname.replace(/^\/+/,'').replace(/\/$/,'/index.html')||'index.html';
  if(f.startsWith('audio/musa/')){requests.push({path:f,query:url.search,blocked:f===blocked});if(f===blocked){res.writeHead(503);return res.end();}}
  if(!/^[\w./-]+$/.test(f)||f.includes('..')){res.writeHead(404);return res.end();}
  const p=path.join(root,f);try{const b=fs.readFileSync(p);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});res.end(b);}catch(_){res.writeHead(404);res.end();}

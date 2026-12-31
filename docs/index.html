@@ -2,6 +2,15 @@
 <html lang="ja" data-app-boot="normal">
 <head>
 <meta charset="utf-8">
+<!-- Old links and existing shortcuts are kept as entry aliases. Canonical app pages are path-separated. -->
+<script id="gameEntryRoute">
+if (/^https?:$/.test(location.protocol)) {
+  const to = new URL(/[?&]dev=1(&|$)/.test(location.search) ? 'dev/' : 'play/', location.href);
+  to.search = location.search;
+  to.hash = location.hash;
+  location.replace(to.href);
+}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta id="gameThemeColor" name="theme-color" content="#1c1b1b">
 <meta name="description" content="跳ねる魔法玉で戦うローグライク">

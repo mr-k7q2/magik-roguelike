@@ -21,7 +21,7 @@
 - 2・3層の新しい敵とボスの絵は未着。今は今の絵の色と大きさを変えた仮のもの
 
 ## 開発者モード
-- URL の最後に `?dev=1` を付けて開く。全コース・高難易度・図鑑が開いた状態で、左の「DEV」から無敵・報酬のレアリティ指定・マスへ飛ぶ・もちもの追加などができる
+- 通常版は `/play/`、開発版は `/dev/?dev=1` の別々のアプリ範囲で起動。旧URL `/?dev=1` もそのまま使える。全コース・高難易度・図鑑が開いた状態で、左の「DEV」から無敵・報酬のレアリティ指定・マスへ飛ぶ・もちもの追加などができる
 - 保存は `mahoudama.dev.*` に分けてあり、ふつうのセーブ（`mahoudama.*`）には触らない
 
 ## テスト（手元で）
@@ -32,7 +32,7 @@ python3 tests/play.test.py               # タッチとキーの操作・保存�
 ```
 
 ## 公開
-- 版を上げるときは `docs/data.js` の VERSION と `docs/index.html` の `?v=` をそろえる（テストが見る）
+- 版を上げるときは `sh tools/bump.sh <version>`。共有HTMLを編集した場合も `python3 tools/sync_app_entries.py` で両アプリの入口を更新する。
 - GitHub Pages: `main` ブランチの `/docs` か、`gh-pages` ブランチのルート（`sh tools/publish.sh` で書き出す）。Actions は使わない
 - GitHub が使えないとき: `docs/` をそのまま静的サイトとして置けば動く
 

@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'../docs'), html=fs.readFileSync(path.join(root,'index.html'),'utf8'), normal=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'))), dev=JSON.parse(fs.readFileSync(path.join(root,'manifest-dev.webmanifest')));
 const version=fs.readFileSync(path.join(root,"data.js"),"utf8").match(/VERSION\s*=\s*'([0-9.]+)'/)[1];
-assert.equal(normal.id,'./');assert.equal(normal.start_url,'./');assert.equal(dev.id,'./?dev=1');assert.equal(dev.start_url,'./?dev=1');assert.notEqual(normal.id,dev.id);
-assert.equal(normal.scope,dev.scope);
+assert.equal(normal.id,'./');assert.equal(normal.start_url,'./play/');assert.equal(dev.id,'./?dev=1');assert.equal(dev.start_url,'./dev/?dev=1');assert.notEqual(normal.id,dev.id);
+assert.equal(normal.scope,'./play/');assert.equal(dev.scope,'./dev/');assert(!normal.scope.startsWith(dev.scope)&&!dev.scope.startsWith(normal.scope));
 assert.equal(normal.background_color,'#1c1b1b');assert.equal(dev.background_color,'#ddcfbf');
 assert.equal(normal.theme_color,normal.background_color);assert.equal(dev.theme_color,dev.background_color);
 assert(html.includes('<html lang="ja" data-app-boot="normal">'));
@@ -30,4 +30,17 @@ for(const [query,isDev] of [['',false],[`?v=${version}`,false],['?dev=0',false],
  vm.runInNewContext(done,{document});assert.equal(el.gameThemeColor.content,isDev?dev.theme_color:normal.theme_color,'no early palette change before a page exists');
  el.screen.firstElementChild={};vm.runInNewContext(done,{document});assert(!Object.hasOwn(htmlAttrs,'data-app-boot'));assert.equal(el.gameThemeColor.content,'#2b1a12');
 }
-console.log('PASS normal/DEV independent app identities, start URLs, all PNG sizes, query-specific icons and manifest');
+// Static manifest identity must be correct before any JS runs.
+function linkSource(file, id){return fs.readFileSync(path.join(root,file),'utf8').match(new RegExp('id="'+id+'"[^>]+href="([^"]+)"'))[1];}
+for(const [f,v,m] of [['play/index.html','','manifest.webmanifest'],['dev/index.html','-dev','manifest-dev.webmanifest']]){
+ assert.equal(linkSource(f,'gameManifest'),m+'?v='+version);
+ assert.equal(linkSource(f,'gameIcon'),'assets/icon'+v+'-192.png?v='+version);
+ assert(fs.readFileSync(path.join(root,f),'utf8').includes('<base href="../">'));
+}
+const gameEntry=html.match(/<script id="gameEntryRoute">([\s\S]*?)<\/script>/)[1];
+for(const [q,p] of [['','play/'],['?debug','play/'],['?v=0.37.0&dev=1&mirrorfold=1','dev/'],['?dev=0','play/']]){
+ const here=new URL('https://example.com/magik-roguelike/'+q+'#example');let target;
+ vm.runInNewContext(gameEntry,{URL,location:{protocol:here.protocol,href:here.href,search:here.search,hash:here.hash,replace:x=>target=x}});
+ assert.equal(target,'https://example.com/magik-roguelike/'+p+q+'#example');
+}
+console.log('PASS normal/DEV independent app identities, disjoint scopes, start URLs, stable legacy routing, all PNG sizes and static manifests');

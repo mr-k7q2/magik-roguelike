@@ -3,6 +3,7 @@ import re, os, sys, json, glob, base64
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../docs/'); out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 rd = lambda f: open(R+f, encoding='utf-8').read(); b64 = lambda f: 'data:image/webp;base64,' + base64.b64encode(open(R+f,'rb').read()).decode()
 h, css = rd('index.html'), rd('style.css')
+h = re.sub(r'<script id="gameEntryRoute">[\s\S]*?</script>', '', h)
 css = re.sub(r'url\((assets/[^)]+)\)', lambda m: f'url({b64(m[1])})', css)
 h = re.sub(r'<link rel="(icon|manifest)".*\n', '', h).replace(re.search(r'<link rel="stylesheet"[^>]*>', h)[0], f'<style>{css}</style>')
 h = re.sub(r'src="(assets/[^"]+\.webp)"', lambda m: f'src="{b64(m[1])}"', h)

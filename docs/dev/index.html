@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja" data-app-boot="dev">
+<head>
+<meta charset="utf-8">
+<!-- Old links and existing shortcuts are kept as entry aliases. Canonical app pages are path-separated. -->
+<base href="../">
+<script id="gameEntryRoute">
+if (!/[?&]dev=1(&|$)/.test(location.search)) {
+  const to = new URL(location.href);
+  to.searchParams.set('dev','1');
+  history.replaceState(history.state,'',to.href);
+}
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta id="gameThemeColor" name="theme-color" content="#ddcfbf">
+<meta name="description" content="跳ねる魔法玉で戦うローグライク">
+<title>リトルヘックス LITTLE HEXES DEV</title>
+<meta name="claude:search" content="A cute clay-figure wizard roguelike game in Japanese. The player picks one of six courses, chooses a route on a branching map with battles, rests, chests, events and shops, and fires bouncing magic balls in a top-down arena. Balls level up and fuse into new ones, with a boss at the end. Similar to Slay the Spire maps with Ball x Pit style weapons.">
+<link id="gameIcon" rel="icon" href="assets/icon-dev-192.png?v=0.37.0"><link id="gameAppleIcon" rel="apple-touch-icon" href="assets/icon-dev-180.png?v=0.37.0"><link id="gameManifest" rel="manifest" href="manifest-dev.webmanifest?v=0.37.0">
+<meta id="gameAppTitle" name="apple-mobile-web-app-title" content="リトルヘックス DEV">
+<!-- Match the platform-generated splash until the first game screen is built. -->
+<style id="gameBootStyle">
+html[data-app-boot],html[data-app-boot] body,html[data-app-boot] #screen{background:#1c1b1b}
+html[data-app-boot="dev"],html[data-app-boot="dev"] body,html[data-app-boot="dev"] #screen{background:#ddcfbf}
+</style>
+<script id="gameIconVariant">
+if (/[?&]dev=1(&|$)/.test(location.search)) {
+  document.documentElement.setAttribute("data-app-boot","dev");
+  document.getElementById("gameThemeColor").content = "#ddcfbf";
+  document.getElementById("gameIcon").href = "assets/icon-dev-192.png?v=0.37.0";
+  document.getElementById("gameAppleIcon").href = "assets/icon-dev-180.png?v=0.37.0";
+  document.getElementById("gameManifest").href = "manifest-dev.webmanifest?v=0.37.0";
+  document.getElementById("gameAppTitle").content = "リトルヘックス DEV";
+}
+</script>
+<link rel="stylesheet" href="style.css?v=0.37.0">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="bar hp"><img src="assets/ui_hp.webp?v=94117d48ad" alt=""><i id="hpMask"></i><b id="hpNum"></b></div>
+  <div class="pill" id="shieldOn" hidden><img src="assets/ar_shield.webp?v=328fd35b14" alt="盾"></div>
+  <div class="pill" id="foePill"><img src="assets/ic_trophy.webp?v=cfeb9efbef" alt="" class="sw">残り <b id="foeNum"></b></div>
+  <button class="round" id="btnPause" aria-label="一時停止"><img src="assets/bt_pause.webp?v=7b86184277" alt=""></button>
+  <div class="bar boss" id="bossBar" hidden><img src="assets/ui_boss.webp?v=894bb50ec0" alt=""><i id="bossMask"></i><b id="bossName"></b><div id="bossSecond" hidden><span id="bossSecondFill"></span><small id="bossPhaseLabel"></small></div></div>
+</div>
+<div id="tray"></div>
+<div id="items" aria-label="アイテム"></div><div id="itemPop" hidden></div>
+<button id="btnRoll" aria-label="回避"><img src="assets/bt_roll.webp?v=dfb4ba2d19" alt=""></button>
+<button id="btnBomb" aria-label="爆弾"><img src="assets/ic_bomb.webp?v=9f38a44fd2" alt=""><span id="bombNum"></span></button>
+<main id="screen"></main>
+<div id="modal" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toasts" aria-live="polite"></div>
+<script src="data.js?v=0.37.0"></script><script src="core.js?v=0.37.0"></script><script src="fx.js?v=0.37.0"></script><script src="sfx.js?v=0.37.0"></script><script src="recorded_bgm.js?v=0.37.0"></script><script src="music.js?v=0.37.0"></script><script src="rare_bgm.js?v=0.37.0"></script><script src="adapt.js?v=0.37.0"></script><script src="chant.js?v=0.37.0"></script><script src="battle.js?v=0.37.0"></script><script src="ritual.js?v=0.37.0"></script><script src="ui.js?v=0.37.0"></script>
+<script id="gameBootDone">
+// ui.js synchronously renders the first title or resume page; restore the original in-game palette only then.
+if (document.getElementById("screen").firstElementChild) {
+  document.documentElement.removeAttribute("data-app-boot");
+  document.getElementById("gameThemeColor").content = "#2b1a12";
+}
+</script>
+</body>
+</html>
