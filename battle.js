@@ -123,6 +123,8 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   set = o.set; clearInput();
   B = {o, run, co, kind, row, P: o.P, m: arena(R, abyss||riftElite?'elite':kind), hpB: {}, t: 0, state: 'intro', st: 0, en: [], eb: [], balls: [], bombs: [], hz: [], fx: [], txt: [], coins: 0, shake: 0, hit: false, kills: 0, bombK: 0, cb: 0, cbT: 0, cbMax: 0, cbShow: 0, wave: 0, waves: [], bombs_left: o.P.bombs, aim: -Math.PI / 2, q: [], qT: 0, warn: [],
     grw: [], wT: 2.5, amb: [], p: {x: 5.5, y: 14.5, vx: 0, vy: 0, face: -1, inv: 1, hurt: 0, shield: o.P.shield, orbBarrier:!!o.P.ionPower, lean: 0, cast: 0}, hp: run.hp, hard, stop: 0, slowT: 0, later: [], glare: null, gl: {}};
+  // Only actual finalized enemy deaths and actual HP damage count. Carry within this adventure.
+  B.recordKills=0;B.recordStreak=Math.max(0,Math.floor(Number.isFinite(run.characterRecordStreak)?run.characterRecordStreak:0));B.recordStreakPeak=B.recordStreak;
   B.combatRng=Number.isInteger(o.combatSeed)?C.rng(o.combatSeed):null;
   B.ambientRng=C.rng(C.hash(o.seed,"ambient"));
   if(abyss){B.abyss=true;B.abyssPair=pair;B.abyssEnemies=[null,null];B.abyssDefeated=0;B.abyssTurn=0;B.abyssAttackAt=0;B.abyssStartAt=-99;B.abyssFissureAt=4.0;}
@@ -3594,6 +3596,26 @@ function comboDamage(e,src,o,amount){
  if(m.get(key+':hit')>B.t)return;m.set(key+':hit',B.t+.16);
  B.hitN=(B.hitN||0)+1;combo();
 }
+// Keep record DPS independent from rounded HUD damage. A combo must span at least 1 second
+// from its first to last damaging event; the idle timeout, pause and cut-ins are not included.
+function recordComboActual(amount,o){
+ if(B.state!=='play'||!B.cb||o.noStats||!(amount>0)||!Number.isFinite(amount))return;
+ if(!B.recordCombo)B.recordCombo={start:B.t,last:B.t,damage:0};
+ B.recordCombo.last=B.t;B.recordCombo.damage+=amount;
+}
+function finishRecordCombo(){
+ const q=B.recordCombo;if(!q)return;
+ const sec=q.last-q.start;
+ B.recordComboDamage=Math.max(B.recordComboDamage||0,q.damage);
+ if(B.cb>=2&&sec>=1)B.recordComboDps=Math.max(B.recordComboDps||0,q.damage/sec);
+ B.recordCombo=null;
+}
+function recordEnemyDeath(e,o){
+ if(B.state!=='play'||o.noStats||e.recordKillSeen)return;
+ e.recordKillSeen=true;
+ B.recordKills=(B.recordKills||0)+1;B.recordStreak=(B.recordStreak||0)+1;
+ B.recordStreakPeak=Math.max(B.recordStreakPeak||0,B.recordStreak);
+}
 function combo(){
   B.cb++; trCombo(); if (B.cb === 30) bombGain('combo');
   if(pact('rhythm')&&B.cb%50===0&&(B.pactCoinN||0)<4){B.pactCoinN=(B.pactCoinN||0)+1;B.coins+=5;B.txt.push({x:B.p.x,y:B.p.y-1.5,t:0,v:'契約：+5金',w:1,col:'#ffd24a'});}
@@ -3625,7 +3647,7 @@ function hurt(e, d, o = {}){
   if (e.dead || e.under || B.state==='phaseChange'||B.state==='mirrorFold') return;
   const src = o.src || (o.b && o.b.s && o.b.s.stat) || (o.bomb ? C.bombStat(B.P.bombT) : C.otherStat('unattributed', 'その他・発生元不明', 'ic_bomb'));
   if(pact('venom')&&o.dot&&src.key?.startsWith('ball:'))d*=1.35;
-  if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
+  if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); recordComboActual(actual,o); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
   if (e.peace) { if (o.bomb) rareFight(e, '戦闘開始'); else return; } /* 放浪者: 最初の10秒は、こちらの攻撃（ねらった玉・爆弾）以外は当たらない */
   if (e.rare === 'maskbook' && !(e.open2 > B.t) && o.b && o.b.vx * (e.face || 1) < 0) d *= .5; /* 本の盾: 本が開いている間は、正面からの玉が半分 */
   if (e.rare === 'eyemage' && rEyes(e).filter(q => !q.under).length >= 3) d *= .75; /* 眼が3つ以上: 効きにくい */ if (e.auraT > B.t && !o.dot) d *= .5; if (e.open2 > B.t) { d *= 1.5; if (e.pun !== e.rs) { e.pun = e.rs; se('punish'); } } /* 守り役の輪・フェイントのすき */
@@ -3638,10 +3660,10 @@ function hurt(e, d, o = {}){
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
   if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
-  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x:e.x+(o.returnHit?0:rnd(-.3,.3)),y:e.y-e.h*.7,vx:o.returnHit?0:rnd(-1.1,1.1),d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
+  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); recordComboActual(actual,o); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x:e.x+(o.returnHit?0:rnd(-.3,.3)),y:e.y-e.h*.7,vx:o.returnHit?0:rnd(-1.1,1.1),d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (gh(e, 'split') && !e.boss && !e.split && e.hp > 0 && e.hp < e.max / 2) { // 分裂: 半分を切ったら2体になる
     e.split = true; se('squish'); const h = e.hp / 2; e.hp = h; e.h *= .86; let [x, y] = [e.x + .9, e.y]; if (solid(x, y)) [x, y] = freeSpot(1.5); const c = addEnemy({big: e.big, img: e.img, clone: true}, x, y); Object.assign(c, {hp: h, max: e.max, split: true, h: e.h, born: .3}); c.sib = e; e.sib = c; /* 分かれた2体。両方たおすと成功の音 */ B.total++; fx('fx_smoke', c.x, c.y - .4, 1.4, .4); se('elite'); }
-  if (B.P.scythe && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)}); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */
+  if (B.P.scythe && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)}); recordComboActual(e.hp,o); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */
   if (e.hp <= 0) die(e, {...o, src});
 }
 /* 連鎖撃破: 1体につき一度、元の玉の属性・形の小玉を放つ。DoT、合成、
@@ -3863,7 +3885,7 @@ function phaseChangeStep(dt){
   const e=addEnemy({big:B.phase2Def,img:B.phase2Def.img,boss:true,phase2:true},x,y);e.born=0;e.cd=Math.max(1.6,e.cd);B.p.inv=Math.max(B.p.inv,1.25);
   B.pT=3;B.kT=5;B.state='play';B.st=1;B.phaseChange=null;se('boss');hud();
 }
-function die(e, o){ if (e.dead || B.state==='phaseChange') return;if(e.mirrorClone){if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o});virusRevive(e,o);queueKillChain(e,o);if(e.frz>0)ykFreeze(e);knSpore(e);e.dead=true;e.hp=0;e.hc.clear();B.mirrorTrial.killed++;se('crumble');fx('fx_smoke',e.x,e.y-.35,1.3,.45);if(!B.en.some(q=>q.mirrorClone&&!q.dead))mirrorBeginChange();else hud();return;}if(phaseOne(e)){beginSecondPhase(e);return;}if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o}); virusRevive(e,o); queueKillChain(e,o); if(!e.riftMob)bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
+function die(e, o){ if (e.dead || B.state==='phaseChange') return;if(e.mirrorClone){recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o});virusRevive(e,o);queueKillChain(e,o);if(e.frz>0)ykFreeze(e);knSpore(e);e.dead=true;e.hp=0;e.hc.clear();B.mirrorTrial.killed++;se('crumble');fx('fx_smoke',e.x,e.y-.35,1.3,.45);if(!B.en.some(q=>q.mirrorClone&&!q.dead))mirrorBeginChange();else hud();return;}if(phaseOne(e)){beginSecondPhase(e);return;}recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o}); virusRevive(e,o); queueKillChain(e,o); if(!e.riftMob)bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
   e.dead = true;if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssDefeated++;B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+.6);B.abyssFissureAt=Math.min(B.abyssFissureAt||B.t+3,B.t+3);}
   if(e.riftMob){if(B.riftSwarm)B.riftSwarm.killed++;}else B.kills++; se('kill'); if (e.rare) { B.rareWin = e.rare; for (const q of B.en) if (q.eyeOf === e) q.dead = true; B.txt.push({x: e.x, y: e.y - e.h - .3, t: 0, v: '禁呪を、しのいだ', w: 1}); glare('#fff2c0', .6, .5); } if (e.rage || (e.sib && e.sib.dead)) { se('confirm'); B.txt.push({x: e.x, y: e.y - (e.h || 1) - .2, t: 0, v: e.rage ? '鎮圧！' : '分裂撃破！', w: 1}); } /* 怒り・分裂の成功 */ if (!e.riftMob && B.P.fang && B.kills % 5 === 0 && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 2); fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); hud(); } /* 狩人の牙 */ if (!e.riftMob && bon('soul') && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 3); hud(); } if (B.P.leech && !e.minion && B.hp > 0 && B.hp < B.P.maxHp) { let healed=0;for(const [rate,cap,key] of [[B.P.bloodLeech,B.P.bloodLeechCap,'curseBloodHeal'],[B.P.hungerLeech,B.P.hungerLeechCap,'curseHungerHeal']]){const h=Math.min(B.P.maxHp-B.hp,rate||0,Math.max(0,(cap||0)-(B[key]||0)));if(h>0){B.hp+=h;B[key]=(B[key]||0)+h;healed+=h;}}if(healed)fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); } if (o.bomb&&!e.riftMob) B.bombK++; e.hc.clear();
   fx('fx_smoke', e.x, e.y - .3, e.big ? 1.6 : 1.3, .5); for (let i = 0; i < (set.soft ? 3 : e.big ? 8 : 7); i++) B.fx.push({k: 'star', x: e.x, y: e.y - .5, vx: rnd(-3.4, 3.4), vy: rnd(-4.4, 0), t: 0, l: rnd(.5, .9), s: rnd(.22, .44)});
@@ -5010,11 +5032,13 @@ function damage(n, src){
     B.prismGuardAt=B.t+D.PRISM_EFFECTS[0].cooldown;B.prismGuardN=(B.prismGuardN||0)+1;se('shield');
     B.fx.push({k:'ring',x:p.x,y:p.y,t:0,l:.4,col:'#b8e8ff',r:1.2});B.txt.push({x:p.x,y:p.y-1.4,t:0,v:'屈折',w:1});return;
   }
+  // Shields/wards have already returned. Reset before reactive armor damage so its kills begin the next streak.
+  if(B.hp>0)B.recordStreak=0;
   if (src && src.hc && B.P.spike && !src.dead) hurt(src, B.P.spike * B.P.atk, {sub: true, src: C.otherStat('spike', 'とげの鎧', 'ar_spike')}); /* とげの鎧 */
   // 終極3層の続けざまの被弾だけが重くなる。5秒無被弾かジャスト回避で解除。
   // 盾が防いだヒットでは増えず、元の防御・無敵時間も有効。
   let chainFactor=1;if(B.apex&&B.li===2){B.apexChain=B.t-(B.apexLastHit??-99)<5?Math.min(2,(B.apexChain||0)+1):0;B.apexLastHit=B.t;chainFactor=1+B.apexChain*.15;if(B.apexChain&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-2,t:0,v:'裂傷 '+(B.apexChain+1),w:1,col:'#ff917e'});}
-  n = Math.max(1, Math.round(n * chainFactor * (B.apex&&B.li===2&&bigHit()?1.30:1) * (LK ? (bigHit() ? LK.big : LK.hit)[B.li] : 1) * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); if(B.apex)B.apexMaxHit=Math.max(B.apexMaxHit||0,n); B.statTaken = (B.statTaken || 0) + Math.max(0, Math.min(n, B.hp)); B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 1.5, {sub: true, src: C.otherStat('thornC', '茨の契約', 'ar_spike')}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
+  n = Math.max(1, Math.round(n * chainFactor * (B.apex&&B.li===2&&bigHit()?1.30:1) * (LK ? (bigHit() ? LK.big : LK.hit)[B.li] : 1) * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); if(B.apex)B.apexMaxHit=Math.max(B.apexMaxHit||0,n); const actualTaken=Math.max(0,Math.min(n,B.hp));B.statTaken=(B.statTaken||0)+actualTaken;B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 1.5, {sub: true, src: C.otherStat('thornC', '茨の契約', 'ar_spike')}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
   if(B.prismRank>=3&&!B.prismRescue&&B.hp>0&&B.hp<=B.P.maxHp*D.PRISM_EFFECTS[2].threshold){
     const q=D.PRISM_EFFECTS[2],old=B.hp;B.prismRescue=true;B.hp=Math.min(B.P.maxHp,B.hp+Math.round(q.heal*B.P.heal));p.inv=Math.max(p.inv,q.inv);
     let reloaded=0;for(const slot of B.slots){if(!slot.ready||slot.cd>0)reloaded++;slot.ready=true;slot.cd=0;slot.reT=0;}B.prismReloadN=reloaded;B.qT=0;
@@ -5420,7 +5444,7 @@ function tick(dt){
   if (B.state === 'play') {grow(dt);if(B.state==='mirrorFold')return;if(B.abyss)abyssFracture();else{apexFracture();trialFracture();earlyTerrain();magmaVents();dgGroundTick();owTerrainPulse();owWakeEcho();owCausalWake();}if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
-  if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
+  if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; finishRecordCombo(); B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
   const p = B.p;
 
   if (B.state === 'lose' || B.state === 'win'){ for (const b of B.balls) { b.ret = true; if (b.slot) stepBall(b, dt); else b.dead = true; } B.balls = B.balls.filter(b => !b.dead); if (B.st > (B.state === 'win' ? B.title ? 1.7 : .95 : 1.35) && !B.done) { B.done = true; finish(B.state === 'win'); } return; }
@@ -5465,7 +5489,7 @@ function tick(dt){
   if (B.state === 'play' && !B.en.length && !B.warn.length&&!mirrorActive()&&(!B.abyss||B.abyssDefeated===2)){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rainbowShots=[]; B.rw = []; B.eggs=[]; hud(); } }
   trayHud();
 }
-function finish(win){ B.eggs=[]; const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', bossKey:B.bossKey||null, lab:!!B.lab, forcedWin:!!B.forcedWin, time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; if(B.abyss)Object.assign(r,{abyss:true,abyssDefeated:B.abyssDefeated,boss:false});if(B.mirrorTrial)r.mirrorTrial={history:[...B.mirrorTrial.history],killed:B.mirrorTrial.killed};if(B.riftSwarm)r.alteredMobs={spawned:B.riftSwarm.spawned,killed:B.riftSwarm.killed};const f = B.o.onEnd; f(r); }
+function finish(win){ B.eggs=[]; finishRecordCombo(); const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', bossKey:B.bossKey||null, lab:!!B.lab, forcedWin:!!B.forcedWin, forcedRecord:!!B.forcedRecord, record:{v:1,kills:B.recordKills||0,streak:B.recordStreak||0,streakPeak:B.recordStreakPeak||0,comboDamage:B.recordComboDamage||0,comboDps:B.recordComboDps||0}, time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; if(B.abyss)Object.assign(r,{abyss:true,abyssDefeated:B.abyssDefeated,boss:false});if(B.mirrorTrial)r.mirrorTrial={history:[...B.mirrorTrial.history],killed:B.mirrorTrial.killed};if(B.riftSwarm)r.alteredMobs={spawned:B.riftSwarm.spawned,killed:B.riftSwarm.killed};const f = B.o.onEnd; f(r); }
 function loop(now){ if (!B) return; raf = requestAnimationFrame(loop); if (!B.ready) { last = now; return; } /* 絵を読みこみ終わるまでは動かさず、描かない */ let dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (B.slowT > 0 && !paused) { B.slowT -= dt; dt *= .25; } if (!paused && !B.manual) { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n && B; i++) tick(dt / n); } if (B) draw(); }
 function stop(){ if (window.RAREBGM && (RAREBGM.current||B?.rareBgm)) RAREBGM.stop(); /* 低確率の強敵の曲を止める（次の場面の曲は UI が鳴らす） */ if (window.MUS && MUS.pace) MUS.pace(1); /* 曲の速さをもどす */ { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; }  cancelAnimationFrame(raf); B = null; paused = false; clearInput(); document.body.classList.remove('inbattle'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
 
@@ -6183,6 +6207,6 @@ $('items').addEventListener('pointerdown', e => { const b = e.target.closest('bu
 $('items').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && B && !paused) itemPop(+b.dataset.k); });
 $('itemPop').addEventListener('pointerdown', e => e.stopPropagation());
 // 確認用: いまの戦闘をすぐ終わらせる
-function force(win){ if (!B || B.done) return; if(B.state==='phaseChange'||B.state==='mirrorFold')return;if (B.state === 'intro') { B.state = 'play'; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
+function force(win){ if (!B || B.done) return; if(B.state==='phaseChange'||B.state==='mirrorFold')return;if (B.state === 'intro') { B.state = 'play'; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.forcedRecord=true; B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
 window.Battle = {force, start, stop, bomb, load, IMG, miniS, get paused(){ return paused; }, set paused(v){ paused = v; if (v) { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; } /* 一時停止したら消耗品の窓は閉じる */ clearInput(); last = performance.now(); }, get active(){ return !!B && !!B.ready && !B.done; }, get B(){ return B; }, tick, draw, arena, PAT, damage, hud, hurt, strike, addEnemy, stepBall, useItem, itemPop, roll, rollTo, crack, pkUse, explode};
 })();
