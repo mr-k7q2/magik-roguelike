@@ -59,10 +59,36 @@ const bodyClear=(B,e)=>{
   for(let j=0;j<180&&!B.boss;j++)Bt.tick(1/30);
   const e=B.boss;assert(e?.boss);assert(bgmCalls.some(c=>c[0]==='start'&&c[1]===q.bgm));assert.equal(e.big.id,q.id);assert(seen.includes(q.img));assert.deepEqual(Array.from(e.gims),q.gims);assert.equal(e.sp.t,q.sp.t);
   assert(Math.abs(e.max/(1400*B.sc*q.hp*D.LONG.hp[2]*(B.T?.bigHp||1)*(B.P.hexEliteHp||1))-1)<.01);
+  // The exile's first vessel now installs its own six authored moves at spawn,
+  // replacing the historical registry's generic clones entry. Require every
+  // actual first-vessel move, not merely the original metadata subset.
+  const expected=q.id==='l3_exile'?['exile_shed','exile_parry','exile_roll','exile_flint','exile_pan','exile_cursed']:q.pats;
+  if(q.id==='l3_exile')assert.deepEqual(Array.from(e.big.pats),expected);
+  const noGenericEscort=()=>{
+    assert(!B.en.some(m=>!m.dead&&(m.pin||m.ghost)) ,q.id+' generic pin/clone escort');
+    assert(!B.warn.some(w=>w.s==='pinata'),q.id+' generic pin summon');
+    assert(e.act?.k!=='clones',q.id+' generic clone attack');
+  };
   const acts=new Set();let released=0,peak=0,specFrames=0;
-  for(let j=0;j<1550;j++){Bt.tick(1/30);assert(Number.isFinite(e.x)&&Number.isFinite(e.y));assert(bodyClear(B,e),co+' '+q.id+' wall');if(e.act)acts.add(e.act.k);assert(B.eb.length<=181);}
-  for(const pat of q.pats)assert(acts.has(pat),q.id+' missing '+pat);
-  for(const f of [.63,.29]){e.hp=e.max*f;e.lastHit=B.t;for(let j=0;j<1100;j++){e.lastHit=B.t;Bt.tick(1/30);assert(bodyClear(B,e));if(e.act?.k==='sp_'+q.sp.t&&e.act.went){specFrames++;peak=Math.max(peak,B.eb.length+B.hz.length);released=Math.max(released,e.spN);}if(e.spN>= (f>.5?1:2) && !e.act)break;}}
+  for(let j=0;j<1550;j++){Bt.tick(1/30);assert(Number.isFinite(e.x)&&Number.isFinite(e.y));assert(bodyClear(B,e),co+' '+q.id+' wall');if(e.act)acts.add(e.act.k);assert(B.eb.length<=181);noGenericEscort();}
+  for(const pat of expected)assert(acts.has(pat),q.id+' missing '+pat);
+  for(const f of [.63,.29]){
+    e.hp=e.max*f;e.lastHit=B.t;
+    // Storykeeper's final special hands control directly to a real Moon
+    // actor, canceling the boss cast. Verify the live new lunar-tide attack
+    // rather than waiting for the deliberately interrupted old cast.
+    const lunar=q.id==='l3_storykeeper'&&f<.5;
+    let lunarReleased=false;
+    for(let j=0;j<1100;j++){
+      e.lastHit=B.t;Bt.tick(1/30);assert(bodyClear(B,e));noGenericEscort();
+      if(e.act?.k==='sp_'+q.sp.t&&e.act.went){specFrames++;peak=Math.max(peak,B.eb.length+B.hz.length);released=Math.max(released,e.spN);}
+      if(lunar&&B.en.some(m=>m.cardBeast==='moon'&&!m.dead)&&B.rw?.some(w=>w.lunar&&w.live)){
+        lunarReleased=true;specFrames++;peak=Math.max(peak,B.rw.length);released=Math.max(released,e.spN);break;
+      }
+      if(!lunar&&e.spN>= (f>.5?1:2) && !e.act)break;
+    }
+    if(lunar)assert(lunarReleased,'mandatory Moon actor released a live lunar tide');
+  }
   assert.equal(released,2,q.id);assert(specFrames>10&&peak>0,q.id);
   if(q.id==='l3_towerknight')assert.equal(e.demon,2);
   Bt.force(true);for(let j=0;j<240&&!out;j++)Bt.tick(1/30);
