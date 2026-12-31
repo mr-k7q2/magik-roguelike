@@ -97,7 +97,7 @@ ok(D.EVOS.length === 121 && D.EVOS.slice(8).every(e => e.k && !e.tmp && has('evo
   ok(Object.keys(D.POTIONS).every(k => D.ITEMS[k].kind === 'potion' && D.ITEMS[k].drink && D.ITEMS[k].thr) && D.PCOLS.length >= Object.keys(D.POTIONS).length, '薬はみんな飲む・投げるがあり、色が足りる');
   ok(new Set(ks.map(k => D.ITEMS[k].desc || D.ITEMS[k].drink)).size === ks.length, 'アイテムの効き目が全部ちがう');
   const r = C.newRun('forest', 3); r.pc = {heal: 0, power: 1, haste: 2, ice: 3, poison: 4, thunder: 5}; ok(new Set(Object.keys(D.POTIONS).map(k => C.potCol(r, k)[0])).size === Object.keys(D.POTIONS).length, '前の版のセーブでも、増えた薬に別の色');
-  let seenK = new Set(); for (let s = 0; s < 3000; s++) seenK.add(C.itemPick(C.newRun('cave', s), C.rng(s))); ok(seenK.size >= ks.length - 1 && !seenK.has('mix'), 'くじで全部出る（まぜた薬は出ない） ' + seenK.size);
+  let seenK = new Set(); for (let s = 0; s < 3000; s++) seenK.add(C.itemPick(C.newRun('cave', s), C.rng(s))); ok(seenK.size >= ks.filter(k=>!D.ITEMS[k].special).length - 1 && !seenK.has('mix') && !seenK.has('rare_gate_key'), 'くじで全部出る（まぜた薬・専用鍵は出ない） ' + seenK.size);
   const r2 = C.newRun('forest', 4); r2.items = [{p: 'smoke'}, {p: 'pot'}, {p: 'heal'}]; ok(!C.mix(r2, 0, 2) && C.itemName(r2, {p: 'smoke'}) === 'けむり玉' && C.itemCol(r2, {p: 'smoke'}) === null, '道具は壺でまぜられない・色はつかない'); }
 // カース（2026-12-26 に23種へ）
 ok(Object.keys(D.CURSES).length >= 20 && Object.values(D.CURSES).every(c => c.grp && c.good && c.bad && c.img), 'カース20種以上・分け方と絵');
@@ -120,7 +120,7 @@ ok(new Set(Object.values(D.EXTRA).flat().filter(q => q.nw).map(q => q.role)).siz
 for (let m = 0; m < 4; m++) { const R = C.rng(m + 5); let lo = 9; for (let k = 0; k < 3000; k++) lo = Math.min(lo, C.rollRar(R, 0, m)); ok(lo === m, `レア度の下限 ${m} が守られる（${lo}）`); } // 前は下限の行がコメントの中にあって効いていなかった
 { const run = C.newRun('forest', 2), R = C.rng(9); for (let k = 0; k < 200; k++) { const c = C.cards(run, R, 1, {min: 3})[0]; ok(c.r === 3, 'レジェンドのカード'); } }
 for (const c of D.COURSES.map(c => c.id)) { const f = D.EXTRA[c].filter(q => q.nw); ok(f.length === (c==='overworld'?24:18) && f.every(q => !q.tmp && D.exImg(c, q) === `en_${c}_${q.id}` && has(`en_${c}_${q.id}`)), c + 'の新しい雑魚18体に専用の絵'); ok(new Set(f.map(q => D.exImg(c, q))).size === (c==='overworld'?24:18), c + 'の新しい雑魚の絵がかぶらない'); }
-{ const it = Object.entries(D.ITEMS).filter(([k, q]) => q.kind !== 'potion' && k !== 'pot'); ok(it.length === 44 && it.every(([k, q]) => C.itemImg({p: k}) === 'item_' + k && has('item_' + k)), 'アイテム44個に専用の絵'); ok(Object.entries(D.CURSES).every(([k, q]) => !q.tmp && has(q.img) && q.img !== 'fx_dark'), 'カースぜんぶに専用の絵'); ok(new Set(Object.values(D.CURSES).map(q => q.img)).size === Object.keys(D.CURSES).length, 'カースの絵がかぶらない'); }
+{ const it = Object.entries(D.ITEMS).filter(([k, q]) => q.kind !== 'potion' && k !== 'pot' && !q.special); ok(it.length === 44 && it.every(([k, q]) => C.itemImg({p: k}) === 'item_' + k && has('item_' + k)), 'アイテム44個に専用の絵'); ok(Object.entries(D.CURSES).every(([k, q]) => !q.tmp && has(q.img) && q.img !== 'fx_dark'), 'カースぜんぶに専用の絵'); ok(new Set(Object.values(D.CURSES).map(q => q.img)).size === Object.keys(D.CURSES).length, 'カースの絵がかぶらない'); }
 for (const [c, ls] of Object.entries(D.DEEP_ART)) for (const l of ls) ok(has(`map_${c}_L${l}`) && has(`floor_${c}_L${l}`) && l >= 2 && l <= 3, `深い層の景色 ${c} ${l}層目`);
 { const bg = D.EVENTS.filter(e => e.bg); ok(bg.length === 9 && bg.every(e => has(e.bg)) && D.EVENTS.filter(e => !e.npc).every(e => e.bg), 'npcのいないできごと9つに専用の場面'); }
 // 呪いの子（2026-12-27）: カースの悪い効果が反転する。良い効果はそのまま。ほかのキャラは変わらない

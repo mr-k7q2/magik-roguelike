@@ -34,7 +34,7 @@ const bodyClear=(B,e)=>{
  const p=C.derive(r),ion=C.derive({...r,char:'ion',ionMode:'power'});
  for(let n=1;n<=4;n++){
   const ball=C.mk('rainbow',2);if(n>1)ball.c='wind';ball.x=['mirror','star'].slice(0,Math.max(0,n-2));
-  const a=C.spec(ball,p),b=C.spec(ball,ion);assert(Math.abs(b.dmg/a.dmg-2*(1+.08*(n-1)))<1e-9);
+  const a=C.spec(ball,p),b=C.spec(ball,ion),am=C.weaponAffinity(ball,p.trait,p.ionPower?'power':'normal').multiplier,bm=C.weaponAffinity(ball,ion.trait,ion.ionPower?'power':'normal').multiplier;assert(Math.abs((b.dmg/bm)/(a.dmg/am)-2*(1+.08*(n-1)))<1e-9); // Innate Ion bonus still multiplies independently.
  }
  const seen=new Set(), waveRuns=0;
  let wavesN=0;

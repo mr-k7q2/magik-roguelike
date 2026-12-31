@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const C=require('../docs/core'),D=require('../docs/data'),source=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8');
+const src=source.replace("$('btnPause').onclick = pause; title();","$('btnPause').onclick = pause;").replace("return {pause, title, map,","return {balls,bag,ownedOrbs,card,courses,rift,charDisplay,pause,title,map,");
+const noop=()=>{},mem=new Map(),els=new Map();
+const el=()=>({innerHTML:'',hidden:false,scrollTop:0,classList:{add:noop,remove:noop,toggle:noop},addEventListener:noop,append:noop,querySelector:()=>null,querySelectorAll:()=>[]});
+const getElementById=k=>{if(!els.has(k))els.set(k,el());return els.get(k);};
+const stub=()=>new Proxy({},{get:(o,k)=>o[k]||noop});
+const ctx={D,C,localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},document:{body:{append:noop},getElementById,querySelectorAll:()=>[],addEventListener:noop,createElement:el},addEventListener:noop,matchMedia:()=>({matches:false}),location:{search:'?dev=1&debug'},SFX:stub(),MUS:stub(),ADAPT:stub(),FX:stub(),Battle:{},setTimeout:noop,console};ctx.window=ctx;
+vm.createContext(ctx);vm.runInContext(src,ctx);
+const ui=ctx.__g.UI;
+
+const r=C.newRun('forest',7,true);r.balls=[C.mk('barrier',2),C.mk('barrier',3)];r.phase='map';r.char='luna';ui.run=r;
+const noMutation=JSON.stringify(r);
+ui.balls(noop,[0,1]);let html=getElementById('modal').innerHTML;
+assert.match(html,/形Ⅱに進化/);assert.match(html,/相性・威力110%/);assert.equal(JSON.stringify(r),noMutation);
+getElementById('fu').onclick();html=getElementById('modal').innerHTML;
+assert.match(html,/バリア玉・形Ⅱ Lv3/);assert.match(html,/物理攻撃を無効化/);
+assert.equal(C.formRank(ui.run.balls[0]),2);assert(ui.meta.z[C.formDexKey(ui.run.balls[0])]);
+r.balls.push(C.mk('barrier',3));ui.balls(noop,[0,1]);assert.match(getElementById('modal').innerHTML,/形Ⅲに進化/);
+getElementById('fu').onclick();html=getElementById('modal').innerHTML;
+assert.match(html,/バリア玉・形Ⅲ Lv3/);assert.match(html,/魔法弾2発まで防ぐ/);
+assert.equal(C.formRank(ui.run.balls[0]),3);assert(ui.meta.z[C.formDexKey(ui.run.balls[0])]);
+const r2=C.newRun('forest',19);r2.balls=[C.mk('barrier',2)];let mat;
+for(let i=0;i<5000&&!mat;i++)mat=C.cards(r2,C.rng(i),5,{only:'ball',force:0}).find(c=>c.duplicate&&c.b==='barrier');
+assert(mat,'barrier material offered in reward');assert.match(C.cardInfo(r2,mat).tag,/形進化の素材/);C.apply(r2,mat,{});assert.equal(r2.balls.length,2);
+assert(D.RANK_FORMS.includes('barrier')&&source.includes("D.RANK_FORMS.flatMap"),'generic dex rank entries');
+console.log('OK actual UI fusion Ⅰ→Ⅱ→Ⅲ, 110% affinity stays single, discovery keys and duplicate material reward');

@@ -36,7 +36,7 @@
    const token=++generation;
    try{const a=ctx();if(!a)return false;const buffer=await decode(id);if(token!==generation||!normalEnabled())return false;
      const old=current;const src=a.createBufferSource(),g=a.createGain();src.buffer=buffer;src.loop=true;
-     src.loopStart=0;src.loopEnd=Math.min(INFO[id].end,buffer.duration);src.connect(g);g.connect(window.SFX?.mixDestination?.(a)||a.destination);
+     src.loopStart=Math.max(0,Math.min(INFO[id].loopStart||0,buffer.duration-.01));src.loopEnd=Math.min(INFO[id].end,buffer.duration);if(src.loopEnd<=src.loopStart)src.loopStart=0;src.connect(g);g.connect(window.SFX?.mixDestination?.(a)||a.destination);
      const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume*MIXK,t+fade);
      // Start only once decoding succeeds, then stop ordinary music. Protect against stale async loads.
      window.MUS?.stop?.();window.ADAPT?.stop?.();src.start(t+.01);fadeOut(old,fade);
@@ -45,6 +45,6 @@
  }
  function stop({resumeId=null,fade=.3}={}){generation++;fadeOut(current,fade);current=null;decoded=null;if(resumeId&&normalEnabled())window.MUS?.play?.(resumeId);}
  function setVol(v){volume=Math.max(0,Math.min(1,+v||0));if(current){const a=current.src.context;const t=a.currentTime;current.g.gain.cancelScheduledValues(t);current.g.gain.setTargetAtTime(volume*MIXK,t,.035);}}
- /* 曲の時計（16分音符の数）。心音などを拍に合わせる */ const clock=()=>{if(!current)return null;const a=current.src.context,step=60/INFO[current.id].bpm/4;const t=a.currentTime-current.started;return t>=0?{pos:(t%INFO[current.id].end)/step,step}:null};
+ /* 曲の時計（16分音符の数）。心音などを拍に合わせる */ const clock=()=>{if(!current)return null;const a=current.src.context,step=60/INFO[current.id].bpm/4;const t=a.currentTime-current.started,start=current.src.loopStart||0,end=current.src.loopEnd||INFO[current.id].end,span=end-start;const pos=t<end?t:start+(t-end)%span;return t>=0?{pos:pos/step,step}:null};
  window.RAREBGM={start,stop,prime,setVol,clock,info:INFO,get current(){return current?.id||null;}};
 })();

@@ -217,7 +217,14 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   }
   if(B.whiteArena)names.push(B.whiteArena);
   if(B.terrain) names.push(`terrain_${co.id}_L${li+1}`, ...(co.id==='overworld'?['wall','wall2','brk','brk2','flow']:['wall','wall2','brk','brk2']).map(k=>`terrain_${co.id}_${k}`));
-  if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf');
+  if(B.rareBoss==='l3_towerknight')names.push('rare_tower_fracture','rare_iron_card_bash','rare_iron_card_whirl','rare_iron_card_block','rare_iron_card_offering','ar_shield','b_blade');
+  if(B.rareBoss==='l3_storykeeper')names.push('rare_story_mask_prospector','rare_story_mask_angler','rare_story_mask_trapper','rare_story_moon','rare_story_gold','rare_story_hook','rare_story_trap');
+  if(B.rareBoss==='l3_storykeeper') names.push('en_forest_boar','en_cave_bats','en_glacier_wolf','item_candle');
+  if(B.rareBoss==='l3_nighthunter')names.push(...['scythe','whip','cross','water','axe','wand'].map(k=>'rare_night_weapon_'+k).filter(k=>D.ASSET_REVISIONS[k]),...['hover','scythe_wind','scythe_swing','whip','cross','water','hurt','defeat'].map(k=>'rare_night_'+k),...Array.from({length:4},(_,i)=>'rare_night_inbetween_'+i));
+  if(B.rareBoss==='l3_towerknight')names.push('omen_twin','omen_blast','omen_focus','omen_recall','omen_parry','omen_rhythm');
+  if(B.rareBoss==='l3_exile')names.push('rare_exile_empty','rare_exile_kneel','rare_exile_rise','rare_exile_flame',...['ember','lift','half','stand'].map(k=>'rare_exile_inbetween_'+k),...['roll','cursed','lance','greatlift','greatslam','club','scythe','turret','pan','flint'].map(k=>'rare_exile_'+k).filter(k=>D.ASSET_REVISIONS[k]),...['crouch','sprint','guard','hurt','panchaku_wind','flint_wind'].map(k=>'rare_exile_motion_'+k));
+  if(B.rareBoss==='l3_towerknight')names.push('rare_knight_fall','rare_knight_impact','rare_knight_rise',...Array.from({length:5},(_,i)=>'rare_knight_inbetween_'+i),...['charge','card','windup','slash','sweep','transform','hurt','collapse'].map(k=>'rare_tower_'+k));
+  if(B.rareBoss==='l3_storykeeper')names.push('rare_story_walk','rare_story_draw','rare_story_play','rare_story_cards',...['stride_a','stride_b','reach','raise'].map(k=>'rare_story_inbetween_'+k),...STORY_BEASTS.flatMap(k=>['rare_beast_'+k,'rare_card_'+k]),...['step','aim','snap','cast','scale','moon','hurt','down'].map(k=>'rare_story_motion_'+k));
   if (B.slots.some(s => s.s.form==='virus'||s.s.virusColor)) names.push('b_virus');
   if (B.slots.some(s => s.s.form==='bolt'||s.s.newE18||s.s.newE43||s.s.newE79)&&D.ASSET_REVISIONS.fx_thunder_hammer) names.push('fx_thunder_hammer');
   if(B.slots.some(q=>q.s.eBloomHalo))names.push('bo_flower');
@@ -232,7 +239,8 @@ function start(o){ // {run,node,P,seed,set,onEnd,onHud}
   if(B.P.bombT)names.push(D.bombImg(B.P.bombT));
   if (B.P.bombT === 'meteor_legend') names.push('fx_meteor_fall','fx_meteor_impact');
   const big = typeof B.waves[0][0] === 'object' && B.waves[0][0].big; if(abyss){for(const q of B.waves[0])names.push(q.img);B.title='異界の深淵';} else if (big) { B.waves[0][0].img = B.waves[0][0].img || 'el_' + big.id; names.push(B.waves[0][0].img);if(B.phase2Def)names.push(B.phase2Def.img,B.bossKey); B.title = big.name; }
-  const me = B,ns=battleNameScript(B.title),fontWait=ns.system&&document.fonts?.load?document.fonts.load('40px '+(ns.system==='outer'?'OutsideScript':ns.system==='mirror'?'MirrorNevra':'Nevra'),ns.glyph).catch(()=>{}):Promise.resolve(); return Promise.all([load(names),fontWait]).then(() => { if (B !== me) return; B.ready = true; if (B.title) se(B.kind === 'boss' ? 'boss' : 'elite'); if (B.rare && D.RARE[B.rare].at === 'elite') { B.rareBgm = D.RARE[B.rare].bgm; if (window.RAREBGM && window.MUS && MUS.on) RAREBGM.start(B.rareBgm); } else if(B.rareBoss&&window.RAREBGM&&window.MUS&&MUS.on)RAREBGM.start(B.rareBgm); document.body.classList.add('inbattle'); layout(); if(!B.mirrorTrial)spawnWave(); hud(); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); });
+  const me = B,ns=battleNameScript(B.title),fontWait=ns.system&&document.fonts?.load?document.fonts.load('40px '+(ns.system==='outer'?'OutsideScript':ns.system==='mirror'?'MirrorNevra':'Nevra'),ns.glyph).catch(()=>{}):Promise.resolve(); return Promise.all([load(names),fontWait]).then(() => { if (B !== me) return; B.ready = true; if (B.title&&!B.rareBoss&&!B.rare) se(B.kind === 'boss' ? 'boss' : 'elite'); if (B.rare && D.RARE[B.rare].at === 'elite') { B.rareBgm = D.RARE[B.rare].bgm; if (window.RAREBGM && window.MUS && MUS.on) RAREBGM.prime(B.rareBgm,{decodeNow:true}); }
+    if((B.rareBoss||B.rare&&D.RARE[B.rare].at==='elite')&&window.RAREBGM&&window.MUS&&MUS.on){MUS.stop?.();window.ADAPT?.stop?.();} document.body.classList.add('inbattle'); layout(); if(!B.mirrorTrial)spawnWave(); hud(); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); });
 }
 function spawnWave(){
   const w = B.waves[B.wave++]; if (!w) return;
@@ -241,8 +249,47 @@ function spawnWave(){
     if(abyssSpots&&Number.isInteger(s?.abyssIndex))[x,y]=abyssSpots[s.abyssIndex];
     if(B.whiteArena&&s?.big?.id==='ow_final_threat'){x=WHITE_CORE.x;y=WHITE_CORE.y;}
     if(s==='labDummy'&&B.lab){const i=labI++;[x,y]=nearestFloor(2+(w.length===1?3.5:i*7/(w.length-1)),6.5+(i%2)*1.8,.33);}
-    if (s && s.rare === 'wanderer') { /* 前ぶれ 2.5秒。ねらいの線の上には出さない（自動で撃っていても、うっかり当てない） */ let best = null; for (let i = 0; i < 40; i++) { const q = freeSpot(4.2, RO - 4), da = Math.abs(Math.atan2(Math.sin(Math.atan2(q[1] - B.p.y, q[0] - B.p.x) - B.aim), Math.cos(Math.atan2(q[1] - B.p.y, q[0] - B.p.x) - B.aim))); if (da > .9) { best = q; break; } } if (best) [x, y] = best; B.omen = B.t; B.title = s.big.name; B.eb = []; se('dark'); B.txt.push({x: CO / 2, y: 3, t: 0, v: '…禁じられた詠唱が聞こえる', w: 1}); if (window.RAREBGM) RAREBGM.start(s.big.bgm); B.rareBgm = s.big.bgm; B.warn.push({x, y, t: -1.65, s}); continue; }
+    if (s && s.rare === 'wanderer') { /* 登場演出。ねらいの線の上には出さない（自動で撃っていても、うっかり当てない） */ let best = null; for (let i = 0; i < 40; i++) { const q = freeSpot(4.2, RO - 4), da = Math.abs(Math.atan2(Math.sin(Math.atan2(q[1] - B.p.y, q[0] - B.p.x) - B.aim), Math.cos(Math.atan2(q[1] - B.p.y, q[0] - B.p.x) - B.aim))); if (da > .9) { best = q; break; } } if (best) [x, y] = best; B.omen = B.t; B.title = s.big.name; B.eb = []; B.rareEntry=rareEntryPrepare(s,x,y);B.state='rareIntro';B.st=0;clearInput();se('dark'); B.txt.push({x: CO / 2, y: 3, t: 0, v: '…禁じられた詠唱が聞こえる', w: 1}); if(window.RAREBGM&&window.MUS?.on){RAREBGM.prime(s.big.bgm,{decodeNow:true});MUS.stop?.();window.ADAPT?.stop?.();} B.rareBgm = s.big.bgm; B.warn.push({x, y, t: 0, s}); continue; }
+    if(s?.big?.rareBoss||s?.rare){B.rareEntry=rareEntryPrepare(s,x,y);}
     B.warn.push({x, y, t: 0, s}); }
+}
+function rareEntryPrepare(s,x,y){
+  const id=s.rare||s.big.id,q={id,img:s.img,x,y};
+  if(id==='l3_nighthunter'){
+    const sprites=[`en_${B.co.id}_shot`,`en_${B.co.id}_rush`,...(D.EXTRA[B.co.id]||[]).filter(a=>a.layer<=B.li+1).map(a=>D.exImg(B.co.id,a)).slice(0,4)];
+    const cells=floorSpots(.28),extra=cells.map(([a,b],i)=>[a+(i%2?.36:-.36),b+(i%3?.36:-.36)]).filter(([a,b])=>bodyClear(a,b,.22));
+    q.crowd=[...cells,...extra.slice(0,Math.max(0,156-cells.length))].sort((a,b)=>a[1]-b[1]||a[0]-b[0]).map(([xx,yy],i)=>({x:xx,y:yy,img:sprites[i%sprites.length]}));
+  }
+  if(id==='l3_storykeeper')q.approach=nearestFloor(x,Math.max(1.5,y-3.4),.46);
+  if(id==='l3_exile'){
+    const pts=[[x,y]];
+    for(const [gx,gy] of [[2.5,9.5],[8.5,10.5]]){
+      const legal=floorSpots(.5).filter(a=>pts.every(b=>hyp(a[0]-b[0],a[1]-b[1])>2.6)&&hyp(a[0]-B.p.x,a[1]-B.p.y)>2);
+      if(!legal.length)throw Error('器の位置がありません');
+      pts.push(legal.sort((a,b)=>hyp(a[0]-gx,a[1]-gy)-hyp(b[0]-gx,b[1]-gy))[0]);
+    }
+    B.exileVessels={pts,index:0};
+  }
+  return q;
+}
+function rareEntrySounds(){
+  const q=B.rareEntry;if(!q||set.sound===false)return;
+  const progress=clamp(B.st/rareEntryAnimT(),0,1),prev=q.soundProgress||0;
+  const events={
+    l3_exile:[[.10,'vanish'],[.50,'appear'],[.90,'appear']],
+    l3_towerknight:[[.12,'click'],[.19,'click'],[.26,'click'],[.33,'click'],[.61,'sp_go'],[.90,'appear']],
+    l3_nighthunter:[[.26,'dark'],[.62,'bomb'],[.89,'appear']],
+    l3_storykeeper:[[.11,'dark'],[.54,'appear'],[.76,'reveal'],[.91,'appear']],
+    maskbook:[[.32,'reveal'],[.83,'appear']],eyemage:[[.17,'appear'],[.84,'elite']],wanderer:[[.57,'appear']]
+  }[q.id]||[];
+  const hits=events.filter(([t])=>t>prev&&t<=progress);if(hits.length){for(const [,key] of progress-prev>.15?hits.slice(-1):hits)se(key);}
+  q.soundProgress=progress;
+}
+function rareEntryFinish(){
+  const q=B.rareEntry;if(!q)return;
+  const w=B.warn.find(w=>w.s?.img===q.img&&w.x===q.x&&w.y===q.y);
+  B.rareEntry=null;
+  if(w){B.warn=B.warn.filter(a=>a!==w);const e=addEnemy(w.s,w.x,w.y,w.mi);e.born=.2;if(q.id==='l3_exile')exileStage(e,0);if(q.id==='l3_storykeeper')storySummon(e,STORY_BEASTS);hud();}
 }
 // Additional ordinary enemies are a bounded, staggered encounter roster, not a farm.
 function riftEliteAlive(){return B.en.some(e=>!e.dead&&e.big?.riftElite)||B.warn.some(w=>!w.dead&&w.s?.big?.riftElite);}
@@ -361,7 +408,7 @@ let uid = 0;
 // ---------- 発射 ----------
 const erasedSlot=s=>!!(B.erased?.slot===s&&B.erased.until>B.t);
 const slotBlocked=s=>erasedSlot(s)&&B.slots.length>1;
-function volley(){ if(!B||B.state!=='play'||paused)return;for (const s of [...B.slots, ...B.small]) if (s.ready && !slotBlocked(s)&& !B.q.includes(s)) B.q.push(s); }
+function volley(){ if(!B||B.state!=='play'||paused||towerNoAttack())return;for (const s of [...B.slots, ...B.small]) if (s.ready && !slotBlocked(s)&& !B.q.includes(s)) B.q.push(s); }
 /* ---------- 玉以外のカタチ（2026-12-26 春さんの決め。数字は仮。絵が届くまでは図形で描く） ---------- */
 // 加速と虹の成長を独立させる。加速は速度（攻撃間隔）、虹は威力だけ。
 const ACCEL_CAP=2, ACCEL_STEPS=8;
@@ -2745,7 +2792,8 @@ function mirrorFormAbsorb(f,b,cd=MIRROR_FORM_CD){
   b.dead=true;B.mirK=(B.mirK||0)+1;B.mirrorFormBlocks=(B.mirrorFormBlocks||0)+1;
   g4Emit('absorb',f.s,f,{q:b,x:b.x,y:b.y});
   if(f.s.reversalShield)reversalCharge(f.s,b.x,b.y);
-  if(f.s.maze){const q=nearEn(b.x,b.y,99)[0];if(q)shard(b.x,b.y,Math.atan2(q.y-b.y,q.x-b.x),1.2,f.s);}
+  if(b.exileArrow&&b.bow&&!b.bow.dead){shard(b.x,b.y,Math.atan2(b.bow.y-b.y,b.bow.x-b.x),1.3,f.s);se('deflect');}
+  else if(f.s.maze){const q=nearEn(b.x,b.y,99)[0];if(q)shard(b.x,b.y,Math.atan2(q.y-b.y,q.x-b.x),1.2,f.s);}
   if(B.fx.length<240)B.fx.push({k:'pop',x:b.x,y:b.y,t:0,l:.16,r:.30,col:'#f0d060'});
   se('clank');return true;
 }
@@ -3288,11 +3336,19 @@ function ionEcho(sl,a){if(!B.P.ionPower||sl.small||pw('dbl')||!evOk()||B.balls.l
 const FIRE_T = 3.5; // 玉が戻らなくても、撃ってから この秒数で次を撃てる（2026-12-26 春さんの決め。数字は仮）
 const pact=k=>!!B.P.pacts?.includes(k);
 function launch(s){
-  if(slotBlocked(s))return;
+  if(towerNoAttack()||slotBlocked(s))return;
   if(!s.small&&s.s.form==='egg'&&eggOwnerCount(s)>=eggRank(s)){s.ready=false;s.reT=.5;return;}
   const p = B.p, a = B.aim + (s.small ? rnd(-.09, .09) : 0); C.recordDamage(B.weaponStats, s.s.stat, 0, {shot: true}); s.ready = false; if (!s.small) { s.gen = (s.gen || 0) + 1; s.reT = (B.P.hexReload || FIRE_T)*(B.P.curseReload||1); } /* 戻ってくるか、3.5秒たったら次を撃てる（仮） */
   if(!s.small)g4Emit('precast',s.s,s,{x:p.x,y:p.y,a});
-  if (!s.small && s.s.barrier) { p.orbBarrier = true; p.jpWard = s.s.jackpot === 'sanctuary';p.reversalSource=s.s.reversalShield?s.s:null;p.g4BarrierSource=s.s;if(B.P.ionPower)hud(); } /* バリア玉／合成色: 発射で1発分だけ張る。小玉や重複発射で蓄積しない。 */
+  if (!s.small && s.s.barrier) {
+    // Evolved barrier is a BASE form only; a barrier color retains rank I.
+    const rank=s.s.els?.[0]==='barrier'?(s.s.formRank||1):1;
+    if(!p.orbBarrier||rank>=(p.orbBarrierRank||1)){
+      p.orbBarrier=true;p.orbBarrierRank=rank;p.orbBarrierCharges=rank>=3?2:1;p.jpWard=s.s.jackpot==='sanctuary';
+      p.reversalSource=s.s.reversalShield?s.s:null;p.g4BarrierSource=s.s;
+    }
+    if(B.P.ionPower)hud();
+  } /* 再発射は補充のみ、重複なし。下位の色バリアで進化バリアを上書きしない。 */
   let k0 = 1; const sp = bon('spd') ? 1.3 : 1; if (!s.small) { B.shots = (B.shots || 0) + 1; if (B.gearN) { k0 = 2; B.gearN = false; } if (B.P.gear && B.shots % 10 === 0) B.gearN = true; }
   if(erasedSlot(s))k0*=.55;
   if(s.g4Boost){k0*=clamp(s.g4Boost,1,2.5);s.g4Boost=0;}
@@ -3302,7 +3358,7 @@ function launch(s){
   if (!s.small && pw('dbl')) for (const q of [-.22, .22]) { const a2 = a + q; B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: .8, n: 0, tr: [], rot: rnd(TAU), small: true}); } /* 玉が3つに分かれる */ if (!s.small && B.P.bells && battleRandom() < .3) { const a2 = a + rnd(-.25, .25); B.balls.push({s: s.s, slot: null, x: p.x, y: p.y, vx: Math.cos(a2) * s.s.spd, vy: Math.sin(a2) * s.s.spd, bn: s.s.bounce, t: 0, ret: false, k: 1, n: 0, tr: [], rot: rnd(TAU), small: false}); B.bellK = (B.bellK || 0) + 1; } /* 双子の鈴 */ p.cast = .16; p.face = Math.cos(a) > 0 ? 1 : -1; if (!s.small) se('shoot'); if (!s.small && B.fx.length < 240) B.fx.push({k: 'pop', x: p.x + Math.cos(a) * .45, y: p.y + Math.sin(a) * .45, t: 0, l: .09, r: .34, col: s.s.col}); // 杖の先が光る
 }
 /* ジャスト回避: 敵の弾や波を、転がって直前でかわすと、玉がドバっと全方向に出る（1回転がるごとに1回。数と強さは仮） */
-function justBurst(){ if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg && !slotBlocked(q)).sort((a, b) => b.s.dmg - a.s.dmg)[0]; if (!sl) return; const n = bon('roll') ? 16 : 12, o = rnd(TAU);
+function justBurst(){ if(towerNoAttack())return; if(B.apex){B.apexChain=0;B.apexLastHit=-99;} const p = B.p, sl = B.slots.filter(q => q.s && q.s.dmg && !slotBlocked(q)).sort((a, b) => b.s.dmg - a.s.dmg)[0]; if (!sl) return; const n = bon('roll') ? 16 : 12, o = rnd(TAU);
   B.justN = (B.justN || 0) + 1;
   if(pact('parry')&&B.justN%3===0&&(B.pactBombN||0)<2&&!B.labUnlimitedBombs&&B.bombs_left<B.P.bombs+2){B.pactBombN=(B.pactBombN||0)+1;B.bombs_left++;B.txt.push({x:p.x,y:p.y-1.8,t:0,v:'契約：爆弾 +1',w:1});hud();}
   if (B.hp > 0 && B.hp <= B.P.maxHp * .35 && !(B.limitCd > B.t)) {
@@ -3394,7 +3450,7 @@ function stepBall(b, dt){
   if (!b.ret && b.slot && bon('quick') && b.t > 1) b.ret = true;
   if (bon('mag') && !b.ret) { let t = null, td = 5; for (const e of B.en) if (!e.dead) { const q = hyp(e.x - b.x, e.y - b.y); if (q < td) { td = q; t = e; } } if (t) { const a = Math.atan2(b.vy, b.vx); let da = Math.atan2(t.y - b.y, t.x - b.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); const na = a + clamp(da, -3 * dt, 3 * dt), v = hyp(b.vx, b.vy); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v; } }
   if (!b.ret && b.slot && (s.eternal ? b.t > 10 : (b.bn < 0 || b.t > 6.5 || (s.rang && !s.tour && b.t > 1.1)))) b.ret = true;
-  if (s.mirror) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < s.r + .3*orbRange(s)) { q.dead = true;g4Emit('absorb',s,b,{q,x:q.x,y:q.y}); if(s.reversalShield)reversalCharge(s,q.x,q.y); B.mirK = (B.mirK || 0) + 1; if (s.maze) { let t = null, td = 99; for (const e of B.en) if (!e.dead) { const l = hyp(e.x - q.x, e.y - q.y); if (l < td) { td = l; t = e; } } if (t) shard(q.x, q.y, Math.atan2(t.y - q.y, t.x - q.x), 1.2, s); } /* 鏡の迷宮玉 */ B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .15, r: .3, col: '#f0d060'}); }
+  if (s.mirror) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < s.r + .3*orbRange(s)) { if(q.exileArrow&&q.bow&&!q.bow.dead){shard(q.x,q.y,Math.atan2(q.bow.y-q.y,q.bow.x-q.x),1.3,s);se('deflect');}q.dead = true;g4Emit('absorb',s,b,{q,x:q.x,y:q.y}); if(s.reversalShield)reversalCharge(s,q.x,q.y); B.mirK = (B.mirK || 0) + 1; if (s.maze && !(q.exileArrow&&q.bow&&!q.bow.dead)) { let t = null, td = 99; for (const e of B.en) if (!e.dead) { const l = hyp(e.x - q.x, e.y - q.y); if (l < td) { td = l; t = e; } } if (t) shard(q.x, q.y, Math.atan2(t.y - q.y, t.x - q.x), 1.2, s); } /* 鏡の迷宮玉 */ B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .15, r: .3, col: '#f0d060'}); }
   if (!s.mirror && !b.hold && (b.cx || 0) < (B.cxM ?? CX_MAX)) for (const q of B.eb) if (!q.dead && hyp(q.x - b.x, q.y - b.y) < (s.r || .2) + q.r + .05) { q.dead = true;g4Emit('absorb',s,b,{q,x:q.x,y:q.y}); if(s.reversalShield)reversalCharge(s,q.x,q.y); b.cx = (b.cx || 0) + 1; B.cxK = (B.cxK || 0) + 1; if (B.fx.length < 300) B.fx.push({k: 'pop', x: q.x, y: q.y, t: 0, l: .16, r: .28, col: '#fff4c8'}); if (b.cx >= (B.cxM ?? CX_MAX)) break; } /* 自分の玉で敵の弾を相殺（1回投げるごとに CX_MAX 個まで・仮） */
   const d = hyp(p.x - b.x, p.y - b.y);
   if (b.slot && (b.ret || b.t > .45) && d < (b.ret ? .5 : .55)){ b.dead = true; if (b.gen === b.slot.gen && !b.slot.ready) { b.slot.ready = true; b.slot.cd = pact('recall')?0:.12; } return; } /* 前に撃った玉が戻っても、もう次を撃っていたら数えない */
@@ -3495,6 +3551,7 @@ function abyssCoreHit(b,e,actual,x=e.x,y=e.y){
   for(const t of targets)hurt(t,d,{sub:true,noChain:true,g4Derived:true,src});
 }
 function strike(b, e){
+  if(towerNoAttack()||storyBlocked(e))return;
   if(e.dead || e.under || e.gone>B.t) return;
   const s = b.s, range=orbRange(s), wasFrz = e.frz > 0; let crit = battleRandom() < s.crit; if (s.sure && (b.growStage??b.n) >= s.sure) crit = true; if (B.P.first && (B.fc||0)<3 && !b.small) { crit = true; B.fc = (B.fc||0)+1; } /* 先手の羽根 */ if (s.meteor) { if (battleRandom() < meteorCritChance(b)) crit = true; } /* 加速流星玉 */ if (bon('scope') && battleRandom() < .5) crit = true;
   se(crit ? 'crit' : B.cb > 25 ? 'fever' : 'hit', {n: B.cb, el: s.els && s.els[b.n % s.els.length], evo: s.evo != null || s.ult}); /* 玉の種類ごとに、当たる音の上に一層かさねる */ /* 25を超えたら当たりの音色 */ let d = s.dmg * b.k * (crit ? (B.P.critDamage||2) : 1) * rnd(.92, 1.08) * (1 + Math.min(B.cb+1, 40) * .01);
@@ -3644,7 +3701,11 @@ function apexGateDamage(e,d){
   return d;
 }
 function hurt(e, d, o = {}){
-  if (e.dead || e.under || B.state==='phaseChange'||B.state==='mirrorFold') return;
+  if (e.dead || e.under || B.state==='phaseChange'||B.state==='mirrorFold'||B.state==='rareIntro'||(B.state==='intro'&&B.rareEntry)) return;
+  if(towerNoAttack()&&!B.forcedWin)return;
+  if(e.cardBeast&&e.cardShown>B.t&&!B.forcedWin)return;
+  if(storyBlocked(e)){if(!e.cardShieldTell||e.cardShieldTell<=B.t){e.cardShieldTell=B.t+.5;se('armorhit');spark(e.x,e.y-.9,4,'#c8a575',3);}return;}
+  if(e.big?.id==='l3_exile'&&!B.forcedWin&&e.bar>B.t&&!o.dot){if(!e.parryAt||e.parryAt<=B.t){e.parryAt=B.t+.35;se('deflect');}return;}
   const src = o.src || (o.b && o.b.s && o.b.s.stat) || (o.bomb ? C.bombStat(B.P.bombT) : C.otherStat('unattributed', 'その他・発生元不明', 'ic_bomb'));
   if(pact('venom')&&o.dot&&src.key?.startsWith('ball:'))d*=1.35;
   if (e.eyeOf) { const actual=Math.max(0,Math.min(d,e.hp));if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot});comboDamage(e,src,o,actual); recordComboActual(actual,o); e.hp -= d; e.hit = .1; if (e.hp <= 0) { e.under = true; e.reT = B.t + 8; e.hp = 0; se('crumble'); spark(e.x, e.y - .3, 10, '#ff8080', 7); const w = e.eyeOf; if (w && !w.dead) { w.eyeDn = B.t + .9; } } return; } /* 四つ眼の術師の眼: 壊すと8秒止まる */
@@ -3659,11 +3720,14 @@ function hurt(e, d, o = {}){
   const fr = ((B.boss === e||B.abyss&&Number.isInteger(e.abyssIndex)) && ((e.big.shield&&(e.boss||gimActive(e))) || gh(e, 'front')) || e.shieldF) && o.b, fw = fr && (o.b.vx * (B.p.x - e.x) + o.b.vy * (B.p.y - e.y)) < 0, K = fw && e.act === null ? .55 : gh(e, 'armor') && !(e.open > B.t) ? .5 : 1; d *= K;
   if (o.b) { if (K < 1) se('armorhit'); else if (gh(e, 'armor') && e.open > B.t && e.apun !== e.open) { e.apun = e.open; se('punish'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '鎧貫通！', w: 1}); } else if (fr && !fw && !(e.bkT > B.t)) /* 背中から当てたときだけ（前から当てて技の最中で盾が効かなかったときは出さない） */ { e.bkT = B.t + 1.2; se('backstab'); B.txt.push({x: e.x, y: e.y - e.h - .2, t: 0, v: '背後！', w: 1}); } } /* 鎧・前盾: 防がれた音と、抜いた手ごたえ */
   if(B.apex){d=apexGateDamage(e,d);if(d<=0)return;}
+  if(e.big?.id==='l3_towerknight'&&e.towerBlock>0&&!B.forcedWin){const used=Math.min(d,e.towerBlock);e.towerBlock-=used;d-=used;if(used>0)se('armorhit');if(d<=0)return;}
+  const moonGate=e.big?.id==='l3_storykeeper'&&!e.moonCalled&&!B.forcedWin;
+  if(moonGate&&e.hp-d<=e.max/3){d=Math.max(0,e.hp-e.max/3);e.moonCalled=true;storySummon(e,['moon'],true);}
   if(d>0&&!o.noStats&&o.b?.s)virusMark(e,o.b.s,!!o.b.small);
-  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e)}); comboDamage(e,src,o,actual); recordComboActual(actual,o); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x:e.x+(o.returnHit?0:rnd(-.3,.3)),y:e.y-e.h*.7,vx:o.returnHit?0:rnd(-1.1,1.1),d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
+  const actual = Math.max(0, Math.min(d, e.hp)); if (!o.noStats) C.recordDamage(B.weaponStats, src, actual, {dot: o.dot, kill: d >= e.hp && !phaseOne(e) && !exileCanRevive(e)}); comboDamage(e,src,o,actual); recordComboActual(actual,o); e.hp -= d; e.lhS = B.t;if(actual>0&&!o.g4Derived&&!o.noStats)g4Emit('damage',null,null,{e,d:actual,source:o.b?.s||src,raw:o}); if (B.cb > 0) B.cbD = (B.cbD || 0) + Math.min(d, e.hp + d); if (!o.dot && !(e.hitAt > B.t)) { e.hit = .07; e.hitAt = B.t + .22; } if (!o.dot) { const q = e.tx; if (q && q.t < .32 && !q.c && !o.crit && B.txt.includes(q)) { q.d += d; q.v = Math.max(1, Math.round(q.d)); q.t = .02; q.n = (q.n || 1) + 1; } else if (B.txt.length < 40) { e.tx = {x:e.x+(o.returnHit?0:rnd(-.3,.3)),y:e.y-e.h*.7,vx:o.returnHit?0:rnd(-1.1,1.1),d, t: 0, v: Math.max(1, Math.round(d)), c: o.crit, s: o.sub, g: K < 1}; B.txt.push(e.tx); } } // 続けて当たった分は1つの数字にまとめて、出し直す
   if (gh(e, 'split') && !e.boss && !e.split && e.hp > 0 && e.hp < e.max / 2) { // 分裂: 半分を切ったら2体になる
     e.split = true; se('squish'); const h = e.hp / 2; e.hp = h; e.h *= .86; let [x, y] = [e.x + .9, e.y]; if (solid(x, y)) [x, y] = freeSpot(1.5); const c = addEnemy({big: e.big, img: e.img, clone: true}, x, y); Object.assign(c, {hp: h, max: e.max, split: true, h: e.h, born: .3}); c.sib = e; e.sib = c; /* 分かれた2体。両方たおすと成功の音 */ B.total++; fx('fx_smoke', c.x, c.y - .4, 1.4, .4); se('elite'); }
-  if (B.P.scythe && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)}); recordComboActual(e.hp,o); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */
+  if (B.P.scythe && !(e.big?.id==='l3_storykeeper'&&(!e.moonCalled||storyBlocked(e))) && e.hp > 0 && e.hp <= e.max * .1) { if (!o.noStats) C.recordDamage(B.weaponStats, C.otherStat('scythe', '死神の鎌', 'ar_scythe'), e.hp, {kill: !phaseOne(e)&&!exileCanRevive(e)}); recordComboActual(e.hp,o); e.hp = 0; o = {...o, noChain:true}; B.txt.push({x: e.x, y: e.y - e.h, t: 0, v: '即時撃破！', w: 1}); } /* 死神の鎌 */
   if (e.hp <= 0) die(e, {...o, src});
 }
 /* 連鎖撃破: 1体につき一度、元の玉の属性・形の小玉を放つ。DoT、合成、
@@ -3691,6 +3755,99 @@ function killChainStep(){
       spark(x,y-.4,5,S.col,5);
     }
   }
+}
+// The three vessels are a single boss encounter: only the last death counts.
+// Inactive shells never attack, block movement, or contribute loot.
+const EXILE_MOVES=[
+ ['exile_shed','exile_parry','exile_roll','exile_flint','exile_pan','exile_cursed'],
+ ['exile_lance','exile_turret','exile_dashrush','exile_parry','exile_roll','exile_club','exile_cursed'],
+ ['exile_dashrush','exile_greatsword','exile_scythe','exile_flint','exile_pan','exile_lance','exile_roll','exile_turret','exile_club']
+];
+function exileCanRevive(e){return e.big?.id==='l3_exile'&&e.boss&&B.exileVessels?.index<2&&!B.forcedWin;}
+function exileStage(e,index){
+  e.big={...e.big,pats:[...EXILE_MOVES[index]]};e.exileStage=index;e.pi=0;
+  e.spd*=[1.24,1.56,1.90][index];e.touch*=[1,1.12,1.27][index];
+  if(index){e.hp=e.max=Math.round(e.max*[1,.78,.65][index]);e.spN=0;}
+}
+function beginExileRebirth(e){
+  const v=B.exileVessels,from=[e.x,e.y],to=nearestFloor(...v.pts[v.index+1],.46);
+  v.pts[v.index]=from;v.pts[v.index+1]=to;v.index++;
+  e.hp=0;for(const other of B.en)other.dead=true;B.en=[];B.boss=null;
+  clearPhaseField();B.state='phaseChange';B.st=0;B.phaseChange={exile:true,from,to,t:0,dur:set.soft?.85:3.5};
+  B.stop=B.slowT=0;B.p.roll=null;B.p.svx=B.p.svy=0;clearInput();se('brk');hud();
+}
+function exileRebirthStep(dt){
+  const q=B.phaseChange;q.t+=dt;if(!q.left&&q.t>=q.dur*.18){q.left=true;se('vanish');}if(!q.housed&&q.t>=q.dur*.63){q.housed=true;se('appear');}if(q.t<q.dur)return;
+  clearPhaseField();const def=D.BOSS_RARE.find(x=>x.id==='l3_exile'),e=addEnemy({big:def,img:def.img,boss:true},q.to[0],q.to[1]);
+  exileStage(e,B.exileVessels.index);e.born=.2;e.cd=1.15;B.p.inv=Math.max(B.p.inv,.8);B.state='play';B.st=.3;B.phaseChange=null;clearInput();se('boss');hud();
+}
+function exileRebirthDraw(q){
+  const k=clamp(q.t/q.dur,0,1),a=clamp((k-.12)/.48,0,1),s=a*a*(3-2*a),from=q.from,to=q.to;
+  const xx=from[0]+(to[0]-from[0])*s,yy=from[1]+(to[1]-from[1])*s;
+  const im=IMG.rare_exile_flame;if(im&&k<.7){
+    const lift=Math.sin(s*Math.PI)*1.3;glow('#ef8141',xx,yy-.7-lift,.8,.6);
+    rider(im,xx,yy-.48,.86,1,0,0,{up:lift,a:1});
+  }
+  const frame=k<.63?['rare_exile_empty',1.65]:k<.68?['rare_exile_inbetween_ember',1.85]:k<.73?['rare_exile_inbetween_lift',2.0]:k<.78?['rare_exile_kneel',2.22]:k<.85?['rare_exile_inbetween_half',2.40]:k<.91?['rare_exile_rise',2.61]:k<.97?['rare_exile_inbetween_stand',2.66]:['el_l3_exile',2.75];
+  const [pose,h]=frame;
+  if(IMG[pose]){shadow(to[0],to[1]+.23,.65,.32);rider(IMG[pose],to[0],to[1],h,1,0,0);}
+}
+// Beasts are real damageable actors. The shield is an exact guard on damage
+// before stats, combo, status procs, executions or damage multipliers.
+const STORY_BEASTS=['mole','mantis','bear','wolf'];
+function storyBlocked(e){return e.big?.id==='l3_storykeeper'&&!B.forcedWin&&B.en.some(q=>q.cardBeast&&!q.dead);}
+function storySummon(e,keys,forceMoon=false){
+  if((storyBlocked(e)||e.moonCalled)&&!forceMoon)return; // after the moon, no more beast cycles
+  if(keys.includes('moon')&&B.en.some(q=>q.cardBeast==='moon'&&!q.dead))return;
+  const used=[];
+  for(const [i,k] of keys.entries()){
+    const [x,y]=freeSpot(k==='moon'?3.3:2.7,0,k==='moon'?.50:.38,used);used.push([x,y]);
+    const q=addEnemy('rush',x,y,true);
+    const cfg={mole:[70,1.10,1.65],mantis:[46,1.28,1.75],bear:[100,1.12,2.05],wolf:[48,2.1,1.58],moon:[0,0,3.6]}[k];
+    q.cardBeast=k;q.img=k==='moon'?'rare_story_moon':'rare_beast_'+k;q.hp=q.max=k==='moon'?Math.ceil(e.max*.68):cfg[0]*B.sc;q.spd=cfg[1]*B.asc.move;q.h=cfg[2];q.r=k==='moon'?.85:.45;q.br=k==='moon'?.50:.34;q.cd=k==='moon'?1.9:1.0+i*.32;q.born=.2;q.cardShown=B.t+.65;q.minion=true;if(k==='moon'){q.touch=0;e.act=null;e.lastHit=B.t;}
+    fx(k==='moon'?'rare_story_moon':'rare_card_'+k,x,y-.6,1.1,.65);
+  }
+  bossHud();se('shield');
+}
+function stepStoryBeast(e,dt,k,d){
+  if(e.cardShown>B.t)return;
+  const kind=e.cardBeast,a=toP(e);
+  if(kind==='moon'){
+    // The lunar tide begins with a 1.5s visible forecast, then expands across
+    // the entire arena. Gravity acts only during the first second of warning;
+    // keep a clean half-second before impact and a full recovery afterward.
+    if(e.cd<=0&&!B.rw?.some(w=>w.lunar&&!w.cancel)){
+      const lead=1.5,v=5.2,maxR=Math.hypot(CO-2,RO-2)+1;
+      (B.rw||=[]).push({owner:e,x:e.x,y:e.y,age:0,r:WAVE_START,previewR:WAVE_START,v,dmg:20,th:.50,maxR,lead,hit:false,live:false,lunar:true});
+      e.moonPullUntil=B.t+1.0;e.cd=lead+maxR/v+1.65;
+      se('warn');fx('rare_story_moon',e.x,e.y-e.h*.52,2.4,1.5);
+    }
+    // Non-damaging attraction respects walls, player rolls, and invulnerability.
+    if(e.moonPullUntil>B.t&&d>1.7&&!B.p.roll&&B.p.inv<=0&&los(e.x,e.y,B.p.x,B.p.y)){
+      const force=1.25+Math.min(.45,d*.035);move(B.p,(e.x-B.p.x)/d*force*dt,(e.y-B.p.y)/d*force*dt,.27);
+    }
+    return; // no generic rush/contact hit
+  }else if(kind==='mantis'){
+    if(e.cd<0&&!e.cardWind){e.cardWind=.65;e.cardAim=a;se('warn');}
+    if(e.cardWind>0){
+      e.cardWind-=dt;
+      if(e.cardWind<=0){
+        if(kind==='moon'){for(let i=0;i<12;i++)shoot(e.x,e.y,i*TAU/12+e.cardAim,2.9,{dmg:9,l:4.4});}
+        else for(const off of [-.44,0,.44])shoot(e.x,e.y,e.cardAim+off,3.8,{dmg:10,l:4});
+        e.cd=kind==='moon'?2.0:1.9;e.cardWind=0;
+      }
+    }else if(kind==='mantis'&&d>3)move(e,Math.cos(a)*e.spd*dt,Math.sin(a)*e.spd*dt,e.br);
+  }else if(kind==='bear'||kind==='wolf'){
+    if(e.cd<=0&&!e.cardCharge){e.cardCharge={t:0,a};se('warn');}
+    if(e.cardCharge){const q=e.cardCharge;q.t+=dt;if(q.t>.55&&q.t<1.03)move(e,Math.cos(q.a)*(kind==='bear'?4.5:6.2)*dt,Math.sin(q.a)*(kind==='bear'?4.5:6.2)*dt,e.br);
+      if(q.t>=1.03){e.cardCharge=null;e.cd=kind==='bear'?2.3:1.25;}
+    }else move(e,Math.cos(a)*e.spd*k*dt,Math.sin(a)*e.spd*k*dt,e.br);
+  }else move(e,Math.cos(a)*e.spd*k*dt,Math.sin(a)*e.spd*k*dt,e.br);
+  e.face=Math.cos(a)<0?-1:1;if(d<e.r+.24)damage(kind==='bear'?13:kind==='wolf'?10:7,e,true);
+}
+function exileBow(e,dt){
+  if(e.cd<=0&&!e.bowWind){e.bowWind=.43;e.bowAim=toP(e);se('warn');}
+  if(e.bowWind>0){e.bowWind-=dt;if(e.bowWind<=0){for(const n of [-.13,.13])shoot(e.x,e.y,e.bowAim+n,4.9,{dmg:9,l:4,ex:{exileArrow:true,physical:true,bow:e}});e.cd=1.85;e.bowWind=0;}}
 }
 function phaseOne(e){return !!(B.phase2Def&&B.phaseIndex===1&&e===B.boss&&e.boss);}
 function clearPhaseField(){
@@ -3842,7 +3999,7 @@ function mirrorCloneStep(e,dt,k,d){
   let mx=0,my=0;if(d>4.4||!los(e.x,e.y,p.x,p.y)){const v=step(B.flow,e.x,e.y)||[0,0];[mx,my]=v;}else if(d<2.4){mx=-(p.x-e.x)/(d||1);my=-(p.y-e.y)/(d||1);}else{const a=toP(e)+(e.mirrorIndex%2?1:-1)*Math.PI/2;mx=Math.cos(a)*.35;my=Math.sin(a)*.35;}
   for(const q of B.en){if(q===e||q.dead)continue;const x=e.x-q.x,y=e.y-q.y,l=hyp(x,y);if(l<1.2&&l>.001){mx+=x/l*.7;my+=y/l*.7;}}
   const speed=e.spd*k*(B.en.some(q=>q.mirrorTell&&!q.dead)?.62:1);move(e,mx*speed*dt,my*speed*dt,e.br);look(e,mx,dt);
-  if(d<e.r+.22&&e.born>.7)damage(3,e);
+  if(d<e.r+.22&&e.born>.7)damage(3,e,true);
 }
 function mirrorCloneDraw(e){
   const im=IMG[e.img];if(!im?.width)return;
@@ -3878,6 +4035,7 @@ function beginSecondPhase(e){
 }
 function phaseChangeStep(dt){
   if(B.phaseChange.mirror)return mirrorChangeStep(dt);
+  if(B.phaseChange.exile)return exileRebirthStep(dt);
   const q=B.phaseChange;q.t+=dt;
   if(q.t<1.7)return;
   clearPhaseField();B.phaseIndex=2;
@@ -3885,7 +4043,9 @@ function phaseChangeStep(dt){
   const e=addEnemy({big:B.phase2Def,img:B.phase2Def.img,boss:true,phase2:true},x,y);e.born=0;e.cd=Math.max(1.6,e.cd);B.p.inv=Math.max(B.p.inv,1.25);
   B.pT=3;B.kT=5;B.state='play';B.st=1;B.phaseChange=null;se('boss');hud();
 }
-function die(e, o){ if (e.dead || B.state==='phaseChange') return;if(e.mirrorClone){recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o});virusRevive(e,o);queueKillChain(e,o);if(e.frz>0)ykFreeze(e);knSpore(e);e.dead=true;e.hp=0;e.hc.clear();B.mirrorTrial.killed++;se('crumble');fx('fx_smoke',e.x,e.y-.35,1.3,.45);if(!B.en.some(q=>q.mirrorClone&&!q.dead))mirrorBeginChange();else hud();return;}if(phaseOne(e)){beginSecondPhase(e);return;}recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o}); virusRevive(e,o); queueKillChain(e,o); if(!e.riftMob)bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
+function die(e, o){ if (e.dead || B.state==='phaseChange') return;if(e.mirrorClone){recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o});virusRevive(e,o);queueKillChain(e,o);if(e.frz>0)ykFreeze(e);knSpore(e);e.dead=true;e.hp=0;e.hc.clear();B.mirrorTrial.killed++;se('crumble');fx('fx_smoke',e.x,e.y-.35,1.3,.45);if(!B.en.some(q=>q.mirrorClone&&!q.dead))mirrorBeginChange();else hud();return;}if(exileCanRevive(e)){beginExileRebirth(e);return;}if(phaseOne(e)){beginSecondPhase(e);return;}
+  if(e.big?.rareBoss){const img={l3_exile:'rare_exile_empty',l3_storykeeper:'rare_story_motion_down',l3_nighthunter:'rare_night_defeat',l3_towerknight:'rare_tower_collapse'}[e.big.id];if(IMG[img])B.rareDeath={img,x:e.x,y:e.y,h:e.h*(e.big.id==='l3_exile'?.6:.78),face:e.face,at:B.t};}
+  recordEnemyDeath(e,o);if(!o.g4Derived&&!o.noStats)g4Emit('kill',null,null,{e,x:e.x,y:e.y,source:o.b?.s||o.src,raw:o}); virusRevive(e,o); queueKillChain(e,o); if(!e.riftMob)bombGain('kill'); if (e.frz > 0) ykFreeze(e); knSpore(e);
   e.dead = true;if(B.abyss&&Number.isInteger(e.abyssIndex)){B.abyssDefeated++;B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+.6);B.abyssFissureAt=Math.min(B.abyssFissureAt||B.t+3,B.t+3);}
   if(e.riftMob){if(B.riftSwarm)B.riftSwarm.killed++;}else B.kills++; se('kill'); if (e.rare) { B.rareWin = e.rare; for (const q of B.en) if (q.eyeOf === e) q.dead = true; B.txt.push({x: e.x, y: e.y - e.h - .3, t: 0, v: '禁呪を、しのいだ', w: 1}); glare('#fff2c0', .6, .5); } if (e.rage || (e.sib && e.sib.dead)) { se('confirm'); B.txt.push({x: e.x, y: e.y - (e.h || 1) - .2, t: 0, v: e.rage ? '鎮圧！' : '分裂撃破！', w: 1}); } /* 怒り・分裂の成功 */ if (!e.riftMob && B.P.fang && B.kills % 5 === 0 && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 2); fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); hud(); } /* 狩人の牙 */ if (!e.riftMob && bon('soul') && B.hp < B.P.maxHp) { B.hp = Math.min(B.P.maxHp, B.hp + 3); hud(); } if (B.P.leech && !e.minion && B.hp > 0 && B.hp < B.P.maxHp) { let healed=0;for(const [rate,cap,key] of [[B.P.bloodLeech,B.P.bloodLeechCap,'curseBloodHeal'],[B.P.hungerLeech,B.P.hungerLeechCap,'curseHungerHeal']]){const h=Math.min(B.P.maxHp-B.hp,rate||0,Math.max(0,(cap||0)-(B[key]||0)));if(h>0){B.hp+=h;B[key]=(B[key]||0)+h;healed+=h;}}if(healed)fx('fx_heal', B.p.x, B.p.y - .6, .7, .4); } if (o.bomb&&!e.riftMob) B.bombK++; e.hc.clear();
   fx('fx_smoke', e.x, e.y - .3, e.big ? 1.6 : 1.3, .5); for (let i = 0; i < (set.soft ? 3 : e.big ? 8 : 7); i++) B.fx.push({k: 'star', x: e.x, y: e.y - .5, vx: rnd(-3.4, 3.4), vy: rnd(-4.4, 0), t: 0, l: rnd(.5, .9), s: rnd(.22, .44)});
@@ -3911,7 +4071,7 @@ function die(e, o){ if (e.dead || B.state==='phaseChange') return;if(e.mirrorClo
 }
 
 // ---------- 爆弾 ----------
-function bomb(){ if (!B || B.state !== 'play' || (!B.labUnlimitedBombs&&B.bombs_left <= 0) || paused) return;
+function bomb(){ if (!B || towerNoAttack() || B.state !== 'play' || (!B.labUnlimitedBombs&&B.bombs_left <= 0) || paused) return;
   if(B.labUnlimitedBombs&&B.bombs.length>=12)return;
   const cost=B.P.hexBomb||0;if(cost>0&&B.hp<=cost)return;
   if(cost){B.hp=Math.min(B.P.maxHp,B.hp-cost);B.txt.push({x:B.p.x,y:B.p.y-1.2,t:0,v:cost>0?'-'+cost:'+'+(-cost),me:cost>0?1:0,w:cost<0?1:0});}
@@ -4013,12 +4173,14 @@ function explode(b){
 const bigFoe = () => B.kind !== 'battle' && B.boss && !B.boss.dead ? B.boss : null;
 function burstTo(x, y, n, k = .8, target=null){ const e = target&&!target.dead?target:bigFoe() || near1(x, y), s = B.slots[0] && B.slots[0].s; if (!e || !s) return; /* ボスがいないときは、いちばん近い敵へ */ const a = Math.atan2(e.y - y, e.x - x); for (let i = 0; i < n; i++) shard(x, y, a + (i - (n - 1) / 2) * .22, k, s); B.burstN = (B.burstN || 0) + n; se('burst', {n: B.burstN}); }
 function bossFun(dt){ const e = bigFoe(); if (!e || B.state !== 'play') return;
+  if(e.big?.id==='l3_towerknight')return;
   if(B.abyss){for(const q of B.abyssEnemies)if(q&&!q.dead&&q.down>B.t){q.abyssDownT=(q.abyssDownT||0)-dt;if(q.abyssDownT<=0){q.abyssDownT=.25;const a=rnd(TAU);burstTo(q.x+Math.cos(a)*2.8,q.y+Math.sin(a)*2.8,1,1,q);}}return;}
   if ((B.pT = (B.pT ?? 2) - dt) <= 0) { B.pT = rnd(3.5, 5); let n = 0; for (let y = 1; y < RO - 1; y++) for (let x = 1; x < CO - 1; x++) if (B.m[y][x] === BRK && hyp(x + .5 - e.x, y + .5 - e.y) < 3.2) n++;
     for (let i = 0, add = 0; i < 40 && n + add < 6 && add < 3; i++) { const a = rnd(TAU), r = rnd(1.7, 2.9), x = Math.floor(e.x + Math.cos(a) * r), y = Math.floor(e.y + Math.sin(a) * r); if (x < 1 || y < (B.whiteArena?WHITE_GROW_MIN:2) || x > CO - 2 || y > RO - 3 || B.m[y][x] || B.grw.some(w => w.x === x && w.y === y) || hyp(x + .5 - B.p.x, y + .5 - B.p.y) < 2.4) continue; B.grw.push({x, y, t: 0}); add++; B.pilN = (B.pilN || 0) + 1; } }
-  if ((B.kT = (B.kT ?? 5) - dt) <= 0) { B.kT = rnd(6, 8); if (B.en.filter(q => q.pin && !q.dead).length < 4) for (let i = 0; i < 2; i++) { const a = rnd(TAU), x = e.x + Math.cos(a) * 1.6, y = e.y + Math.sin(a) * 1.6; if (solid(x, y)) continue; const q = addEnemy('pinata', x, y, true); B.total++; fx('fx_smoke', q.x, q.y - .3, .9, .35); } }
+  // The four homage bosses fight using authored mechanics only. Pinseed remains a player item.
+  if (!D.BOSS_RARE.some(q=>q.id===e.big?.id) && (B.kT = (B.kT ?? 5) - dt) <= 0) { B.kT = rnd(6, 8); if (B.en.filter(q => q.pin && !q.dead).length < 4) for (let i = 0; i < 2; i++) { const a = rnd(TAU), x = e.x + Math.cos(a) * 1.6, y = e.y + Math.sin(a) * 1.6; if (solid(x, y)) continue; const q = addEnemy('pinata', x, y, true); B.total++; fx('fx_smoke', q.x, q.y - .3, .9, .35); } }
   if (e.down > B.t) { if ((B.dT = (B.dT || 0) - dt) <= 0) { B.dT = .22; const a = e.whiteCore?rnd(Math.PI):rnd(TAU); burstTo(e.x + Math.cos(a) * 3, e.y + Math.sin(a) * 3, 1, 1); } } }
-function brkAdd(e, crit){ if (!e.big || e.down > B.t || e.dead) return; e.bg = (e.bg || 0) + (crit ? 2 : 1); e.bgN = e.bgN || (e.boss ? 40 : 28); if (e.bg < e.bgN) return;
+function brkAdd(e, crit){ if(towerNoAttack())return; if (!e.big || e.down > B.t || e.dead) return; e.bg = (e.bg || 0) + (crit ? 2 : 1); e.bgN = e.bgN || (e.boss ? 40 : 28); if (e.bg < e.bgN) return;
   if(e.apexGate&&((e.act?.k.startsWith('sp_')&&e.spN>e.apexGate.phase)||(e.apexGate.elite&&e.act?.apexTrial&&e.act.went))){e.apexInterrupted=(e.apexInterrupted||0)+1;releaseApexGate(e);}
   e.bg = 0; e.bgN = Math.round(e.bgN * 1.35); e.down = B.t + 3; e.act = null;if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+.55); B.brkN = (B.brkN || 0) + 1; B.shake = .6; glare('#fff6d8', .5, .3); se('brk'); later(.4, () => se('down')); if (!set.soft) B.stop = .12; B.brkT = B.t;
   for (let i = 0; i < 10; i++) { const a = e.whiteCore?i/9*Math.PI:i/10*TAU; burstTo(e.x + Math.cos(a) * 2.6, e.y + Math.sin(a) * 2.6, 1, 1,B.abyss?e:null); } B.fx.push({k: 'ring', x: e.x, y: e.y, t: 0, l: .5, col: '#ffe27a', r: 3.2}); }
@@ -4252,7 +4414,7 @@ function crack(x, y, n){
 const fx = (img, x, y, s, l) => B.fx.push({k: 'img', img, x, y, s, t: 0, l});
 
 // ---------- 敵 ----------
-function shoot(x, y, a, v, o = {}){ if (B.eb.length > 180) return; const baseV=v; v *= B.P.ebul * B.asc.bullet; if (B.T && B.T.ebs) v *= B.T.ebs; /* コースごとの弾の速さ（開発用の案） */ if (B._re && B.T) { v *= B.T.spd || 1; o = {...o, dmg: (o.dmg || 9) * (B.T.dmg || 1)}; } /* 開発用の調整案 */ B.eb.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: o.r || .13, bn: (o.bn || 0) + (B.co.mirror ? 1 : 0), home: o.home || 0, wv: o.wv || 0, slow: o.slow, dmg: o.dmg || 9, t: 0, l: o.l || 8}); if (o.ex) Object.assign(B.eb[B.eb.length - 1], o.ex);
+function shoot(x, y, a, v, o = {}){ if (B.eb.length > 180) return; const baseV=v; v *= B.P.ebul * B.asc.bullet; if (B.T && B.T.ebs) v *= B.T.ebs; /* コースごとの弾の速さ（開発用の案） */ if (B._re && B.T) { v *= B.T.spd || 1; o = {...o, dmg: (o.dmg || 9) * (B.T.dmg || 1)}; } /* 開発用の調整案 */ B.eb.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: o.r || .13, bn: (o.bn || 0) + (B.co.mirror ? 1 : 0), home: o.home || 0, wv: o.wv || 0, slow: o.slow, dmg: o.dmg || 9, t: 0, l: o.l || 8,...(o.physical===true?{physical:true}:{})}); if (o.ex) Object.assign(B.eb[B.eb.length - 1], o.ex);
   if(B.P.hexAftershot&&!o.hexEcho&&B.state==='play'&&B.t>=(B.hexEchoAt||0)&&B.eb.length<150){
     const fight=B; B.hexEchoAt=B.t+2.2;
     B.fx.push({k:'ring',tell:true,x,y,t:0,l:.7,col:'#ba8cff',r:.75});fx('fx_dark',x,y-.3,.7,.7);se('warn');
@@ -4395,6 +4557,7 @@ const desertWave = e => B.co.id==='desert'&&B.li<2&&!B.hard&&!B.lab&&!B.rift&&!e
 // 混生圏の通常戦でも、1体だけが世界の輪を放つ。倒す・ブレイク・回避が対処法。
 const owEarlyWave=e=>B.co.id==='overworld'&&!B.hard&&B.depth===1&&B.kind==='battle'&&!B.lab&&!B.rift&&desertCaster(e)&&B.en.find(desertCaster)===e;
 function waveStep(e, dt){
+  if(e.big?.id==='l3_storykeeper'&&B.en.some(q=>q.cardBeast==='moon'&&!q.dead))return;
   if(B.co.id==='overworld'&&B.depth>=3&&B.rw?.some(w=>w.owTerrain&&!w.cancel&&w.r<w.maxR))return;
   const space=spacePulseFight(e), normal=spacePulseNormal(e), sand=desertWave(e), sandMob=sand&&!e.big&&!e.boss, pressure=hardPulse(e), entry=entryWave(e), ow=owEarlyWave(e), wave=ow?{v:5.9}:entry?{v:5.8}:pressure?{v:6.6}:space?{v:6.6,f:normal?1.65:2.0}:sand?{v:sandMob?(B.li===0?5.6:5.0):(B.li===0?5.7:6.3)}:B.T?.wave;
   if (!wave || (!sand&&!pressure&&!entry&&!ow&&!B.T) || (!e.boss&&!space&&!sand&&!pressure&&!entry&&!ow) || e.dead || e.down > B.t) return;
@@ -4416,7 +4579,8 @@ function waveAdvance(dt){
     // 発射前に倒された・ブレイクされたときは予告ごと消す。実波は既発射の弾と同じ扱い。
     if(!w.live && (w.owner.dead || w.owner.down > B.t)){w.owner.wvW=0;w.cancel=true;continue;}
     w.age+=dt;w.previewR=WAVE_START+w.v*w.age;
-    if(w.age+1e-9<WAVE_LEAD)continue; // 予告ではダメージ・無敵消費・回避成功判定を一切行わない
+    const lead=w.lead??WAVE_LEAD;
+    if(w.age+1e-9<lead)continue; // 予告ではダメージ・無敵消費・回避成功判定を一切行わない
     if(!w.live){
       w.live=true;w.owner.wvW=0;
       if(w.sandMob||w.ow)w.owner.waveClear=B.t+w.maxR/w.v+.20;
@@ -4424,10 +4588,10 @@ function waveAdvance(dt){
       else if((w.sand||B.hard||B.co.strictDepth)&&w.owner.big&&!w.owner.rare)w.owner.waveClear=B.t+(w.sand?.85:.65);
       se('sp_go');B.shake=Math.max(B.shake,.2);
     }
-    w.r=WAVE_START+w.v*Math.max(0,w.age-WAVE_LEAD);
+    w.r=WAVE_START+w.v*Math.max(0,w.age-lead);
     if(!w.hit && Math.abs(hyp(p.x-w.x,p.y-w.y)-w.r)<w.th){
       w.hit=true;
-      if(!(p.inv>0))damage(w.dmg||14,null);
+      if(!(p.inv>0))damage(w.dmg||14,w.physical?{physical:true}:null);
       else if(p.roll){if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.5,t:0,v:'貫通！',w:1});se('dodge');if(!p.roll.dg){p.roll.dg=1;justBurst();nkShadow();}}
     }
   }
@@ -4464,11 +4628,12 @@ function stepRiftMob(e,dt,k,d){
   // Keep at least one way out: melee is slowed as a major tell or floor attack plays.
   if(mobDangerActive(e))sp*=.52;
   move(e,mx*sp*dt,my*sp*dt,e.br);look(e,mx,dt);
-  if(hyp(p.x-e.x,p.y-e.y)<e.r+.25&&e.born>.65)damage(e.touch,e);
+  if(hyp(p.x-e.x,p.y-e.y)<e.r+.25&&e.born>.65)damage(e.touch,e,true);
 }
 function stepEnemy(e, dt){
   if (e.eyeOf) { e.born += dt; e.t += dt; e.hit = Math.max(0, e.hit - dt); if (e.eyeOf.dead && !e.dead) { e.dead = true; } return; } /* 四つ眼の術師の眼: 術師が動かす */
   if(e.apexGate&&B.t>=e.apexGate.until){e.apexTimeouts=(e.apexTimeouts||0)+1;releaseApexGate(e);} // 状態異常等が続いても防壁は永久に残らない
+  if(e.big?.id==='l3_towerknight'){repairEnemy(e);towerTurnStep(e,dt);return;}
   repairEnemy(e); // 壁の中に取り残された地上の敵も、足元が入るいちばん近い床へ戻す
   if ((B.P.clock && B.t < 3) || B.stopT > 0) return; if (e.down > B.t) { e.t += dt; e.hit = Math.max(0, e.hit - dt); return; } /* ブレイク中は動かない */ /* 止まった時計・時の砂時計 */
   if(B.apex&&B.li===2&&e.boss&&!e.apexRage&&e.hp<e.max*.5){e.apexRage=true;se('roar');fx('fx_dark',e.x,e.y-e.h*.45,2.6,.7);B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'終極・狂乱',w:1,col:'#ff917e'});}
@@ -4482,6 +4647,8 @@ function stepEnemy(e, dt){
   const d = hyp(p.x - e.x, p.y - e.y);
   if(e.riftMob)return stepRiftMob(e,dt,k,d);
   if (e.rare) return stepRare(e, dt, k, d);
+  if(e.cardBeast)return stepStoryBeast(e,dt,k,d);
+  if(e.exileBow)return exileBow(e,dt);
   if (e.big) return stepBig(e, dt, k, d);
   if (e.burst) { e.burst.t -= dt; if (e.burst.t <= 0) { shoot(e.x, e.y, toP(e) + rnd(-.06, .06), 4, {dmg: 8}); e.burst.t = .18; if (--e.burst.n <= 0) e.burst = null; } }
   if (e.nr) { B._re = e; const v = stepRole(e, dt, d); B._re = null; mx = v[0]; my = v[1]; if (v[2] !== undefined) sp = v[2] * k * B.asc.move; } else if (e.k === 'shot'){
@@ -4501,12 +4668,12 @@ function stepEnemy(e, dt){
   }
   for (const q of B.en) if (q !== e) { const x = e.x - q.x, y = e.y - q.y, l = hyp(x, y); if (l < e.r + q.r && l > .001) { mx += x / l * .7; my += y / l * .7; } }
   if (e.fly) { e.x = clamp(e.x + mx * sp * dt, 1 + e.br, CO - 1 - e.br); e.y = clamp(e.y + my * sp * dt, 1 + e.br, RO - 1 - e.br); } else move(e, mx * sp * dt, my * sp * dt, e.br); look(e, mx, dt);
-  if (d < e.r + .3 && !e.under) { if (e.thief) { if (!e.loot) steal(e); } else if (e.touch) damage(e.touch, e); } /* 潜っている間は当たらない（2026-12-28 春さん） */
+  if (d < e.r + .3 && !e.under) { if (e.thief) { if (!e.loot) steal(e); } else if (e.touch) damage(e.touch, e,true); } /* 潜っている間は当たらない（2026-12-28 春さん） */
   if (e.thief && e.loot && (e.escT -= dt) <= 0) { e.dead = true; fx('fx_smoke', e.x, e.y - .3, 1.3, .5); B.txt.push({x: e.x, y: e.y - 1.4, t: 0, v: '逃走……', w: 1}); }
 }
 function steal(e){ const n = Math.min(15, Math.max(0, ((B.run && B.run.gold) || 0) + B.coins)); B.coins -= n; e.loot = Math.max(1, n); e.escT = 5; e.spd *= 1.15; se('steal'); B.stolen = (B.stolen || 0) + n; B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: `盗難！ -${n}金`, w: 1, col: '#ffd24a'}); }
 function look(e, mx, dt){ if (Math.abs(mx) > .2) e.face = mx > 0 ? 1 : -1; else if (Math.abs(B.p.x - e.x) > .4) e.face = B.p.x > e.x ? 1 : -1; e.lean += (clamp(mx, -1, 1) * .13 - e.lean) * Math.min(1, dt * 6); }
-function zone(x, y, r, warn, dur, dmg, k, art){ if (B._re && B.T && B.T.dmg) dmg *= B.T.dmg; /* 開発用の調整案（予告の長さは変えない） */ if (warn > .3) se('trap'); if (B.P.lamp) {if(warn)warn = Math.min(warn,Math.max(.35, warn * .5));dmg*=1.25;} if (B.P.lampI && warn) warn *= 1.4; /* 消えかけの灯 */ B.hz.push({x, y, r, warn, t: 0, dur, dmg, k, art}); }
+function zone(x, y, r, warn, dur, dmg, k, art){ if (B._re && B.T && B.T.dmg) dmg *= B.T.dmg; /* 開発用の調整案（予告の長さは変えない） */ if (warn > .3) se('trap'); if (B.P.lamp) {if(warn)warn = Math.min(warn,Math.max(.35, warn * .5));dmg*=1.25;} if (B.P.lampI && warn) warn *= 1.4; /* 消えかけの灯 */ B.hz.push({x, y, r, warn, t: 0, dur, dmg, k, art,...(art?.physical===true?{physical:true}:{})}); }
 const hzK = () => ({glacier: 'ice', mirror: 'ice', volcano: 'fire', space: 'dark', cave: 'dark', forest: 'poison', desert: 'fire', overworld:'dark'})[B.co.id];
 // エリート・ボスの技。 w=ためる時間 dur=続く時間
 // Last encounters: all striking lines are locked through the full warning; all delayed
@@ -4525,6 +4692,148 @@ function erasureHit(e,a){
  B.erased={slot,until:B.t+4};B.q=B.q.filter(q=>q!==slot);B.txt.push({x:B.p.x,y:B.p.y-1.6,t:0,v:B.slots.length>1?'玉の意味を失った':'玉の意味が薄れた',w:1,col:'#e9b3f8'});se('dark');trayHud();
 }
 const glacierSpread=()=>B.co.id==='glacier'&&B.li<2&&!B.hard&&!B.lab&&!B.rift;
+// Physical impact waves use the same travelling clay effect and real
+// roll-through timing as other arena shockwaves; no vector warning shape.
+function exileShock(e,r,dmg,speed=7){
+  (B.rw||=[]).push({owner:e,x:e.x,y:e.y,age:WAVE_LEAD,r:WAVE_START,previewR:0,v:speed,dmg,th:.32,maxR:r,hit:false,live:true,physical:true,exileImpact:true});
+  shImpact(e);se('sp_go');
+}
+function shImpact(e){fx('fx_smoke',e.x,e.y-.3,1.2,.3);B.shake=Math.max(B.shake,.17);}
+function exileMelee({w=.52,r=3.7,dmg=11,dash=.36,speed=10,repeat=1,reach=1.1,fire=false,roll=false}={}){
+  return {w,dur:dash+.32+repeat*.25,wind(e,a){a.a=toP(e);a.dashDur=dash;a.strikeAt=dash+.19;se('warn');},
+    tick(e,a,dt){
+      const t=a.t-a.w,phase=e.exileStage||0;
+      if(t<dash){const d=hyp(B.p.x-e.x,B.p.y-e.y);a.a=toP(e);if(d>reach)move(e,Math.cos(a.a)*speed*(1+phase*.19)*dt,Math.sin(a.a)*speed*(1+phase*.19)*dt,e.br);
+        if(roll)e.gone=B.t+.09;e.face=Math.cos(a.a)<0?-1:1;
+      }
+      if(t>=dash+.19){
+        const i=Math.min(repeat,1+Math.floor((t-dash-.19)/.25));
+        if(i>(a.strikes||0)){a.strikes=i;exileShock(e,r,dmg+2*phase,6.8+phase*.55);
+          if(fire)for(let j=1;j<=3;j++){const x=e.x+Math.cos(a.a)*j*1.1,y=e.y+Math.sin(a.a)*j*1.1;if(!solid(x,y))zone(x,y,.64,.40+j*.08,.65,9+phase,'fire');}
+        }
+      }
+    },end(e){e.gone=B.t;}
+  };
+}
+// Actual alternating card turns, independent from generic boss AI. Turn duration uses the
+// same combat clock as cooldowns and is not advanced by intro, pause or external animations.
+const TOWER_CARDS={
+ tower_slash:['強打','rare_iron_card_bash'],tower_whirl:['旋風','rare_iron_card_whirl'],
+ tower_block:['防御','rare_iron_card_block'],tower_slam:['体当たり','rare_iron_card_block'],
+ tower_offering:['供物','rare_iron_card_offering'],sp_demon:['悪魔形態','rare_iron_card_offering']
+};
+const TOWER_HANDS=[['tower_slash','tower_whirl','tower_block'],['tower_slam','tower_offering','tower_block'],['tower_slash','tower_slam','tower_whirl','tower_block']];
+function towerNoAttack(){const e=B?.boss,q=e?.towerTurn;return !!(e?.big?.id==='l3_towerknight'&&(!q||q.side==='enemy'||B.t>=q.until)&&!B.forcedWin);}
+function towerBeginEnemy(e){
+ const n=(e.towerTurn?.round||0)+1,hand=[...TOWER_HANDS[(n-1)%TOWER_HANDS.length]],th=specialThresholds()[e.spN||0];
+ if(th&&e.hp<e.max*th)hand.unshift('sp_demon');
+ e.towerTurn={side:'enemy',round:n,hand,index:0,nextAt:B.t+.75,start:B.t};
+ e.act=null;e.down=0;e.stun=0;e.frz=0;
+ // No projectiles or pending attack orders may carry through an enemy turn.
+ // Equipment and reload timers remain unchanged, and passive defense remains intact.
+ for(const k of ['q','balls','fm','eggs','satNodes','satColors','cometTails','fiveBooms','fiveFlowers','fiveBlades','fiveMists','shapeReturns','killQueue','rainbowShots','g4Lines','g4Signs','g4ScienceFields','g4ResonancePoints','tur','virusAllies'])B[k]=[];
+ B.hz=B.hz.filter(h=>!h.mine);B.g4Epoch=(B.g4Epoch||0)+1;B.later=B.later.filter(q=>q.keep);B.qT=0;se('warn');
+}
+function towerBeginPlayer(e){
+ const q=e.towerTurn;e.towerTurn={side:'player',round:q.round,start:B.t,until:B.t+7,hand:[],index:0};e.act=null;
+ B.eb=[];B.rw=[];B.hz=B.hz.filter(h=>h.mine);e.wvW=null;e.waveClear=0;B.spc=null;B.p.towerVulnerableUntil=0;B.towerFracture=null;se('opening');
+}
+function towerTurnStep(e,dt){
+ if(e.dead)return;
+ e.born+=dt;e.t+=dt;e.hit=Math.max(0,e.hit-dt);
+ if(!e.towerTurn)towerBeginEnemy(e);
+ const q=e.towerTurn;
+ if(e.demon&&e.towerPowerAt<=B.t){e.towerStrength=Math.min(10,(e.towerStrength||0)+e.demon);e.towerPowerAt=B.t+4;}
+ if(q.side==='player'){
+   if(B.t>=q.until){towerBeginEnemy(e);return;}
+   if(e.burnT>0){e.burnT-=dt;hurt(e,e.burn*dt,{dot:true,src:e.burnSrc});}
+   if(e.poiT>0&&!e.dead){e.poiT-=dt;hurt(e,e.poiD*e.poi*dt,{dot:true,src:e.poiDSrc});if(e.poiT<=0)e.poi=0;}
+   return;
+ }
+ if(e.burnT>0)e.burnT=Math.max(0,e.burnT-dt);if(e.poiT>0)e.poiT=Math.max(0,e.poiT-dt);
+ const a=e.act;
+ if(a){const P=PAT[a.k];a.t+=dt;if(a.t>=a.w){if(!a.went){a.went=true;P.go?.(e,a);}if(a.t<a.w+(P.dur||.1))P.tick?.(e,a,dt);if(a.t>=a.w+(P.dur||.1)){P.end?.(e,a);e.act=null;q.index++;q.nextAt=B.t+.36;}}return;}
+ if(B.t<q.nextAt)return;
+ if(q.index>=q.hand.length){if(!B.hz.some(h=>!h.mine&&!h.dead)&&!B.eb.length&&!(B.rw||[]).length)towerBeginPlayer(e);return;}
+ const key=q.hand[q.index],P=PAT[key];if(key==='sp_demon')e.spN=(e.spN||0)+1;
+ e.act={k:key,t:0,w:P.w};P.wind?.(e,e.act);
+}
+function towerHandDraw(){
+ const e=B?.boss,q=e?.towerTurn;if(!q||e.dead||B.state!=='play')return;
+ g.save();g.setTransform(DPR,0,0,DPR,0,0);
+ const count=q.side==='enemy'?q.hand.length:0,sz=Math.min(T*.75,30),gap=5,total=count*(sz+gap)-gap,x0=W*.5-total*.5,y=18;
+ g.textAlign='center';g.font='900 12px "Noto Sans CJK JP", sans-serif';g.fillStyle='#fff3d7';g.strokeStyle='#3e251c';g.lineWidth=3;const label=q.side==='enemy'?'剣士のターン　'+Math.min(q.index+1,count)+' / '+count:'攻撃のターン　'+Math.ceil(Math.max(0,q.until-B.t))+'秒';g.strokeText(label,W*.5,y);g.fillText(label,W*.5,y);
+ for(let i=0;i<count;i++){const [name,key]=TOWER_CARDS[q.hand[i]],im=IMG[key],x=x0+i*(sz+gap);if(im){g.globalAlpha=i<q.index?.35:i===q.index?1:.68;const h=sz*im.height/im.width;g.drawImage(im,x,y+5,sz,h);g.globalAlpha=1;}g.font='900 9px "Noto Sans CJK JP", sans-serif';g.strokeText(name,x+sz*.5,y+sz*1.55+7);g.fillText(name,x+sz*.5,y+sz*1.55+7);}
+ if(e.towerBlock>0){g.font='900 10px "Noto Sans CJK JP", sans-serif';const v='防御 '+Math.ceil(e.towerBlock);g.strokeText(v,W*.5,count?y+sz*1.55+20:y+14);g.fillText(v,W*.5,count?y+sz*1.55+20:y+14);}g.restore();
+}
+// Iron knight's card combat: raw block is spent by incoming damage; a slam consumes remaining block.
+function towerCard(e,a,name,asset){a.card=name;a.cardImg=asset;se('warn');}
+function towerMeleeHit(e,r,n,angle=null,vulnerable=false){
+  const p=B.p,dx=p.x-e.x,dy=p.y-e.y,d=hyp(dx,dy);
+  if(d>r||!los(e.x,e.y,p.x,p.y)||angle!==null&&Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-angle),Math.cos(Math.atan2(dy,dx)-angle)))>1.05)return false;
+  const old=B.hp;damage(n+(e.towerStrength||0),e,true);
+  if(vulnerable&&B.hp<old){p.towerVulnerableUntil=B.t+3.0;se('hurt');}
+  return B.hp<old;
+}
+// The card and windup announce the attack. The target is captured once as the
+// windup ends; a ~150ms burst crosses clear ground, never follows a later dodge.
+const TOWER_DASH=.15,TOWER_REACH=1.42,TOWER_STRIKE=.24;
+function towerDashBegin(e,a,t=0){
+ const p=B.p,d=hyp(p.x-e.x,p.y-e.y);
+ a.dash={x:p.x,y:p.y,at:t,used:0,speed:Math.min(110,Math.max(26,(d-TOWER_REACH)/TOWER_DASH)),route:flow(p.x,p.y)};
+ a.a=Math.atan2(p.y-e.y,p.x-e.x);e.face=Math.cos(a.a)<0?-1:1;
+ se('lunge');fx('fx_smoke',e.x,e.y-.2,.7,.18);
+}
+function towerDashStep(e,a,t,dt){
+ if(!a.dash)towerDashBegin(e,a,0);
+ const q=a.dash,whole=Math.min(dt,Math.max(0,TOWER_DASH-q.used));q.used+=whole;
+ // Sweep the actual collision radius in short steps, including path corners.
+ // A blocked charge ends at the obstruction rather than teleporting behind it.
+ let left=q.speed*whole;
+ while(left>1e-6){
+   const d=hyp(q.x-e.x,q.y-e.y),near=hyp(B.p.x-e.x,B.p.y-e.y);
+   if(d<=TOWER_REACH+.01||near<=e.br+.31)break;
+   const h=Math.min(.105,left,d-TOWER_REACH),an=Math.atan2(q.y-e.y,q.x-e.x),v=step(q.route,e.x,e.y);
+   const candidates=los(e.x,e.y,q.x,q.y)?[[Math.cos(an),Math.sin(an)],v]:[v,[Math.cos(an),Math.sin(an)]];
+   let moved=false;
+   for(const dir of candidates){if(!dir)continue;const [vx,vy]=dir,nx=e.x+vx*h,ny=e.y+vy*h;
+     if(bodyClear(nx,ny,e.br)){e.x=nx;e.y=ny;moved=true;break;}
+     if(Math.abs(vx)>.05&&bodyClear(nx,e.y,e.br)){e.x=nx;moved=true;break;}
+     if(Math.abs(vy)>.05&&bodyClear(e.x,ny,e.br)){e.y=ny;moved=true;break;}
+   }
+   if(!moved)break;left-=h;
+ }
+ a.a=Math.atan2(q.y-e.y,q.x-e.x);e.face=Math.cos(a.a)<0?-1:1;
+}
+function towerImpact(e,r,kind='whirl',angle=0){
+ if(kind==='slash'){
+   B.towerFracture={at:B.t,face:e.face||1};
+   fx('rare_tower_fracture',e.x+Math.cos(angle)*.85,e.y-.45+Math.sin(angle)*.85,r*1.7,.16);
+   B.shake=Math.max(B.shake,.29);se('sp_hit');
+ }else if(kind==='slam'){
+   fx('fx_smoke',e.x,e.y-.2,r*1.25,.22);B.shake=Math.max(B.shake,.22);se('crumble');
+ }else if(kind==='offering'){
+   fx('fx_dark',e.x,e.y-.35,r*1.2,.24);shImpact(e);se('sp_hit');
+ }else{
+   fx('fx_blade',e.x,e.y-.4,r*1.02,.18);shImpact(e);se('lunge');
+ }
+}
+function towerFractureDraw(){
+ const q=B.towerFracture,im=IMG.rare_tower_fracture;if(!q||!im?.width||!im.height||B.state!=='play')return;
+ const age=B.t-q.at,life=set.soft?.20:.32;if(age<0||age>=life)return;
+ // A short material fissure on the viewing plane; alpha-only texture, never a
+ // colored band or new hitbox. Keep the cut narrow and let it disappear quickly.
+ const w=Math.hypot(W*.94,H*.90)*.94,h=w*im.height/im.width;
+ g.save();g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=(set.soft?.48:.82)*Math.min(1,(1-age/life)*2.6);
+ g.translate(W*.5,H*.46);g.scale(q.face<0?-1:1,1);g.rotate(-Math.atan2(H*.84,W*.92)+.44);g.drawImage(im,-w*.5,-h*.5,w,h);g.restore();
+}
+function storyMask(e,a,kind){a.maskImg='rare_story_mask_'+kind;a.x=B.p.x;a.y=B.p.y;a.a=toP(e);se('warn');}
+function storyGold(e,a){const reserved=[];for(const off of [-1.2,0,1.2]){const x=a.x+Math.cos(a.a+Math.PI/2)*off,y=a.y+Math.sin(a.a+Math.PI/2)*off;if(!bodyClear(x,y,.44))continue;zone(x,y,.54,.8,1.6,9,'smoke',{kind:'storyGold',img:'rare_story_gold'});reserved.push([x,y]);}return reserved;}
+function storyHook(e,a,dt){const t=a.t-a.w,p=B.p;if(t<.26)return;const r=hyp(a.x-p.x,a.y-p.y);
+ if(a.hooked===undefined){a.hooked=r<.75&&!p.roll&&p.inv<=0&&los(e.x,e.y,p.x,p.y);if(a.hooked){const hp=B.hp;damage(8,e,true);a.hooked=B.hp<hp;}}
+ if(a.hooked&&!p.roll&&t<.95){const d=hyp(e.x-p.x,e.y-p.y);if(d>1.5)move(p,(e.x-p.x)/d*3.4*dt,(e.y-p.y)/d*3.4*dt,.27);}
+}
+// All weapon attacks close distance first; only the deployed prop shoots.
 const PAT = {
  mentor_parry:{w:1.05,dur:.65,wind(e,a){a.a=toP(e);fx('fx_barrier_active',e.x,e.y-.8,2,1);},go(e,a){e.bar=B.t+.5;for(let i=-2;i<=2;i++)shoot(e.x,e.y,a.a+i*.3,3.2,{dmg:9,l:4});},end(e){e.bar=B.t;e.gOff=B.t+1.15;se('opening');}},
  mentor_fragments:{w:1.2,dur:1.2,wind:fragmentWarn,tick(e,a){if(every(a,.6))fragmentFire(e,a);}},
@@ -4556,7 +4865,7 @@ const PAT = {
   spiral:{w:.5, dur:2.4, tick(e, a){ if (every(a, .11)) { const t = a.t * 2.6; shoot(e.x, e.y, t, 2.9, {dmg: 8}); shoot(e.x, e.y, t + Math.PI, 2.9, {dmg: 8}); } }},
   home3:{w:.5, go(e){ for (const d of [-.8, 0, .8]) shoot(e.x, e.y, toP(e) + d, 2.6, {home: 1.5, r: .17, l: 4.5}); }}, bouncers:{w:.5, go(e){ const n = e.boss ? 6 : 4, o = rnd(1); for (let i = 0; i < n; i++) shoot(e.x, e.y, toP(e) + (i - (n - 1) / 2) * .42 + o * .1, 3.4, {bn: 3, r: .17, l: 7}); }},
   charge:{w:.65, dur:.62, wind(e, a){ a.a = toP(e); }, line: 1, tick(e, a, dt){ move(e, Math.cos(a.a) * 9 * dt, Math.sin(a.a) * 9 * dt, e.br); }},
-  slam:{w:.8, dur:.35, wind(e, a){ [a.x, a.y] = nearestFloor(clamp(B.p.x, 1.6, CO - 1.6), clamp(B.p.y, 1.6, RO - 1.6), e.br); zone(a.x, a.y, 1.7, .8, .15, 16, 'smoke'); }, air: 1, go(e, a){ landEnemy(e, a.x, a.y); B.shake = .3; for (let i = 0; i < 8; i++) shoot(e.x, e.y, i / 8 * TAU, 3); }},
+  slam:{w:.8, dur:.35, wind(e, a){ [a.x, a.y] = nearestFloor(clamp(B.p.x, 1.6, CO - 1.6), clamp(B.p.y, 1.6, RO - 1.6), e.br); zone(a.x, a.y, 1.7, .8, .15, 16, 'smoke',{physical:true}); }, air: 1, go(e, a){ landEnemy(e, a.x, a.y); B.shake = .3; for (let i = 0; i < 8; i++) shoot(e.x, e.y, i / 8 * TAU, 3); }},
   rain:{w:.35, dur:1.5, tick(e, a){ if (every(a, e.hp < e.max / 2 ? .2 : .28)) { const x = clamp(B.p.x + rnd(-2, 2), 1.5, CO - 1.5), y = clamp(B.p.y + rnd(-2, 2), 1.5, RO - 1.5); zone(x,y,glacierSpread()?1.16:.95,glacierSpread()?1.10:.85,.3,11,hzK()); } }},
   lob:{w:.45, go(e){ const n = e.boss ? 5 : 4; for (let i = 0; i < n; i++) zone(clamp(B.p.x + (i ? rnd(-2.6, 2.6) : 0), 1.5, CO - 1.5), clamp(B.p.y + (i ? rnd(-2.6, 2.6) : 0), 1.5, RO - 1.5), 1.15, .95 + i * .12, B.co.id === 'forest' ? 2 : .25, 11, e.big.id === 'bomber' ? 'bomb' : hzK()); }},
   summon:{w:.6, go(e){ const n = Math.min(e.boss ? 3 : 2, 5 - B.en.length); for (let i = 0; i < n; i++) { const [x, y] = freeSpot(3); B.warn.push({x, y, t: 0, s: i % 2 ? 'shot' : 'rush', mi: true}); } }},
@@ -4594,21 +4903,42 @@ const PAT = {
   raven_flock:{w:.8,dur:1.2,tick(e,a){if(every(a,.5)){const an=toP(e);for(const d of [-.68,.68])shoot(e.x,e.y,an+d,2.8,{home:1.15,r:.15,dmg:8,l:4});}}},
   organ_chord:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.35))for(let i=0;i<3;i++)shoot(e.x,e.y,a.a+(i-1)*.47+(a.n%2?.16:-.16),3.25,{dmg:9,l:4});}},
   sphere_orbit:{w:.75,dur:1.4,tick(e,a){if(every(a,.25)){const t=a.n*.75;for(let i=0;i<2;i++)shoot(e.x,e.y,t+i*Math.PI,2.9,{wv:.2,dmg:8,l:4.5});}}},
-  exile_shed:{w:.8,dur:1.15,line:1,wind(e,a){a.a=toP(e)},tick(e,a,dt){if(a.t-a.w<.45)move(e,Math.cos(a.a)*6.8*dt,Math.sin(a.a)*6.8*dt,e.br);if(every(a,.34)){const d=a.n%2?-.45:.45;shoot(e.x,e.y,a.a+d,2.85,{home:.8,dmg:8,l:4});shoot(e.x,e.y,a.a+Math.PI-d,2.5,{home:.45,dmg:8,l:4});}}},
-  tower_slash:{w:.85,dur:1.35,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42)){const n=a.n%3;for(let i=-2;i<=2;i++)if(i!==n-1)shoot(e.x,e.y,a.a+i*.31+(n-1)*.15,3.1+n*.2,{dmg:9+2*(e.demon||0),r:.16,l:4});}}},
-  night_whip:{w:.75,dur:1.2,wind(e,a){a.a=toP(e)},go(e,a){for(let i=-2;i<=2;i++){const an=a.a+i*.42,x=e.x+Math.cos(an)*1.9,y=e.y+Math.sin(an)*1.9;if(!solid(x,y))zone(x,y,.58,.69+Math.abs(i)*.11,.25,9,'smoke');}},tick(e,a){if(every(a,.35)){const d=(a.n-2)*.38;for(const q of [-.28,.28])shoot(e.x,e.y,a.a+d+q,3.0,{wv:.2,dmg:8,l:4});}}},
-  cabin_capture:{w:.8,dur:1.15,wind(e,a){a.x=B.p.x;a.y=B.p.y;a.a=toP(e)},go(e,a){const pos=[[a.x,a.y],[2*e.x-a.x,2*e.y-a.y]];for(let i=0;i<pos.length;i++){const x=clamp(pos[i][0],1.5,CO-1.5),y=clamp(pos[i][1],1.5,RO-1.5);if(!solid(x,y))zone(x,y,.86,.9+i*.45,.42,10,'smoke');}},tick(e,a){if(every(a,.55))for(const d of [-.42,.42])shoot(e.x,e.y,a.a+d+(a.n%2?.13:-.13),2.9,{bn:1,dmg:8,l:4});}},
-  exile_parry:{w:.85,dur:.8,wind(e,a){a.a=toP(e);fx('fx_blade',e.x,e.y-.6,1.6,.65)},go(e,a){e.bar=B.t+1.0;se('shield');for(let i=-2;i<=2;i++)shoot(e.x,e.y,a.a+i*.28,4.0,{dmg:11,bn:1,l:4});},end(e){e.bar=B.t;se('opening');}},
-  tower_whirl:{w:.85,dur:1.55,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42)){const n=13+Math.min(3,e.demon||0),o=a.a+(a.n%2)*.24;fx('fx_blade',e.x,e.y-.4,2.7,.28);for(let i=2;i<n-1;i++)shoot(e.x,e.y,o+i*TAU/n,3.0,{dmg:9+2*(e.demon||0),r:.17,l:4});}}},
-  night_cross:{w:.7,dur:1.25,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.44))for(let i=0;i<4;i++)shoot(e.x,e.y,a.a+(i+(a.n%2)*.5)*Math.PI/2,3.7,{bn:2,dmg:10,r:.17,l:5});}},
-  night_rain:{w:.65,dur:1.15,wind(e,a){a.x=B.p.x;a.y=B.p.y;a.a=toP(e)},tick(e,a){if(every(a,.38)){for(const d of [-1,1]){const q=a.a+Math.PI/2,x=clamp(a.x+Math.cos(q)*d*(1.1+a.n*.35),1.5,CO-1.5),y=clamp(a.y+Math.sin(q)*d*(1.1+a.n*.35),1.5,RO-1.5);if(!solid(x,y))zone(x,y,.85,.95,1.2,9,'ice');}}}},
-  cabin_beasts:{w:.95,go(e){const n=Math.min(3,5-B.en.length),art=['en_forest_boar','en_cave_bats','en_glacier_wolf'];for(let i=0;i<n;i++){const [x,y]=freeSpot(3);fx('fx_dark',x,y-.3,1.4,.8);later(.65+i*.12,()=>{if(!B||e.dead)return;const q=addEnemy('rush',x,y,true);q.img=art[i];q.h=1.55;q.r=.38;q.br=.31;q.hp=q.max=40*B.sc;q.cardBeast=true;q.cd=1.2;});}}},
-  cabin_scale:{w:.85,go(e){const beasts=B.en.filter(q=>q.cardBeast&&!q.dead);if(beasts.length){const q=beasts[0];q.dead=true;fx('fx_dark',q.x,q.y-.4,1.4,.5);e.hp=Math.min(e.max,e.hp+e.max*.018);bossHud();}const p=B.p,a=toP(e);for(let i=-2;i<=2;i++){const x=clamp(p.x+Math.cos(a+Math.PI/2)*i*1.12,1.5,CO-1.5),y=clamp(p.y+Math.sin(a+Math.PI/2)*i*1.12,1.5,RO-1.5);if(!solid(x,y))zone(x,y,.64,1.0+Math.abs(i)*.15,.42,beasts.length?14:10,'dark');}}},
+  exile_shed:exileMelee({w:.52,r:3.6,dmg:11,dash:.40,speed:10.8}),
+  exile_cursed:exileMelee({w:.48,r:2.8,dmg:12,dash:.35,speed:11.5,repeat:2}),
+  exile_roll:exileMelee({w:.42,r:2.8,dmg:10,dash:.36,speed:10.2,roll:true}),
+  exile_pan:exileMelee({w:.48,r:2.6,dmg:8,dash:.34,speed:10.8,repeat:3}),
+  exile_dashrush:exileMelee({w:.52,r:3.2,dmg:11,dash:.52,speed:11.6,repeat:2}),
+  exile_lance:exileMelee({w:.56,r:4.6,dmg:13,reach:2.2,dash:.42,speed:10.7}),
+  exile_club:exileMelee({w:.48,r:2.8,dmg:8,dash:.32,speed:10.6,repeat:3}),
+  exile_greatsword:exileMelee({w:.68,r:6,dmg:18,dash:.44,speed:11}),
+  exile_scythe:exileMelee({w:.55,r:4.8,dmg:13,dash:.37,speed:12,repeat:2}),
+  exile_flint:exileMelee({w:.7,r:5.2,dmg:16,dash:.44,speed:11,fire:true}),
+  exile_turret:{w:.65,go(e){if(B.en.some(q=>q.exileBow&&!q.dead))return;const [x,y]=freeSpot(2.8,0,.4);const q=addEnemy('shot',x,y,true);q.exileBow=true;q.spd=0;q.h=1.25;q.img='rare_exile_turret';q.hp=q.max=55*B.sc;q.cd=.9;q.touch=0;q.born=.2;fx('fx_smoke',x,y-.28,.9,.4);}},
+  tower_slash:{w:.85,dur:.60,wind(e,a){towerCard(e,a,'強打','rare_iron_card_bash');a.a=toP(e);},go(e,a){towerDashBegin(e,a);},tick(e,a,dt){const t=a.t-a.w;if(t<TOWER_DASH+dt)towerDashStep(e,a,t,dt);else if(!a.struck&&t>=TOWER_STRIKE){a.struck=true;towerImpact(e,2.2,'slash',a.a);towerMeleeHit(e,2.2,15,a.a,true);}}},
+  night_whip:{w:.75,dur:1.2,wind(e,a){a.a=toP(e)},go(e,a){for(let i=-2;i<=2;i++){const an=a.a+i*.42,x=e.x+Math.cos(an)*1.9,y=e.y+Math.sin(an)*1.9;if(!solid(x,y))zone(x,y,.58,.69+Math.abs(i)*.11,.25,9,'smoke');}},tick(e,a){if(every(a,.34)){const d=(a.n-2)*.38;for(const q of [-.28,.28])shoot(e.x,e.y,a.a+d+q,3.0,{wv:.2,dmg:8,l:4,ex:{weaponSprite:'rare_night_weapon_whip'}});}}},
+  night_scythe:{w:.70,dur:2.2,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.42))for(let i=0;i<6;i++)shoot(e.x,e.y,a.a+i*TAU/6+a.n*.4,2.9+a.n*.10,{r:.2,dmg:11,l:5,ex:{weaponSprite:'rare_night_weapon_scythe',weaponSpin:true}});}},
+  night_axe:{w:.72,dur:1.6,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.40))for(const q of [-.65,0,.65])shoot(e.x,e.y,a.a+q,3.5,{r:.18,wv:q*.35,dmg:10,l:5,ex:{weaponSprite:'rare_night_weapon_axe',weaponSpin:true}});}},
+  night_wand:{w:.65,dur:1.3,tick(e,a){if(every(a,.30))for(const q of [-.28,.28])shoot(e.x,e.y,toP(e)+q,3.4,{home:.62,dmg:8,l:4,ex:{weaponSprite:'rare_night_weapon_wand'}});}},
+  cabin_capture:{w:.8,dur:.35,wind(e,a){a.x=B.p.x;a.y=B.p.y;},go(e,a){zone(a.x,a.y,.85,.85,.3,9,'smoke');}},
+  cabin_prospector:{w:1.0,dur:.65,wind(e,a){storyMask(e,a,'prospector');},go(e,a){storyGold(e,a);}},
+  cabin_angler:{w:1.3,dur:1.05,wind(e,a){storyMask(e,a,'angler');},go(e,a){fx('rare_story_hook',a.x,a.y-.6,.75,.5);},tick:storyHook},
+  cabin_trapper:{w:1.15,dur:.65,wind(e,a){storyMask(e,a,'trapper');},go(e,a){for(const off of [-.9,.9]){const x=a.x+Math.cos(a.a+Math.PI/2)*off,y=a.y+Math.sin(a.a+Math.PI/2)*off;if(bodyClear(x,y,.38))zone(x,y,.72,.85,1.25,13,'smoke',{kind:'storyTrap',img:'rare_story_trap',physical:true});}}},
+  exile_parry:{...exileMelee({w:.64,r:3.2,dmg:13,dash:.36,speed:11.5}),
+    wind(e,a){a.a=toP(e);e.bar=B.t+.56;se('shield');},
+    end(e){e.bar=B.t;e.gone=B.t;se('opening');}},
+  tower_whirl:{w:1.0,dur:2.75,wind(e,a){towerCard(e,a,'旋風','rare_iron_card_whirl');a.a=toP(e);},go(e,a){towerDashBegin(e,a);},tick(e,a,dt){const t=a.t-a.w;if(t<TOWER_DASH+dt)towerDashStep(e,a,t,dt);if(t>=.42+(.65*(a.n||0))){a.n=(a.n||0)+1;towerImpact(e,2.0,'whirl');towerMeleeHit(e,2.0,8);}}},
+  tower_block:{w:.65,dur:.65,wind(e,a){towerCard(e,a,'防御','rare_iron_card_block');},go(e){e.towerBlock=Math.ceil(e.max*.08);fx('fx_barrier_active',e.x,e.y-.7,2.2,.7);se('shield');}},
+  tower_slam:{w:1.05,dur:.60,wind(e,a){towerCard(e,a,'体当たり','rare_iron_card_block');a.a=toP(e);},go(e,a){towerDashBegin(e,a);},tick(e,a,dt){const t=a.t-a.w;if(t<TOWER_DASH+dt)towerDashStep(e,a,t,dt);if(t>=TOWER_STRIKE&&!a.struck){a.struck=true;const b=e.towerBlock||0;towerImpact(e,2.2,'slam',a.a);towerMeleeHit(e,2.2,7+Math.round(13*b/Math.max(1,e.max*.08)),a.a);e.towerBlock=0;}}},
+  tower_offering:{w:.8,dur:2.7,wind(e,a){towerCard(e,a,'供物','rare_iron_card_offering');},go(e,a){const cost=Math.min(Math.max(0,e.hp-1),Math.ceil(e.max*.035));e.hp-=cost;fx('fx_dark',e.x,e.y-.4,1.5,.5);},tick(e,a,dt){const t=a.t-a.w,n=a.n||0;if(n>=3)return;const at=.32+.78*n;if(t>=at&&a.dash?.at!==at)towerDashBegin(e,a,at);if(a.dash?.at===at&&t<at+TOWER_DASH+dt)towerDashStep(e,a,t,dt);if(t>=at+TOWER_STRIKE){a.n=n+1;towerImpact(e,1.9,'offering',a.a);towerMeleeHit(e,1.9,9,a.a);}}},
+  night_cross:{w:.7,dur:1.25,wind(e,a){a.a=toP(e)},tick(e,a){if(every(a,.44))for(let i=0;i<4;i++)shoot(e.x,e.y,a.a+(i+(a.n%2)*.5)*Math.PI/2,3.7,{bn:2,dmg:10,r:.17,l:5,ex:{ret:.95,weaponSprite:'rare_night_weapon_cross',weaponSpin:true}});}},
+  night_rain:{w:.65,dur:1.15,wind(e,a){a.x=B.p.x;a.y=B.p.y;a.a=toP(e)},tick(e,a){if(every(a,.38)){for(const d of [-1,1]){const q=a.a+Math.PI/2,x=clamp(a.x+Math.cos(q)*d*(1.1+a.n*.35),1.5,CO-1.5),y=clamp(a.y+Math.sin(q)*d*(1.1+a.n*.35),1.5,RO-1.5);if(!solid(x,y)){if(IMG.rare_night_weapon_water)fx('rare_night_weapon_water',x,y-.6,.6,.7);zone(x,y,.85,.95,1.2,9,'ice');}}}}},
+  cabin_beasts:{w:.95,go(e){if(storyBlocked(e))return;const n=e.cardRound=(e.cardRound||0)+1;storySummon(e,n%2?['mole','mantis']:['bear','wolf']);}},
+  cabin_scale:{w:.85,go(e){const p=B.p,a=toP(e);for(let i=-2;i<=2;i++){const x=clamp(p.x+Math.cos(a+Math.PI/2)*i*1.12,1.5,CO-1.5),y=clamp(p.y+Math.sin(a+Math.PI/2)*i*1.12,1.5,RO-1.5);if(!solid(x,y))zone(x,y,.64,1.0+Math.abs(i)*.15,.42,storyBlocked(e)?14:10,'dark');}}},
   // Four rare-boss ultimates. HP thresholds use the same engine as ordinary bosses.
-  sp_rebirth:{w:1.5,dur:3.1,wind(e,a){a.a=toP(e)},go(e,a){PAT.clones.go(e);a.echo=B.en.filter(q=>q.ghost&&!q.dead).slice(0,2);},tick(e,a,dt){const t=a.t-a.w,k=Math.floor(t/1.03);if(k!==a.k2){a.k2=k;a.a=toP(e);fx('fx_dark',e.x,e.y-.4,2,.4);for(let i=1;i<=3;i++){const x=e.x+Math.cos(a.a)*i*1.3,y=e.y+Math.sin(a.a)*i*1.3;if(!solid(x,y))zone(x,y,.65,.65,.2,12,'smoke');}}if(t%1.03>.63&&t%1.03<.97)move(e,Math.cos(a.a)*8.4*dt,Math.sin(a.a)*8.4*dt,e.br);if(every(a,.52))for(const q of [e,...a.echo.filter(q=>!q.dead)]){const d=Math.atan2(B.p.y-q.y,B.p.x-q.x);for(const a2 of [-.55,.25])shoot(q.x,q.y,d+a2,3.2,{dmg:10,l:4});}}},
-  sp_demon:{w:1.5,dur:3.0,wind(e,a){a.a=toP(e)},go(e){e.demon=Math.min(3,(e.demon||0)+1);e.spd*=1.08;fx('fx_dark',e.x,e.y-.6,2.8,.6);B.txt.push({x:e.x,y:e.y-e.h,t:0,v:'悪魔化 '+e.demon,w:1,col:'#ffbe80'});},tick(e,a){if(every(a,.38)){const n=15+e.demon,o=a.a+a.n*.19;fx('fx_blade',e.x,e.y-.4,3.2,.3);for(let i=2;i<n-1;i++)shoot(e.x,e.y,o+i*TAU/n,3.25,{dmg:10+e.demon,r:.18,l:4.2});}}},
+  sp_rebirth:{w:1.5,dur:3.1,wind(e,a){a.a=toP(e)},go(e,a){a.echo=[];},tick(e,a,dt){const t=a.t-a.w,k=Math.floor(t/1.03);if(k!==a.k2){a.k2=k;a.a=toP(e);fx('fx_dark',e.x,e.y-.4,2,.4);for(let i=1;i<=3;i++){const x=e.x+Math.cos(a.a)*i*1.3,y=e.y+Math.sin(a.a)*i*1.3;if(!solid(x,y))zone(x,y,.65,.65,.2,12,'smoke');}}if(t%1.03>.63&&t%1.03<.97)move(e,Math.cos(a.a)*8.4*dt,Math.sin(a.a)*8.4*dt,e.br);if(every(a,.52))for(const q of [e,...a.echo.filter(q=>!q.dead)]){const d=Math.atan2(B.p.y-q.y,B.p.x-q.x);for(const a2 of [-.55,.25])shoot(q.x,q.y,d+a2,3.2,{dmg:10,l:4});}}},
+  sp_demon:{w:1.5,dur:2.0,wind(e,a){towerCard(e,a,'悪魔形態','rare_iron_card_offering');},go(e){e.demon=(e.demon||0)+1;e.towerPowerAt=B.t+4;fx('fx_dark',e.x,e.y-.6,2.8,.6);zone(e.x,e.y,1.9,1.15,.3,10,'dark',{physical:true});},},
   sp_endless:{w:1.5,dur:4.2,wind(e,a){a.a=toP(e)},tick(e,a){if(!every(a,.36))return;const k=a.n,lv=e.spN||1;if(k<=4){const d=(k-2)*.25;fx('fx_blade',e.x,e.y-.4,3.1,.35);for(let i=-2;i<=2;i++)shoot(e.x,e.y,a.a+d+i*.28,3.6,{dmg:10,l:4});}else if(k<=8){for(const q of [-1,1]){const an=a.a+Math.PI/2,x=clamp(B.p.x+Math.cos(an)*q*1.6,1.5,CO-1.5),y=clamp(B.p.y+Math.sin(an)*q*1.6,1.5,RO-1.5);if(!solid(x,y))zone(x,y,.92,1.0,1.3,11,'ice');}for(let i=0;i<4;i++)shoot(e.x,e.y,k*.33+i*Math.PI/2,3.3,{bn:2,dmg:10,l:4});}else{const n=14+lv*2,o=a.a+k*.27;fx('fx_sat',e.x,e.y-.4,2.9,.3);for(let i=2;i<n-1;i++)shoot(e.x,e.y,o+i*TAU/n,3.3,{dmg:10+lv,l:4.1});}}},
-  sp_moontrial:{w:1.5,dur:3.45,wind(e,a){a.a=toP(e);a.x=clamp(e.x,2,CO-2);a.y=clamp(e.y,2,RO-2)},go(e,a){fx('b_moon',a.x,a.y-1,3.9,3.4);PAT.cabin_beasts.go(e);},tick(e,a){if(every(a,.52)){const n=20,o=a.a+a.n*.14;for(let i=3;i<n-2;i++)shoot(a.x,a.y,o+i*TAU/n,2.85,{r:.18,dmg:11,l:4.4});if(a.n%2===0){const x=clamp(B.p.x,1.5,CO-1.5),y=clamp(B.p.y,1.5,RO-1.5);if(!solid(x,y))zone(x,y,1.0,1.15,.55,14,'dark');}}}},
+  sp_moontrial:{w:1.5,dur:2.4,wind(e,a){a.x=B.p.x;a.y=B.p.y;},go(e,a){if(e.spN>=2&&!e.moonCalled){e.moonCalled=true;storySummon(e,['moon'],true);}zone(a.x,a.y,1.3,1.15,.4,13,'dark',{kind:'storyMoon',img:'rare_story_moon'});}},
   // ---- ボスの必殺技（名前を出してから、長めにためて撃つ）
   sp_meteor:{w:1.5, dur:3.2, tick(e, a){ if (every(a, .16)) { const x = clamp(B.p.x + rnd(-3.2, 3.2), 1.5, CO - 1.5), y = clamp(B.p.y + rnd(-3.2, 3.2), 1.5, RO - 1.5); zone(x, y, 1.05, 1, .3, 13, hzK()); } }},
   sp_cross:{w:1.5, dur:3.4, tick(e, a){ if (every(a, .09)) { const t = (a.t - a.w) * 1.3; for (let k = 0; k < 4; k++) shoot(e.x, e.y, t + k * Math.PI / 2, 3.1, {dmg: 9}); } }},
@@ -4663,7 +4993,7 @@ function riftDashTick(e,a,dt){
   const n=Math.min(q.len,q.progress+dt*8.2),nx=q.x+Math.cos(q.angle)*n,ny=q.y+Math.sin(q.angle)*n;
   if(!bodyClear(nx,ny,e.br)){a.riftDash=null;return;}
   e.x=nx;e.y=ny;q.progress=n;
-  if(hyp(B.p.x-e.x,B.p.y-e.y)<e.r+.25)damage(e.touch,e);
+  if(hyp(B.p.x-e.x,B.p.y-e.y)<e.r+.25)damage(e.touch,e,true);
 }
 function riftGo(e,a){
   const t=a.t-a.w;
@@ -4800,7 +5130,7 @@ function riftAttackDraw(e){
 const every = (a, s) => { a.n = a.n || 0; if (a.t - a.w >= a.n * s) { a.n++; return true; } return false; };
 /* ギミックは1つか2つ（3層目のエリートは2つ） */
 const gimActive=e=>!(e.gOff>B.t)&&!(e.orbSealUntil>B.t);
-const gh = (e, k) => gimActive(e)&&!!e.gims&&e.gims.includes(k);
+const gh = (e, k) => !(e.big?.id==='l3_towerknight'&&['armor','thorns'].includes(k))&&gimActive(e)&&!!e.gims&&e.gims.includes(k);
 function gimStep(e, dt){ // ギミックの時間の動き
   if (!e.gims || !gimActive(e)) return;
   if (!e.chIn && e.born > 1 && ['armor', 'guard', 'regen', 'thorns', 'trail', 'front'].includes(e.gims[0])) { e.chIn = true; chant(e, 'g'); } /* いつも効いているギミックは、出てきたときに一度だけ */
@@ -4885,7 +5215,7 @@ function stepRare(e, dt, k, d){
   }
   if (q.poses) e.img = e.slots.some(s => s.act && PAT[s.act.k].big) ? q.poses.big : busy ? q.poses.cast : q.img;
   let mx = 0, my = 0; if (!e.slots.some(s => s.act && s.act.t < s.act.w)) { e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; } move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br); }
-  look(e, mx, dt); if (d < e.r + .25 && e.touch) damage(e.touch, e);
+  look(e, mx, dt); if (d < e.r + .25 && e.touch) damage(e.touch, e,true);
 }
 function rareFight(e, why){ if (!e.peace) return; e.peace = false; e.fT = 0; if (B.gate) B.gate.open = false; e.slots[0].cd = 1.0; e.slots[1].cd = 2.2; e.slots[2].cd = 4; B.txt.push({x: e.x, y: e.y - e.h - .3, t: 0, v: why || '禁呪の詠唱がはじまる', w: 1}); se('roar'); B.shake = Math.max(B.shake, .3); }
 function rareLeave(e){ e.img = e.big.poses.leave; if (B.t - e.leaving > 1.1 && !e.dead) { e.dead = true; e.left = true; fx('fx_dark', e.x, e.y - 1, 2.4, .6); B.en = B.en.filter(o => o !== e); } }
@@ -4973,9 +5303,11 @@ function abyssMayAct(e){
   return !B.hz.some(h=>!h.mine&&!h.dead&&h.art?.kind!=='abyssTrail'&&(!soft||h.art?.kind!=='abyssRift')&&hyp(B.p.x-h.x,B.p.y-h.y)<h.r+1.1);
 }
 function stepBig(e, dt, k, d){
+  if(e.big?.id==='l3_storykeeper'&&B.en.some(q=>q.cardBeast==='moon'&&!q.dead)){e.act=null;e.lastHit=B.t;return;}
+  if(e.big?.id==='l3_towerknight'&&e.demon&&e.towerPowerAt<=B.t){e.towerStrength=Math.min(10,(e.towerStrength||0)+e.demon);e.towerPowerAt=B.t+4;}
   gimStep(e, dt);
   const a = e.act, half = e.hp < e.max / 2; let mx = 0, my = 0;
-  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); if(B.abyss||B.riftElite)abyssVolleyGo(e,a); } if(a.abyssVolley?.delay>0&&!a.abyssVolley.done)abyssVolleyGo(e,a); if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+(abyssLong()&&abyssBarrage(a)?.35:.6)); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2);if(abyssLong()&&abyssBarrage(a))e.cd*=B.hard?.62:.72;else if(riftLong()&&abyssBarrage(a))e.cd*=B.hard?.66:.74; } } }
+  if (a){ const P = PAT[a.k]; a.t += dt; if(P.updateTell)P.updateTell(e,a); if (a.t >= a.w) { if (!a.went) { a.went = true; if (P.go) P.go(e, a); if(B.abyss||B.riftElite)abyssVolleyGo(e,a); } if(a.abyssVolley?.delay>0&&!a.abyssVolley.done)abyssVolleyGo(e,a); if (P.tick && a.t < a.w + (P.dur || 0)) P.tick(e, a, dt); if (a.t >= a.w + (P.dur || .1)) { if (P.end) P.end(e, a); if(e.apexGate?.elite&&a.apexTrial){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} if (a.k.startsWith('sp_')) { if(e.apexGate&&e.spN>e.apexGate.phase){e.apexCompleted=(e.apexCompleted||0)+1;releaseApexGate(e);} se('sp_hit'); if ((B.hurtN || 0) === e.spH && B.state === 'play') { later(.25, () => { if (!B) return; se('mikiri'); B.txt.push({x: B.p.x, y: B.p.y - 1.4, t: 0, v: '見切った！', w: 1}); glare('#fff2c0', .25, .3); }); B.mikN = (B.mikN || 0) + 1; } } e.act = null; if(B.abyss&&Number.isInteger(e.abyssIndex))B.abyssAttackAt=Math.max(B.abyssAttackAt||0,B.t+(abyssLong()&&abyssBarrage(a)?.35:.6)); if (gh(e, 'armor')) { e.open = B.t + 1.6; se('opening'); } /* 鎧: 技のあとだけすきができる */ e.cd = (e.boss ? (half ? .75 : 1.25) : (half ? 1.1 : 1.6)) * (B.hard ? B.hard.cd : 1) * (B.co.id==='overworld'&&B.depth===3?(B.hard?.44:.56):1) * rnd(.85, 1.2);if(e.exileStage!=null)e.cd*=[.82,.64,.48][e.exileStage];if(abyssLong()&&abyssBarrage(a))e.cd*=B.hard?.62:.72;else if(riftLong()&&abyssBarrage(a))e.cd*=B.hard?.66:.74; } } }
   else {
     // 高難度・外界では回避が必要な衝撃波と大技の予告を重ねない。
     // 攻撃間隔や威力は基本値のまま、発生順だけ調停する。
@@ -4984,7 +5316,7 @@ function stepBig(e, dt, k, d){
     e.gT -= dt; if (!e.goal || e.gT <= 0) newGoal(e); if (e.gf && hyp(e.goal[0] - e.x, e.goal[1] - e.y) > .3) { const s = step(e.gf, e.x, e.y); if (s) [mx, my] = s; }
     move(e, mx * e.spd * k * dt, my * e.spd * k * dt, e.br);
   }
-  look(e, mx, dt); if (!e.whiteCore&&d < e.r + .25 && !(a && PAT[a.k].air && a.t < a.w) && !(e.gone > B.t)) damage(e.touch, e);
+  look(e, mx, dt); if (!e.whiteCore&&d < e.r + .25 && !(a && PAT[a.k].air && a.t < a.w) && !(e.gone > B.t)) damage(e.touch, e,true);
 }
 /* 心音を曲の拍に合わせる。いま鳴っている曲（ふつうの曲・専用曲）の16分音符の時計から、HPが少ないほど細かい拍で鳴らす。曲がないときは時間で */
 function musClock(){ if (window.RAREBGM && RAREBGM.current && RAREBGM.clock) { const c = RAREBGM.clock(); if (c) return c; } if (window.MUS && MUS.on && MUS.pos && MUS.step) { const p = MUS.pos(), s = MUS.step(); if (p != null && s) return {pos: p, step: s}; } return null; }
@@ -5007,10 +5339,26 @@ function reversalCharge(s,x,y){
   for(const e of targets){B.fx.push({k:'bolt',x,y,x2:e.x,y2:e.y,t:0,l:.28,sd:rnd(99),col:s.col});hurt(e,dmg*.95,{sub:true,noChain:true,src:s.stat});}
   se('chain');
 }
+function physicalBarrierGuard(src){
+  const p=B.p;
+  if(!p.orbBarrier||(p.orbBarrierRank||1)<2||p.inv>0||B.god||B.state!=='play')return false;
+  if(!(p.physicalGuardAt>B.t)){
+    p.physicalGuardAt=B.t+.35;B.orbBlocks=(B.orbBlocks||0)+1;B.hurtN=(B.hurtN||0)+1;
+    fx('fx_barrier_active',p.x,p.y-.55,1.55,.23);
+    if(B.txt.length<40)B.txt.push({x:p.x,y:p.y-1.4,t:0,v:'物理無効',w:1,col:'#8de2cf'});
+    se('shield');hud();
+  }
+  return true;
+}
 function orbBarrierGuard(b){
   const p = B.p;
   if (!p.orbBarrier || p.inv > 0 || B.god || B.state !== 'play' || b?.dead) return false;
-  p.orbBarrier = false; if(b){b.dead=true;g4Emit('block',p.g4BarrierSource||null,null,{q:b,x:b.x,y:b.y});reversalCharge(p.reversalSource,b.x,b.y);}p.reversalSource=null;p.g4BarrierSource=null; if(B.P.ionPower){p.ionBarrierAt=B.t+1.5;p.inv=Math.max(p.inv,.55);} B.orbBlocks = (B.orbBlocks || 0) + 1;
+  if(b?.physical===true&&physicalBarrierGuard(b)){b.dead=true;return true;}
+  const charges=Math.max(0,(p.orbBarrierCharges||1)-1);
+  p.orbBarrierCharges=charges;p.orbBarrier=charges>0;
+  if(b){b.dead=true;g4Emit('block',p.g4BarrierSource||null,null,{q:b,x:b.x,y:b.y});reversalCharge(p.reversalSource,b.x,b.y);}
+  if(!p.orbBarrier){p.orbBarrierRank=0;p.reversalSource=null;p.g4BarrierSource=null;if(B.P.ionPower){p.ionBarrierAt=B.t+1.5;p.inv=Math.max(p.inv,.55);}}
+  B.orbBlocks = (B.orbBlocks || 0) + 1;
   B.hurtN = (B.hurtN || 0) + 1; /* 盾と同じく「見切った」の判定では被弾として数える。HPや無敵時間は変えない。 */
   if (p.jpWard && !(B.jpHealT > B.t)) {
     B.jpHealT = B.t + 1.5; B.jpN = B.jpN || {}; B.jpN.sanctuary = (B.jpN.sanctuary || 0) + 1;
@@ -5018,11 +5366,12 @@ function orbBarrierGuard(b){
     if (n) {fx('fx_heal',p.x,p.y-.6,.8,.4); hud(); se('heal');}
   }
   p.jpWard = false;
-  B.fx.push({k: 'barrierBreak', x: p.x, y: p.y - .55, t: 0, l: .3});
+  if(p.orbBarrier)fx('fx_barrier_active',p.x,p.y-.55,1.55,.25);else B.fx.push({k: 'barrierBreak', x: p.x, y: p.y - .55, t: 0, l: .3});
   se('shield'); if(B.P.ionPower)hud();return true;
 }
-function damage(n, src){
-  const p = B.p; if (p.inv > 0 || B.state !== 'play' || B.god) return;
+function damage(n, src, physical=false){
+  const p = B.p; if (p.inv > 0 || B.state !== 'play' || B.god || (B.boss?.big?.id==='l3_towerknight'&&B.boss.towerTurn?.side==='player'&&!B.forcedRecord)) return;
+  if((physical||src?.physical===true)&&physicalBarrierGuard(src))return;
   if(B.P.ionPower&&orbBarrierGuard(null))return;
   B.hurtN = (B.hurtN || 0) + 1; /* ガードで防いでも「当たった」に数える（見切ったの判定） */
   if (p.shield) { se('shield'); p.shield = false; p.inv = 1; B.fx.push({k: 'ring', x: p.x, y: p.y, t: 0, l: .4, col: '#8ac4ff', r: 1.2}); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: 'ガード', w: 1}); hud(); return; }
@@ -5038,6 +5387,7 @@ function damage(n, src){
   // 終極3層の続けざまの被弾だけが重くなる。5秒無被弾かジャスト回避で解除。
   // 盾が防いだヒットでは増えず、元の防御・無敵時間も有効。
   let chainFactor=1;if(B.apex&&B.li===2){B.apexChain=B.t-(B.apexLastHit??-99)<5?Math.min(2,(B.apexChain||0)+1):0;B.apexLastHit=B.t;chainFactor=1+B.apexChain*.15;if(B.apexChain&&B.txt.length<40)B.txt.push({x:p.x,y:p.y-2,t:0,v:'裂傷 '+(B.apexChain+1),w:1,col:'#ff917e'});}
+  if(src?.big?.id==='l3_towerknight'&&p.towerVulnerableUntil>B.t)n*=1.25;
   n = Math.max(1, Math.round(n * chainFactor * (B.apex&&B.li===2&&bigHit()?1.30:1) * (LK ? (bigHit() ? LK.big : LK.hit)[B.li] : 1) * B.dmg * (1 - B.P.def) * (bon('def') ? .5 : 1) * (B.guard1 ? .5 : 1))); if(B.apex)B.apexMaxHit=Math.max(B.apexMaxHit||0,n); const actualTaken=Math.max(0,Math.min(n,B.hp));B.statTaken=(B.statTaken||0)+actualTaken;B.hp -= n; if (B.meter) B.meter(n, src); /* 開発用: 難易度の測定（tools/difficulty.py） */ if (B.hp > 0 && B.hp < B.P.maxHp * .25) se('danger'); if (B.P.thornC) { const t = near1(p.x, p.y); if (t) { hurt(t, n * 1.5, {sub: true, src: C.otherStat('thornC', '茨の契約', 'ar_spike')}); B.fx.push({k: 'bolt', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, l: .2, sd: rnd(99)}); } } /* 茨の契約 */ B.hit = true; se('hurt'); p.inv = .95; p.hurt = .45; B.shake = Math.max(B.shake, .3); B.ouch = B.t; if (!set.soft) B.stop = Math.max(B.stop || 0, .06); B.txt.push({x: p.x, y: p.y - 1.4, t: 0, v: '-' + n, me: 1});
   if(B.prismRank>=3&&!B.prismRescue&&B.hp>0&&B.hp<=B.P.maxHp*D.PRISM_EFFECTS[2].threshold){
     const q=D.PRISM_EFFECTS[2],old=B.hp;B.prismRescue=true;B.hp=Math.min(B.P.maxHp,B.hp+Math.round(q.heal*B.P.heal));p.inv=Math.max(p.inv,q.inv);
@@ -5048,7 +5398,32 @@ function damage(n, src){
 }
 
 // ---------- 毎フレーム ----------
-let paused = false; const introT = () => !B.title ? .45 : set.soft ? .6 : B.kind === 'boss' ? 1.25 : .85;
+let paused = false;
+const rareIntroId=()=>B.rareEntry?.id||B.rareBoss||(B.rare&&D.RARE[B.rare]?.at==='elite'?B.rare:null);
+const rareEntryAnimT=()=>set.soft?.6:(rareIntroId()==='l3_nighthunter'?7.6:rareIntroId()==='l3_towerknight'?6.8:rareIntroId()==='l3_storykeeper'?6.6:rareIntroId()==='l3_exile'?6.3:4.8);
+const introT = () => !B.title ? .45 : rareIntroId() ? rareEntryAnimT()+3 : set.soft ? .6 : B.kind === 'boss' ? 1.25 : .85;
+function rareEntryCanFinish(){
+  const q=B.rareEntry;if(!q)return B.st>introT();
+  const start=rareEntryAnimT();if(B.st<start)return false;
+  if(!q.musicRequested){
+    q.musicRequested=true;q.requestAt=B.st;const fight=B;B.aim=Math.atan2(q.y-B.p.y,q.x-B.p.x);if(Math.abs(q.x-B.p.x)>.1)B.p.face=q.x<B.p.x?-1:1;
+    if(window.MUS?.on&&window.RAREBGM&&B.rareBgm){
+      const promise=RAREBGM.start(B.rareBgm,{fade:RAREBGM.info?.[B.rareBgm]?.loopStart>0?.2:2.1});
+      // The real Web Audio player confirms its decoded source; isolated game
+      // tests without a transport clock still exercise the exact 3 sec hold.
+      if(!RAREBGM.clock)q.musicAt=B.st;
+      Promise.resolve(promise).then(ok=>{
+        if(B!==fight||B.rareEntry!==q||q.musicTimedOut)return;
+        if(!ok)MUS.playBattle?.(B.co.id,B.depth||1,B.kind);
+        q.musicAt??=B.st;
+      }).catch(()=>{if(B===fight&&B.rareEntry===q&&!q.musicTimedOut)q.musicAt??=B.st;});
+    }else q.musicAt=B.st;
+  }
+  if(q.musicAt==null&&B.st-q.requestAt>=4){
+    q.musicTimedOut=true;window.RAREBGM?.stop?.({fade:0});window.MUS?.playBattle?.(B.co.id,B.depth||1,B.kind);q.musicAt=B.st;
+  }
+  return q.musicAt!=null&&B.st-q.musicAt>=3;
+}
 // 最終層の裂け目。追い込む2つの円は、逃げ先を床の経路探索で必ず残す。
 function apexFracture(){
   if(!B.apex||B.li!==2||B.t<(B.apexFractureAt||5)||!B.en.some(e=>!e.dead&&e.big))return;
@@ -5423,8 +5798,8 @@ function tick(dt){
   // The cut-in has its own visual clock. All settings enter play with the same
   // unopened spawn warnings, invulnerability, shot queue and combat RNG.
   if(B.state==='intro'){
-    B.st+=dt;
-    if(B.st>introT()){
+    B.st+=dt;rareEntrySounds();
+    if(rareEntryCanFinish()){
       // Keep intro state (and all combat clocks) frozen through the visible
       // original boss summoning shot. It never enters the enemy roster.
       if(B.mirrorTrial&&!B.mirrorTrial.history.length){
@@ -5434,21 +5809,27 @@ function tick(dt){
       B.state='play';B.st=B.mirrorTrial?.opening?.done ? .3 : 0;clearInput();if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0);
       const ks=C.takePreDrinks(B.run),items=C.takePreItems(B.run);
       if(ks.length||items.length){if(B.o.onPreparedDrinks)B.o.onPreparedDrinks();for(const k of ks)DRINK[k]();for(const k of items){USE[k]();B.used=(B.used||[]).concat('use:'+k);if(B.o.onSeen)B.o.onSeen('it_'+k);}B.txt.push({x:B.p.x,y:B.p.y-1.6,t:0,v:ks.length&&items.length?'薬・アイテム発動！':items.length?'アイテム発動！':'薬発動！',w:1,col:'#ffe27a'});hud();}
+      rareEntryFinish();
     }
+    return;
+  }
+  if(B.state==='rareIntro'){
+    B.st+=dt;rareEntrySounds();
+    if(rareEntryCanFinish()){B.state='play';B.st=.3;rareEntryFinish();clearInput();}
     return;
   }
   if(B.state==='phaseChange'){phaseChangeStep(dt);return;}
   if(B.state==='mirrorFold'){mirrorFoldStep(dt);return;}
   B.t += dt; B.st += dt; if (B.stopT > 0) B.stopT -= dt; if (B.P.sandI && B.state === 'play' && B.t > 90 && (B.siN || 0) < 10 && (B.siT = (B.siT || 0) + dt) >= 3) { B.siT -= 3; B.siN = (B.siN || 0) + 1; if (B.hp < B.P.maxHp) { B.hp++; hud(); } } /* 呪いの子: 砕けた砂時計の反転 */ if (B.P.sandc && B.state === 'play' && B.t > 45 && (B.sdT = (B.sdT || 0) + dt) >= .5) { B.sdT -= .5; if (B.hp > 1) { B.hp--; hud(); } } /* 砕けた砂時計 */ if (B.barT > 0) B.barT -= dt; if (B.P.mshield && (B.msT = (B.msT || 0) + dt) >= 3) {mirrorShield();mirrorShield();} if (B.wells) { for (const w of B.wells) { w.t += dt; if (hyp(B.p.x - w.x, B.p.y - w.y) < 1.6 && B.hp < B.P.maxHp && (w.acc = (w.acc || 0) + dt * 6) >= 1) { w.acc -= 1; B.hp++; hud(); } } B.wells = B.wells.filter(w => w.t < 5); } /* 鏡の盾 */ B.shake = Math.max(0, B.shake - dt); for (const f of B.fx) f.t += dt; B.fx = B.fx.filter(f => f.t < f.l); for (const f of B.txt) f.t += dt; B.txt = B.txt.filter(f => f.t < .75); if (B.chants) { for (const q of B.chants) q.t += dt; B.chants = B.chants.filter(q => q.t < q.l && !(q.e.dead && q.kind === 'g')); } if (B.glare && (B.glare.t += dt) > B.glare.l) B.glare = null; for (const q of B.later) if (B.t >= q.t) { q.done = true; q.f(); } B.later = B.later.filter(q => !q.done);if(B.state==='phaseChange')return;
   if (B.stop > 0) { B.stop -= dt; return; }
-  if (B.state === 'play') {grow(dt);if(B.state==='mirrorFold')return;if(B.abyss)abyssFracture();else{apexFracture();trialFracture();earlyTerrain();magmaVents();dgGroundTick();owTerrainPulse();owWakeEcho();owCausalWake();}if(B.P.hexTrial&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
+  if (B.state === 'play') {grow(dt);if(B.state==='mirrorFold')return;if(B.abyss)abyssFracture();else{apexFracture();trialFracture();earlyTerrain();magmaVents();dgGroundTick();owTerrainPulse();owWakeEcho();owCausalWake();}if(B.P.hexTrial&&B.rareBoss!=='l3_towerknight'&&['elite','boss'].includes(B.kind)&&B.boss&&!B.boss.dead&&B.t>=(B.hexTrialAt||7)){B.hexTrialAt=B.t+7;zone(B.p.x,B.p.y,1.12,1.35,.25,11,'dark');}}
   for (const a of B.amb) ambStep(a, dt);
   { const r = B.hp / B.P.maxHp, pc = B.state !== 'play' ? 1 : r < .15 ? 1.12 : r < .35 ? 1.06 : 1; if (pc !== B.paceV && window.MUS && MUS.pace) { B.paceV = pc; MUS.pace(pc); } if (B.state === 'play' && r < PINCH && B.hp > 0) heartStep(r, dt); } /* ピンチ（HP3割より下）: 曲が少し速くなり、心臓がバクバクする音。少ないほど速い */
   if (B.cb && B.t - B.cbT > 2.2 + (B.P.ribbon || 0)) { B.cbEnd = {t: B.t, n: B.cb, d: Math.round(B.cbD || 0)}; finishRecordCombo(); B.cbD = 0; B.cb = 0; if (window.MUS) MUS.heat(0); }
   const p = B.p;
 
   if (B.state === 'lose' || B.state === 'win'){ for (const b of B.balls) { b.ret = true; if (b.slot) stepBall(b, dt); else b.dead = true; } B.balls = B.balls.filter(b => !b.dead); if (B.st > (B.state === 'win' ? B.title ? 1.7 : .95 : 1.35) && !B.done) { B.done = true; finish(B.state === 'win'); } return; }
-  if(B.P.ionPower&&B.state==='play'&&!p.orbBarrier&&p.ionBarrierAt!=null&&B.t>=p.ionBarrierAt){p.orbBarrier=true;p.ionBarrierAt=null;B.fx.push({k:'ring',x:p.x,y:p.y,t:0,l:.38,r:1.0,col:'#8fe1c9'});se('shield');hud();}
+  if(B.P.ionPower&&B.state==='play'&&!p.orbBarrier&&p.ionBarrierAt!=null&&B.t>=p.ionBarrierAt){p.orbBarrier=true;p.orbBarrierRank=1;p.orbBarrierCharges=1;p.ionBarrierAt=null;B.fx.push({k:'ring',x:p.x,y:p.y,t:0,l:.38,r:1.0,col:'#8fe1c9'});se('shield');hud();}
   p.inv = Math.max(0, p.inv - dt); p.hurt = Math.max(0, p.hurt - dt); p.cast = Math.max(0, p.cast - dt); p.slow = Math.max(0, (p.slow || 0) - dt);
   let mx = 0, my = 0; if (keys.KeyW || keys.ArrowUp) my--; if (keys.KeyS || keys.ArrowDown) my++; if (keys.KeyA || keys.ArrowLeft) mx--; if (keys.KeyD || keys.ArrowRight) mx++;
   if (mv && mv.drag) { const dx = mv.x - mv.sx, dy = mv.y - mv.sy, d = hyp(dx, dy), q = clamp((d - 4) / 34, 0, 1); if (d) { mx = dx / d * q; my = dy / d * q; } if (d > 62) { mv.sx += dx / d * (d - 62); mv.sy += dy / d * (d - 62); } }
@@ -5482,14 +5863,14 @@ function tick(dt){
   waveAdvance(dt); /* ボスの波。予告・本波を同じ時計で進める */
   if (B.forbid) B.forbid.t += dt; forbidArt(dt);
   smStageResolve();
-  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if(h.art?.owEcho&&!h.mine&&!B.owWakeEchoAt){B.owWakeEchoAt=B.t+.30;B.owWakeEchoEnd=B.t+1.10;B.owWakeEchoPhase=B.phaseIndex;} if(h.art?.kind==='owWakeShards'&&!h.mine&&!solid(h.x,h.y)){for(const a of h.art.angles){if(quakeWall(h.x,h.y,a,.20)===Infinity)shoot(h.x,h.y,a,3.3,{dmg:8,r:.15,l:3.5});}B.owWakeShardN=(B.owWakeShardN||0)+1;} if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05&&(!h.mirrorCloneHit||los(h.x,h.y,p.x,p.y))) {const oldHp=B.hp;damage(h.dmg, h);if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
+  for (const h of B.hz) { h.t += dt; if (h.t > h.warn) { if (!h.on) { h.on = true; if(h.art?.owEcho&&!h.mine&&!B.owWakeEchoAt){B.owWakeEchoAt=B.t+.30;B.owWakeEchoEnd=B.t+1.10;B.owWakeEchoPhase=B.phaseIndex;} if(h.art?.kind==='owWakeShards'&&!h.mine&&!solid(h.x,h.y)){for(const a of h.art.angles){if(quakeWall(h.x,h.y,a,.20)===Infinity)shoot(h.x,h.y,a,3.3,{dmg:8,r:.15,l:3.5});}B.owWakeShardN=(B.owWakeShardN||0)+1;} if (!h.mine) fx({fire: 'fx_fire', ice: 'fx_ice', dark: 'fx_dark', poison: 'fx_poison', bomb: 'fx_smoke', smoke: 'fx_smoke'}[h.k], h.x, h.y - .2, h.r * 1.9, Math.max(.4, h.dur)); } if (h.mine) { h.tick -= dt; if (h.tick <= 0) { h.tick = .4; for (const e of B.en) if (hyp(e.x - h.x, e.y - h.y) < h.r + e.r * .5) { hurt(e, h.dmg, {sub: true, src: h.src}); if (h.cal) { e.slow = .6; e.slowK = e.big ? .7 : .4; } } } } else if (hyp(p.x - h.x, p.y - h.y) < h.r + .05&&(!h.mirrorCloneHit||los(h.x,h.y,p.x,p.y))) {const oldHp=B.hp;if(h.art?.kind!=='storyTrap'||!h.snapped){damage(h.dmg,h);if(h.art?.kind==='storyTrap'&&B.hp<oldHp){h.snapped=true;h.dur=Math.min(h.dur,h.t-h.warn+.12);se('clank');}}if(h.art?.variant==='frost'&&B.hp<oldHp)p.slow=Math.max(p.slow||0,.40);} if (h.t > h.warn + h.dur) h.dead = true; } } B.hz = B.hz.filter(h => !h.dead);
   if(B.state==='phaseChange')return;killChainStep();if(B.state==='phaseChange')return;
   const n0 = B.en.length; B.en = B.en.filter(e => !e.dead); if (n0 !== B.en.length) hud();
   if (B.boss && B.state === 'play') bossHud();
   if (B.state === 'play' && !B.en.length && !B.warn.length&&!mirrorActive()&&(!B.abyss||B.abyssDefeated===2)){ B.killQueue = []; if (B.wave < B.waves.length) { spawnWave(); hud(); } else { B.state = 'win'; se('win'); B.st = 0; B.eb = []; B.hz = []; B.bombs = []; B.rainbowShots=[]; B.rw = []; B.eggs=[]; hud(); } }
   trayHud();
 }
-function finish(win){ B.eggs=[]; finishRecordCombo(); const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', bossKey:B.bossKey||null, lab:!!B.lab, forcedWin:!!B.forcedWin, forcedRecord:!!B.forcedRecord, record:{v:1,kills:B.recordKills||0,streak:B.recordStreak||0,streakPeak:B.recordStreakPeak||0,comboDamage:B.recordComboDamage||0,comboDps:B.recordComboDps||0}, time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; if(B.abyss)Object.assign(r,{abyss:true,abyssDefeated:B.abyssDefeated,boss:false});if(B.mirrorTrial)r.mirrorTrial={history:[...B.mirrorTrial.history],killed:B.mirrorTrial.killed};if(B.riftSwarm)r.alteredMobs={spawned:B.riftSwarm.spawned,killed:B.riftSwarm.killed};const f = B.o.onEnd; f(r); }
+function finish(win){ B.eggs=[]; finishRecordCombo(); const r = {win, hp: B.hp, coins: B.coins, kills: B.kills, bombK: B.bombK, nodmg: !B.hit, big: B.kind !== 'battle', boss: B.kind === 'boss', bossKey:B.bossKey||null, lab:!!B.lab||!!B.o.practice, forcedWin:!!B.forcedWin, forcedRecord:!!B.forcedRecord, record:{v:1,kills:B.recordKills||0,streak:B.recordStreak||0,streakPeak:B.recordStreakPeak||0,comboDamage:B.recordComboDamage||0,comboDps:B.recordComboDps||0}, time: B.t, name: B.title, combo: B.cbMax, weaponStats: B.weaponStats, taken: B.statTaken || 0, bombs: B.statBombs || 0, dodges: B.justN || 0, limit:B.limitN||0,chain:B.chainN||0,barriers:B.orbBlocks||0,mikiri:B.mikN||0, rareBoss:B.rareBoss||null, rare: B.rare || null, rareWin: B.rareWin || null, rareFled: !!B.rareFled}; if(B.abyss)Object.assign(r,{abyss:true,abyssDefeated:B.abyssDefeated,boss:false});if(B.mirrorTrial)r.mirrorTrial={history:[...B.mirrorTrial.history],killed:B.mirrorTrial.killed};if(B.riftSwarm)r.alteredMobs={spawned:B.riftSwarm.spawned,killed:B.riftSwarm.killed};const f = B.o.onEnd; f(r); }
 function loop(now){ if (!B) return; raf = requestAnimationFrame(loop); if (!B.ready) { last = now; return; } /* 絵を読みこみ終わるまでは動かさず、描かない */ let dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (B.slowT > 0 && !paused) { B.slowT -= dt; dt *= .25; } if (!paused && !B.manual) { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n && B; i++) tick(dt / n); } if (B) draw(); }
 function stop(){ if (window.RAREBGM && (RAREBGM.current||B?.rareBgm)) RAREBGM.stop(); /* 低確率の強敵の曲を止める（次の場面の曲は UI が鳴らす） */ if (window.MUS && MUS.pace) MUS.pace(1); /* 曲の速さをもどす */ { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; }  cancelAnimationFrame(raf); B = null; paused = false; clearInput(); document.body.classList.remove('inbattle'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
 
@@ -5503,7 +5884,7 @@ function itemsHud(){ const l = (B.run.items || []); const el = $('items'), key =
 function itemPop(k){ const it = B.run.items[k]; if (!it || B.state !== 'play' || !(C.isPot(it) || D.ITEMS[it.p]?.kind === 'battle')) return; paused = true; clearInput(); const P = $('itemPop'), isPotion = C.isPot(it);
   P.innerHTML = `<div class="ph"><img src="${D.assetUrl(C.itemImg(it, B.run))}" alt="">${C.itemName(B.run, it)}</div><p>${C.itemDesc(B.run, it)}</p><p class="itemGuide">${isPotion ? '未鑑定の薬は使うと効果が分かる。<br>' : ''}選択中は一時停止</p><div class="row">${isPotion ? '<button class="btn main" data-a="drink">飲む<small>自分に使う</small></button><button class="btn main" data-a="throw">投げる<small>照準の先へ</small></button>' : '<button class="btn main" data-a="use">使う</button>'}</div><button class="btn" data-a="no">やめる</button>`; P.hidden = false;
   P.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); P.hidden = true; if (document.getElementById('modal').hidden) { paused = false; last = performance.now(); } /* 一時停止のメニューが開いていたら、止めたまま */ if (b.dataset.a !== 'no') useItem(k, b.dataset.a); }); }
-function useItem(k, how){ if (!B || B.state !== 'play') return; const it = (B.run.items || [])[k]; if (!it || (C.isPot(it) && !['drink', 'throw'].includes(how)) || (!C.isPot(it) && D.ITEMS[it.p]?.kind !== 'battle')) return; if (!C.isPot(it)) { const f = USE[it.p]; if (!f || f() === false) return; B.run.items.splice(k, 1); if (B.o.onSeen) B.o.onSeen('it_' + it.p); B.used = (B.used || []).concat('use:' + it.p); se(D.ITEMS[it.p].dark ? 'dark' : 'item'); B.txt.push({x: B.p.x, y: B.p.y - 1.6, t: 0, v: D.ITEMS[it.p].name, w: 1, col: D.ITEMS[it.p].dark ? '#d8a0ff' : '#ffe27a'}); itemsHud(); hud(); return; } B.run.items.splice(k, 1); const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], fresh = C.identify(B.run, it); for (const q of ks) if (B.o.onSeen) B.o.onSeen('it_' + q); if (it.p === 'mix' && B.o.onSeen) B.o.onSeen('it_pot');
+function useItem(k, how){ if (!B || B.state !== 'play'||towerNoAttack()) return; const it = (B.run.items || [])[k]; if (!it || (C.isPot(it) && !['drink', 'throw'].includes(how)) || (!C.isPot(it) && D.ITEMS[it.p]?.kind !== 'battle')) return; if (!C.isPot(it)) { const f = USE[it.p]; if (!f || f() === false) return; B.run.items.splice(k, 1); if (B.o.onSeen) B.o.onSeen('it_' + it.p); B.used = (B.used || []).concat('use:' + it.p); se(D.ITEMS[it.p].dark ? 'dark' : 'item'); B.txt.push({x: B.p.x, y: B.p.y - 1.6, t: 0, v: D.ITEMS[it.p].name, w: 1, col: D.ITEMS[it.p].dark ? '#d8a0ff' : '#ffe27a'}); itemsHud(); hud(); return; } B.run.items.splice(k, 1); const ks = it.p === 'mix' ? [it.a, it.b] : [it.p], fresh = C.identify(B.run, it); for (const q of ks) if (B.o.onSeen) B.o.onSeen('it_' + q); if (it.p === 'mix' && B.o.onSeen) B.o.onSeen('it_pot');
   B.used = (B.used || []).concat(ks.map(q => how + ':' + q)); se(how === 'drink' ? 'drink' : 'throw'); const p = B.p, tx = clamp(p.x + Math.cos(B.aim) * 3.5, 1.3, CO - 1.3), ty = clamp(p.y + Math.sin(B.aim) * 3.5, 1.3, RO - 1.3);
   if (how === 'throw') { se('place'); B.fx.push({k: 'ring', x: tx, y: ty, t: 0, l: .4, col: C.itemCol(B.run, it), r: 2.2}); }
   for (const q of ks) (how === 'drink' ? DRINK : THROW)[q](tx, ty);
@@ -5574,6 +5955,7 @@ function bossHud(){
     return;
   }
   const hp=B.boss?clamp(B.boss.hp/B.boss.max,0,1):B.warn.length?1:0;
+  if(B.exileVessels)bar.dataset.phase='器 '+(B.exileVessels.index+1)+'/3';
   const extra=$('bossSecond');if(extra)extra.hidden=!B.phase2Def;
   bar.classList.toggle('two-phase',!!B.phase2Def);
   $('bossMask').style.width=(1-(B.phaseIndex===2?0:hp))*62+'%';
@@ -5708,6 +6090,10 @@ function enemyBulletStamp(name,i,soft,white,col){
   enemyBulletStamps.set(key,c);return c;
 }
 function ebul(b){
+  if(b.weaponSprite&&IMG[b.weaponSprite]?.width){
+    const im=IMG[b.weaponSprite],w=Math.max(T*.34,b.r*T*3.3),h=w*im.height/im.width;
+    g.save();g.translate(X(b.x),Y(b.y-LIFT*.6));g.rotate(b.weaponSpin?B.t*8:Math.atan2(b.vy,b.vx));g.drawImage(im,-w/2,-h/2,w,h);g.restore();return true;
+  }
   if(b.mirrorShot&&IMG[b.mirrorImg]?.width){const im=IMG[b.mirrorImg],w=Math.max(T*.24,b.r*T*2.3),h=w*im.height/im.width;g.save();g.translate(X(b.x),Y(b.y-LIFT*.6));if(b.mirrorForm==='spin'||b.mirrorForm==='tornado')g.rotate(B.t*7);g.drawImage(im,-w/2,-h/2,w,h);g.restore();return true;}
   const name=b.art==='page'?'fx_page_sheet':'eb_'+B.co.id,x=X(b.x),y=Y(b.y-LIFT*.6),a=Math.atan2(b.vy,b.vx),i=Math.floor(B.t*10+b.x*2)%(SH[name]||1),white=!!B.whiteArena;
   const c=enemyBulletStamp(name,i,!!set.soft,white,B.co.bul||'#ff9a73'),sz=b.r*T*c.width/ENEMY_BULLET_STAMP_R;
@@ -5744,7 +6130,7 @@ function waveDraw(){
  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;
  g.beginPath();g.rect(X(1),Y(1),(CO-2)*T,(RO-2)*T);g.clip();
  for(const w of B.rw){
-   if(w.previewR<(w.maxR||WAVE_MAX))warningWave(w.x,w.y,w.previewR,.14,w.sand?'#fff1b2':'#b7f7ff',.92);
+   if(!w.exileImpact&&w.previewR<(w.maxR||WAVE_MAX))warningWave(w.x,w.y,w.previewR,.14,w.lunar?'#ffe9ae':w.sand?'#fff1b2':'#b7f7ff',.92);
    if(w.live){
      warningWave(w.x,w.y,w.r,w.th,'#ff573e',.94);
      warningWave(w.x,w.y,w.r,Math.min(.16,w.th),'#fff4cb',.82);
@@ -5943,7 +6329,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
         pale=B.whiteArena&&h.art?.kind==='erosion',c=h.art?.kind==='mirrorClone'?h.art.col:abyss?'#c69aee':magma?'#ffb858':ice?'#b7edff':pale?'#f2ede1':col;
       warningPatch(h.x,h.y,h.r,c,(B.co.id==='overworld'&&B.depth===3)?(on?1:.82+.14*k):(on?.92:.68+.14*k),on,ice?'ice':'crack');
       if(abyss)continue;
-      const im=IMG[h.art?.kind==='mirrorClone'?h.art.img:({fire:'fx_fire',ice:'fx_ice',dark:'fx_dark',poison:'fx_poison',bomb:'ic_bomb',smoke:'fx_smoke'})[h.k]];
+      const im=IMG[h.art?.img||(({fire:'fx_fire',ice:'fx_ice',dark:'fx_dark',poison:'fx_poison',bomb:'ic_bomb',smoke:'fx_smoke'})[h.k])];
       if(h.art?.kind==='letters') shDraw('fx_letters_sheet',on?3+Math.floor(h.t*12)%4:Math.min(2,Math.floor(k*3)),null,X(h.x),Y(h.y),2*h.r*T,.5,.5,h.art.rot,on?.95:.65,2.5);
       else if(im){const w=h.r*T*(on?1.4:.95),hh=w*im.height/im.width;g.save();g.globalAlpha=on?.65:.2+.3*k;g.drawImage(im,X(h.x)-w/2,Y(h.y)-hh/2,w,hh);g.restore();}
     }
@@ -5953,8 +6339,9 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   } // 壁が生える予告
   cometDraw();
   if(!hole||hole.fade<.5)amb('under');
-  for(const w of B.warn) spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
-  for(const e of B.en){whiteAttackTell(e);riftAttackDraw(e);}abyssVolleyDraw();
+  for(const w of B.warn) if(!B.rareEntry||w.s?.img!==B.rareEntry.img)spawnRift(w.x,w.y,w.t/.85,typeof w.s==='object'?1.75:1);
+  if(B.exileVessels){const v=B.exileVessels;for(let i=0;i<v.pts.length;i++)if(i!==v.index){const [x,y]=v.pts[i],im=IMG.rare_exile_empty;if(im){shadow(x,y+.23,.52,.3);rider(im,x,y,1.65,1,0,0,{a:i<v.index?.7:1});}}}
+  for(const e of B.en){whiteAttackTell(e);riftAttackDraw(e);const a=e.act;if(e.big?.id==='l3_towerknight'&&a&&['tower_slash','tower_whirl','tower_slam','tower_offering'].includes(a.k)&&a.t<a.w)warningPatch(e.x,e.y,a.k==='tower_whirl'?2:2.2,'#ff9368',.55,false,'crack');if(a?.k==='cabin_angler'&&a.t<a.w+.26&&IMG.rare_story_hook){const im=IMG.rare_story_hook,w=T*.55;g.save();g.globalAlpha=.8;g.drawImage(im,X(a.x)-w/2,Y(a.y)-w*im.height/im.width,w,w*im.height/im.width);g.restore();}}abyssVolleyDraw();
   for(const e of B.en) if(e.act&&PAT[e.act.k]&&PAT[e.act.k].line){const a=e.act,two=PAT[a.k].line===2,on=a.t>a.w;if(on&&!two)continue;for(const m of PAT[a.k].multi||[0]){const ang=a.a+m,len=two?20:6;g.save();g.beginPath();g.rect(X(.9),Y(.9),(CO-1.8)*T,(RO-1.8)*T);g.clip();const i=on?3+Math.floor(B.t*12)%4:2;shLine('fx_ebeam_sheet',i,on?(e.whiteCore?'#f7efdc':'#ffce85'):'#ff594c',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,1,on?(B.co.id==='overworld'&&B.depth===3?.96:.88):(B.co.id==='overworld'&&B.depth===3?.82:.48),on?[.78,.9,.89,.86][i-3]:.48);g.restore();}}
     else if(e.act&&e.act.k==='dash'&&e.act.t<e.act.w){const a=e.act.a;shLine('fx_ebeam_sheet',2,'#ff594c',e.x,e.y,e.x+Math.cos(a)*3.7,e.y+Math.sin(a)*3.7,.5,.52,.48);} else if(e.act&&e.act.k==='warp') spawnRift(e.act.x,e.act.y,.65,.8);
   // 割れ目の破片: 実際に生成する弾の固定方位。射線は壁で止まる。
@@ -5968,7 +6355,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   // 次のノヴァの開口：緑の粘土光を、弾が出ない角度へ置く。既存の弾や壁を消す効果はない。
   for(const e of B.en){const a=e.act;if(a?.k!=='sp_ow_nova'||!Number.isFinite(a.gap))continue;const ang=a.gap+(a.n||0)*.28,len=Math.min(4,quakeWall(e.x,e.y,ang,4));if(len>.3){shLine('fx_ebeam_sheet',2,'#8cffc3',e.x,e.y,e.x+Math.cos(ang)*len,e.y+Math.sin(ang)*len,.18,.85,.48);}}
   // ねらいの線
-  if (B.state === 'play' || B.state === 'intro'&&!B.mirrorTrial?.opening){ let x = p.x, y = p.y, vx = Math.cos(B.aim) * .42, vy = Math.sin(B.aim) * .42, bn = 1; for (let i = 0; i < 26; i++){ let nx = x + vx, ny = y + vy; if (solid(nx, ny)) { if (bn-- <= 0) break; const a = solid(nx, y), c = solid(x, ny); if (a || !c) vx = -vx; if (c || !a) vy = -vy; continue; } x = nx; y = ny; if (i > 1) { shDraw('fx_clay_spark',0,null,X(x),Y(y-LIFT),T*.16,.5,.5,i*.27,.75*(1-i/27)); } } g.globalAlpha = 1; }
+  if (B.state === 'play' || B.state === 'intro'&&!B.mirrorTrial?.opening&&!B.rareEntry){ let x = p.x, y = p.y, vx = Math.cos(B.aim) * .42, vy = Math.sin(B.aim) * .42, bn = 1; for (let i = 0; i < 26; i++){ let nx = x + vx, ny = y + vy; if (solid(nx, ny)) { if (bn-- <= 0) break; const a = solid(nx, y), c = solid(x, ny); if (a || !c) vx = -vx; if (c || !a) vy = -vy; continue; } x = nx; y = ny; if (i > 1) { shDraw('fx_clay_spark',0,null,X(x),Y(y-LIFT),T*.16,.5,.5,i*.27,.75*(1-i/27)); } } g.globalAlpha = 1; }
   if (mir) { const s = IMG.mirror_shard; for (let i = 0; i < 6; i++){ const a = B.t * (.16 + i * .03) + i * 1.9, z = T * (.5 + i % 3 * .28); g.save(); g.globalAlpha = .2; g.translate(X(CO / 2 + Math.cos(a) * (2.4 + i * .3)), Y(RO / 2 + Math.sin(a * .8) * (4 + i * .5))); g.rotate(a * 2); g.drawImage(s, -z / 2, -z / 2, z, z * s.height / s.width); g.restore(); } for (const e of B.en) if (IMG[e.img] && !e.under) reflect(IMG[rarePose(e)], e.x, e.y, e.h, e.face, e.ghost ? .12 : .3); /* 読みこみ中の絵は、うつさない */ reflect(B.p.hurt > 0 ? IMG[B.hk + '_hurt']||IMG[B.hk] : IMG[B.hk], p.x, p.y, 1.62, p.face, .36); }
   if (pw('metal')) glow('#dfe8f2', B.p.x, B.p.y - .5, .9, .38 + .12 * Math.sin(B.t * 10)); if (pw('fire')) glow('#ff8a3a', B.p.x, B.p.y - .4, .8, .35); if (pw('spd')) glow('#9affc0', B.p.x, B.p.y + .1, .6, .35); if (pw('dbl')) glow('#ffd8f0', B.p.x, B.p.y - .5, .6, .3); if (B.stopT > 0) glow('#bfe6ff', B.p.x, B.p.y - .5, 1.2, .25); if (pw('star')) glow(['#ff6a6a', '#ffd84a', '#7dff9a', '#7ab8ff', '#e08aff'][Math.floor(B.t * 12) % 5], B.p.x, B.p.y - .5, .9, .32); if (pw('magnet')) glow('#ffb0d0', B.p.x, B.p.y - .3, .7, .3); if (pw('gold')) glow('#ffd24a', B.p.x, B.p.y - .5, .7, .35); if (pw('curse')) glow('#b07ae0', B.p.x, B.p.y - .3, .6, .25);
   if (B.pk) for (const h of B.pk) { const im = IMG[PK[h.k || 'heal'].img]; if (!im || (h.t > 9.5 && Math.floor(h.t * 8) % 2)) continue; if (h.k && h.k !== 'heal') glow('#fff3a0', h.x, h.y - .45, .5, .45 + .2 * Math.sin(h.t * 6)); const w = (h.k && h.k !== 'heal' ? .74 : .62) * Math.min(1, h.t * 5), hh = w * im.height / im.width, bob = Math.sin(h.t * 4) * .08; g.globalAlpha = .35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(X(h.x), Y(h.y + .1), T * .22, T * .08, 0, 0, TAU); g.fill(); g.globalAlpha = 1; g.drawImage(im, X(h.x - w / 2), Y(h.y - .2 + bob) - hh * T, w * T, hh * T); } /* 回復のハート（12秒で消える。最後は点滅） */
@@ -5990,7 +6377,7 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   for(const a of B.virusAllies||[])if(!a.dead&&a.hp>0)virusAllyBadge(a);
   /* バリアの絵だけを乗せる。プレイヤーの当たり判定・無敵は変えない。 */
   if (B.p.orbBarrier && B.state === 'play' && IMG.fx_barrier_active) {
-    const w = T * 2.05, im = IMG.fx_barrier_active; g.save(); g.globalAlpha = .72;
+    const w = T * (B.p.orbBarrierRank>=3?2.45:B.p.orbBarrierRank===2?2.25:2.05), im = IMG.fx_barrier_active; g.save(); g.globalAlpha = .72;
     g.drawImage(im, X(B.p.x) - w / 2, Y(B.p.y - .55) - w / 2, w, w); g.restore();
   }
   formDraw(); eggDraw(); /* 玉以外のカタチ */
@@ -6023,16 +6410,19 @@ function drawScene(){ if (!B) return; // 戦闘が終わったあとに呼ばれ
   // 味方の技・砂煙・暗い世界の効果に埋もれないよう、通常敵弾だけを
   // 波の予告と同じ前景層に載せる。座標・判定・移動・ダメージは変更しない。
   for(const b of B.eb)if(!b.orb&&!b.dead)ebul(b);
-  waveDraw();frostFissureDraw();g.restore(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
-  if(B.state==='phaseChange'&&B.phaseChange?.mirror)mirrorChangeDraw(B.phaseChange);
+  waveDraw();frostFissureDraw();g.restore();towerFractureDraw(); /* 味方の光・地形・画面効果にも埋もれない最前面の波 */
+  if(B.state==='phaseChange'&&B.phaseChange?.exile)exileRebirthDraw(B.phaseChange);
+  else if(B.state==='phaseChange'&&B.phaseChange?.mirror)mirrorChangeDraw(B.phaseChange);
   else if(B.state==='phaseChange'&&B.phaseChange){
     const q=B.phaseChange,k=clamp(q.t/1.7,0,1),cx=W/2,cy=H*.42;g.save();g.globalAlpha=.72;g.fillStyle='#140c20';g.fillRect(0,0,W,H);
     const im=IMG[k<.48?q.img:B.phase2Def.img];if(im){const h=Math.min(H*.37,W*.65,W*.84*im.height/im.width),w=h*im.width/im.height;g.globalAlpha=Math.max(.15,Math.abs(k-.48)*2);g.drawImage(im,cx-w/2,cy-h/2,w,h);}
     g.globalAlpha=1;sprAt('第二形態',Math.round(Math.min(W*.065,34)),'#fff0c8',3,cx,cy+Math.min(H*.22,W*.39));g.restore();
   }
   if(B.state==='intro'&&B.mirrorTrial?.opening)mirrorOpeningDraw(B.mirrorTrial.opening);
-  else if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25))) cutin();
+  else if((B.state==='intro'||B.state==='rareIntro')&&rareIntroId())rareEntryDraw();
+  else if (B.title && (B.state === 'intro' || (B.state === 'play' && B.st < .25&&!rareIntroId()))) cutin();
   if (B.rare) rareDrawOver();
+  rareDeathDraw();towerHandDraw();
   pinchDraw();
   if (B.chants && B.chants.length) chantDraw();
   if (B.spc && B.state === 'play' && B.t - B.spc.t < 1.6) spBanner();
@@ -6066,6 +6456,183 @@ function abyssCutin(){
   for(let i=0;i<2;i++){const im=IMG[B.waves[0][i].img],x=W/2+(i?1:-1)*u*.24;if(im?.width){const w=Math.min(u*.40,ih*im.width/im.height),h=w*im.height/im.width;g.drawImage(im,x-w/2,cy+ih*.28-h,w,h);}const name=B.abyssPair[i].name,sz=Math.min(u*.039,u*.39/Math.max(1,name.length));g.font=`900 ${sz}px ${JP_F}`;g.lineWidth=3;g.strokeText(name,x,cy+ih*.48);g.fillText(name,x,cy+ih*.48);}
   g.restore();
 }
+// Unique clay entrance compositions. Presentation clock only: no damage, hitboxes,
+// spawn advancement, flashes, combat RNG, or movement while the card is present.
+// Staged actors are drawn at real arena coordinates, using existing map,
+// camera, walls and player. All props are visual-only until entry handoff.
+// Anatomical pupil centres measured on the original unmirrored clay WebPs.
+// This includes every actual walking / card-drawing inbetween; no detached
+// eye asset or unrelated face crop is used. Coordinates are normalized at
+// render time so the same source pixels and transform appear before/after reveal.
+const STORY_ENTRY_EYES={
+  rare_story_walk:[467,439,367.8,144.5,395.2,149.1],
+  rare_story_inbetween_stride_a:[445,445,359.0,136.2,382.3,139.5],
+  rare_story_inbetween_stride_b:[464,446,356.4,136.2,381.0,140.0],
+  rare_story_inbetween_reach:[452,474,338.6,144.3,363.2,148.0],
+  rare_story_draw:[451,477,306.0,135.0,331.8,141.8],
+  rare_story_inbetween_raise:[507,473,338.5,136.3,359.8,137.6],
+  rare_story_play:[497,482,304.2,127.7,328.8,129.7],
+  el_l3_storykeeper:[440,415,254.0,112.2,274.0,113.5]
+};
+// Old tight crops included the card hand at different widths, making the
+// head jump left/right although the feet were at the same world centre.
+// Follow one continuous head track through all poses, ending at the exact
+// ordinary actor anchor. Small crop correction moves the sprite, not its
+// collision position; at the final pose there is zero correction.
+function storyEntryHead(k,h){
+ const track=[[0,-.791,-1.310],[.43,-.791,-1.310],[.55,-.667,-1.411],[.65,-.501,-1.472],[.755,-.533,-1.535],[.875,-.375,-1.593],[.98,-.292,-1.665],[1,-.292,-1.665]];
+ let i=0;while(i<track.length-2&&k>track[i+1][0])i++;
+ const a=track[i],b=track[i+1],t=clamp((k-a[0])/(b[0]-a[0]),0,1),u=t*t*(3-2*t),s=h/2.75;
+ return [(a[1]+(b[1]-a[1])*u)*s,(a[2]+(b[2]-a[2])*u)*s];
+}
+function storyEntryGeometry(name,im,k,h,height,xx,yy){
+ const e=STORY_ENTRY_EYES[name],z=height/im.height,px=[e[2]/e[0]*im.width,e[4]/e[0]*im.width],py=[e[3]/e[1]*im.height,e[5]/e[1]*im.height];
+ const cx=(px[0]+px[1])/2,cy=(py[0]+py[1])/2,dx=(im.width/2-cx)*z,dy=.34+(cy-im.height)*z;
+ // Final frame must be exactly the existing actor placement. Use the
+ // authored anchor itself, not a rounded table measurement at the handoff.
+ const [ax,ay]=k>=.98?[dx,dy]:storyEntryHead(k,h);
+ return {x:xx+ax-dx,y:yy+ay-dy,z,w:im.width*z,px,py};
+}
+function storyEntryPupils(name,im,q,height,alpha,vis){
+ if(alpha<=0||vis>=1)return;
+ // Mask only the pupils from THIS sprite; they use the very same mirrored
+ // transform as rider() below. The body fades over those exact pixels.
+ // The tiny soft amber falloff makes anatomically small eyes visible in
+ // darkness without adding a second pair or any independent moving prop.
+ for(let i=0;i<2;i++){
+   const ex=q.x+(im.width/2-q.px[i])*q.z,ey=q.y+.34+(q.py[i]-im.height)*q.z;
+   glow('#f4a248',ex,ey,.105,alpha*(1-vis)*.62);
+ }
+ g.save();g.globalAlpha=alpha;g.translate(X(q.x),Y(q.y+.34));g.scale(-1,1);
+ for(let i=0;i<2;i++){
+   const px=q.px[i],py=q.py[i],rx=(i?6:7)*im.width/STORY_ENTRY_EYES[name][0],ry=5.8*im.height/STORY_ENTRY_EYES[name][1],lx=(px-im.width/2)*q.z*T,ly=(py-im.height)*q.z*T;
+   g.save();g.beginPath();g.ellipse(lx,ly,rx*q.z*T,ry*q.z*T,0,0,TAU);g.clip();
+   g.drawImage(im,px-rx,py-ry,rx*2,ry*2,lx-rx*q.z*T,ly-ry*q.z*T,rx*2*q.z*T,ry*2*q.z*T);
+   g.restore();
+ }
+ g.restore();
+}
+function rareEntryDraw(){
+  const q=B.rareEntry,id=q?.id;
+  if(!q)return;
+  const p=clamp(B.st/rareEntryAnimT(),0,1),k=set.soft?1:p,h=id==='wanderer'?2.9:B.rareBoss?2.75:2.15;
+  const x=q.x,y=q.y,cx=X(x),cy=Y(y),u=T;
+  const ease=(a,b)=>{const t=clamp((k-a)/(b-a),0,1);return t*t*(3-2*t);};
+  const art=(name,xx,yy,height,alpha=1,rot=0,up=0)=>{
+    const im=IMG[name];if(!im?.width||!im.height||alpha<=0)return;
+    rider(im,xx,yy,height,1,rot,p>=1&&name===q.img?Math.max(0,B.st-rareEntryAnimT()):0,{a:clamp(alpha,0,1),up});
+  };
+  const prop=(name,xx,yy,height,a=1,r=0)=>art(name,xx,yy,height,a,r);
+  const body=(name,z,alpha=1,up=0,lean=0)=>{if(alpha>.04)shadow(x,y+.25,.7,alpha*.3);art(name,x,y,z,alpha,lean,up);};
+  const reveal=ease(.18,.58),end=ease(.57,.84);
+  if(id==='maskbook'){
+    body(k<.45?q.img+'_body':k<.85?q.img+'_cast':q.img+'_body',h,reveal);
+    for(let i=0;i<5;i++){
+      const a=ease(.08+i*.06,.42+i*.07);
+      shDraw('fx_page_sheet',Math.min(5,Math.floor(k*6)),null,cx+(i-2)*T*.48,cy-T*1.65+(1-a)*T*.9,T*.53,.5,.5,(i-2)*.2,a*.8*(1-end));
+    }
+    shDraw('el_rare_maskbook_book_sheet',Math.min(5,Math.floor(k*6)),null,cx+T*.62,cy-T*.8,T*.65,.5,.5,0,reveal);
+  }else if(id==='eyemage'){
+    body(k<.54?q.img+'_body':k<.86?q.img+'_big':q.img+'_body',h,reveal);
+    for(let i=0;i<4;i++){
+      const a=ease(.06+i*.13,.25+i*.13),ex=cx+(i%2?1:-1)*T*(1.3-.35*end),ey=cy-T*(i<2?1.7:.6);
+      shDraw('el_rare_eyemage_eye_sheet',a>.8?2:0,null,ex,ey,T*.68,.5,.5,0,a);
+    }
+  }else if(id==='wanderer'){
+    for(let i=0;i<3;i++)prop('fx_dark',x+(i-1)*.75,y+.24,1.2,ease(i*.1,.5+i*.08)*.42*(1-end));
+    body(k<.4?q.img+'_cast':q.img,h,reveal);
+  }else if(id==='l3_exile'){
+    const lit=ease(.34,.49);
+    if(k<.43)body('rare_exile_empty',h*.60,1);
+    else if(k<.49)body('rare_exile_inbetween_ember',h*.68);
+    else if(k<.56)body('rare_exile_inbetween_lift',h*.73);
+    else if(k<.65)body('rare_exile_kneel',h*.81);
+    else if(k<.74)body('rare_exile_inbetween_half',h*.87);
+    else if(k<.82)body('rare_exile_rise',h*.95);
+    else if(k<.92)body('rare_exile_inbetween_stand',h*.97);
+    else body(q.img,h);
+    if(k<.51){const a=ease(.03,.51);glow('#ef8141',x-2.7*(1-a),y-2.4*(1-a)-.42,.65,.45);
+      art('rare_exile_flame',x-2.7*(1-a),y-2.4*(1-a)-.47,.85*(1-.24*lit),1-lit*.8,0);}
+  }else if(id==='l3_towerknight'){
+    const deck=['omen_twin','omen_blast','omen_focus','omen_recall','omen_parry','omen_rhythm'];
+    for(let i=0;i<13;i++){
+      const d=clamp((k-.016*i)/.20,0,1),fall=d*d;
+      const xx=x+((i*7%13)-6)*.32,yy=y+.55+(i%3)*.24-(1-fall)*7.5;
+      prop(deck[i%deck.length],xx,yy,.56+i%3*.06,ease(.016*i,.016*i+.045)*(1-ease(.87,.99)*.88),(i%2?1:-1)*(1.4*(1-d)+.5));
+    }
+    if(k<.40){} // only falling cards; the knight is not visible yet
+    else if(k<.61){
+      const drop=clamp((k-.40)/.21,0,1),pose=drop<.43?'rare_knight_fall':drop<.80?'rare_knight_inbetween_0':'rare_knight_inbetween_1';
+      body(pose,h*1.03,ease(.40,.44),7.5*(1-drop*drop));
+    }
+    else if(k<.66)body('rare_knight_impact',h*.79);
+    else if(k<.74)body('rare_knight_inbetween_2',h*1.04);
+    else if(k<.79)body('rare_knight_rise',h*.88);
+    else if(k<.85)body('rare_knight_inbetween_3',h*1.04);
+    else if(k<.93)body('rare_knight_inbetween_4',h*1.04);
+    else body(q.img,h);
+    const impact=ease(.605,.64)*(1-ease(.66,.74));
+    for(let i=0;i<3;i++)shDraw('fx_boom_sheet',Math.floor(ease(.61,.74)*6),null,cx+(i-1)*T*.65,cy+T*.24,T*.8,.5,.5,0,impact);
+  }else if(id==='l3_nighthunter'){
+    const dark=ease(.31,.48),burst=ease(.62,.76),enter=ease(.82,.95);
+    // Every figure stands on a distinct walkable tile. At rupture each
+    // figure vanishes in situ, with only little pieces of its own clay art.
+    for(let i=0;i<q.crowd.length;i++){
+      const m=q.crowd[i],lag=(C.hash(i,'crowd')%100)*.0022,a=ease(lag,lag+.065);
+      if(a<=0)continue;
+      if(k<.62){shadow(m.x,m.y+.24,.26,.25*a);art(m.img,m.x,m.y,1.65,a);}
+      else if(burst<1&&!set.soft)rareClayRupture(m,burst);
+    }
+    g.save();g.globalAlpha=dark*.62*(1-enter*.67)*(1-burst*.68);g.fillStyle='#080a22';g.fillRect(X(0),Y(0),CO*T,RO*T);g.restore();
+    if(k>=.79){
+      const i=k<.835?0:k<.88?1:k<.925?2:k<.97?3:4;
+      body(i===4?q.img:'rare_night_inbetween_'+i,h,ease(.79,.83),0);
+    }
+  }else if(id==='l3_storykeeper'){
+    const near=ease(.02,.43),from=q.approach||[x,Math.max(1.5,y-3)],xx=from[0]+(x-from[0])*near,yy=from[1]+(y-from[1])*near,vis=ease(.30,.52);
+    // The eyes are actual anatomical pixels of the frame that will be
+    // revealed. Frame-to-frame crop differences follow a continuous head
+    // anchor; there is no separate eye object sliding onto the face.
+    g.save();g.globalAlpha=(1-ease(.45,.68))*.56;g.fillStyle='#12100d';g.fillRect(X(0),Y(0),CO*T,RO*T);g.restore();
+    let name,height;
+    if(k<.50){const step=Math.floor(B.st*5)%3;name=['rare_story_walk','rare_story_inbetween_stride_a','rare_story_inbetween_stride_b'][step];height=h*.88;}
+    else if(k<.60){name='rare_story_inbetween_reach';height=h*.92;}
+    else if(k<.70){name='rare_story_draw';height=h*.93;}
+    else if(k<.81){name='rare_story_inbetween_raise';height=h*.96;}
+    else if(k<.94){name='rare_story_play';height=h*.96;}
+    else{name=q.img;height=h;}
+    const im=IMG[name];
+    if(im?.width&&STORY_ENTRY_EYES[name]){
+      const pose=storyEntryGeometry(name,im,k,h,height,xx,yy);
+      if(vis>.04)shadow(pose.x,pose.y+.25,.7,vis*.3);
+      storyEntryPupils(name,im,pose,height,ease(.02,.18),vis);
+      art(name,pose.x,pose.y,height,vis);
+    }
+    for(let i=0;i<2;i++)prop('item_candle',x+(i?1:-1)*1.25,y+.25,.65,ease(.40,.60)*(1-ease(.90,1)));
+    if(k>.68&&k<.98)for(const [i,b] of STORY_BEASTS.entries())prop('rare_card_'+b,x+(i-1.5)*.70,y+.55,.65,ease(.68+i*.035,.77+i*.035),.10*(i-1.5));
+  }else body(q.img,h);
+  // Name above the in-world enemy, never a separate backdrop.
+  if(end>0){
+    const ns=battleNameScript(B.title),font=ns.system==='outer'?'OutsideScript':ns.system==='mirror'?'MirrorNevra':ns.system==='nevra'?'Nevra':JP_F;
+    g.save();g.globalAlpha=end;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+    let fs=Math.min(T*.56,22);g.font=(ns.system?'400 ':'900 ')+fs+'px '+font;fs*=Math.min(1,(W-20)/Math.max(1,g.measureText(ns.glyph).width));g.font=(ns.system?'400 ':'900 ')+fs+'px '+font;g.lineWidth=3;g.strokeStyle='#291b23';g.fillStyle='#fff3df';
+    g.strokeText(ns.glyph,clamp(cx,W*.28,W*.72),cy-T*(h+.1));g.fillText(ns.glyph,clamp(cx,W*.28,W*.72),cy-T*(h+.1));g.restore();
+  }
+}
+function rareClayRupture(m,k){
+  const im=IMG[m.img];if(!im||k>=1)return;
+  // Cut out tiny irregular portions of the actual alpha-masked sprite;
+  // these are material fragments, not entire flying copies of the enemy.
+  for(let j=0;j<5;j++){
+    const seed=C.hash(m.x,m.y,j),a=seed/4294967296*TAU,rx=(.16+(seed%51)/100)*im.width,ry=(.19+(seed%49)/100)*im.height;
+    const s=Math.min(im.width,im.height)*.27,r=T*(.12+(seed%10)*.012),v=(.45+(seed%7)*.14)*T;
+    const dx=X(m.x)+Math.cos(a)*v*k*2.1,dy=Y(m.y-.53)+Math.sin(a)*v*k*1.5-T*Math.sin(k*Math.PI)*.38;
+    g.save();g.globalAlpha=(1-k)**.72;g.translate(dx,dy);g.rotate(a+k*2);
+    g.beginPath();g.moveTo(-r*.8,-r*.3);g.quadraticCurveTo(-r*.5,-r,r*.13,-r*.73);g.quadraticCurveTo(r*.95,-r*.55,r*.69,r*.28);g.quadraticCurveTo(r*.36,r*.95,-r*.33,r*.6);g.quadraticCurveTo(-r*.95,r*.42,-r*.8,-r*.3);g.closePath();g.clip();
+    g.drawImage(im,clamp(rx-s/2,0,im.width-s),clamp(ry-s/2,0,im.height-s),s,s,-r,-r,r*2,r*2);g.restore();
+  }
+  shDraw('fx_boom_sheet',Math.min(7,Math.floor(k*7)),null,X(m.x),Y(m.y-.45),T*.65,.5,.5,0,(1-k)*.72);
+}
 function cutin(){ // ボス・エリート登場: 暗くして、姿と名前をドンと出す
   if(B.abyss)return abyssCutin();
   const t = B.st, out = B.state === 'play' ? 1 - t / .25 : 1, boss = B.kind === 'boss', k = B.state === 'play' ? 9 : t, slam = clamp((k - .16) / .16, 0, 1), im = IMG[B.waves[0][0].img], cy = H * .46, bh = Math.min(H * .3, 230), u = Math.min(W, 620), big = boss ? 1 : .82;
@@ -6095,16 +6662,64 @@ function virusAllyBadge(a){
   g.fillStyle='#c8ffeb';g.font='900 '+Math.max(10,Math.round(T*.28))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ALLY',x,y+.025*T);g.restore();
 }
 
+function rareCombatArt(e,aKey,tAct){
+  if(e.big?.id==='l3_towerknight'){
+    if(e.hit>0)return 'rare_tower_hurt';
+    if(aKey==='tower_slash'||aKey==='tower_slam')return tAct<0?'rare_tower_windup':tAct<TOWER_DASH?'rare_tower_charge':!e.act?.struck?'rare_tower_windup':'rare_tower_slash';
+    if(aKey==='tower_offering'){const t=tAct-(e.act?.dash?.at||0);return tAct<0||t<0?'rare_tower_windup':t<TOWER_DASH?'rare_tower_charge':t<TOWER_STRIKE?'rare_tower_windup':t<.46?'rare_tower_slash':'rare_tower_windup';}
+    if(aKey==='slam')return tAct<0?'rare_tower_windup':'rare_tower_slash';
+    if(aKey==='tower_block')return 'rare_tower_card';
+    if(aKey==='tower_whirl')return tAct<0?'rare_tower_windup':tAct<TOWER_DASH?'rare_tower_charge':'rare_tower_sweep';
+    if(aKey==='sp_demon')return tAct<0?'rare_tower_transform':tAct%.38>.22?'rare_tower_card':'rare_tower_sweep';
+    if(!aKey&&Math.floor(e.t*5)%2===1)return 'rare_tower_charge';
+  }
+  if(e.big?.id==='l3_exile'){
+    if(e.hit>0)return 'rare_exile_motion_hurt';
+    if(aKey==='exile_parry'&&tAct<0)return 'rare_exile_motion_guard';
+    if(aKey==='exile_roll'&&tAct<0)return 'rare_exile_motion_crouch';
+    if(aKey==='exile_pan'&&!(e.act?.strikes))return 'rare_exile_motion_panchaku_wind';
+    if(aKey==='exile_flint'&&!(e.act?.strikes))return 'rare_exile_motion_flint_wind';
+    if(aKey==='exile_greatsword'&&!(e.act?.strikes))return 'rare_exile_greatlift';
+    if(aKey&&tAct>=0&&tAct<(e.act?.dashDur||.30)&&!['exile_roll','exile_turret','clones','sp_rebirth'].includes(aKey))return 'rare_exile_motion_sprint';
+    if(!aKey&&Math.floor(e.t*6)%2===1)return 'rare_exile_motion_sprint';
+  }
+  if(e.big?.id==='l3_storykeeper'){
+    if(e.hit>0)return 'rare_story_motion_hurt';
+    if(aKey==='cabin_angler')return tAct<0?'rare_story_motion_aim':'rare_story_motion_snap';
+    if(aKey==='cabin_prospector'||aKey==='cabin_trapper')return tAct<0?'rare_story_motion_scale':'rare_story_motion_cast';
+    if(aKey==='cabin_capture')return tAct<0?'rare_story_motion_aim':'rare_story_motion_snap';
+    if(aKey==='cabin_beasts')return 'rare_story_motion_cast';
+    if(aKey==='cabin_scale')return 'rare_story_motion_scale';
+    if(aKey==='sp_moontrial')return 'rare_story_motion_moon';
+    if(!aKey&&Math.floor(e.t*4)%2===1)return 'rare_story_motion_step';
+  }
+  if(e.big?.id==='l3_nighthunter'){
+    if(e.hit>0)return 'rare_night_hurt';
+    if(aKey==='night_scythe'||aKey==='sp_endless')return tAct<0?'rare_night_scythe_wind':'rare_night_scythe_swing';
+    if(aKey==='night_whip')return 'rare_night_whip';
+    if(aKey==='night_cross'||aKey==='night_wand'||aKey==='night_axe')return 'rare_night_cross';
+    if(aKey==='night_rain')return 'rare_night_water';
+    if(!aKey&&Math.floor(e.t*3)%2===1)return 'rare_night_hover';
+  }
+  return null;
+}
+function rareDeathDraw(){
+ const q=B.rareDeath;if(!q)return;const age=B.t-q.at;if(age>1.1)return;
+ const im=IMG[q.img];if(im)rider(im,q.x,q.y,q.h, q.face,0,0,{a:clamp((1.16-age)/.27,0,1)});
+}
 function actor(a,holeFade=0,holeBomb=null){ if(a.va){virusAllyDraw(a.va);return;} if(a.e&&a.e.eyeOf)return; if (a.e && a.e.under) { const e = a.e; g.fillStyle = 'rgba(60,40,30,.5)'; g.beginPath(); g.ellipse(X(e.x), Y(e.y + .1), T * .5, T * .2, 0, 0, TAU); g.fill(); return; } /* もぐっている */
   if (a.p){ const p = a.p, lose = B.state === 'lose'; if (lose) { const im = IMG[B.hk + '_down']||IMG[B.hk], w = 1.7; g.drawImage(im, X(p.x - w / 2), Y(p.y + .4) - w * T * im.height / im.width, w * T, w * T * im.height / im.width); return; } const runI = B.mv && B.mv.run && B.state === 'play' && (p.mvA || 0) > .15 && !(p.hurt > 0) ? IMG[B.hk + '_run' + (Math.floor(B.anT || 0) % B.mv.run)] : null, im = B.state === 'win' ? IMG[B.hk + '_cheer']||IMG[B.hk] : p.hurt > 0 ? IMG[B.hk + '_hurt']||IMG[B.hk] : runI || IMG[B.hk]; /* 被弾・勝ちが優先。止まっているときは立ち絵 */ if (p.roll) { const k = p.roll.t / p.roll.dur, h = 1.62 * .82, w = h * im.width / im.height; g.save(); g.translate(X(p.x), Y(p.y + .34 - h / 2 - Math.sin(k * Math.PI) * .18)); g.rotate(k * TAU * (p.roll.sp || 1)); g.scale(-p.face, 1); g.drawImage(im, -w / 2 * T, -h / 2 * T, w * T, h * T); g.restore(); return; } rider(im, p.x, p.y, 1.62 * (runI ? B.mv.k || 1 : 1), p.face, B.mv && !B.mv.fly && B.mv.kind !== 'ride' ? p.lean * .4 : p.lean, B.t, {mv: B.mv, sq: p.cast > 0 ? .08 : 0, up: B.state === 'win' ? Math.abs(Math.sin(B.st * 8)) * .25 : 0, a: p.inv > 0 && B.state === 'play' && p.hurt <= 0 ? .6 + .4 * Math.sin(B.t * 22) : 1}); if (p.slow > 0) glow('#a8ecff', p.x, p.y, .7, .5); return; }
   if (a.b){ const b = a.b;if(b===holeBomb&&holeFade>.05)return; const k = b.t, im = IMG[b.item==='barrel'?D.ITEMS.barrel.img:b.type?D.bombImg(b.type):'ic_bomb'] || IMG.ic_bomb, s = .85 + .1 * Math.sin(k * k * 30); artCircle('fx_warn_sheet',Math.floor(k*FPS)%6,'#ffba65',b.x,b.y,b.item==='barrel'?2.3*1.6*(B.P.brad||1):2.3,.75,.78); shadow(b.x, b.y + .2, .35); g.drawImage(im, X(b.x - s / 2), Y(b.y + .3 - s), s * T, s * T * im.height / im.width); return; }
-  const e = a.e; if(e.mirrorClone){mirrorCloneDraw(e);return;} if(e.whiteCore){whiteNucleus(e);return;} if (e.eyeOf) { if (e.hit > 0) glow('#ffffff', e.x, e.y - .25, .45, .8); return; } if (!IMG[e.img]) { if (!e.ldg) { e.ldg = 1; load([e.img]).catch(() => {}); } return; } /* 読みこめていない絵は、読みこんでから描く */ const air = e.act && PAT[e.act.k] && PAT[e.act.k].air && e.act.t < e.act.w ? Math.sin(Math.min(1, e.act.t / e.act.w) * Math.PI) * 2.4 : 0, wind = e.wind > 0 || (e.act && e.act.t < e.act.w), pop = Math.min(1, e.born / .2); const asset=rarePose(e); let im = e.mini ? tint(asset, B.co.bul + '88') : e.brute || e.heavy ? tint(asset, 'rgba(60,0,20,.45)') : e.dark ? tint(asset, B.L.aura + '77') : e.boss && B.L.aura && !e.big?.rareBoss ? tint(asset, B.L.wall) : IMG[asset]; if(e.hit>0)im=white(asset);else if(e.frz>0)im=tint(asset,'rgba(120,200,255,.6)');else if(e.poi>0)im=tint(asset,'rgba(120,220,40,.15)');
+  const e = a.e; if(e.cardBeast&&e.cardShown>B.t){const im=IMG[e.cardBeast==='moon'?'rare_story_moon':'rare_card_'+e.cardBeast],k=clamp(1-(e.cardShown-B.t)/.65,0,1);if(im)rider(im,e.x,e.y,1.1,1,.12*Math.sin(Math.PI*k),0,{a:Math.min(1,k*5),up:.15*Math.sin(Math.PI*k)});return;} if(e.mirrorClone){mirrorCloneDraw(e);return;} if(e.whiteCore){whiteNucleus(e);return;} if (e.eyeOf) { if (e.hit > 0) glow('#ffffff', e.x, e.y - .25, .45, .8); return; } if (!IMG[e.img]) { if (!e.ldg) { e.ldg = 1; load([e.img]).catch(() => {}); } return; } /* 読みこめていない絵は、読みこんでから描く */ const air = e.act && PAT[e.act.k] && PAT[e.act.k].air && e.act.t < e.act.w ? Math.sin(Math.min(1, e.act.t / e.act.w) * Math.PI) * 2.4 : 0, wind = e.wind > 0 || (e.act && e.act.t < e.act.w), pop = Math.min(1, e.born / .2); const aKey=e.act?.k,tAct=e.act?e.act.t-e.act.w:0,exileArt=e.big?.id==='l3_exile'?({exile_roll:'rare_exile_roll',exile_cursed:'rare_exile_cursed',exile_shed:'rare_exile_cursed',exile_dashrush:'rare_exile_cursed',exile_lance:'rare_exile_lance',exile_greatsword:e.act?.strikes?'rare_exile_greatslam':'rare_exile_greatlift',exile_club:'rare_exile_club',exile_scythe:'rare_exile_scythe',exile_pan:'rare_exile_pan',exile_flint:'rare_exile_flint'}[aKey]):null;const combatArt=rareCombatArt(e,aKey,tAct)||exileArt;const asset=combatArt&&IMG[combatArt]?combatArt:rarePose(e); let im = e.mini ? tint(asset, B.co.bul + '88') : e.brute || e.heavy ? tint(asset, 'rgba(60,0,20,.45)') : e.dark ? tint(asset, B.L.aura + '77') : e.boss && B.L.aura && !e.big?.rareBoss ? tint(asset, B.L.wall) : IMG[asset]; if(e.hit>0&&!combatArt)im=white(asset);else if(e.frz>0)im=tint(asset,'rgba(120,200,255,.6)');else if(e.poi>0)im=tint(asset,'rgba(120,220,40,.15)');
   if (!e.dead && (e.open2 > B.t || (e.open > B.t && gh(e, 'armor')))) glow('#fff2a0', e.x, e.y - e.h * .4, e.h * .55, .55 + .25 * Math.sin(B.t * 18)); /* すき: 言葉のかわりに黄色く光る */
   if (!e.dead && (e.thief || e.glut)) glow(e.thief ? '#ffd24a' : '#c07aff', e.x, e.y - e.h * .35, e.h * .45, .5);
   if (e.big && !e.dead && !e.boss && e.gims) glow(e.rage ? '#ff3a2a' : D.GIM[e.gims[e.gims.length > 1 ? Math.floor(B.t / 1.2) % 2 : 0]].col, e.x, e.y - e.h * .35, e.h * .5, e.rage ? .75 : .55); /* コースのエリートのオーラ、怒りの赤 */
   const pulled=holeBomb?.pulled&&holePullHistory.get(holeBomb)?.trails?.some(q=>q.e===e);
  const nearCore=pulled?clamp(1-hyp(e.x-holeBomb.x,e.y-holeBomb.y)/1.8,0,1)*holeFade:0;
  const kb = (e.kk || 0) * (e.big ? .5 : 1) * (set.soft ? .5 : 1); rider(im, e.x + (e.kx || 0) * .26 * kb, e.y + (e.ky || 0) * .16 * kb, e.h * pop * (1 - .07 * kb)*(1-nearCore*(set.soft?.22:.48)), e.face, e.lean + (e.kx || 0) * .34 * kb, e.frz > 0 ? 0 : e.t, {sq: (wind ? .07 * Math.sin(e.t * 30) : 0) + (e.sq > 0 ? Math.sin((1 - e.sq) * Math.PI * 2.2) * e.sq * (set.soft ? .07 : .16) : 0), up: air + (e.fly ? .45 + Math.sin(e.t * 3) * .12 : 0), a: (e.gone > B.t ? .16 : e.big && e.big.id === 'shade' && !e.act ? .62 : e.ghost ? .5 : 1)*(1-holeFade*.60)*(1-nearCore*.45)});
+  if(e.act?.cardImg||e.act?.maskImg){const prop=IMG[e.act.cardImg||e.act.maskImg];if(prop){const w=T*.68,hh=w*prop.height/prop.width;g.save();g.globalAlpha=.98;g.drawImage(prop,X(e.x)-w/2,Y(e.y-e.h-.65)-hh/2,w,hh);g.restore();}}
+  if(e.big?.id==='l3_towerknight'&&e.towerBlock>0&&IMG.ar_shield){const im=IMG.ar_shield,w=T*.48;g.drawImage(im,X(e.x)+T*.48,Y(e.y-e.h*.7),w,w*im.height/im.width);}
+  if(e.big?.id==='l3_storykeeper'&&storyBlocked(e)){const a=IMG.rare_story_cards;if(a){g.save();g.globalAlpha=.9;g.drawImage(a,X(e.x)-T*.37,Y(e.y-e.h-.26),T*.74,T*.74*a.height/a.width);g.restore();}}
   if (e.big && !e.dead) { gimDraw(e); brkDraw(e); }
   if (e.sks && !e.dead && !(e.bkW > B.t)) e.sks.forEach((k, i) => { const cx = X(e.x) + (i - (e.sks.length - 1) / 2) * T * .3, cy = Y(e.y - e.h - .12); shDraw('fx_clay_spark',0,SKILLS[k].col,cx,cy,T*.29,.5,.5,0,1); }); /* スキルの印（色の点） */
   if(e.tel&&e.tel.until>B.t&&!e.dead){const t=e.tel;for(const m of t.multi||[0]){const a=t.a+m,len=t.projectile?Math.min(t.len,quakeWall(e.x,e.y,a,t.len)):t.len;shLine('fx_ebeam_sheet',2,t.col,e.x,e.y,e.x+Math.cos(a)*len,e.y+Math.sin(a)*len,.25,t.projectile?.85:.65,.48);}}
@@ -6121,7 +6736,7 @@ function actor(a,holeFade=0,holeBomb=null){ if(a.va){virusAllyDraw(a.va);return;
     }
   }
   if(virusOn(e))virusMarkDraw(e);
-  if (!e.big && e.hp < e.max){ const w = .95, y = e.y - e.h + .22; g.fillStyle = '#2b1a12'; g.beginPath(); g.roundRect(X(e.x - w / 2) - 2, Y(y) - 2, w * T + 4, T * .13 + 4, 5); g.fill(); g.fillStyle = e.k === 'shot' ? '#ffb13a' : '#ff6a5a'; g.beginPath(); g.roundRect(X(e.x - w / 2), Y(y), Math.max(2, w * T * e.hp / e.max), T * .13, 4); g.fill(); }
+  if (!e.big && (e.hp < e.max||e.cardBeast==='moon')){ const w = e.cardBeast==='moon'?2.4:.95, y = e.y - e.h + .22; g.fillStyle = '#2b1a12'; g.beginPath(); g.roundRect(X(e.x - w / 2) - 2, Y(y) - 2, w * T + 4, T * .13 + 4, 5); g.fill(); g.fillStyle = e.cardBeast==='moon'?'#e6ca75':e.k === 'shot' ? '#ffb13a' : '#ff6a5a'; g.beginPath(); g.roundRect(X(e.x - w / 2), Y(y), Math.max(2, w * T * e.hp / e.max), T * .13, 4); g.fill(); }
 }
 function brkDraw(e){ if (!e.big || e.dead || B.kind === 'battle') return; const w = 1.9 * T, x = X(e.x) - w / 2, y = Y(e.y - e.h - .25);
   if (e.down > B.t) { const k = (e.down - B.t) / 3; g.fillStyle = '#2b1a12'; g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = '#ffe27a'; g.fillRect(x, y, w * k, 6); if (Math.sin(B.t * 14) > -.3) sprAt('ダウン！', Math.round(T * .42), '#ffe27a', T * .12, X(e.x), y - T * .38); for (let i = 0; i < 3; i++) { const a = B.t * 5 + i * TAU / 3; sprAt('★', Math.round(T * .34), '#fff3a0', T * .06, X(e.x) + Math.cos(a) * T * .6, Y(e.y - e.h * .95) + Math.sin(a) * T * .2); } return; }
@@ -6195,18 +6810,18 @@ function rollTo(x, y){ if (!B) return; const wx = (x - OX) / T, wy = (y - OY) / 
 let lastTap = null, lastTap2 = null;
 function setAim(x, y){ const wx = (x - OX) / T, wy = (y - OY) / T + LIFT; if (hyp(wx - B.p.x, wy - B.p.y) > .25) B.aim = Math.atan2(wy - B.p.y, wx - B.p.x); }
 function tapAt(x, y, hold, id){ setAim(x, y); aimPt = {x, y, t0: B.t, hold, id}; if (!set.auto) volley(); }
-cv.addEventListener('pointerdown', e => { if (!B || paused) return; if(B.state==='intro'){const q=B.mirrorTrial?.opening;if(q){if(q.t>=Math.min(.35,q.dur*.5))q.t=Math.max(q.t,q.dur-.05);}else if(B.title&&B.st>.3)B.st=Math.max(B.st,introT()-.05);e.preventDefault();return;} if(B.state!=='play')return; B.tapT = B.t; /* タップ・クリックした時刻（放浪者に「ねらって攻撃した」かの判定。マウスを動かすだけでは数えない） */ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (e.button === 0) { mouse.down = true; tapAt(e.clientX, e.clientY, false); } return; } mouse.on = false;
+cv.addEventListener('pointerdown', e => { if (!B || paused) return; if(B.state==='intro'||B.state==='rareIntro'){const q=B.mirrorTrial?.opening;if(q){if(q.t>=Math.min(.35,q.dur*.5))q.t=Math.max(q.t,q.dur-.05);}else if(B.title&&B.st>.3)B.st=Math.max(B.st,B.rareEntry?rareEntryAnimT()-.05:introT()-.05);e.preventDefault();return;} if(B.state!=='play')return; B.tapT = B.t; /* タップ・クリックした時刻（放浪者に「ねらって攻撃した」かの判定。マウスを動かすだけでは数えない） */ e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (e.button === 0) { mouse.down = true; tapAt(e.clientX, e.clientY, false); } return; } mouse.on = false;
   if (!mv) mv = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), drag: false}; else { const now = performance.now(); if (lastTap2 && now - lastTap2.t < 420 && hyp(e.clientX - lastTap2.x, e.clientY - lastTap2.y) < 130) { lastTap2 = null; roll(0, 0); } else { lastTap2 = {t: now, x: e.clientX, y: e.clientY}; } tapAt(e.clientX, e.clientY, true, e.pointerId); } }); /* 移動しながら、2本目の指で2回タップすると回る */
 cv.addEventListener('pointermove', e => { if (!B||paused||B.state!=='play') return; if (e.pointerType === 'mouse'){ mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; return; } if (mv && e.pointerId === mv.id) { mv.x = e.clientX; mv.y = e.clientY; if (!mv.drag && hyp(mv.x - mv.sx, mv.y - mv.sy) > 11) mv.drag = true; } else if (aimPt && aimPt.id === e.pointerId) { aimPt.x = e.clientX; aimPt.y = e.clientY; } });
 const up = e => { if (e.pointerType === 'mouse') { mouse.down = false; return; } if (mv && e.pointerId === mv.id) { if (!mv.drag && B && !paused && e.type === 'pointerup') { const now = performance.now(); if (lastTap && now - lastTap.t < 320 && hyp(e.clientX - lastTap.x, e.clientY - lastTap.y) < 60) { rollTo(e.clientX, e.clientY); lastTap = null; } else { lastTap = {t: now, x: e.clientX, y: e.clientY}; tapAt(e.clientX, e.clientY, false); } } mv = null; } else if (aimPt && aimPt.id === e.pointerId) aimPt.hold = false; };
 cv.addEventListener('dblclick', e => { if (B) { e.preventDefault(); rollTo(e.clientX, e.clientY); } }); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel',e=>{up(e);lastTap=lastTap2=null;}); cv.addEventListener('lostpointercapture', e=>{if(e.pointerType==='mouse')mouse.down=false;if(mv?.id===e.pointerId){mv=null;lastTap=null;}if(aimPt?.id===e.pointerId&&aimPt.hold){aimPt.hold=false;lastTap2=null;}}); cv.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (!B) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if(B.state==='intro'||B.state==='mirrorFold'||paused){if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP'))UI.pause();return;} keys[e.code] = true; if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) bomb(); if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyR')) roll(0, 0); /* パソコン: Shift か R で回る */ if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(); }); addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keydown', e => { if (!B) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if(B.state==='intro'||B.state==='rareIntro'||B.state==='mirrorFold'||paused){if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP'))UI.pause();return;} keys[e.code] = true; if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) bomb(); if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyR')) roll(0, 0); /* パソコン: Shift か R で回る */ if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(); }); addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur',clearInput); document.addEventListener('visibilitychange', () => { if (document.hidden && B && B.state === 'play' && !paused) UI.pause(); }); addEventListener('resize', layout);
 $('btnBomb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); bomb(); }); $('btnRoll').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); roll(0, 0); }); /* 回避ボタン: 移動の指を離さずに、もう1本の指で押す */
 $('items').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (B && !paused) itemPop(+b.dataset.k); });
 $('items').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && B && !paused) itemPop(+b.dataset.k); });
 $('itemPop').addEventListener('pointerdown', e => e.stopPropagation());
 // 確認用: いまの戦闘をすぐ終わらせる
-function force(win){ if (!B || B.done) return; if(B.state==='phaseChange'||B.state==='mirrorFold')return;if (B.state === 'intro') { B.state = 'play'; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.forcedRecord=true; B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
+function force(win){ if (!B || B.done) return; if(B.state==='phaseChange'||B.state==='mirrorFold')return;if (B.state === 'intro'||B.state==='rareIntro') { B.state = 'play'; B.rareEntry=null; B.st = 1;if(B.mirrorTrial&&!B.mirrorTrial.history.length)mirrorStartWave(0); } if (!win) { B.forcedRecord=true; B.god = false; B.p.inv = 0; B.p.shield = false; B.p.orbBarrier=false; B.run.revived = true; return damage(99999); } B.forcedWin=true;if(!mirrorActive())B.wave=B.waves.length; B.warn = []; for (const e of [...B.en]) hurt(e, 1e9, {noStats: true}); }
 window.Battle = {force, start, stop, bomb, load, IMG, miniS, get paused(){ return paused; }, set paused(v){ paused = v; if (v) { const ip = document.getElementById('itemPop'); if (ip) ip.hidden = true; } /* 一時停止したら消耗品の窓は閉じる */ clearInput(); last = performance.now(); }, get active(){ return !!B && !!B.ready && !B.done; }, get B(){ return B; }, tick, draw, arena, PAT, damage, hud, hurt, strike, addEnemy, stepBall, useItem, itemPop, roll, rollTo, crack, pkUse, explode};
 })();

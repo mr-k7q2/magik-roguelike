@@ -55,9 +55,9 @@ const bodyClear=(B,e)=>{
   const q=rares[i],r=C.newRun(co,77+i);r.layer=3;r.map=C.makeMap(r.seed,3);r.balls=[C.mk('fire',2)];r.hp=70;const node=r.map.flat().find(n=>n.type==='boss');r.node=node.id;
   let seen=[],out=null;bgmCalls.length=0;
   await Bt.start({run:r,node,big:D.BL[co][2].length+i,P:C.derive(r),seed:41+i,set:{auto:false,soft:true},onEnd:r=>out=r,onSeen:k=>seen.push(k)});
-  const B=Bt.B;B.god=true;B.manual=true;assert.equal(B.rareBoss,q.id);assert(!B.rare);assert.equal(B.rareBgm,q.bgm);assert(bgmCalls.some(c=>c[0]==='prime'&&c[1]===q.bgm));assert(bgmCalls.some(c=>c[0]==='start'&&c[1]===q.bgm));
+  const B=Bt.B;B.god=true;B.manual=true;assert.equal(B.rareBoss,q.id);assert(!B.rare);assert.equal(B.rareBgm,q.bgm);assert(bgmCalls.some(c=>c[0]==='prime'&&c[1]===q.bgm));assert(!bgmCalls.some(c=>c[0]==='start'&&c[1]===q.bgm));
   for(let j=0;j<180&&!B.boss;j++)Bt.tick(1/30);
-  const e=B.boss;assert(e?.boss);assert.equal(e.big.id,q.id);assert(seen.includes(q.img));assert.deepEqual(Array.from(e.gims),q.gims);assert.equal(e.sp.t,q.sp.t);
+  const e=B.boss;assert(e?.boss);assert(bgmCalls.some(c=>c[0]==='start'&&c[1]===q.bgm));assert.equal(e.big.id,q.id);assert(seen.includes(q.img));assert.deepEqual(Array.from(e.gims),q.gims);assert.equal(e.sp.t,q.sp.t);
   assert(Math.abs(e.max/(1400*B.sc*q.hp*D.LONG.hp[2]*(B.T?.bigHp||1)*(B.P.hexEliteHp||1))-1)<.01);
   const acts=new Set();let released=0,peak=0,specFrames=0;
   for(let j=0;j<1550;j++){Bt.tick(1/30);assert(Number.isFinite(e.x)&&Number.isFinite(e.y));assert(bodyClear(B,e),co+' '+q.id+' wall');if(e.act)acts.add(e.act.k);assert(B.eb.length<=181);}

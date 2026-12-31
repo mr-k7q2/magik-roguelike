@@ -27,7 +27,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'.
 
 (async()=>{
  const Bt=context.Battle,report={};
- for(const k of D.RANK_FORMS)for(const fr of [1,2,3]){
+ for(const k of D.RANK_FORMS.filter(k=>k!=='barrier'))for(const fr of [1,2,3]){
   const r=C.newRun('forest',19),set={auto:false,soft:true,shake:false};r.balls=[{...C.mk(k,3),fr}];r.items=[];
   await Bt.start({run:r,node:{type:'battle',r:0},P:C.derive(r),seed:19,set,onEnd:noop});const B=Bt.B;while(B.state==='intro')Bt.tick(1/60);
   B.m=B.m.map((row,y)=>row.map((_,x)=>x===0||y===0||x===row.length-1||y===B.m.length-1?1:0));B.warn=[];B.wave=B.waves.length;B.en=[];B.eb=[];B.wT=1e9;B.grw=[];B.small=[];B.god=true;

@@ -39,7 +39,7 @@ assert.equal(C.unlockedOmens({c:{kill:399}}).includes('collector'),false);assert
 // result snapshots bonus count before ordinary/random artifact acquisition.
 const source=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8'),ended=source.slice(source.indexOf('function ended('),source.indexOf('/* 低確率の強敵を倒したとき'));
 function battle(run,meta=C.normalizeMeta({c:{},perks:[]})){
- const ctx=vm.createContext({C,D,run,meta,DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(ctx.run),R:()=>C.rng(222),perm:()=>({}),oathCut:noop,ach:(k,n=1)=>C.count(meta,k,n),save:noop,saveMeta:noop,cleared:noop,over:noop,reward:noop,rareReward:noop,finalDescent:noop,say:noop});
+ const ctx=vm.createContext({C,D,run,meta,DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),courseMapMusic:noop,Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(ctx.run),R:()=>C.rng(222),perm:()=>({}),oathCut:noop,ach:(k,n=1)=>C.count(meta,k,n),save:noop,saveMeta:noop,cleared:noop,over:noop,reward:noop,rareReward:noop,finalDescent:noop,say:noop});
  vm.runInContext(ended,ctx);return ctx;
 }
 for(const type of ['battle','elite','trialElite','boss']){

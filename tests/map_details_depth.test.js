@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../docs/core.js'),D=require('../docs/data.js');
-const cues=[];
+const cues=[], musicRoutes=[];
 const noop=()=>{}, grad=()=>({addColorStop:noop,setTransform:noop});
 const draw=new Proxy({}, {get(t,k){if(k==='createPattern'||k==='createRadialGradient'||k==='createLinearGradient')return grad;if(k==='getImageData')return ()=>({data:new Uint8ClampedArray(1024)});return noop;}});
 const classes={add:noop,remove:noop,toggle:noop};
@@ -18,7 +18,7 @@ class DOMMatrix {translate(){return this;}scale(){return this;}}
 const store=new Map(), calls=[];let failSave=false;
 const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>{if(failSave&&k==='mahoudama.run')throw Error('quota');store.set(k,v);},removeItem:k=>store.delete(k)};
 const fake=new Proxy({}, {get(t,k){if(k in t)return t[k];return noop;}});
-const context={C,D,document,Image,DOMMatrix,location:{search:'?debug'},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance,console,requestAnimationFrame:()=>0,cancelAnimationFrame:noop,addEventListener:noop,setTimeout:()=>0,clearTimeout:noop,localStorage,matchMedia:()=>({matches:false}),SFX:{play:k=>cues.push(k),vol:noop},MUS:{play:noop,vol:noop,heat:noop,pace:noop},ADAPT:{setVol:noop},FX:{at:noop,stop:noop,mid:()=>[0,0],hearts(){calls.push('hearts');assert.match(staticEls.screen.innerHTML,/HP 41\/70/);}}};
+const context={C,D,document,Image,DOMMatrix,location:{search:'?debug'},innerWidth:390,innerHeight:844,devicePixelRatio:1,performance,console,requestAnimationFrame:()=>0,cancelAnimationFrame:noop,addEventListener:noop,setTimeout:()=>0,clearTimeout:noop,localStorage,matchMedia:()=>({matches:false}),SFX:{play:k=>cues.push(k),vol:noop},MUS:{songs:[],names:{},titles:{},play:id=>musicRoutes.push(id),playBattle:(co,f,n)=>musicRoutes.push([co,f,n]),recordedEnabled:true,vol:noop,heat:noop,pace:noop},ADAPT:{setVol:noop},FX:{at:noop,stop:noop,mid:()=>[0,0],hearts(){calls.push('hearts');assert.match(staticEls.screen.innerHTML,/HP 41\/70/);}}};
 context.window=context;vm.createContext(context);
 vm.runInContext(fs.readFileSync(require.resolve('../docs/battle.js'),'utf8'),context);
 // UI startup title is unrelated and uses real graphics/animation. Skip only that initial call.
@@ -78,3 +78,12 @@ assert.match(css,/\.mapscroll\.overworld\.single-scene\{[^}]*background-repeat:n
 assert.match(css,/\.mapscroll\.overworld \.deepmap\{[^}]*background-repeat:no-repeat/);
 console.log('OK Overworld L1-3 single scene and exact same map route in peek, no run mutation');
 console.log('OK real UI handlers: room details, character, inventory, altar/peek, no run mutations and distinct descent cues');
+
+// Actual UI map routes to its own layer, returning from settings also preserves route.
+for(const L of [1,2,3]){
+ const q=C.newRun('forest',81);q.layer=L;q.map=C.makeMap(q.seed,L,q.course);q.balls=[C.mk('fire',3)];q.phase='map';UI.run=q;UI.map();
+ assert.deepEqual(musicRoutes.at(-1),['forest',L,'battle']);
+ const count=musicRoutes.length;UI.map(true);assert.equal(musicRoutes.length,count);click(document.getElementById('mClose'));
+ click(document.getElementById('se'));click(document.getElementById('mClose'));assert.deepEqual(musicRoutes.at(-1),['forest',L,'battle']);
+}
+console.log('PASS map UI uses layer BGM; peek does not interrupt; settings returns to correct map BGM');

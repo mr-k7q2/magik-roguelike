@@ -24,5 +24,11 @@ ctx.window=ctx;vm.runInContext(fs.readFileSync(path.join(base,'rare_bgm.js'),'ut
   ctx.RAREBGM.stop();assert.equal(ctx.RAREBGM.current,null);
  }
  assert.equal(normalStops,4);assert.equal(stopped,4);assert.equal(starts.length,4);assert.equal(stops.length,4);
+ // A new score's solemn introduction plays once, then only the battle
+ // region loops. The existing tracks remain unchanged.
+ const id='rare_exile';ctx.RAREBGM.info[id].loopStart=3;assert(await ctx.RAREBGM.start(id));
+ const first=starts.at(-1);assert.equal(first.loopStart,3);assert.equal(first.loopEnd,info[id].end);
+ audio.currentTime=first.at+1.5;assert(Math.abs(ctx.RAREBGM.clock().pos-1.5/ctx.RAREBGM.clock().step)<1e-5);
+ audio.currentTime=first.at+info[id].end+.25;assert(Math.abs(ctx.RAREBGM.clock().pos-3.25/ctx.RAREBGM.clock().step)<1e-5);ctx.RAREBGM.stop();
  console.log('OK four dedicated rare boss registrations, OGG/AAC stereo duration, loop transport, priming and stop');
 })().catch(e=>{console.error(e);process.exitCode=1});

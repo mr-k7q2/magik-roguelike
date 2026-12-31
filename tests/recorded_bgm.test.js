@@ -104,6 +104,13 @@ function setup({deviceMemory=8,realSynth=false}={}){
  mu.heard=(id,floor)=>heard.push([id,floor]);mu.form=true;rr.configure(CATALOG);mu.playBattle('forest',2,'elite');
  assert.equal(mu.cur,'elite');assert.equal(m.fetches.length,0);assert.equal(mu.floor,2);
  mu.setRecorded(true);assert.equal(mu.titles.battle_overworld.length,4);assert(mu.songs.includes('elite_forest'));
+ assert.equal(mu.titles.battle_forest[0],'木漏れ日の悪戯');assert.match(mu.names.elite_forest,/七つの根/);
+ // Map → fight uses the same key, so neither queued decode nor active sample clock restarts.
+ mu.playBattle('forest',1,'battle');assert.equal(mu.transport.phase,'loading');
+ mu.playBattle('forest',1,'battle');await wait();assert.equal(mu.transport.phase,'recorded');
+ const nFetch=m.fetches.length,nStart=m.starts.length,pos=mu.pos();m.ac.currentTime+=2;
+ mu.playBattle('forest',1,'battle');await wait();assert.equal(m.fetches.length,nFetch);assert.equal(m.starts.length,nStart);assert(mu.pos()>pos);
+
  mu.playBattle('forest',2,'elite');await wait();assert.equal(mu.cur,'elite_forest');assert.equal(rr.active,'elite_forest');assert.equal(mu.floor,2);assert.equal(m.intervals.size,0,'no parallel synth after ready');
  assert.equal(mu.step(),60/144/4);assert(heard.some(x=>x[0]==='elite_forest'));
  mu.playBattle('overworld',4,'boss');await wait();assert.equal(mu.cur,'battle_overworld');assert.equal(mu.floor,4);assert.equal(rr.active,'battle_overworld@4');assert(heard.some(x=>x[0]==='battle_overworld'&&x[1]===4));

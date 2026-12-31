@@ -37,7 +37,7 @@ const ui=fs.readFileSync('docs/ui.js','utf8'),ended=ui.slice(ui.indexOf('functio
 const result={win:true,boss:false,big:true,nodmg:false,coins:7,kills:1,bombK:0,time:20,combo:10,weaponStats:{},hp:45,name:'精鋭'};
 function battleHarness(run,meta=fresh()){
  let saved=null,cleared=null,over=null;
- const ctx=vm.createContext({C,D,run,meta,DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(ctx.run),R:s=>C.rng(222),perm:()=>({}),oathCut:noop,ach:(k,n=1)=>C.count(ctx.meta,k,n),save:()=>{saved=clone(ctx.run)},saveMeta:noop,cleared:(s)=>{cleared=s},over:s=>{over=s},reward:noop,rareReward:noop});
+ const ctx=vm.createContext({C,D,run,meta,DEV:false,dev:{},labSession:null,commitBattleOutcome:apply=>apply()(),courseMapMusic:noop,Battle:{stop:noop},ADAPT:{stop:noop},MUS:{play:noop},SFX:{play:noop},P:()=>C.derive(ctx.run),R:s=>C.rng(222),perm:()=>({}),oathCut:noop,ach:(k,n=1)=>C.count(ctx.meta,k,n),save:()=>{saved=clone(ctx.run)},saveMeta:noop,cleared:(s)=>{cleared=s},over:s=>{over=s},reward:noop,rareReward:noop});
  vm.runInContext(ended,ctx);return {ctx,save:()=>saved,cleared:()=>cleared,over:()=>over};
 }
 function trialRun(ids=['eliteworld','narrow']){const r=C.newRun('forest',44);r.ascension=ids;r.char='';r.balls=[C.mk('fire',2)];C.prepareAscRun(r);return r;}

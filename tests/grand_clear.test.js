@@ -19,7 +19,7 @@ function harness(course,layer=C.finalLayer(course),soft=false,hard=true){
   $:k=>nodes[k]||(nodes[k]=makeEl()),
   page:(h,c)=>{html=h;cls=c;timers=[];nodes={};},
   FX:{mid:()=>[195,385,362,450],at:(t,f)=>timers.push({t:now+t,f}),clear:rec('clearFX'),stop:()=>{timers=[];},flash:rec('flash'),rays:rec('rays'),confetti:rec('confetti'),ring:rec('ring'),burst:rec('burst'),pillar:rec('pillar'),quake:rec('quake'),RC:[[],[],[],[]]},
-  SFX:{play:rec('sfx')},MUS:{play:rec('music'),clearMarks:MUS.clearMarks},Battle:{stop:noop},ADAPT:{stop:noop},
+  SFX:{play:rec('sfx')},MUS:{play:rec('music'),clearMarks:MUS.clearMarks},courseMapMusic:noop,Battle:{stop:noop},ADAPT:{stop:noop},
   P:()=>C.derive(ctx.run),perm:()=>({}),R:()=>C.rng(22),oathCut:noop,ach:(k,n=1)=>C.count(ctx.meta,k,n),save:()=>{saved=JSON.parse(JSON.stringify(ctx.run));},saveMeta:()=>{metaSave=JSON.parse(JSON.stringify(ctx.meta));},reward:()=>{nav='reward'},rareReward:noop,resumeStoryClear:()=>{nav='story'},finalDescent:()=>{nav='descent'},courses:()=>{nav='courses';cls='page';timers=[];},title:()=>{nav='title';cls='title';timers=[];}});
  vm.runInContext(body+ended,ctx);
  return {ctx,html:()=>html,cls:()=>cls,events,save:()=>saved,metaSave:()=>metaSave,nav:()=>nav,nodes:()=>nodes,visible:v=>stageVisible=v,step:ms=>{const to=now+ms;for(;;){timers.sort((a,b)=>a.t-b.t);const q=timers[0];if(!q||q.t>to)break;timers.shift();now=q.t;q.f();}now=to;}};

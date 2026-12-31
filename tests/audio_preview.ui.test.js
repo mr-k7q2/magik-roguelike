@@ -5,16 +5,16 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const C=require('../docs/core.js'),D=require('../docs/data.js');
 const src=fs.readFileSync(require.resolve('../docs/ui.js'),'utf8');
 const noop=()=>{};
-function boot({muted=false,dev=false,full=false}={}){
+function boot({muted=false,dev=false,full=false,progress={},seen={},snd}={}){
  const mem=new Map(),els=new Map(),listeners=new Map();
  const KP=dev?'mahoudama.dev.':'mahoudama.';
  mem.set(KP+'set',JSON.stringify({music:!muted,sound:false}));
- mem.set(KP+'meta',JSON.stringify({c:{},tut:true,snd:{'bgm_battle_forest':1,'bgm_battle_forest@2':1,'bgm_rare_exile':1}}));
+ mem.set(KP+'meta',JSON.stringify({c:progress,z:seen,tut:true,snd:snd||{'bgm_battle_forest':1,'bgm_battle_forest@2':1,'bgm_rare_exile':1}}));
  if(dev)mem.set('mahoudama.dev.opt',JSON.stringify({dex:full}));
  const el=()=>({innerHTML:'',hidden:false,dataset:{},classList:{add:noop,remove:noop,toggle:noop},addEventListener(k,f){this[k]=f},append:noop,querySelector:()=>null,querySelectorAll:()=>[]});
  const get=k=>{if(k==='cast')return null;if(!els.has(k))els.set(k,el());return els.get(k)};
  let heat=0,pace=1,epoch=0,pending=[],played=[];
- const MUS={songs:['title','battle_forest','battle_overworld'],names:{title:'Title',battle_forest:'Forest',battle_overworld:'Overworld'},titles:{battle_forest:['F1','F2','F3'],battle_overworld:['O1','O2','O3']},floor:1,level:()=>heat,vol:noop,
+ const MUS={songs:['title','battle_forest','battle_overworld','elite_forest'],names:{title:'Title',battle_forest:'Forest',battle_overworld:'Overworld',elite_forest:'七つの根'},titles:{battle_forest:['F1','F2','F3'],battle_overworld:['O1','O2','O3']},floor:1,level:()=>heat,vol:noop,
  heat:n=>heat=n,pace:n=>pace=n,cur:null,stop(){this.cur=null},play(k){if(!this.on)return this.stop();this.cur=k;played.push([k,this.floor]);this.heard(k)}};
  const RAREBGM={info:{rare_exile:{name:'Exile'}},current:null,setVol:noop,stop(){epoch++;this.current=null},start(k){let token=++epoch;return new Promise(ok=>pending.push(()=>{if(token!==epoch||!MUS.on)return ok(false);MUS.stop();this.current=k;this.heard(k);ok(true)}))}};
  const SFX={names:[],vol:noop,play:noop};
@@ -56,3 +56,9 @@ for(const muted of [false,true]){
 const b=boot({dev:true,full:false});b.get('se').onclick();assert(!b.get('modal').innerHTML.includes('value="battle_overworld"'));
 const full=boot({dev:true,full:true});full.get('se').onclick();assert(full.get('modal').innerHTML.includes('value="battle_overworld"'));
 console.log('PASS actual BGM preview UI: pending and active rare cancellation, mute restoration, heat/floor/pace reset, settings preview nonpersistent, learned floor only, DEV spoiler toggle.');
+
+// Existing clears unlock all actually reached layers without inventing future course progress.
+const migrated=boot({progress:{w_forest:1},seen:{el_forest_boar:1},snd:{bgm_battle_forest:1}});dexAudio(migrated);
+let migratedHtml=migrated.get('screen').innerHTML;assert(migratedHtml.includes('data-s="battle_forest" data-f="3"'));assert(migratedHtml.includes('data-s="elite_forest"'));assert(!migratedHtml.includes('data-s="battle_overworld"'));
+const partial=boot({progress:{boss_forest_2:1},snd:{}});dexAudio(partial);migratedHtml=partial.get('screen').innerHTML;assert(migratedHtml.includes('data-s="battle_forest" data-f="2"'));assert(!migratedHtml.includes('data-s="battle_forest" data-f="3"'));assert(!migratedHtml.includes('data-s="elite_forest"'));
+console.log('PASS progress-backed music-layer migration without spoilers or guessed elite unlocks');
