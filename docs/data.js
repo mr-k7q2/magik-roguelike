@@ -1625,6 +1625,15 @@ if(courseFinalLayer('overworld')===4)medal('boss_overworld_4','外界 第4層の
 // Append only: saved numbered perks must retain their historical indices.
 medal('combo500','超越','500 HIT以上に到達した戦闘',[1,3,10],'combat','b_star','crit');
 medal('combo1000','神域','1000 HIT以上に到達した戦闘',[1,3,10],'combat','evo_84','crit');
+// Record milestones use the best value, never repeated additive awards. Damage received itself earns no reward.
+for(const c of CHARS.filter(c=>c.id!=='ion'))medal('charrecord_'+(c.id||'hero'),c.name+'の武勇',c.name+'で敵を累計撃破',[30,150,500],'character',heroImg(c.id),'hp',1);
+medal('charrecord_ion_young','幼少期のイオンの武勇','幼少期のイオンで敵を累計撃破',[30,150,500],'character',heroImg('ion','','normal'),'hp',1);
+medal('record_streak','無傷の進撃','被ダメージなしの連続撃破記録',[10,50,150],'combat','ic_trophy','hp',1);
+medal('record_hit','渾身の一撃','武器の一撃の実ダメージ記録',[100,1000,5000],'weapons','b_star','atk',.01);
+medal('record_combo_dps','怒涛の連撃','コンボ中の最高平均DPS',[100,1000,5000],'combat','b_star','crit',.01);
+const recordUnits={record_streak:'体',record_hit:'ダメージ',record_combo_dps:'DPS'};
+for(const a of ACH)if(a.k.startsWith('charrecord_'))a.unit='体';else if(recordUnits[a.k])a.unit=recordUnits[a.k];
+
 for(const b of specialFinalBosses('overworld'))if(b.diary)EN_FLAVOR[b.img]=b.diary;
 // Stage catalog: discovery is awarded only by a real arena warning/spawn.
 // Keep stable IDs; difficulty details can be updated without changing saves.

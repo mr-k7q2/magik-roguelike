@@ -1087,3 +1087,26 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 @keyframes hex-fog-sweep{from{transform:translate(3%,24%) scale(1.4);opacity:.2}45%{opacity:1}to{transform:translate(-8%,0) scale(1.11);opacity:.9}}
 @keyframes hex-curse-reveal{from{opacity:0;visibility:hidden;transform:translateY(9px)}to{opacity:1;visibility:visible;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.hex-fog,.hex-curse-content{animation:none}}
+
+/* 図鑑・戦績: 端末幅に収まる短いサマリーと、ページ分けした武器一覧 */
+.character-records{display:grid;gap:.5rem;padding:.4rem 0 1rem}
+.record-hero{display:flex;align-items:center;gap:.65rem;padding:.4rem .6rem;background:#ddc8ac66;border:1px solid #b89b7b;border-radius:14px}
+.record-hero img{width:64px;height:64px;object-fit:contain;flex:none}
+.record-hero h2{font-size:1.05rem;margin:0 0 .15rem;overflow-wrap:anywhere}
+.record-hero small,.record-hint{font-size:.76rem;color:#795941;line-height:1.45}
+.record-grid,.record-best{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.record-cell,.record-best>div{border:1px solid #c9a783;border-radius:12px;background:linear-gradient(150deg,#f6ead7,#e8d1b5);padding:.45rem .55rem;min-width:0}
+.record-cell small,.record-best small{display:block;font-size:.73rem;color:#76543d;line-height:1.3}
+.record-cell strong,.record-best strong{display:block;font-size:clamp(1rem,4vw,1.4rem);line-height:1.25;color:#422719;overflow-wrap:anywhere}
+.record-cell strong span{font-size:.67rem;margin-left:.18rem;color:#86604a;white-space:nowrap}
+.record-best span{display:block;font-size:.73rem;overflow-wrap:anywhere}
+.record-weapons{display:grid;gap:.35rem;margin:.5rem 0}
+.record-weapon{display:flex;gap:.45rem;align-items:center;padding:.35rem .45rem;border-radius:10px;background:#dfc6a788;min-width:0}
+.record-weapon img{width:38px;height:38px;flex:none;object-fit:contain}
+.record-weapon>div{min-width:0;overflow-wrap:anywhere}
+.record-weapon b{display:block;font-size:.85rem;line-height:1.35}
+.record-weapon small{font-size:.71rem;line-height:1.35;color:#76543d}
+.record-page-buttons{display:flex;align-items:center;justify-content:space-between;gap:.3rem}
+.record-rules p{line-height:1.5;font-size:.86rem}
+
+.record-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem}.record-actions>.btn{min-width:0;min-height:44px;padding:7px 10px;font-size:.84rem}
