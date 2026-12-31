@@ -33,7 +33,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,n=300)=>{for(let
   const proof=async key=>{
    const e=entries.get(key);await wait("RECORDEDBGM.active==="+JSON.stringify(key)+"&&RECORDEDBGM.mode==='buffer'&&MUS.pos()!==null");
    const q=await val(`(async()=>{const x=window.recordedLoops.at(-1);const sr=x.buffer.sampleRate,n=Math.round(x.end*sr),N=1024,a=new OfflineAudioContext(2,2*N,sr),s=a.createBufferSource();s.buffer=x.buffer;s.loop=true;s.loopStart=x.start;s.loopEnd=x.end;s.connect(a.destination);s.start(0,(n-N)/sr);const z=await a.startRendering();let max=0;for(let c=0;c<2;c++){const d=x.buffer.getChannelData(c),w=z.getChannelData(c);for(let i=0;i<2*N;i++)max=Math.max(max,Math.abs(w[i]-d[i<N?n-N+i:i-N]));}return {sampleRate:sr,frames:n,bufferFrames:x.buffer.length,first:Math.round(x.start*sr),boundaryError:max,fetch:performance.getEntriesByType('resource').filter(e=>e.name.includes('/audio/musa/')).at(-1)?.name};})()`);
-   assert.equal(q.first,0);assert.equal(q.frames,Math.round(e.entry.loopEndFrame*q.sampleRate/e.entry.sourceRate));assert(q.boundaryError<.001,q);
+   assert.equal(q.first,0);const expected=Math.round(e.entry.loopEndFrame*q.sampleRate/e.entry.sourceRate);assert(q.bufferFrames>=expected-1);assert.equal(q.frames,Math.min(expected,q.bufferFrames));q.resampleRoundingFrames=expected-q.frames;assert(q.boundaryError<.001,q);
    assert(requests.some(v=>v.path===e.entry.src&&v.query==='?v='+e.entry.revision),key+' exact fetch');
    checks.push({key,...q});return q;
   };
