@@ -1110,3 +1110,9 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .record-rules p{line-height:1.5;font-size:.86rem}
 
 .record-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem}.record-actions>.btn{min-width:0;min-height:44px;padding:7px 10px;font-size:.84rem}
+
+/* Three weapon maxima, compact in portrait. */
+.record-best{grid-template-columns:repeat(3,minmax(0,1fr))}
+.record-best>div{padding:.35rem .4rem}
+.record-cell{padding:.35rem .5rem}
+.record-hero img{width:54px;height:54px}

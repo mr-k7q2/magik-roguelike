@@ -72,12 +72,14 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  assert.equal(b.UI.meta.c.charrecord_hero,3);
  assert.equal(b.UI.meta.c.record_hit,250);assert.equal(b.UI.meta.c.record_combo_dps,Math.floor(150/1.1));
  assert.equal(saveRun(b).characterRecordStreak,1);
+ assert.equal(rec.completedRuns,0);assert.equal(rec.maxRunDamage,0);
+ assert.equal(saveRun(b).characterRunRecord.damage,400);assert.equal(saveRun(b).characterRunRecord.kills,3);
  b=boot(false,b.mem);assert.deepEqual(clone(C.characterRecord(b.UI.meta,'hero')),clone(rec));
  // Actual tab and detail UI on normal save data, undiscovered character names never shown.
  b.UI.dex(b.UI.dexTabs().length+3);
- assert.match(b.screen(),/累計撃破/);assert.match(b.screen(),/最高コンボDPS/);assert.match(b.screen(),/最高一撃/);
+ assert.match(b.screen(),/累計撃破/);assert.match(b.screen(),/最高コンボDPS/);assert.match(b.screen(),/最高一撃/);assert.match(b.screen(),/1ランの最高総ダメージ/);
  assert(!b.screen().includes('value="ion"'));assert(!b.screen().includes('value="curse"'));
- assert.match(b.screen(),/リタ/);b.click('recordWeapons');assert.match(b.modal(),/最高一撃/);assert.match(b.modal(),/1戦の最高合計/);assert.match(b.modal(),/250/);b.click('mClose');b.click('recordHow');assert.match(b.modal(),/1秒以上/);b.click('mClose');b.change('recordChar','yuki');assert.match(b.screen(),/このキャラクターの記録はこれから/);
+ assert.match(b.screen(),/リタ/);b.click('recordWeapons');assert.match(b.modal(),/最高一撃/);assert.match(b.modal(),/1戦の最高合計/);assert.match(b.modal(),/1ランの最高合計/);b.change('recordSort','run');assert.match(b.modal(),/value="run" selected/);assert.match(b.modal(),/250/);b.click('mClose');b.click('recordHow');assert.match(b.modal(),/1秒以上/);b.click('mClose');b.change('recordChar','yuki');assert.match(b.screen(),/このキャラクターの記録はこれから/);
  // Exact snapshot across failed writes and retries. Real outcomes in existing test harness must count once.
  const orig=clone(rec),getMeta=b=>JSON.parse(b.mem.get('mahoudama.meta'));
  for(const point of ['marker','run','cleanup']){
@@ -93,7 +95,7 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
    if(point==='marker'){assert.equal(C.characterRecord(getMeta(b),'hero').battles,0);b.click('outcomeSaveRetry');assert.equal(C.characterRecord(b.UI.meta,'hero').battles,1);}
    else {assert(getMeta(b).battleOutcome);b=boot(false,b.mem);assert.match(b.screen(),/戦闘結果の保存/);}
    failAt=()=>false;failWrites=false;b.click('outcomeSaveRetry');
-   assert.equal(C.characterRecord(getMeta(b),'hero').battles,1);assert.equal(C.characterRecord(getMeta(b),'hero').kills,1);
+   assert.equal(C.characterRecord(getMeta(b),'hero').battles,1);assert.equal(C.characterRecord(getMeta(b),'hero').kills,1);assert.equal(C.characterRecord(getMeta(b),'hero').completedRuns,1);assert(C.characterRecord(getMeta(b),'hero').maxRunDamage>0);
    assert.equal(b.mem.get('mahoudama.slot2.meta'),old2);assert.equal(b.mem.get('mahoudama.dev.meta'),oldDev);
    b=boot(false,b.mem);assert.equal(C.characterRecord(b.UI.meta,'hero').battles,1);assert.equal(C.characterRecord(b.UI.meta,'hero').kills,1);
  }
@@ -109,6 +111,21 @@ const withoutRewind=r=>{const s=clone(r);delete s.rewindCheckpoint;delete s.rewi
  young.ionMode='power';assert.deepEqual(C.recordCharacterBattle(h,young,sample),[]);assert.equal(C.characterRecord(h,'ion').kills,40);
  assert.deepEqual(C.recordCharacterBattle(h,young,{...sample,lab:true}),[]);assert.deepEqual(C.recordCharacterBattle(h,young,{...sample,forcedWin:true}),[]);assert.deepEqual(C.recordCharacterBattle(h,young,{...sample,forcedRecord:true}),[]);
  assert.equal(C.characterRecord(h,'ion').kills,40);
+ // New runs sum all resolved fights across a serialized reload, but
+ // finalization is once-only and a different weapon can win each metric.
+ const rm={c:{}},run=C.newRun('forest',2),g=C.ballStat(C.mk('fire',3));
+ const first={...sample,weaponStats:{[f.key]:{...f,max:300,damage:400},[g.key]:{...g,max:500,damage:500}}};
+ C.recordCharacterBattle(rm,run,first);
+ assert.equal(C.characterRecord(rm,'hero').completedRuns,0);
+ const loaded=clone(run),loss={...sample,win:false,record:{...sample.record,kills:2},weaponStats:{[f.key]:{...f,max:250,damage:350}}};
+ C.recordCharacterBattle(rm,loaded,loss);
+ assert(C.finalizeCharacterRun(rm,loaded));assert(!C.finalizeCharacterRun(rm,loaded));
+ let re=C.characterRecord(rm,'hero');assert.equal(re.completedRuns,1);assert.equal(re.maxRunKills,42);assert.equal(re.maxRunDamage,1250);assert.equal(re.weapons[f.key].run,750);assert.equal(re.weapons[g.key].run,500);assert.equal(re.weapons[f.key].battle,400);
+ const next=C.newRun('forest',3);C.recordCharacterBattle(rm,next,first);assert(C.finalizeCharacterRun(rm,next));
+ re=C.characterRecord(rm,'hero');assert.equal(re.completedRuns,2);assert.equal(re.maxRunDamage,1250);assert.equal(re.weapons[f.key].run,750);
+ const legacy=C.newRun('forest',4);delete legacy.characterRunRecord;C.recordCharacterBattle(rm,legacy,first);assert(!C.finalizeCharacterRun(rm,legacy));
+ const forced=C.newRun('forest',5);C.recordCharacterBattle(rm,forced,first);C.recordCharacterBattle(rm,forced,{...first,forcedWin:true});C.recordCharacterBattle(rm,forced,loss);assert(!C.finalizeCharacterRun(rm,forced));
+ assert.equal(C.characterRecord(rm,'hero').completedRuns,2);
  assert(!C.achievementVisible({c:{}},D.ACH.find(q=>q.k==='charrecord_ion_young')));
  console.log('PASS live combat kills, overkill, shield, damage, streak, exact combo DPS, completed outcome, per-character dex, record-only achievement maxima, save fault/reload/idempotence and slot/dev separation');
 })().catch(e=>{failWrites=false;failAt=()=>false;console.error(e);process.exitCode=1;});

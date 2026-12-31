@@ -668,7 +668,7 @@ function restoreRewind(run){
   r.rewindRetry={seed:cp.seed,big:cp.big,bossKey:cp.bossKey,course:r.course,layer:r.layer,node:r.node};r.phase='rewindRetry';return r;
 }
 function newRun(cid, seed, hard = false){
-  return {v: 1, hard, curses: [], hexes: [], course: cid, seed, abyssEnabled:null, riftEligible:null, riftMobEligible:null, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
+  return {v: 1, characterRunRecord:{v:1,battles:0,kills:0,damage:0,weapons:{}}, hard, curses: [], hexes: [], course: cid, seed, abyssEnabled:null, riftEligible:null, riftMobEligible:null, map: makeMap(seed), pos: null, path: [], phase: 'start', layer: 1, past: 0, node: null, reward: null, st: {}, hp: 70, gold: 30, balls: [], stats: {atk:0,hp:0,spd:0,bspd:0,crit:0,small:0,bounce:0,def:0,regen:0,bomb:0}, arts: [], revived: false, kills: 0, fuses: 0, time: 0};
 }
 function rollRar(R, luck, min = 0, boost = 0, max = 3){
   const w = [64, 27 * (1 + luck), .46 * (1 + luck * 1.6 + boost), .153 * (1 + luck * 2 + boost)]; /* 2026-12-26 春さんの決め: ふつうの戦闘の3枚に、エピック以上が1枚でも入るのは約2%・レジェンドは約0.5%（数字は仮） */ for (let i = 0; i < min; i++) w[i] = 0; for (let i = max + 1; i < 4; i++) w[i] = 0; // 下限と上限
@@ -1108,17 +1108,22 @@ const recordObject = v => !!v&&typeof v==='object'&&!Array.isArray(v);
 function characterRecord(meta,key){
  const bank=meta?.characterRecords, r=recordObject(bank)&&Object.hasOwn(bank,key)&&recordObject(bank[key])?bank[key]:{};
  const weapons=recordObject(r.weapons)?r.weapons:{};
- return {battles:positiveRecord(r.battles),wins:positiveRecord(r.wins),kills:positiveRecord(r.kills),taken:positiveRecord(r.taken),noDamage:positiveRecord(r.noDamage),maxCombo:positiveRecord(r.maxCombo),maxComboDamage:positiveRecord(r.maxComboDamage),maxComboDps:positiveRecord(r.maxComboDps),weapons};
+ return {battles:positiveRecord(r.battles),wins:positiveRecord(r.wins),kills:positiveRecord(r.kills),taken:positiveRecord(r.taken),noDamage:positiveRecord(r.noDamage),maxCombo:positiveRecord(r.maxCombo),maxComboDamage:positiveRecord(r.maxComboDamage),maxComboDps:positiveRecord(r.maxComboDps),completedRuns:positiveRecord(r.completedRuns),maxRunKills:positiveRecord(r.maxRunKills),maxRunDamage:positiveRecord(r.maxRunDamage),weapons};
 }
 function recordCharacterBattle(meta,run,report){
  if(!run||!report||report.lab||report.forcedWin||report.forcedRecord||report.record?.v!==1){
    // Never bridge a measured streak across a discarded/unmeasured battle.
-   if(run)delete run.characterRecordStreak;
+   if(run){delete run.characterRecordStreak;delete run.characterRunRecord;}
    return [];
  }
  const key=recordCharacterKey(run);
  if(key!=='ion_young'&&!D.CHARS.some(c=>(c.id||'hero')===key))return [];
  const q=report.record,r=characterRecord(meta,key);
+ // Only runs begun with this version qualify. Legacy runs and any unmeasured
+ // outcome cannot contribute a misleading partial-run maximum.
+ let rr=run.characterRunRecord;
+ if(rr&&(rr.v!==1||rr.finalized||rr.key&&rr.key!==key||!recordObject(rr.weapons))){delete run.characterRunRecord;rr=null;}
+ if(rr){rr.key=key;rr.battles++;rr.kills+=Math.floor(positiveRecord(q.kills));}
  if(!recordObject(meta.characterRecords))meta.characterRecords={};
  r.battles++; if(report.win)r.wins++;
  r.kills+=Math.floor(positiveRecord(q.kills));
@@ -1133,7 +1138,8 @@ function recordCharacterBattle(meta,run,report){
    const k=w.key,old=Object.hasOwn(r.weapons,k)&&recordObject(r.weapons[k])?r.weapons[k]:{};
    const max=Math.max(positiveRecord(old.max),positiveRecord(w.max));
    const battle=Math.max(positiveRecord(old.battle),positiveRecord(w.damage));
-   r.weapons[k]={name:w.name,img:typeof w.img==='string'&&/^[a-z0-9_]+$/i.test(w.img)?w.img:'ic_bomb',max,battle};
+   r.weapons[k]={name:w.name,img:typeof w.img==='string'&&/^[a-z0-9_]+$/i.test(w.img)?w.img:'ic_bomb',max,battle,run:positiveRecord(old.run)};
+   if(rr){rr.damage+=w.damage;rr.weapons[k]=positiveRecord(rr.weapons[k])+w.damage;}
    bestHit=Math.max(bestHit,positiveRecord(w.max));
  }
  meta.characterRecords[key]=r;
@@ -1145,6 +1151,16 @@ function recordCharacterBattle(meta,run,report){
  maximum('record_streak',positiveRecord(q.streakPeak));maximum('record_hit',bestHit);maximum('record_combo_dps',positiveRecord(q.comboDps));
  return ach;
 }
+// Call only at a genuinely resolved course victory or defeat, inside the
+// same journal as the final battle and run removal. No partial runs counted.
+function finalizeCharacterRun(meta,run){
+ const rr=run?.characterRunRecord,key=recordCharacterKey(run);
+ if(rr?.v!==1||rr.finalized||rr.key!==key||!positiveRecord(rr.battles)||!recordObject(rr.weapons))return false;
+ const r=characterRecord(meta,key);
+ r.completedRuns++;r.maxRunKills=Math.max(r.maxRunKills,positiveRecord(rr.kills));r.maxRunDamage=Math.max(r.maxRunDamage,positiveRecord(rr.damage));
+ for(const [k,n] of Object.entries(rr.weapons)){if(Object.hasOwn(r.weapons,k)&&recordObject(r.weapons[k]))r.weapons[k].run=Math.max(positiveRecord(r.weapons[k].run),positiveRecord(n));}
+ meta.characterRecords[key]=r;rr.finalized=true;return true;
+}
 function mergeFightStats(run, report) {
   if (!run.weaponStats) { run.weaponStats = {}; run.statsPartial = !!(run.kills || run.time); }
   for (const r of Object.values(report.weaponStats || {})) {
@@ -1155,6 +1171,6 @@ function mergeFightStats(run, report) {
   f.battles++; for (const k of ['taken','bombs','dodges']) f[k] += Math.max(0, report[k] || 0);
   return applyOrbGrowth(run,report);
 }
-const API = {BOSS_LEGEND_RATE,rollBossRar,contractHexOffer,eventHexOffer,acceptEventHex,bossHexChoices,chooseBossHex,fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftEligible, riftMobEligible, riftMobPool, riftSwarmPlan, riftEncounter, riftEnemy, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, characterRecord, recordCharacterKey, recordCharacterBattle, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fusionPreview, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
+const API = {BOSS_LEGEND_RATE,rollBossRar,contractHexOffer,eventHexOffer,acceptEventHex,bossHexChoices,chooseBossHex,fusionParts,AUTO_GROWTH_CAP,growthNeed,growthXP,growthLabel,recordSupport,applyOrbGrowth,rewardMaterialCards,materialRewardLegal,materialRewardPlan,materialProgress,unlockedArtifactIds,artifactUnlocked,fusionCount,evoIds,PRE_ITEMS,pendingItems,preItemPlan,prepareItemBeforeBattle,takePreItems,shopBlockReason,omenVictory,workshopKnown,activeOmens,omenHas,omenChosen,omenLimitFor,omenLimit,ionPower,normalizeIonBalls,minOrbLevel,acquireOrbLevel,formBase,formRank,formLabel,formRankDesc,formDexKey,sameForm,formMerge,curseHas,curseBad,curseWinCost,curseEliteGold,upgradeOmenRewards,achievementVisible,bossPast,bossPastUnlocked,recordBossPast,rewindEligible,rewindCheckpoint,rewindLoss,restoreRewind,levelCap,HARD_MAXLV,rangeScale,rangeLabel,initBagGift,bagGiftCards,chooseBagGift,eliteArtCards,ascEffectiveIds,ascPts,ascOpen,ascGoal,ascSelection,recordAscClear,hasAsc,ascMap,prepareAscRun,ascRestAmount,ascRewardCount,rewardElite,unlockedOmens,rewardUnlocks,omenRequirement,omenDeal,chooseOmen,initialBallCount,initialBallChoices,chooseInitialBall,storyKind,finishStory,normalizeMeta,togglePerk,toggleAsc,ascIds,ascFactors,configureRun,migrateRun,unlockedBallIds,availableBalls,CHAR_LOCKS,charUnlocked,achievementBattle,achievementClear,hexes,hasHex,hexPool,normalizeHexes,shopPrice,hexRewardGold,fusionHexCost,pendingDrinks, canPreDrink, preDrinkPlan, drinkBeforeBattle, takePreDrinks, jackpotMatch,jackpotOf,jackpotKey,normalBallName,normalBallDesc,inRoom, workshopSlots, workshopColors, workshopPreview, workshopApply, prismRank, riftTrial, riftEligible, riftMobEligible, riftMobPool, riftSwarmPlan, riftEncounter, riftEnemy, riftDescription, prismDescription, riftPower, riftAccept, riftComplete, abyssUnlocked, abyssEncounter, abyssPair, abyssDescription, abyssAccepted, abyssAccept, abyssBack, abyssSkip, abyssComplete, altarMaxCost, altarApply,statSource, ballStat, bombStat, otherStat, recordDamage, mergeFightStats, characterRecord, recordCharacterKey, recordCharacterBattle, finalizeCharacterRun, whyNot, colDesc, itemMax, isPot, itemImg, itemPick, dexKey, potCol, known, itemName, itemDesc, itemCol, identify, mix, ultName, ultKey, MAXLV, SLOTS, MAXEL, MULT, slots, els, ballDots, evoSet, fusedEls, ROWS, COLS, rng, hash, pick, clamp, course, finalLayer, makeMap, upgradeMap, totalRooms, node, choices, opened, hardOpen, tier, permanent, count, derive, mk, ballImg, ballName, ballDesc, ballCol, spec, evoOf, canMat, canFuse, fused, fusionPreview, fuse, newRun, rollRar, cards, artCard, cardInfo, apply, price, heal, enter, leave, nextLayer};
 if (typeof module !== 'undefined') module.exports = API; else root.C = API;
 })(typeof window !== 'undefined' ? window : globalThis);

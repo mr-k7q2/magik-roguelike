@@ -32,10 +32,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,n=300)=>{for(let
   await cmd('Emulation.setDeviceMetricsOverride',{width:393,height:873,deviceScaleFactor:1,mobile:true});
   await go('?debug');
   // This browser has an isolated temporary profile. Test-only fixture data, no real save touched.
-  await val(`(()=>{const m={c:{charrecord_hero:60,record_hit:5000,record_streak:50,record_combo_dps:1000},perks:[],tut:true,characterRecords:{hero:{battles:7,wins:6,kills:60,taken:99,noDamage:50,maxCombo:320,maxComboDamage:7800,maxComboDps:1200.5,weapons:{}}}};
-    const a=__g.C.ballStat(__g.C.mk('ice',2));m.characterRecords.hero.weapons[a.key]={name:a.name,img:a.img,max:5000,battle:9876};
-    for(let i=0;i<21;i++){const a=__g.C.ballStat(__g.C.mk(__g.D.ELS[i],1));m.characterRecords.hero.weapons[a.key]={name:a.name,img:a.img,max:2000-i,battle:3000+i};}
-    const top=__g.C.ballStat(__g.C.mk('fire',2));m.characterRecords.hero.weapons[top.key]={name:top.name,img:top.img,max:5000,battle:9876};
+  await val(`(()=>{const m={c:{charrecord_hero:60,record_hit:5000,record_streak:50,record_combo_dps:1000},perks:[],tut:true,characterRecords:{hero:{battles:7,wins:6,kills:60,taken:99,noDamage:50,maxCombo:320,maxComboDamage:7800,maxComboDps:1200.5,completedRuns:3,maxRunKills:51,maxRunDamage:54321,weapons:{}}}};
+    const a=__g.C.ballStat(__g.C.mk('ice',2));m.characterRecords.hero.weapons[a.key]={name:a.name,img:a.img,max:5000,battle:9876,run:25432};
+    for(let i=0;i<21;i++){const a=__g.C.ballStat(__g.C.mk(__g.D.ELS[i],1));m.characterRecords.hero.weapons[a.key]={name:a.name,img:a.img,max:2000-i,battle:3000+i,run:10000+i};}
+    const top=__g.C.ballStat(__g.C.mk('fire',2));m.characterRecords.hero.weapons[top.key]={name:top.name,img:top.img,max:5000,battle:9876,run:25432};
     localStorage.setItem('mahoudama.meta',JSON.stringify(m));localStorage.setItem('mahoudama.set',JSON.stringify({sound:false,music:false,soft:true}));})()`);
   await go('?debug');
   async function capture(name){const png=(await cmd('Page.captureScreenshot',{format:'png'})).data;fs.writeFileSync(path.join(path.dirname(out),name+'.png'),Buffer.from(png,'base64'));}
@@ -48,7 +48,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,n=300)=>{for(let
     await cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:true});
     const summary=await val(`(()=>{const e=document.querySelector('.character-records'),s=document.querySelector('#screen');return {text:e.innerText,width:e.getBoundingClientRect().width,scroll:e.scrollWidth,screenWidth:s.clientWidth,screenScroll:s.scrollWidth,chars:[...document.querySelector('#recordChar').options].map(o=>o.value)}})()`);
     assert(summary.width<=w&&summary.scroll<=summary.width+2&&summary.screenScroll<=summary.screenWidth+2,summary);
-    assert(summary.text.includes('累計撃破')&&summary.text.includes('1,200')&&summary.text.includes('5,000'),summary.text);
+    assert(summary.text.includes('累計撃破')&&summary.text.includes('1,200')&&summary.text.includes('5,000')&&summary.text.includes('54,321')&&summary.text.includes('25,432')&&summary.text.includes('1ランの最高撃破'),summary.text);
     assert(!summary.chars.includes('ion')&&!summary.chars.includes('curse'));await capture('character-record-'+w);
     await val('document.querySelector("#recordWeapons").click()');await wait('!!document.querySelector(".record-weapons")');
     assert.equal(await val('document.querySelectorAll(".record-weapon").length'),10);
@@ -58,6 +58,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),until=async(fn,n=300)=>{for(let
     await val('document.querySelector("#recordNext").click()');assert((await val('document.querySelector(".record-page-buttons").innerText')).includes('3 / 3'));
     assert.equal(await val('document.querySelector("#recordNext").disabled'),true);
     await val('(()=>{const e=document.querySelector("#recordSort");e.value="battle";e.dispatchEvent(new Event("change"));})()');assert((await val('document.querySelector(".record-page-buttons").innerText')).includes('1 / 3'));
+    await val('(()=>{const e=document.querySelector("#recordSort");e.value="run";e.dispatchEvent(new Event("change"));})()');assert((await val('document.querySelector(".record-weapon").innerText')).includes('25,432'));await capture('character-run-weapons-'+w);
     await val('document.querySelector("#mClose").click()');
     await val('document.querySelector("#recordHow").click()');assert((await val('document.querySelector(".record-rules").innerText')).includes('1秒以上'));await val('document.querySelector("#mClose").click()');
     await val('(()=>{const e=document.querySelector("#recordChar");e.value="yuki";e.dispatchEvent(new Event("change"));})()');assert((await val('document.querySelector(".character-records").innerText')).includes('記録はこれから'));
