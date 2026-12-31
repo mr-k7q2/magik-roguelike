@@ -796,7 +796,8 @@
   const TITLES = {battle_forest: ['木漏れ日の悪戯', '梢の追走', '森が牙をむく'], battle_cave: ['雫の下で眠るもの', '地底の心臓', '暗闇の鼓動'], battle_desert: ['砂に消える足跡', '砂嵐の踊り', '陽炎の王冠'], battle_glacier: ['氷晶の子守歌', '凍る風を裂いて', '白い嵐の舞踏'], battle_volcano: ['灰の予兆', '熾火の行進', '世界が燃える日'], battle_space: ['星屑の呼吸', '無重力の庭', '星がほどける瞬間'], battle_mirror: ['もう一人の影', '逆さまの舞踏会', '割れた無限回廊'],battle_overworld:['境界の発芽','骨は森を夢見る','あらゆるものの臨界']};
   const BASE_NAMES=Object.fromEntries(Object.entries(SONG).map(([k,s])=>[k,s.name]));
   const R=()=>window.RECORDEDBGM;
-  let recordedRequest=null, transportGeneration=0, musicOn=true;
+  let recordedRequest=null, transportGeneration=0, musicOn=true, transport={phase:'idle'};
+  const notifyTransport=(phase,id=null,floor=null,key=null)=>{transport={phase,id,floor,key};MUS.onTransport?.(transport);};
   // All routing passes through one transport. Synth is heard while a master decodes;
   // when the actual recorded source is running it replaces, rather than layers over, it.
   const clampFloor=n=>Math.max(1,Math.min(3,Math.floor(+n||1)));
@@ -817,7 +818,7 @@
   function stop(now=false){
     transportGeneration++;recordedRequest=null;
     // Mute is immediate. Scene changes retain the old synth's original fade.
-    R()?.stop?.(now||!musicOn);stopSynth(now||!musicOn);
+    R()?.stop?.(now||!musicOn);stopSynth(now||!musicOn);notifyTransport('idle');
   }
   function play(id,{floor=MUS.floor,fallbackId=legacy(id,floor)}={}){
     if(!musicOn){stop(true);return;}
@@ -826,24 +827,25 @@
     if(r?.resolve(id,floor)){
       if(recordedRequest?.key===key&&(r.active===key||r.pending===key))return;
       const token=++transportGeneration;
-      recordedRequest={key,token,id,floor,fallbackId};
+      recordedRequest={key,token,id,floor,fallbackId};notifyTransport('loading',id,floor,key);
       // Do not let a synth from a different scene survive while loading a recording.
       // If the loader succeeds the ready callback fades this temporary fallback.
       fallback(fallbackId,floor);
       const valid=()=>recordedRequest?.token===token&&token===transportGeneration&&musicOn&&r.enabled;
       const accepted=r.play(id,floor,{
-        onReady:()=>{if(!valid())return;stopSynth(true);MUS.cur=id;MUS.heard?.(id,floor);},
-        onFail:()=>{if(!valid())return;recordedRequest=null;fallback(fallbackId,floor);}
+        onReady:()=>{if(!valid())return;stopSynth(true);MUS.cur=id;MUS.heard?.(id,floor);notifyTransport('recorded',id,floor,key);},
+        onFail:()=>{if(!valid())return;recordedRequest=null;fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}
       });
-      if(!accepted&&valid()){recordedRequest=null;fallback(fallbackId,floor);}
+      if(!accepted&&valid()){recordedRequest=null;fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}
       return;
     }
-    transportGeneration++;recordedRequest=null;r?.stop?.(false);fallback(fallbackId,floor);
+    transportGeneration++;recordedRequest=null;r?.stop?.(false);fallback(fallbackId,floor);notifyTransport('legacy',id,floor);
   }
   const availableKeys=()=>R()?.enabled?R().keys():[];
   function names(){
     const out={...BASE_NAMES};
-    for(const k of availableKeys())if(k.startsWith('elite_'))out[k]=R().entry(k).name;
+    const eliteTitles={forest:'七つの根',cave:'地底の五歩',desert:'蛇の舞',glacier:'氷の亀裂',volcano:'揺らぐ炉',space:'壊れた軌道',mirror:'五重の鏡像',overworld:'交錯する世界'};
+    for(const k of availableKeys())if(k.startsWith('elite_'))out[k]=(eliteTitles[k.slice(6)]||'強敵の調べ')+'（'+({forest:'森',cave:'洞窟',desert:'砂漠',glacier:'氷河',volcano:'火山',space:'宇宙',mirror:'鏡',overworld:'オーバーワールド'}[k.slice(6)]||'')+'）';
     return out;
   }
   function titles(){
@@ -851,15 +853,15 @@
     for(const k of availableKeys()){
       const [id,layer]=k.split('@');if(!layer)continue;
       if(!out[id]||out[id]===TITLES[id])out[id]=[...(TITLES[id]||[])];
-      out[id][+layer-1]=R().entry(k).name;
+      out[id][+layer-1]=TITLES[id]?.[+layer-1]||'世界の終着点';
     }
     return out;
   }
   const MUS = {clearMarks:CLEAR_MARKS,owPCM,owSampleRate:OW_SR,owSection,owBpm:OW_BPM,owGain:OW_GAIN,owMeter:OW_METERS,form: false, floor: 1,
-    get titles(){return titles();},get songs(){return Object.keys(names());},get names(){return names();},
+    get transport(){return {...transport};},get titles(){return titles();},get songs(){return Object.keys(names());},get names(){return names();},
     ORCH: () => ORCH, formAt: bar => formAt(bar), pace: v => { rateT = Math.max(.8, Math.min(1.3, +v || 1)); },
     get on(){return musicOn;},set on(v){musicOn=!!v;if(!musicOn)stop(true);},cur:null,
-    setRecorded(v){const r=R();if(!r)return;const before=r.enabled;r.enabled=!!v;if(before&&!r.enabled){const old=recordedRequest;transportGeneration++;recordedRequest=null;if(old&&musicOn)fallback(old.fallbackId,old.floor);}},get recordedEnabled(){return !!R()?.enabled;},
+    setRecorded(v){const r=R();if(!r)return;const before=r.enabled;r.enabled=!!v;if(before&&!r.enabled){const old=recordedRequest;transportGeneration++;recordedRequest=null;if(old&&musicOn){fallback(old.fallbackId,old.floor);notifyTransport('legacy',old.fallbackId,old.floor);}}},get recordedEnabled(){return !!R()?.enabled;},
     playBattle(course,layer,node){const route=R()?.route(course,layer,node)||oldRoute(course,layer,node);MUS.floor=route.floor;play(route.id,{floor:route.floor,fallbackId:route.fallback});},
     play,stop:()=>stop(false),pause:()=>R()?.pause(),resume:()=>R()?.resume(),
     render, trace, heat(n){ heat = lv(n); }, level: () => heat,

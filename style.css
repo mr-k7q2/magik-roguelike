@@ -1116,3 +1116,148 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .record-best>div{padding:.35rem .4rem}
 .record-cell{padding:.35rem .5rem}
 .record-hero img{width:54px;height:54px}
+
+/* Character weapon affinities: independent popup, compact two-line preview, no nested buttons. */
+.char-affinity-wrap{display:flex;flex-direction:column;min-width:0;gap:5px}
+.char-affinity-wrap>.chr{flex:1;width:100%}
+.char-affinity-wrap>.detail-slot,.ion-card-wrap>.detail-slot{margin:0 3px 4px;align-self:stretch}
+.char-affinity-wrap>.detail-slot .detail-trigger,.ion-card-wrap>.detail-slot .detail-trigger{width:100%;min-height:32px}
+.char-affinity-summary{display:grid;grid-template-columns:1fr;gap:1px;line-height:1.25;font-size:11px;font-weight:700}
+.char-affinity-summary span:first-child,.affinity-good{color:#38622c}
+.char-affinity-summary span:last-child,.affinity-poor{color:#a0403b}
+.affinity-detail{text-align:left;padding:7px 0;line-height:1.4}
+.affinity-detail small{display:block;font-size:12px;line-height:1.45;margin-top:7px}
+.affinity-row{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;border-bottom:1px solid #c8aa83;padding:5px 0;font-size:12px}
+.affinity-row>span{display:flex;flex-wrap:wrap;gap:4px 7px}
+.affinity-chip{display:inline-flex;gap:2px;align-items:center;white-space:nowrap;min-width:0}
+.affinity-chip img{width:23px;height:23px;object-fit:contain}
+.orb-affinity-badge{display:block;font-size:11px;font-weight:800;line-height:1.2;margin-top:2px}
+/* Keep the preview's fixed 96px height even with the additional affinity line. */
+.fusion-preview:has(.orb-affinity-badge) .fusion-preview-art{height:29px;min-height:29px;flex:none}
+.fusion-preview:has(.orb-affinity-badge) .fusion-preview-art img{height:28px;width:28px}
+.fusion-mix .fusion-preview:has(.orb-affinity-badge)>b{flex:none;max-height:24px;line-height:12px}
+.fusion-preview:has(.orb-affinity-badge)>small{flex:none;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:12px;font-size:10px}
+.fusion-preview .orb-affinity-badge{margin-top:2px}
+.fusion-preview .orb-affinity-badge.affinity-good{color:#38622c}
+.fusion-preview .orb-affinity-badge.affinity-poor{color:#a0403b}
+
+/* Detail and selection are sibling buttons. Give detail a 44px hit area INSIDE
+   the same visual face, never a separate row or nested button. */
+.card-wrap,.omen-card-wrap,.char-affinity-wrap,.ion-card-wrap,.ball-wrap,.room-color-wrap,.sound-card-wrap{position:relative}
+.card-wrap:has(>.detail-slot),.omen-card-wrap{gap:0;padding:0;background:none;box-shadow:none}
+.card-wrap:has(>.detail-slot)>.card,.omen-card-wrap>.omen-card{padding-right:60px}
+:is(.card-wrap,.omen-card-wrap,.sound-card-wrap)>.detail-slot{position:absolute;right:9px;top:50%;transform:translateY(-50%);padding:0;margin:0;width:44px;height:44px;min-height:44px;z-index:2}
+:is(.card-wrap,.omen-card-wrap,.sound-card-wrap,.char-affinity-wrap,.ion-card-wrap,.ball-wrap,.room-color-wrap)>.detail-slot>.detail-trigger{width:44px;min-width:44px;height:44px;min-height:44px;padding:3px;line-height:1.15;white-space:nowrap;font-size:12px;background-color:#f4e5cd;border:1px solid #b09273;border-radius:10px;box-shadow:var(--clay-panel)}
+.omen-cards{gap:9px}
+.omen-card-wrap>.omen-card{min-height:76px}
+.card-wrap:has(>.detail-slot)>.card .frame{width:clamp(60px,19vw,86px)}
+.sound-card-wrap>.sn{width:100%}
+.sound-card-wrap:has(>.detail-slot)>.sn{padding-right:60px}
+/* Portraits: keep top icon badges and all text intact; reserve the right edge
+   of the portrait only. The Ion mode selector stays below the choice. */
+.char-affinity-wrap,.ion-card-wrap{gap:0}
+:is(.char-affinity-wrap,.ion-card-wrap)>.detail-slot{position:absolute;right:6px;top:47px;z-index:2;align-self:auto;margin:0;width:44px;height:44px;min-height:44px}
+:is(.char-affinity-wrap,.ion-card-wrap)>.chr .pc{align-self:flex-start;margin-left:4px;width:calc(100% - 53px);max-width:calc(100% - 53px);object-fit:contain}
+.ion-card-wrap>.detail-slot{right:4px;top:44px}
+/* Compact 3-column orb inventory. Detail sits within art area; level, selection
+   badges and name stay in their own full-width lines. */
+.ball-wrap{height:106px;display:block;overflow:visible}
+.ball-wrap>.ball{height:100%;border-radius:14px;padding-top:21px}
+.ball-wrap>.ball .bim{height:47px;min-height:47px;width:calc(100% - 44px);align-self:flex-start}
+.ball-wrap>.ball .bim img{max-width:100%;width:32px}
+.ball-wrap>.detail-slot{position:absolute;right:3px;top:22px;width:44px;height:44px;min-height:44px;z-index:2}
+.balls:has(.ball-wrap){grid-auto-rows:106px}
+.balls:has(.ball-wrap)>.ball.none{height:106px;min-height:0}
+/* Color selection and playback lists use a single cohesive row. */
+.room-colors{grid-template-columns:repeat(2,minmax(0,1fr))}
+.room-color-wrap{display:block;padding:0;gap:0;background:none;box-shadow:none}
+.room-color-wrap>.btn{width:100%;min-height:50px;padding:5px 49px 5px 5px;white-space:normal}
+.room-color-wrap>.btn img{width:20px;height:20px}
+.room-color-wrap>.detail-slot{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;z-index:2}
+.room-color-wrap>.detail-slot>.detail-trigger{display:block;padding:3px}
+/* Fusion result is a compact non-selectable preview; its disclosure sits in
+   the right edge of the preview area rather than below the result. */
+.fusion-cell.fusion-out{position:relative;justify-content:center;overflow:visible}
+.fusion-mix{height:112px;min-height:112px}
+.fusion-out:has(>.detail-slot)>.fusion-preview .fusion-preview-art{height:44px;min-height:44px;width:calc(100% - 44px);align-self:flex-start}
+.fusion-out:has(>.detail-slot)>.fusion-preview .fusion-preview-art .dots{top:0;right:0}
+.fusion-out>.detail-slot{position:absolute;right:0;top:0;width:44px;height:44px;min-height:44px;z-index:2}
+.fusion-out>.detail-slot>.detail-trigger{font-size:12px;width:44px;min-width:44px;height:44px;min-height:44px;padding:3px}
+.fusion-out:has(>.detail-slot)>.fusion-preview.fusion-empty{padding-top:44px}
+.fusion-out:has(>.detail-slot) .orb-affinity-badge{font-size:10px}
+@media(max-width:370px){
+ .card-wrap:has(>.detail-slot)>.card{gap:6px;padding-right:54px}
+ .card-wrap:has(>.detail-slot)>.card .frame{width:58px}
+ .card-wrap:has(>.detail-slot)>.card .nm{font-size:18px}
+ .card-wrap:has(>.detail-slot)>.card .ds{font-size:14px;line-height:1.38}
+ .card-wrap>.detail-slot,.omen-card-wrap>.detail-slot{right:5px}
+ .omen-card-wrap>.omen-card{padding-right:54px}
+ .omen-card-wrap>.omen-card>img{width:46px;height:46px}
+ .room-color-wrap>.btn{gap:2px}
+}
+@media(min-width:640px){
+ .card-wrap:has(>.detail-slot)>.card{padding-right:14px;padding-top:52px}
+ .card-wrap>.detail-slot{top:6px;transform:none}
+ .card-wrap:has(>.detail-slot)>.card .frame{width:clamp(80px,13vw,150px)}
+ .room-colors{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Same fixed footprint even for two-line names + evolution + affinity. */
+.fusion-mix{height:116px;min-height:116px}
+.fusion-preview{height:106px;min-height:106px}
+
+/* The ordinary clay gate and authored boss portraits are reused, rather than
+   introducing another graphical style. The separate key never consumes an
+   ordinary consumable slot. */
+.rare-key-chip{color:#633b75;font-size:12px}
+.nd.rare-gate-node>.rare-gate-node-key{position:absolute;right:-2%;bottom:-2%;width:37%;height:auto;z-index:2;filter:drop-shadow(0 2px 2px #341c33b0)}
+.rare-gate-page{gap:10px}
+.rare-gate-copy{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;font-size:15px;line-height:1.35}
+.rare-gate-copy img{width:36px;height:36px;object-fit:contain}
+.rare-gate-copy small{flex-basis:100%;text-align:center;color:var(--soft)}
+.rare-gates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rare-door{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;min-width:0;padding:10px 4px 8px;min-height:162px;border:3px solid #9476a0;border-radius:17px;background:#e8d6da;background-image:var(--clay-surface);box-shadow:var(--clay-panel);color:var(--ink)}
+.rare-door .rare-door-arch{position:relative;width:100%;height:122px;object-fit:contain;opacity:1;filter:drop-shadow(0 4px 3px #3a213245)}
+.rare-door .rare-door-portrait{position:absolute;right:7px;bottom:30px;z-index:1;width:53px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 2px #3a21326b)}
+.rare-door>b{position:relative;z-index:2;font-size:14px;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.rare-door.l3_towerknight{border-color:#8b7663;background-color:#ddcdb4}
+.rare-door.l3_nighthunter{border-color:#536a85;background-color:#d2d8e4}
+.rare-door.l3_storykeeper{border-color:#7c855e;background-color:#d9dfc5}
+.rare-door[aria-pressed=true]{border-color:#ae623d;background-color:#f7dfb5;box-shadow:var(--clay-edge),0 0 0 3px #efc27b}
+.rare-door:focus-visible,.rare-key-buy:focus-visible{outline:3px solid #9b6a3a;outline-offset:2px}
+.rare-key-shelf{position:relative}
+.rare-key-buy{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-height:68px;padding:7px 59px 7px 9px;border:2px solid #a78864;border-radius:14px;background:var(--paper);background-image:var(--clay-surface);box-shadow:var(--clay-panel)}
+.rare-key-buy>img{width:46px;height:46px;object-fit:contain;flex:none}
+.rare-key-buy>span{display:grid;gap:3px;min-width:0;flex:1}
+.rare-key-buy b{font-size:15px;line-height:1.2}
+.rare-key-buy small{font-size:12px;line-height:1.3;color:var(--soft)}
+.rare-key-buy strong{display:flex;align-items:center;gap:2px;font-size:15px;white-space:nowrap}
+.rare-key-buy strong img{width:20px;height:20px;object-fit:contain}
+.rare-key-buy:disabled{opacity:.63}
+.rare-key-shelf>.detail-slot{position:absolute;right:12px;bottom:12px;width:44px;height:44px;min-height:44px}
+.rare-key-shelf>.detail-slot>.detail-trigger{width:44px;min-width:44px;height:44px;min-height:44px;padding:3px;font-size:12px}
+.rare-key-owned .detail-trigger{min-width:44px}
+@media(max-width:370px){.rare-door{min-height:138px}.rare-door .rare-door-arch{height:101px}.rare-door .rare-door-portrait{width:43px;height:50px;right:5px;bottom:28px}.rare-key-buy{gap:5px;padding-right:54px}.rare-key-buy>img{width:35px;height:35px}.rare-key-buy strong{font-size:13px}}
+
+/* Walkable third-layer clearing, not a selection grid. Portals are positioned
+   directly on the original combat-floor clay artwork. */
+.rare-field-page{gap:9px}
+.rare-gate-field{position:relative;width:min(100%,480px);height:clamp(330px,69dvh,610px);margin:0 auto;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;outline:0;border:2px solid #776254;border-radius:14px;background-color:#332c29;background-image:var(--rare-floor);background-position:center;background-size:cover;box-shadow:inset 0 0 34px #1f1811a0,var(--clay-panel)}
+.rare-gate-field:focus-visible{outline:2px solid #f3dd9d;outline-offset:2px}
+.rare-field-door{position:absolute;transform:translate(-50%,-100%);width:clamp(80px,32%,145px);height:clamp(91px,34vw,154px);padding:0;background:none;border:0;border-radius:0;box-shadow:none;z-index:2;touch-action:manipulation;cursor:pointer}
+.rare-field-door .rare-field-arch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px #21160d99);pointer-events:none}
+.rare-field-door.near .rare-field-arch{filter:drop-shadow(0 0 6px #ffe59b) drop-shadow(0 4px 4px #21160d88)}
+.rare-field-door:focus-visible{outline:2px solid #f6dc94;outline-offset:2px}
+.rare-field-player{position:absolute;transform:translate(-50%,-100%);width:clamp(34px,13%,58px);height:clamp(48px,19%,80px);z-index:5;pointer-events:none}
+.rare-field-player>i{position:absolute;left:15%;right:15%;bottom:0;height:13%;border-radius:50%;background:#1c16138c;filter:blur(2px)}
+.rare-field-hero{position:absolute;bottom:3%;left:0;width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 3px 2px #21160d8e)}
+.rare-field-player.moving .rare-field-hero{animation:rare-field-bob .26s ease-in-out infinite alternate}
+@keyframes rare-field-bob{to{transform:translateY(-2px) rotate(1.3deg)}}
+.rare-field-action{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}
+.rare-field-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.rare-field-action .btn{min-height:48px}
+.rare-field-action .btn:disabled{opacity:.55}
+@media(max-width:370px){.rare-gate-field{height:clamp(300px,67dvh,490px)}}
+@media(prefers-reduced-motion:reduce){.rare-field-player.moving .rare-field-hero{animation:none}}
+
+/* The shop already restores a precise clicked shelf; native anchoring must not fight it. */
+#screen:has(.rare-key-shelf){overflow-anchor:none}
