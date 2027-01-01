@@ -13,11 +13,12 @@
         "bpm": 144,
         "gain": 0.548909,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 480000,
         "loopEndFrame": 2400000,
         "duration": 50,
         "channels": 2,
-        "revision": "a28e12b699da"
+        "revision": "a28e12b699da",
+        "seamMs": 12
       },
       "sourceSha256": "b2df95e2fa264e1f91015cd80aacfc86b77b604264ce53835d8a23bec88f26a6",
       "encodedSha256": "a28e12b699da332522352ec0b80640fa55499f910fb3cecad3229eb24a78b52b",
@@ -27,7 +28,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0015277638303814456,
       "runtimePeak": 0.350181569494009,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "24",
+        "endBeat": "120",
+        "scoreEndBeat": "120",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 6,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "be7159dda349fe4d0e77bf626b59eec5f2bb5cf1c5da59d9370008b92bba2e8a",
+        "decision": "Lantern entrance only once; rejoin Woodland dance.",
+        "sectionRmsDbfs": [
+          [
+            "Lantern entrance",
+            0.0,
+            24.0,
+            -25.9,
+            -25.9,
+            -26.3
+          ],
+          [
+            "Woodland dance",
+            24.0,
+            60.0,
+            -24.5,
+            -22.8,
+            -24.6
+          ],
+          [
+            "Moonlit clearing",
+            60.0,
+            84.0,
+            -30.6,
+            -27.1,
+            -37.7
+          ],
+          [
+            "A light procession",
+            84.0,
+            120.0,
+            -23.9,
+            -22.4,
+            -24.5
+          ]
+        ],
+        "loopStartSec": 10.0,
+        "loopEndSec": 50.0,
+        "sourceFrames": 2400000,
+        "decodedFramesFfmpeg": 2400000,
+        "rawSeamPeakJump": 0.0206567,
+        "processedSeamPeakJump": 7.1e-05,
+        "last25msDbfs": -34.6,
+        "first25msDbfs": -22.53,
+        "lastBeatDbfs": -24.55,
+        "firstBeatDbfs": -22.8
+      }
     },
     {
       "key": "battle_forest@2",
@@ -38,11 +98,12 @@
         "bpm": 116,
         "gain": 0.41115,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 397241,
         "loopEndFrame": 2383449,
         "duration": 49.6551875,
         "channels": 2,
-        "revision": "1e3366640daf"
+        "revision": "1e3366640daf",
+        "seamMs": 12
       },
       "sourceSha256": "af1bda571366473a02f02661a85ad24ed73dc3bdb5a23d62a8eafbd2fcd11c64",
       "encodedSha256": "1e3366640daff51eb456f01b292bf9345a5fab72d04ac2880946c4c611d8f3c1",
@@ -52,7 +113,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.003076052642427385,
       "runtimePeak": 0.3016811840862036,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "b7cdca70b2a93f637673614cc452e0e2678df545bc2799f7c057f7e1180d6daf",
+        "decision": "Opening sixteen beats are sparsely arranged ~5 dB below body; score clips all span ninety-six beats, measured first complete four-bar groove at beat sixteen.",
+        "sectionRmsDbfs": [
+          [
+            "continuous groove / phrase 1",
+            0.0,
+            16.0,
+            -25.6,
+            -22.6,
+            -24.3
+          ],
+          [
+            "continuous groove / phrase 2",
+            16.0,
+            32.0,
+            -20.3,
+            -18.1,
+            -22.7
+          ],
+          [
+            "continuous groove / phrase 3",
+            32.0,
+            48.0,
+            -20.4,
+            -18.2,
+            -22.7
+          ],
+          [
+            "continuous groove / phrase 4",
+            48.0,
+            64.0,
+            -27.6,
+            -25.8,
+            -28.0
+          ],
+          [
+            "continuous groove / phrase 5",
+            64.0,
+            80.0,
+            -19.1,
+            -17.2,
+            -22.6
+          ],
+          [
+            "continuous groove / phrase 6",
+            80.0,
+            96.0,
+            -19.2,
+            -17.4,
+            -22.6
+          ]
+        ],
+        "loopStartSec": 8.275854,
+        "loopEndSec": 49.655187,
+        "sourceFrames": 2383449,
+        "decodedFramesFfmpeg": 2383449,
+        "rawSeamPeakJump": 0.0645138,
+        "processedSeamPeakJump": 0.0006134,
+        "last25msDbfs": -28.48,
+        "first25msDbfs": -12.24,
+        "lastBeatDbfs": -22.61,
+        "firstBeatDbfs": -18.06
+      }
     },
     {
       "key": "battle_forest@3",
@@ -63,11 +199,12 @@
         "bpm": 140,
         "gain": 0.447713,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 576000,
         "loopEndFrame": 4896000,
         "duration": 102,
         "channels": 2,
-        "revision": "33b9cd5d20a5"
+        "revision": "33b9cd5d20a5",
+        "seamMs": 12
       },
       "sourceSha256": "55ca288e2a9f3d6be468c0d63b9b926df94c5df51a4ce5ab51aebcf66a22793b",
       "encodedSha256": "33b9cd5d20a5de743813c30ffae26eccc0e0863ddbafa7a0874db48d73e8efd5",
@@ -77,7 +214,119 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0008841310627758503,
       "runtimePeak": 0.3314044669447541,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "28",
+        "endBeat": "238",
+        "scoreEndBeat": "238",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "70",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "6528d1b3060d71551d8f5782d9a97dcdd930b85536f056f892d3dffe9f4c1ed2",
+        "decision": "Seven-step march builds to Riff pressure; preserve later 7/8→4/4 form and rejoin first full riff.",
+        "sectionRmsDbfs": [
+          [
+            "Seven-step march",
+            0.0,
+            28.0,
+            -25.1,
+            -23.1,
+            -28.6
+          ],
+          [
+            "Riff pressure",
+            28.0,
+            56.0,
+            -20.3,
+            -18.5,
+            -21.2
+          ],
+          [
+            "Eye of storm",
+            56.0,
+            70.0,
+            -20.8,
+            -22.6,
+            -21.2
+          ],
+          [
+            "Four-beat release",
+            70.0,
+            102.0,
+            -19.8,
+            -17.5,
+            -20.2
+          ],
+          [
+            "Wooden storm continues",
+            102.0,
+            134.0,
+            -23.9,
+            -23.3,
+            -24.7
+          ],
+          [
+            "Interlocking wood solo",
+            134.0,
+            158.0,
+            -26.6,
+            -24.3,
+            -29.8
+          ],
+          [
+            "Guitar and wood duel",
+            158.0,
+            190.0,
+            -22.5,
+            -24.6,
+            -21.5
+          ],
+          [
+            "Rootstorm second crest",
+            190.0,
+            214.0,
+            -20.7,
+            -18.7,
+            -21.6
+          ],
+          [
+            "Return",
+            214.0,
+            222.0,
+            -24.9,
+            -24.0,
+            -25.8
+          ],
+          [
+            "Four-beat release / rejoin",
+            222.0,
+            238.0,
+            -19.5,
+            -17.6,
+            -20.2
+          ]
+        ],
+        "loopStartSec": 12.0,
+        "loopEndSec": 102.0,
+        "sourceFrames": 4896000,
+        "decodedFramesFfmpeg": 4896000,
+        "rawSeamPeakJump": 0.0106037,
+        "processedSeamPeakJump": 0.0007719,
+        "last25msDbfs": -27.74,
+        "first25msDbfs": -13.33,
+        "lastBeatDbfs": -20.18,
+        "firstBeatDbfs": -18.55
+      }
     },
     {
       "key": "elite_forest",
@@ -88,11 +337,12 @@
         "bpm": 142,
         "gain": 0.472607,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 567887,
         "loopEndFrame": 2555493,
         "duration": 53.2394375,
         "channels": 2,
-        "revision": "3e8161aca34b"
+        "revision": "3e8161aca34b",
+        "seamMs": 12
       },
       "sourceSha256": "dcacf9da6ec440b92df1b8e3200c29937102c4876983f2291dcae5cc4ba4214c",
       "encodedSha256": "3e8161aca34b52adf73c42ce3f908b983aacca122469910608b8f6ac1b8eb25b",
@@ -102,7 +352,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00047818060193094425,
       "runtimePeak": 0.35400214242869615,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "28",
+        "endBeat": "126",
+        "scoreEndBeat": "126",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "c577ce369d7b7efb7d58f30bf214048c0fe7aa2c7889dd31f56371d43375ff5a",
+        "decision": "Lone root/flute warning only once; begin Three-two-two wood hunt.",
+        "sectionRmsDbfs": [
+          [
+            "Lone root and flute warning",
+            0.0,
+            28.0,
+            -24.8,
+            -22.5,
+            -27.6
+          ],
+          [
+            "Three-two-two wood hunt",
+            28.0,
+            70.0,
+            -22.5,
+            -19.6,
+            -26.6
+          ],
+          [
+            "Low bow interruption",
+            70.0,
+            98.0,
+            -23.2,
+            -20.1,
+            -29.9
+          ],
+          [
+            "Interlocking canopy pursuit",
+            98.0,
+            126.0,
+            -22.2,
+            -19.2,
+            -24.1
+          ]
+        ],
+        "loopStartSec": 11.830979,
+        "loopEndSec": 53.239438,
+        "sourceFrames": 2555493,
+        "decodedFramesFfmpeg": 2555493,
+        "rawSeamPeakJump": 0.0022553,
+        "processedSeamPeakJump": 0.0004191,
+        "last25msDbfs": -37.31,
+        "first25msDbfs": -13.29,
+        "lastBeatDbfs": -24.15,
+        "firstBeatDbfs": -19.57
+      }
     },
     {
       "key": "battle_cave@1",
@@ -113,11 +422,12 @@
         "bpm": 96,
         "gain": 0.533335,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 480000,
         "loopEndFrame": 2400000,
         "duration": 50,
         "channels": 2,
-        "revision": "86989601f0d4"
+        "revision": "86989601f0d4",
+        "seamMs": 12
       },
       "sourceSha256": "29fdc29693d7a0c00668e050b888e14f23c47adb0afdc040acd97262abd081ff",
       "encodedSha256": "86989601f0d4700ad79332d1d64cbe29fedecb4a4fee716472dd1a19afc80cd0",
@@ -127,7 +437,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 4.263655436886893e-05,
       "runtimePeak": 0.3981506074166298,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "80",
+        "scoreEndBeat": "80",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "296db456eab22d242549edf7151c083e469c0096c5d183b74e67249b146e4301",
+        "decision": "Echo entrance only once; begin Understone pulse.",
+        "sectionRmsDbfs": [
+          [
+            "Echo entrance",
+            0.0,
+            16.0,
+            -31.1,
+            -26.7,
+            -47.1
+          ],
+          [
+            "Understone pulse",
+            16.0,
+            48.0,
+            -25.6,
+            -17.0,
+            -30.6
+          ],
+          [
+            "Still cavern",
+            48.0,
+            64.0,
+            -32.7,
+            -28.3,
+            -38.3
+          ],
+          [
+            "Deep current",
+            64.0,
+            80.0,
+            -21.3,
+            -14.2,
+            -22.8
+          ]
+        ],
+        "loopStartSec": 10.0,
+        "loopEndSec": 50.0,
+        "sourceFrames": 2400000,
+        "decodedFramesFfmpeg": 2400000,
+        "rawSeamPeakJump": 0.0548792,
+        "processedSeamPeakJump": 0.0006364,
+        "last25msDbfs": -34.12,
+        "first25msDbfs": -21.34,
+        "lastBeatDbfs": -22.74,
+        "firstBeatDbfs": -17.01
+      }
     },
     {
       "key": "battle_cave@2",
@@ -138,11 +507,12 @@
         "bpm": 112,
         "gain": 0.500611,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 411429,
         "loopEndFrame": 2468572,
         "duration": 51.428583333333336,
         "channels": 2,
-        "revision": "5bc19e40924e"
+        "revision": "5bc19e40924e",
+        "seamMs": 12
       },
       "sourceSha256": "57b0db5a55db81673f770bd13b396dc8be5e899242e101d5640fb957675cdad6",
       "encodedSha256": "5bc19e40924e730609f29696b24ee2ff46a8592e34e7251bdc25f53d5cedf074",
@@ -152,7 +522,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.001052740029990673,
       "runtimePeak": 0.30945047948253157,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "f30948af26b443c5aedcf784e572eadc0b39fa0ca385234651576a7514b87e9e",
+        "decision": "Drip entrance only once; begin Half-time current.",
+        "sectionRmsDbfs": [
+          [
+            "Drip entrance",
+            0.0,
+            16.0,
+            -23.8,
+            -18.7,
+            -29.7
+          ],
+          [
+            "Half-time current",
+            16.0,
+            48.0,
+            -22.5,
+            -15.4,
+            -26.8
+          ],
+          [
+            "Vacuum",
+            48.0,
+            64.0,
+            -26.7,
+            -18.9,
+            -30.5
+          ],
+          [
+            "Pressure release",
+            64.0,
+            96.0,
+            -20.0,
+            -14.8,
+            -20.1
+          ]
+        ],
+        "loopStartSec": 8.571438,
+        "loopEndSec": 51.428583,
+        "sourceFrames": 2468572,
+        "decodedFramesFfmpeg": 2468572,
+        "rawSeamPeakJump": 0.0681076,
+        "processedSeamPeakJump": 0.0010965,
+        "last25msDbfs": -29.79,
+        "first25msDbfs": -16.19,
+        "lastBeatDbfs": -20.09,
+        "firstBeatDbfs": -15.38
+      }
     },
     {
       "key": "battle_cave@3",
@@ -163,11 +592,12 @@
         "bpm": 140,
         "gain": 0.501765,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 329143,
         "loopEndFrame": 5101715,
         "duration": 106.28572916666667,
         "channels": 2,
-        "revision": "066e1840e308"
+        "revision": "066e1840e308",
+        "seamMs": 12
       },
       "sourceSha256": "5c956390420df0050746f65ac0ebef4d33a10e88cd2f11e5ac3967beb9a35a12",
       "encodedSha256": "066e1840e308cb701c3da27fc64a9a62cc1454d626828934607420cd73ca968c",
@@ -177,7 +607,114 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0010467618703842163,
       "runtimePeak": 0.29481435073703527,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "248",
+        "scoreEndBeat": "248",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "b2cab938d65f92c499a77fee05c436f495f5bf6a0e347d58815822ae970849ca",
+        "decision": "Wake the stone only once; begin Broken pulse and preserve both crests.",
+        "sectionRmsDbfs": [
+          [
+            "Wake the stone",
+            0.0,
+            16.0,
+            -29.1,
+            -25.3,
+            -35.6
+          ],
+          [
+            "Broken pulse",
+            16.0,
+            64.0,
+            -21.7,
+            -16.1,
+            -26.4
+          ],
+          [
+            "Fault silence",
+            64.0,
+            80.0,
+            -27.2,
+            -31.7,
+            -21.4
+          ],
+          [
+            "Collapse release",
+            80.0,
+            112.0,
+            -19.9,
+            -17.1,
+            -20.4
+          ],
+          [
+            "Pressure field sustained",
+            112.0,
+            144.0,
+            -23.4,
+            -22.0,
+            -24.5
+          ],
+          [
+            "Low bass dialogue",
+            144.0,
+            168.0,
+            -26.0,
+            -24.7,
+            -24.7
+          ],
+          [
+            "Second industrial fault",
+            168.0,
+            200.0,
+            -20.8,
+            -20.4,
+            -21.4
+          ],
+          [
+            "Echoing chamber crest",
+            200.0,
+            224.0,
+            -24.9,
+            -24.2,
+            -25.4
+          ],
+          [
+            "Return",
+            224.0,
+            232.0,
+            -22.8,
+            -22.6,
+            -22.9
+          ],
+          [
+            "Collapse release / rejoin",
+            232.0,
+            248.0,
+            -20.3,
+            -17.2,
+            -20.5
+          ]
+        ],
+        "loopStartSec": 6.857146,
+        "loopEndSec": 106.285729,
+        "sourceFrames": 5101715,
+        "decodedFramesFfmpeg": 5101715,
+        "rawSeamPeakJump": 0.0625819,
+        "processedSeamPeakJump": 0.0005095,
+        "last25msDbfs": -25.96,
+        "first25msDbfs": -19.62,
+        "lastBeatDbfs": -20.47,
+        "firstBeatDbfs": -16.1
+      }
     },
     {
       "key": "elite_cave",
@@ -192,7 +729,8 @@
         "loopEndFrame": 2492308,
         "duration": 51.92308333333333,
         "channels": 2,
-        "revision": "f31208543c7f"
+        "revision": "f31208543c7f",
+        "seamMs": 0
       },
       "sourceSha256": "66dc3729a9f883424538fcedee516fc93859ce1d646becd932afad2dc10e29fe",
       "encodedSha256": "f31208543c7f859f624ed6a793f8c56722121d5bf9f94d441337e3c99319af2c",
@@ -202,7 +740,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0003951330913878337,
       "runtimePeak": 0.3290320019836426,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "90",
+        "scoreEndBeat": "90",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 5,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "32a5ba3dd24a182ec895f833fb8de8176805b4145468143e79e511e09497ea4a",
+        "decision": "Bass and metal starts immediately at active level; whole-score loop appropriate.",
+        "sectionRmsDbfs": [
+          [
+            "Bass and metal in the dark",
+            0.0,
+            20.0,
+            -21.8,
+            -15.8,
+            -24.4
+          ],
+          [
+            "Five-beat cavern dub",
+            20.0,
+            60.0,
+            -20.9,
+            -15.9,
+            -30.6
+          ],
+          [
+            "Hollow echo break",
+            60.0,
+            70.0,
+            -25.9,
+            -18.5,
+            -36.2
+          ],
+          [
+            "Pressure lock",
+            70.0,
+            90.0,
+            -20.5,
+            -20.5,
+            -30.7
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 51.923083,
+        "sourceFrames": 2492308,
+        "decodedFramesFfmpeg": 2492308,
+        "rawSeamPeakJump": 0.0044184,
+        "processedSeamPeakJump": 0.0044184,
+        "last25msDbfs": -51.02,
+        "first25msDbfs": -31.63,
+        "lastBeatDbfs": -30.73,
+        "firstBeatDbfs": -15.84
+      }
     },
     {
       "key": "battle_desert@1",
@@ -213,11 +810,12 @@
         "bpm": 98,
         "gain": 0.530274,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 470204,
         "loopEndFrame": 2821225,
         "duration": 58.77552083333333,
         "channels": 2,
-        "revision": "32587ef30728"
+        "revision": "32587ef30728",
+        "seamMs": 12
       },
       "sourceSha256": "b945d55dbc6bd7852872a5c8271f15e0f3121c2eade17ab399e6073bbe4d25f5",
       "encodedSha256": "32587ef30728a69ae9ec57aed3545bb2c56beb1a5dbbf4b2481bf03a7d2fa041",
@@ -227,7 +825,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0011050464818254113,
       "runtimePeak": 0.3023535883444548,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "e76abc8905a8a83465b97c82b39f1ac58fabf9b65610298726774ad1722474bf",
+        "decision": "Intro phrase only once; begin A phrase two.",
+        "sectionRmsDbfs": [
+          [
+            "intro phrase 1",
+            0.0,
+            16.0,
+            -29.2,
+            -26.5,
+            -32.7
+          ],
+          [
+            "A phrase 2",
+            16.0,
+            32.0,
+            -22.0,
+            -19.3,
+            -20.7
+          ],
+          [
+            "B phrase 3",
+            32.0,
+            48.0,
+            -21.5,
+            -19.0,
+            -21.1
+          ],
+          [
+            "A phrase 4",
+            48.0,
+            64.0,
+            -22.3,
+            -19.0,
+            -20.4
+          ],
+          [
+            "guitar phrase 5",
+            64.0,
+            80.0,
+            -23.8,
+            -20.2,
+            -22.0
+          ],
+          [
+            "A phrase 6",
+            80.0,
+            96.0,
+            -22.2,
+            -18.9,
+            -20.9
+          ]
+        ],
+        "loopStartSec": 9.795917,
+        "loopEndSec": 58.775521,
+        "sourceFrames": 2821225,
+        "decodedFramesFfmpeg": 2821225,
+        "rawSeamPeakJump": 0.0359637,
+        "processedSeamPeakJump": 0.0039431,
+        "last25msDbfs": -39.19,
+        "first25msDbfs": -15.42,
+        "lastBeatDbfs": -20.95,
+        "firstBeatDbfs": -19.26
+      }
     },
     {
       "key": "battle_desert@2",
@@ -242,7 +915,8 @@
         "loopEndFrame": 2425264,
         "duration": 50.52633333333333,
         "channels": 2,
-        "revision": "e9d4a7cdd4a8"
+        "revision": "e9d4a7cdd4a8",
+        "seamMs": 0
       },
       "sourceSha256": "9a651b18ce67eed965255332beaf0a2b8b1929f96fe2d4cecec4f62a594924fa",
       "encodedSha256": "e9d4a7cdd4a8e90f16809be999ee9044c3a4c3d539395619756d6803b73b28e4",
@@ -252,7 +926,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0009689482394605875,
       "runtimePeak": 0.24996845684573055,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "36dc57982916d62e3051451f849dc4569ad445449c4bfe28eeb29fcac77636d4",
+        "decision": "A phrase and full rhythm start immediately; retain zero.",
+        "sectionRmsDbfs": [
+          [
+            "A phrase 1",
+            0.0,
+            16.0,
+            -21.5,
+            -19.7,
+            -19.6
+          ],
+          [
+            "B phrase 2",
+            16.0,
+            32.0,
+            -21.6,
+            -19.4,
+            -20.1
+          ],
+          [
+            "A phrase 3",
+            32.0,
+            48.0,
+            -21.5,
+            -19.4,
+            -20.3
+          ],
+          [
+            "C phrase 4",
+            48.0,
+            64.0,
+            -20.8,
+            -19.9,
+            -20.2
+          ],
+          [
+            "B phrase 5",
+            64.0,
+            80.0,
+            -21.7,
+            -19.9,
+            -20.6
+          ],
+          [
+            "A phrase 6",
+            80.0,
+            96.0,
+            -21.5,
+            -19.8,
+            -19.9
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 50.526333,
+        "sourceFrames": 2425264,
+        "decodedFramesFfmpeg": 2425264,
+        "rawSeamPeakJump": 0.0015322,
+        "processedSeamPeakJump": 0.0015322,
+        "last25msDbfs": -52.79,
+        "first25msDbfs": -15.31,
+        "lastBeatDbfs": -19.91,
+        "firstBeatDbfs": -19.71
+      }
     },
     {
       "key": "battle_desert@3",
@@ -267,7 +1016,8 @@
         "loopEndFrame": 5061819,
         "duration": 105.4545625,
         "channels": 2,
-        "revision": "9572092a8e62"
+        "revision": "9572092a8e62",
+        "seamMs": 0
       },
       "sourceSha256": "32c9d7e3223d89b72f8428b34440afa22b7a2ec5bd690f881ec5dad0b69034c7",
       "encodedSha256": "9572092a8e622125f3672d0b06681f27444449ba35c386eeef478bc7ceff942b",
@@ -277,7 +1027,130 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.001426276983693242,
       "runtimePeak": 0.2846903605514765,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "232",
+        "scoreEndBeat": "232",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "61405318d878331dfb9262a3eedf16db8a1d41322f5ddacc67ebf38f1d7eaa75",
+        "decision": "A phrase starts with full moving rhythm; retain complete extended duel.",
+        "sectionRmsDbfs": [
+          [
+            "A phrase 1",
+            0.0,
+            16.0,
+            -20.1,
+            -19.7,
+            -20.7
+          ],
+          [
+            "B phrase 2",
+            16.0,
+            32.0,
+            -20.3,
+            -19.4,
+            -20.7
+          ],
+          [
+            "C phrase 3",
+            32.0,
+            48.0,
+            -19.8,
+            -19.6,
+            -20.7
+          ],
+          [
+            "A phrase 4",
+            48.0,
+            64.0,
+            -20.1,
+            -19.5,
+            -20.7
+          ],
+          [
+            "C phrase 5",
+            64.0,
+            80.0,
+            -19.8,
+            -19.9,
+            -20.5
+          ],
+          [
+            "B phrase 6",
+            80.0,
+            96.0,
+            -20.2,
+            -19.9,
+            -20.6
+          ],
+          [
+            "Serpent procession sustained",
+            96.0,
+            128.0,
+            -20.6,
+            -20.6,
+            -21.1
+          ],
+          [
+            "Plucked and reed duet",
+            128.0,
+            152.0,
+            -23.4,
+            -20.6,
+            -21.3
+          ],
+          [
+            "Second ritual crescendo",
+            152.0,
+            192.0,
+            -19.8,
+            -20.2,
+            -20.4
+          ],
+          [
+            "Virtuosic serpent turn",
+            192.0,
+            208.0,
+            -19.7,
+            -19.5,
+            -20.2
+          ],
+          [
+            "Return",
+            208.0,
+            216.0,
+            -19.8,
+            -19.8,
+            -20.5
+          ],
+          [
+            "C phrase 7",
+            216.0,
+            232.0,
+            -19.9,
+            -19.5,
+            -20.6
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 105.454562,
+        "sourceFrames": 5061819,
+        "decodedFramesFfmpeg": 5061819,
+        "rawSeamPeakJump": 0.0094928,
+        "processedSeamPeakJump": 0.0094928,
+        "last25msDbfs": -41.66,
+        "first25msDbfs": -15.61,
+        "lastBeatDbfs": -20.58,
+        "firstBeatDbfs": -19.73
+      }
     },
     {
       "key": "elite_desert",
@@ -288,11 +1161,12 @@
         "bpm": 116,
         "gain": 0.469894,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 496552,
         "loopEndFrame": 2482759,
         "duration": 51.72414583333333,
         "channels": 2,
-        "revision": "dc4978d7c07a"
+        "revision": "dc4978d7c07a",
+        "seamMs": 12
       },
       "sourceSha256": "5d563064fcd1bc35bb3a0f8097d5563c360b12d530360079df1decebca753a03",
       "encodedSha256": "dc4978d7c07a18ee9ef21a2da164b7f7d372de6105997fc3ca6cfd5bd9bad2c6",
@@ -302,7 +1176,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00029848651320207864,
       "runtimePeak": 0.22355071178245545,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "20",
+        "endBeat": "100",
+        "scoreEndBeat": "100",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 5,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "f38755e897e21b4bd5c51aed638bec596e1a16d2e6df61d6cb80c96bd3088989",
+        "decision": "Sparse Darbuka invocation only once; begin Snake ritual answer.",
+        "sectionRmsDbfs": [
+          [
+            "Darbuka invocation 2+3",
+            0.0,
+            20.0,
+            -35.5,
+            -32.6,
+            -41.0
+          ],
+          [
+            "Snake ritual answer",
+            20.0,
+            60.0,
+            -20.4,
+            -19.8,
+            -22.5
+          ],
+          [
+            "Bare reeds and palms",
+            60.0,
+            80.0,
+            -25.2,
+            -26.1,
+            -22.9
+          ],
+          [
+            "Sandstorm cross-accent",
+            80.0,
+            100.0,
+            -20.4,
+            -20.0,
+            -22.5
+          ]
+        ],
+        "loopStartSec": 10.344833,
+        "loopEndSec": 51.724146,
+        "sourceFrames": 2482759,
+        "decodedFramesFfmpeg": 2482759,
+        "rawSeamPeakJump": 0.0243877,
+        "processedSeamPeakJump": 0.0013132,
+        "last25msDbfs": -35.34,
+        "first25msDbfs": -16.55,
+        "lastBeatDbfs": -22.53,
+        "firstBeatDbfs": -19.8
+      }
     },
     {
       "key": "battle_glacier@1",
@@ -313,11 +1246,12 @@
         "bpm": 112,
         "gain": 0.55,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 411429,
         "loopEndFrame": 2468572,
         "duration": 51.428583333333336,
         "channels": 2,
-        "revision": "aafcad36e381"
+        "revision": "aafcad36e381",
+        "seamMs": 12
       },
       "sourceSha256": "883ee703d73c54e22a60c69229216160fddeaf5e55bcf45654c1e9c9900842c8",
       "encodedSha256": "aafcad36e381a5f1053f801bc3c87fca11b0577e981f34994e6736e1c5ba7159",
@@ -327,7 +1261,66 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 3.8396334275603294e-05,
       "runtimePeak": 0.20649880319833758,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "5b1831af05888f5223ca0cad097b3cab43d2e3a137c53240ba6ebe368feec0ae",
+        "decision": "Common theme opens with quiet voice texture; retain once and rejoin Cold four-on-floor.",
+        "sectionRmsDbfs": [
+          [
+            "Common theme",
+            0.0,
+            16.0,
+            -30.2,
+            -34.2,
+            -34.4
+          ],
+          [
+            "Cold four-on-floor",
+            16.0,
+            48.0,
+            -22.9,
+            -22.9,
+            -23.4
+          ],
+          [
+            "Changing harmonic density",
+            48.0,
+            72.0,
+            -22.9,
+            -21.9,
+            -24.5
+          ],
+          [
+            "Return and continuing pulse",
+            72.0,
+            96.0,
+            -22.9,
+            -22.1,
+            -24.5
+          ]
+        ],
+        "loopStartSec": 8.571438,
+        "loopEndSec": 51.428583,
+        "sourceFrames": 2468572,
+        "decodedFramesFfmpeg": 2468572,
+        "rawSeamPeakJump": 0.0141644,
+        "processedSeamPeakJump": 0.0016875,
+        "last25msDbfs": -38.31,
+        "first25msDbfs": -18.18,
+        "lastBeatDbfs": -24.48,
+        "firstBeatDbfs": -22.93
+      }
     },
     {
       "key": "battle_glacier@2",
@@ -338,11 +1331,12 @@
         "bpm": 132,
         "gain": 0.472607,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 2618182,
+        "loopStartFrame": 349091,
+        "loopEndFrame": 2443636,
         "duration": 54.545458333333336,
         "channels": 2,
-        "revision": "224c90d8f12e"
+        "revision": "224c90d8f12e",
+        "seamMs": 12
       },
       "sourceSha256": "ff426ad8cb363961a102d8bb522b122694d5fffada10636f901365969ebf0150",
       "encodedSha256": "224c90d8f12ef4cc3c69f832c46d9602af1f6a9c622bc8d7f76a6fc4d00cda9b",
@@ -352,7 +1346,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00017898718505193756,
       "runtimePeak": 0.26270545985776184,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "112",
+        "scoreEndBeat": "120",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "ab221fd4a8e7a10c2185c2b3e91d596373ccfab446877c05816ac5f7f96cfbd3",
+        "decision": "Intro once; Release finishes at beat112, omit final eight-beat quiet Loop tail (last beat -40.6 dBFS).",
+        "sectionRmsDbfs": [
+          [
+            "Intro",
+            0.0,
+            16.0,
+            -25.7,
+            -38.0,
+            -22.9
+          ],
+          [
+            "A",
+            16.0,
+            40.0,
+            -22.5,
+            -22.3,
+            -22.7
+          ],
+          [
+            "B",
+            40.0,
+            56.0,
+            -21.3,
+            -20.7,
+            -21.5
+          ],
+          [
+            "Break",
+            56.0,
+            80.0,
+            -30.3,
+            -33.8,
+            -34.3
+          ],
+          [
+            "Release",
+            80.0,
+            112.0,
+            -19.4,
+            -19.1,
+            -19.8
+          ],
+          [
+            "Loop",
+            112.0,
+            120.0,
+            -30.6,
+            -25.4,
+            -40.6
+          ]
+        ],
+        "loopStartSec": 7.272729,
+        "loopEndSec": 50.909083,
+        "sourceFrames": 2618182,
+        "decodedFramesFfmpeg": 2618182,
+        "rawSeamPeakJump": 0.0201519,
+        "processedSeamPeakJump": 0.0015517,
+        "last25msDbfs": -36.72,
+        "first25msDbfs": -14.85,
+        "lastBeatDbfs": -19.85,
+        "firstBeatDbfs": -22.33
+      }
     },
     {
       "key": "battle_glacier@3",
@@ -367,7 +1436,8 @@
         "loopEndFrame": 5082353,
         "duration": 105.88235416666667,
         "channels": 2,
-        "revision": "277745186c96"
+        "revision": "277745186c96",
+        "seamMs": 0
       },
       "sourceSha256": "11bfa861d6b0d0fc46b305a441ac200620dbf9c143139783a088fa408f1f6ed4",
       "encodedSha256": "277745186c96f74ecb8ce5d8306e50218e943b7fe29b728e0967024e601df569",
@@ -377,7 +1447,114 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0004375837743282318,
       "runtimePeak": 0.21016980434560775,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "240",
+        "scoreEndBeat": "240",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "f5225d3cd845e4564d373eabcc5d142074711ee1782c566abd4eebd84e2a5f0f",
+        "decision": "Common theme begins at essentially full level; leave instantaneous repeating groove intact.",
+        "sectionRmsDbfs": [
+          [
+            "Common theme",
+            0.0,
+            16.0,
+            -22.0,
+            -22.8,
+            -21.4
+          ],
+          [
+            "Cold four-on-floor",
+            16.0,
+            48.0,
+            -21.1,
+            -21.4,
+            -20.8
+          ],
+          [
+            "Changing harmonic density",
+            48.0,
+            72.0,
+            -21.4,
+            -21.4,
+            -21.4
+          ],
+          [
+            "Return and continuing pulse",
+            72.0,
+            96.0,
+            -21.2,
+            -21.5,
+            -26.8
+          ],
+          [
+            "Cold drive sustained",
+            96.0,
+            128.0,
+            -21.2,
+            -21.1,
+            -21.5
+          ],
+          [
+            "Piano / choir phase",
+            128.0,
+            152.0,
+            -22.3,
+            -22.2,
+            -22.2
+          ],
+          [
+            "Second glacial engine",
+            152.0,
+            192.0,
+            -21.2,
+            -21.0,
+            -21.5
+          ],
+          [
+            "Arpeggio crest",
+            192.0,
+            208.0,
+            -20.8,
+            -20.6,
+            -21.0
+          ],
+          [
+            "Return",
+            208.0,
+            216.0,
+            -21.1,
+            -20.8,
+            -21.4
+          ],
+          [
+            "Return and continuing pulse / rejoin",
+            216.0,
+            240.0,
+            -20.4,
+            -20.7,
+            -20.6
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 105.882354,
+        "sourceFrames": 5082353,
+        "decodedFramesFfmpeg": 5082353,
+        "rawSeamPeakJump": 0.0004375,
+        "processedSeamPeakJump": 0.0004375,
+        "last25msDbfs": -33.48,
+        "first25msDbfs": -15.17,
+        "lastBeatDbfs": -20.55,
+        "firstBeatDbfs": -22.76
+      }
     },
     {
       "key": "elite_glacier",
@@ -388,11 +1565,12 @@
         "bpm": 138,
         "gain": 0.474242,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 667826,
         "loopEndFrame": 2587827,
         "duration": 53.9130625,
         "channels": 2,
-        "revision": "90201b3ac1e3"
+        "revision": "90201b3ac1e3",
+        "seamMs": 12
       },
       "sourceSha256": "5494576618f4013d915a5b707b49c3102f77a3efe90ce826a71748bcf8e9687f",
       "encodedSha256": "90201b3ac1e32747cd8d8da73bacbbd0b548ab3e0987ce7de73622ec887f4d9c",
@@ -402,7 +1580,76 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00020810067664456255,
       "runtimePeak": 0.23971670445871354,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "32",
+        "endBeat": "124",
+        "scoreEndBeat": "124",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "80",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "108",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "b5af9d956f0918b332b68f009098f0a4d29f16602db8f234cfe1b85e1a84bb78",
+        "decision": "Frozen pulse unfolds once; begin Ice pursuit four-on-floor.",
+        "sectionRmsDbfs": [
+          [
+            "Frozen pulse unfolding",
+            0.0,
+            32.0,
+            -23.2,
+            -34.6,
+            -20.7
+          ],
+          [
+            "Ice pursuit - four on floor",
+            32.0,
+            80.0,
+            -20.6,
+            -20.0,
+            -20.7
+          ],
+          [
+            "Seven-eight fracture",
+            80.0,
+            108.0,
+            -24.0,
+            -33.7,
+            -20.5
+          ],
+          [
+            "Return of the frozen floor",
+            108.0,
+            124.0,
+            -20.5,
+            -19.9,
+            -20.8
+          ]
+        ],
+        "loopStartSec": 13.913042,
+        "loopEndSec": 53.913063,
+        "sourceFrames": 2587827,
+        "decodedFramesFfmpeg": 2587827,
+        "rawSeamPeakJump": 0.0306694,
+        "processedSeamPeakJump": 0.0071556,
+        "last25msDbfs": -39.98,
+        "first25msDbfs": -13.43,
+        "lastBeatDbfs": -20.8,
+        "firstBeatDbfs": -19.99
+      }
     },
     {
       "key": "battle_volcano@1",
@@ -413,11 +1660,12 @@
         "bpm": 112,
         "gain": 0.491473,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 308571,
         "loopEndFrame": 2777143,
         "duration": 57.857145833333334,
         "channels": 2,
-        "revision": "3da7d5040c03"
+        "revision": "3da7d5040c03",
+        "seamMs": 12
       },
       "sourceSha256": "db8278e73844d4b2736a09901a8eecc23e71efc3883360afcca7ee701e2c197f",
       "encodedSha256": "3da7d5040c03a09a49a289a85820380d3a8ae32f54e66c9d21540777506e5b8e",
@@ -427,7 +1675,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0003434610553085804,
       "runtimePeak": 0.3941471315780878,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "12",
+        "endBeat": "108",
+        "scoreEndBeat": "108",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 6,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "74384e695f6c9562760e066e0e558749d7201c8c2e9c83fba7c25e30d41acaab",
+        "decision": "Bass-alone signature entrance only once; main Iron riff after four 6/8 bars. Return Anvil matches density to A.",
+        "sectionRmsDbfs": [
+          [
+            "Intro Bass alone",
+            0.0,
+            12.0,
+            -17.1,
+            -17.5,
+            -20.5
+          ],
+          [
+            "A Iron riff",
+            12.0,
+            36.0,
+            -26.3,
+            -23.6,
+            -26.2
+          ],
+          [
+            "B Brass answer",
+            36.0,
+            60.0,
+            -23.5,
+            -22.3,
+            -26.5
+          ],
+          [
+            "Break Furnace silence",
+            60.0,
+            72.0,
+            -29.3,
+            -26.5,
+            -29.3
+          ],
+          [
+            "Release Hammerfall",
+            72.0,
+            96.0,
+            -21.2,
+            -18.1,
+            -22.4
+          ],
+          [
+            "Return Anvil",
+            96.0,
+            108.0,
+            -26.5,
+            -23.5,
+            -28.5
+          ]
+        ],
+        "loopStartSec": 6.428562,
+        "loopEndSec": 57.857146,
+        "sourceFrames": 2777143,
+        "decodedFramesFfmpeg": 2777143,
+        "rawSeamPeakJump": 0.0226685,
+        "processedSeamPeakJump": 0.0004296,
+        "last25msDbfs": -41.74,
+        "first25msDbfs": -17.5,
+        "lastBeatDbfs": -28.52,
+        "firstBeatDbfs": -23.57
+      }
     },
     {
       "key": "battle_volcano@2",
@@ -438,11 +1761,12 @@
         "bpm": 126,
         "gain": 0.498884,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 2925715,
+        "loopStartFrame": 365714,
+        "loopEndFrame": 2742857,
         "duration": 60.952395833333334,
         "channels": 2,
-        "revision": "f41bc3b27b1f"
+        "revision": "f41bc3b27b1f",
+        "seamMs": 12
       },
       "sourceSha256": "1d97ea4648909b4a16731f7181e702fdfdeae4cf0441f7e461e2f888b5da9823",
       "encodedSha256": "f41bc3b27b1f14170320acc6f9f15a762447d8ff2aa5e85cc250c53a6da92ba4",
@@ -452,7 +1776,82 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 2.7229776605963707e-05,
       "runtimePeak": 0.3660819980125427,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "120",
+        "scoreEndBeat": "128",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "826a879020aa0f9b5e101c0f15341758d7b13ac69a687e3773827dadedb66bb1",
+        "decision": "Drum machine room intro only once; omit quiet Return Ash after Eruption.",
+        "sectionRmsDbfs": [
+          [
+            "Intro Drum machine room",
+            0.0,
+            16.0,
+            -26.2,
+            -29.2,
+            -29.4
+          ],
+          [
+            "A Machine gait",
+            16.0,
+            48.0,
+            -24.2,
+            -19.2,
+            -22.3
+          ],
+          [
+            "B Load",
+            48.0,
+            72.0,
+            -22.7,
+            -20.6,
+            -25.6
+          ],
+          [
+            "Build Linear climb",
+            72.0,
+            88.0,
+            -26.4,
+            -24.9,
+            -32.1
+          ],
+          [
+            "Release Eruption",
+            88.0,
+            120.0,
+            -20.1,
+            -17.0,
+            -22.1
+          ],
+          [
+            "Return Ash",
+            120.0,
+            128.0,
+            -25.6,
+            -19.7,
+            -33.1
+          ]
+        ],
+        "loopStartSec": 7.619042,
+        "loopEndSec": 57.142854,
+        "sourceFrames": 2925715,
+        "decodedFramesFfmpeg": 2925715,
+        "rawSeamPeakJump": 0.0112969,
+        "processedSeamPeakJump": 0.0002917,
+        "last25msDbfs": -34.33,
+        "first25msDbfs": -13.17,
+        "lastBeatDbfs": -22.12,
+        "firstBeatDbfs": -19.16
+      }
     },
     {
       "key": "battle_volcano@3",
@@ -467,7 +1866,8 @@
         "loopEndFrame": 4989296,
         "duration": 103.94366666666667,
         "channels": 2,
-        "revision": "51eff775c70d"
+        "revision": "51eff775c70d",
+        "seamMs": 0
       },
       "sourceSha256": "b1555dfe5befca62ccf726385709e1421d296f2d60c7241223887c9b4b455455",
       "encodedSha256": "51eff775c70d4fdff64b846f936c9c2010d4c284722d05d991f99f1c32fc2bc9",
@@ -477,7 +1877,142 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0007754539838060737,
       "runtimePeak": 0.349716129899025,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "246",
+        "scoreEndBeat": "246",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "56",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "144",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "172",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "232",
+            "numerator": 7,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "77f3396ae70a16a4807a29e3e6cf475455ba64686d8d43da47b4599fe04cc1dc",
+        "decision": "Immediate irregular A riff; return to same seven-step opening, preserving full lead-guitar form.",
+        "sectionRmsDbfs": [
+          [
+            "A 2+2+3",
+            0.0,
+            21.0,
+            -25.1,
+            -21.3,
+            -28.0
+          ],
+          [
+            "B Fracture",
+            21.0,
+            42.0,
+            -22.9,
+            -20.9,
+            -26.5
+          ],
+          [
+            "Build Linear fracture",
+            42.0,
+            56.0,
+            -27.7,
+            -27.0,
+            -33.6
+          ],
+          [
+            "Solo Eight-bar lead guitar",
+            56.0,
+            88.0,
+            -25.7,
+            -24.0,
+            -26.3
+          ],
+          [
+            "Release Full power",
+            88.0,
+            112.0,
+            -20.4,
+            -18.0,
+            -24.2
+          ],
+          [
+            "Eruption sustained",
+            112.0,
+            144.0,
+            -24.4,
+            -21.8,
+            -27.9
+          ],
+          [
+            "Seven-step solo exchange",
+            144.0,
+            172.0,
+            -25.0,
+            -24.6,
+            -25.6
+          ],
+          [
+            "Second forge crest",
+            172.0,
+            204.0,
+            -22.4,
+            -21.3,
+            -24.8
+          ],
+          [
+            "Riff return",
+            204.0,
+            224.0,
+            -24.6,
+            -23.2,
+            -25.6
+          ],
+          [
+            "Release Full power / rejoin",
+            224.0,
+            232.0,
+            -20.1,
+            -18.1,
+            -23.6
+          ],
+          [
+            "Return Seven steps",
+            232.0,
+            246.0,
+            -25.7,
+            -21.4,
+            -34.5
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 103.943667,
+        "sourceFrames": 4989296,
+        "decodedFramesFfmpeg": 4989296,
+        "rawSeamPeakJump": 0.0035665,
+        "processedSeamPeakJump": 0.0035665,
+        "last25msDbfs": -49.71,
+        "first25msDbfs": -15.64,
+        "lastBeatDbfs": -34.46,
+        "firstBeatDbfs": -21.32
+      }
     },
     {
       "key": "elite_volcano",
@@ -488,11 +2023,12 @@
         "bpm": 136,
         "gain": 0.473151,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 592941,
         "loopEndFrame": 2710589,
         "duration": 56.47060416666667,
         "channels": 2,
-        "revision": "bda63a26ca4a"
+        "revision": "bda63a26ca4a",
+        "seamMs": 12
       },
       "sourceSha256": "3087e69bd6c748d5e90841c964f409685a7370a49cff26bd17f4d4609de60b10",
       "encodedSha256": "bda63a26ca4aeaae04feca3d7eb7fc378cd59431b1db51e6d40e22ba2aa18c45",
@@ -502,7 +2038,76 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0006628533919865731,
       "runtimePeak": 0.29371962777686117,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "28",
+        "endBeat": "128",
+        "scoreEndBeat": "128",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "70",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "100",
+            "numerator": 7,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "6b153e773d81e2971c400f651d91147c296990108c8962d3fbcad46f88c4ffa0",
+        "decision": "Anvil ignition once; rejoin seven-eighths riff crush.",
+        "sectionRmsDbfs": [
+          [
+            "Anvil ignition",
+            0.0,
+            28.0,
+            -22.8,
+            -27.1,
+            -22.6
+          ],
+          [
+            "Seven-eighths riff crush",
+            28.0,
+            70.0,
+            -20.9,
+            -21.2,
+            -21.6
+          ],
+          [
+            "Five-beat molten stretch",
+            70.0,
+            100.0,
+            -22.0,
+            -20.4,
+            -25.4
+          ],
+          [
+            "Forge chase",
+            100.0,
+            128.0,
+            -20.9,
+            -19.9,
+            -25.0
+          ]
+        ],
+        "loopStartSec": 12.352937,
+        "loopEndSec": 56.470604,
+        "sourceFrames": 2710589,
+        "decodedFramesFfmpeg": 2710589,
+        "rawSeamPeakJump": 0.0393273,
+        "processedSeamPeakJump": 0.0004617,
+        "last25msDbfs": -33.6,
+        "first25msDbfs": -15.02,
+        "lastBeatDbfs": -25.04,
+        "firstBeatDbfs": -21.2
+      }
     },
     {
       "key": "battle_space@1",
@@ -513,11 +2118,12 @@
         "bpm": 84,
         "gain": 0.55,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 548571,
         "loopEndFrame": 2880000,
         "duration": 60,
         "channels": 2,
-        "revision": "b30f02a95d8a"
+        "revision": "b30f02a95d8a",
+        "seamMs": 12
       },
       "sourceSha256": "29f64d5e0cd3af49def52cffe27ba03062fcf8fd06cd28430ac609e3982ce473",
       "encodedSha256": "b30f02a95d8a8dd1bf1c5e95e8c9510838ed5d70272bae6bf96bd965a996778b",
@@ -527,7 +2133,74 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00016176211647689342,
       "runtimePeak": 0.19493554383516312,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "84",
+        "scoreEndBeat": "84",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "969afd8619431fed9e39de369595a9f27e07292010f5c7333a9e139e1eabb949",
+        "decision": "Opening distant piano once; Drift comes in with active pulse. Coda Orbit is already as loud as the body.",
+        "sectionRmsDbfs": [
+          [
+            "Intro Piano signals",
+            0.0,
+            16.0,
+            -39.3,
+            -45.3,
+            -39.0
+          ],
+          [
+            "Drift Slowly emerging",
+            16.0,
+            40.0,
+            -23.7,
+            -22.9,
+            -27.7
+          ],
+          [
+            "Void Almost silence",
+            40.0,
+            52.0,
+            -33.7,
+            -30.9,
+            -39.5
+          ],
+          [
+            "Bloom Broad light",
+            52.0,
+            76.0,
+            -23.6,
+            -20.5,
+            -27.7
+          ],
+          [
+            "Coda Orbit",
+            76.0,
+            84.0,
+            -24.5,
+            -24.0,
+            -27.1
+          ]
+        ],
+        "loopStartSec": 11.428562,
+        "loopEndSec": 60.0,
+        "sourceFrames": 2880000,
+        "decodedFramesFfmpeg": 2880000,
+        "rawSeamPeakJump": 0.0047776,
+        "processedSeamPeakJump": 1.12e-05,
+        "last25msDbfs": -35.67,
+        "first25msDbfs": -41.52,
+        "lastBeatDbfs": -27.08,
+        "firstBeatDbfs": -22.88
+      }
     },
     {
       "key": "battle_space@2",
@@ -538,11 +2211,12 @@
         "bpm": 116,
         "gain": 0.476431,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 397241,
         "loopEndFrame": 3376552,
         "duration": 70.34497916666666,
         "channels": 2,
-        "revision": "3dafe07f174c"
+        "revision": "3dafe07f174c",
+        "seamMs": 12
       },
       "sourceSha256": "9e7cc2531420944ebed660822a5b35b0bb42797a4b5d95f4f0f98bac6237be96",
       "encodedSha256": "3dafe07f174cb0b48d47adb87a44f0bdd95099fcb10dfb40c6b2fd5ecfd13f8a",
@@ -552,7 +2226,90 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 8.022546520880525e-06,
       "runtimePeak": 0.20540064049115778,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "136",
+        "scoreEndBeat": "136",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "70c2954909256340fe24d0386f0b6d820a34b0337309f68b74b7f441cce47ef3",
+        "decision": "Opening distant piano once; Broken orbit begins, active Return Drift preserved.",
+        "sectionRmsDbfs": [
+          [
+            "Intro Echo of distant piano",
+            0.0,
+            16.0,
+            -30.4,
+            -48.0,
+            -32.2
+          ],
+          [
+            "A Broken orbit",
+            16.0,
+            32.0,
+            -22.1,
+            -20.7,
+            -21.4
+          ],
+          [
+            "B Parallax",
+            32.0,
+            56.0,
+            -21.9,
+            -20.4,
+            -21.5
+          ],
+          [
+            "Solo Piano eight bars",
+            56.0,
+            88.0,
+            -23.0,
+            -21.9,
+            -23.3
+          ],
+          [
+            "Vacuum Percussion air",
+            88.0,
+            104.0,
+            -38.9,
+            -32.7,
+            -32.0
+          ],
+          [
+            "Release Orbital lift",
+            104.0,
+            128.0,
+            -21.7,
+            -20.2,
+            -21.3
+          ],
+          [
+            "Return Drift",
+            128.0,
+            136.0,
+            -22.0,
+            -20.8,
+            -21.3
+          ]
+        ],
+        "loopStartSec": 8.275854,
+        "loopEndSec": 70.344833,
+        "sourceFrames": 3376552,
+        "decodedFramesFfmpeg": 3376559,
+        "rawSeamPeakJump": 0.0002191,
+        "processedSeamPeakJump": 0.000125,
+        "last25msDbfs": -73.03,
+        "first25msDbfs": -12.88,
+        "lastBeatDbfs": -21.35,
+        "firstBeatDbfs": -20.74
+      }
     },
     {
       "key": "battle_space@3",
@@ -563,11 +2320,12 @@
         "bpm": 164,
         "gain": 0.473151,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 5057561,
+        "loopStartFrame": 280976,
+        "loopEndFrame": 4776585,
         "duration": 105.36585416666667,
         "channels": 2,
-        "revision": "ad8902e3339e"
+        "revision": "ad8902e3339e",
+        "seamMs": 12
       },
       "sourceSha256": "44226279b45c64dffa89a8df4b414d2e8b92d834d4503f043a3270bbc06a0dde",
       "encodedSha256": "ad8902e3339e981ebb62da77cbe203f16bcbdcf0ad7d60987d69c8f339ca0905",
@@ -577,7 +2335,130 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00014952299244441747,
       "runtimePeak": 0.26140146438771483,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "16",
+        "endBeat": "272",
+        "scoreEndBeat": "288",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "bab47a2918ea47a75c76d1f14c0c14d1a5ba0dd116cc47c1b8a513a935e42b3a",
+        "decision": "Memory signal once; skip terminal Return Signal after second Supernova rejoin (last beat -48.6 dBFS).",
+        "sectionRmsDbfs": [
+          [
+            "Intro Memory signal",
+            0.0,
+            16.0,
+            -30.8,
+            -46.4,
+            -50.6
+          ],
+          [
+            "A Signal cuts",
+            16.0,
+            48.0,
+            -22.3,
+            -19.5,
+            -89.9
+          ],
+          [
+            "B Bit fracture",
+            48.0,
+            80.0,
+            -22.1,
+            -19.6,
+            -77.4
+          ],
+          [
+            "Null Signal interrupted",
+            80.0,
+            96.0,
+            -27.3,
+            -33.7,
+            -35.9
+          ],
+          [
+            "Build Spectral climb",
+            96.0,
+            112.0,
+            -32.3,
+            -30.1,
+            -47.4
+          ],
+          [
+            "Drop Supernova",
+            112.0,
+            144.0,
+            -18.1,
+            -15.7,
+            -25.4
+          ],
+          [
+            "Sustained critical orbit",
+            144.0,
+            176.0,
+            -22.1,
+            -20.6,
+            -27.6
+          ],
+          [
+            "Signal solo / suspended drive",
+            176.0,
+            200.0,
+            -23.7,
+            -20.7,
+            -34.9
+          ],
+          [
+            "Second supernova / accelerated variation",
+            200.0,
+            240.0,
+            -19.6,
+            -20.4,
+            -20.5
+          ],
+          [
+            "Orbital return",
+            240.0,
+            256.0,
+            -22.1,
+            -20.8,
+            -27.3
+          ],
+          [
+            "Drop Supernova / rejoin",
+            256.0,
+            272.0,
+            -18.1,
+            -15.7,
+            -25.6
+          ],
+          [
+            "Return Signal",
+            272.0,
+            288.0,
+            -22.9,
+            -20.0,
+            -48.6
+          ]
+        ],
+        "loopStartSec": 5.853667,
+        "loopEndSec": 99.512187,
+        "sourceFrames": 5057561,
+        "decodedFramesFfmpeg": 5057561,
+        "rawSeamPeakJump": 0.0002345,
+        "processedSeamPeakJump": 9.98e-05,
+        "last25msDbfs": -77.4,
+        "first25msDbfs": -14.26,
+        "lastBeatDbfs": -25.55,
+        "firstBeatDbfs": -19.46
+      }
     },
     {
       "key": "elite_space",
@@ -588,11 +2469,12 @@
         "bpm": 144,
         "gain": 0.473151,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 360000,
         "loopEndFrame": 2580000,
         "duration": 53.75,
         "channels": 2,
-        "revision": "d69847ec0ce1"
+        "revision": "d69847ec0ce1",
+        "seamMs": 12
       },
       "sourceSha256": "45cd6d13cb4c8b038cf2fc690deaab9b43db98a9e551ac7c59448be1b565a0b5",
       "encodedSha256": "d69847ec0ce1d89228e9014dcfac8824daee94cb0b3bd932122ea5b16f6aaa44",
@@ -602,7 +2484,76 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0027972539919574047,
       "runtimePeak": 0.2237477087291479,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "18",
+        "endBeat": "129",
+        "scoreEndBeat": "129",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 9,
+            "denominator": 8
+          },
+          {
+            "at": "72",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "102",
+            "numerator": 9,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "a063631ef880a60b82538b4024323802fd8384a8b65ada346fd77031c31e0cad",
+        "decision": "Telemetry signal explicitly has no kick; once before Nine-eight orbital chase.",
+        "sectionRmsDbfs": [
+          [
+            "Telemetry signal no kick",
+            0.0,
+            18.0,
+            -27.6,
+            -24.9,
+            -43.2
+          ],
+          [
+            "Nine-eight orbital chase",
+            18.0,
+            72.0,
+            -21.6,
+            -20.4,
+            -24.0
+          ],
+          [
+            "Five-four gravity anomaly",
+            72.0,
+            102.0,
+            -23.0,
+            -20.3,
+            -24.3
+          ],
+          [
+            "Nine-eight escape return",
+            102.0,
+            129.0,
+            -21.6,
+            -20.3,
+            -24.0
+          ]
+        ],
+        "loopStartSec": 7.5,
+        "loopEndSec": 53.75,
+        "sourceFrames": 2580000,
+        "decodedFramesFfmpeg": 2580000,
+        "rawSeamPeakJump": 0.0273973,
+        "processedSeamPeakJump": 0.0003946,
+        "last25msDbfs": -33.13,
+        "first25msDbfs": -13.66,
+        "lastBeatDbfs": -23.96,
+        "firstBeatDbfs": -20.37
+      }
     },
     {
       "key": "battle_mirror@1",
@@ -613,11 +2564,12 @@
         "bpm": 96,
         "gain": 0.534564,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 2520000,
+        "loopStartFrame": 720000,
+        "loopEndFrame": 2340000,
         "duration": 52.5,
         "channels": 2,
-        "revision": "478f11df98a8"
+        "revision": "478f11df98a8",
+        "seamMs": 12
       },
       "sourceSha256": "0123d89cc2c04c8227727ecd1ff56dee2473c12697413e647a60490bcc4af867",
       "encodedSha256": "478f11df98a870e82064610db338adbdd3968ae84b553cc7a4879ea1967aeb59",
@@ -627,7 +2579,74 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00016167330443295214,
       "runtimePeak": 0.24946723166799548,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "24",
+        "endBeat": "78",
+        "scoreEndBeat": "84",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 3,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "f7e01e4b78f7cc9cd56d8ed59fd9b5831c7a07e2aab80187874de913e9f5fd33",
+        "decision": "Quiet reflective A opens once; B starts full mirror duet. Skip quiet chamber-threshold return after canon.",
+        "sectionRmsDbfs": [
+          [
+            "A – the room answers",
+            0.0,
+            24.0,
+            -28.2,
+            -28.6,
+            -35.0
+          ],
+          [
+            "B – two voices in reflection",
+            24.0,
+            42.0,
+            -24.8,
+            -22.3,
+            -26.3
+          ],
+          [
+            "Break – unaccompanied glass",
+            42.0,
+            54.0,
+            -31.7,
+            -30.0,
+            -33.3
+          ],
+          [
+            "Release – antiphonal canon",
+            54.0,
+            78.0,
+            -21.4,
+            -21.2,
+            -22.6
+          ],
+          [
+            "Return – chamber threshold",
+            78.0,
+            84.0,
+            -30.9,
+            -27.5,
+            -37.1
+          ]
+        ],
+        "loopStartSec": 15.0,
+        "loopEndSec": 48.75,
+        "sourceFrames": 2520000,
+        "decodedFramesFfmpeg": 2520000,
+        "rawSeamPeakJump": 0.0050633,
+        "processedSeamPeakJump": 0.0008504,
+        "last25msDbfs": -31.56,
+        "first25msDbfs": -26.64,
+        "lastBeatDbfs": -22.63,
+        "firstBeatDbfs": -22.25
+      }
     },
     {
       "key": "battle_mirror@2",
@@ -638,11 +2657,12 @@
         "bpm": 126,
         "gain": 0.488652,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 320000,
         "loopEndFrame": 2560000,
         "duration": 53.333333333333336,
         "channels": 2,
-        "revision": "575286d4481c"
+        "revision": "575286d4481c",
+        "seamMs": 12
       },
       "sourceSha256": "ce714a85813c5aeed6c0b782123b51e7538764f2ce759570e4ae52e817ce7262",
       "encodedSha256": "575286d4481c18c7426438b65f5ce4aa9b989025469c5c218a04c160f4d80c26",
@@ -652,7 +2672,81 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00022184774655897854,
       "runtimePeak": 0.202249809363842,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "14",
+        "endBeat": "112",
+        "scoreEndBeat": "112",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "28",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "48",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "76",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "67dd651d6654e5c9e41fe7a88caa5c527d956211a523f1ec36ae51d06c53857b",
+        "decision": "First four 7/8 bars introduce Subject and phase inversion; later bars have stable drums. Keep latter half of motif.",
+        "sectionRmsDbfs": [
+          [
+            "Subject and phase inversion",
+            0.0,
+            28.0,
+            -23.3,
+            -30.2,
+            -22.0
+          ],
+          [
+            "Five-step displacement",
+            28.0,
+            48.0,
+            -22.4,
+            -21.2,
+            -22.5
+          ],
+          [
+            "Reflected seven",
+            48.0,
+            76.0,
+            -20.7,
+            -20.6,
+            -21.3
+          ],
+          [
+            "Fractured convergence",
+            76.0,
+            112.0,
+            -21.3,
+            -20.7,
+            -27.3
+          ]
+        ],
+        "loopStartSec": 6.666667,
+        "loopEndSec": 53.333333,
+        "sourceFrames": 2560000,
+        "decodedFramesFfmpeg": 2560000,
+        "rawSeamPeakJump": 0.0044138,
+        "processedSeamPeakJump": 0.0004436,
+        "last25msDbfs": -46.11,
+        "first25msDbfs": -14.49,
+        "lastBeatDbfs": -27.35,
+        "firstBeatDbfs": -21.54
+      }
     },
     {
       "key": "battle_mirror@3",
@@ -663,11 +2757,12 @@
         "bpm": 116,
         "gain": 0.470435,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 4965518,
+        "loopStartFrame": 794483,
+        "loopEndFrame": 4766897,
         "duration": 103.44829166666666,
         "channels": 2,
-        "revision": "655af4eae9e6"
+        "revision": "655af4eae9e6",
+        "seamMs": 12
       },
       "sourceSha256": "ea6ff8492ee5c8fdf684ccba6bca2587b8277a81110a070509156b47d861c62c",
       "encodedSha256": "655af4eae9e6d3c45f4fd8550fca00b20868df1cdb6fbbbd1128bbeee9e10005",
@@ -677,7 +2772,134 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 2.2192951291799545e-05,
       "runtimePeak": 0.34276722467690707,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "32",
+        "endBeat": "192",
+        "scoreEndBeat": "200",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "96",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "124",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "144",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "172",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "4ccad7eb3a9a57e3e26b3afa81ae9641da826bd1b2b7f47066fe2a9fd38ac75a",
+        "decision": "Invocation once; begin Fracture and omit quiet severed-mirror Return after Release rejoin.",
+        "sectionRmsDbfs": [
+          [
+            "Invocation – voices through glass",
+            0.0,
+            32.0,
+            -29.3,
+            -32.8,
+            -31.1
+          ],
+          [
+            "Fracture – chamber collisions",
+            32.0,
+            56.0,
+            -23.3,
+            -21.4,
+            -23.7
+          ],
+          [
+            "Build – from silence to rupture",
+            56.0,
+            80.0,
+            -22.6,
+            -27.4,
+            -23.0
+          ],
+          [
+            "Release – impossible choir",
+            80.0,
+            96.0,
+            -17.6,
+            -16.5,
+            -19.0
+          ],
+          [
+            "Sustained seven-step fracture",
+            96.0,
+            124.0,
+            -22.1,
+            -22.2,
+            -22.0
+          ],
+          [
+            "Five-beat chamber dialogue",
+            124.0,
+            144.0,
+            -23.2,
+            -22.3,
+            -22.9
+          ],
+          [
+            "Second impossible mirror / seven",
+            144.0,
+            172.0,
+            -21.1,
+            -21.4,
+            -20.9
+          ],
+          [
+            "Rejoin severed glass",
+            172.0,
+            184.0,
+            -22.2,
+            -22.3,
+            -22.4
+          ],
+          [
+            "Release – impossible choir / rejoin",
+            184.0,
+            192.0,
+            -17.5,
+            -16.4,
+            -21.0
+          ],
+          [
+            "Return – severed mirror",
+            192.0,
+            200.0,
+            -29.7,
+            -26.1,
+            -39.1
+          ]
+        ],
+        "loopStartSec": 16.551729,
+        "loopEndSec": 99.310354,
+        "sourceFrames": 4965518,
+        "decodedFramesFfmpeg": 4965518,
+        "rawSeamPeakJump": 0.018677,
+        "processedSeamPeakJump": 0.001136,
+        "last25msDbfs": -48.77,
+        "first25msDbfs": -15.07,
+        "lastBeatDbfs": -20.95,
+        "firstBeatDbfs": -21.44
+      }
     },
     {
       "key": "elite_mirror",
@@ -688,11 +2910,12 @@
         "bpm": 132,
         "gain": 0.473696,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 436364,
         "loopEndFrame": 2792728,
         "duration": 58.18183333333333,
         "channels": 2,
-        "revision": "4b67b0cbaae4"
+        "revision": "4b67b0cbaae4",
+        "seamMs": 12
       },
       "sourceSha256": "a4c36b7efbc2d00c41df7b072aac8d30644f39a6f548817c3d0fd785c35df9e5",
       "encodedSha256": "4b67b0cbaae4533ae6171e5932bca291959df851e17b0911c785617b51616a7f",
@@ -702,7 +2925,76 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0004622293636202812,
       "runtimePeak": 0.2304593555660248,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "20",
+        "endBeat": "128",
+        "scoreEndBeat": "128",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "80",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "108",
+            "numerator": 5,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "65e0580c8c768e222f2ef53bfcd2c66c49a5b5ffbf2ef1dacd0b49c0c074df6e",
+        "decision": "Single mirror cracks opening once; join Five-four reflection chase.",
+        "sectionRmsDbfs": [
+          [
+            "Single mirror cracks",
+            0.0,
+            20.0,
+            -29.3,
+            -29.6,
+            -32.8
+          ],
+          [
+            "Five-four reflection chase",
+            20.0,
+            80.0,
+            -21.3,
+            -20.1,
+            -20.9
+          ],
+          [
+            "Seven-eight reversed break",
+            80.0,
+            108.0,
+            -20.8,
+            -19.4,
+            -20.7
+          ],
+          [
+            "Five-four folded return",
+            108.0,
+            128.0,
+            -21.2,
+            -19.8,
+            -20.9
+          ]
+        ],
+        "loopStartSec": 9.090917,
+        "loopEndSec": 58.181833,
+        "sourceFrames": 2792728,
+        "decodedFramesFfmpeg": 2792728,
+        "rawSeamPeakJump": 0.0119655,
+        "processedSeamPeakJump": 0.0022466,
+        "last25msDbfs": -29.61,
+        "first25msDbfs": -12.77,
+        "lastBeatDbfs": -20.88,
+        "firstBeatDbfs": -20.06
+      }
     },
     {
       "key": "battle_overworld@1",
@@ -713,11 +3005,12 @@
         "bpm": 116,
         "gain": 0.527837,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 198621,
         "loopEndFrame": 2383449,
         "duration": 49.6551875,
         "channels": 2,
-        "revision": "6161e04f37f2"
+        "revision": "6161e04f37f2",
+        "seamMs": 12
       },
       "sourceSha256": "2334b88592390e5c6d7b04e55ff541fc76546df750bddc59863623864b38f071",
       "encodedSha256": "6161e04f37f2bc759b14df96817ca903243cce987eefdb78401ff57596ba2c97",
@@ -727,7 +3020,74 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.00016222731210291386,
       "runtimePeak": 0.27218011081659793,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "8",
+        "endBeat": "96",
+        "scoreEndBeat": "96",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "399d37c92c7d7b8ab9c961cb531bff27814c0b8dd1e54cd1c074d777592d4298",
+        "decision": "First two bars in A sparse; beat8 has stable active drone/pulse; preserve rest of A and collage phases.",
+        "sectionRmsDbfs": [
+          [
+            "A",
+            0.0,
+            20.0,
+            -24.5,
+            -29.2,
+            -21.9
+          ],
+          [
+            "B",
+            20.0,
+            40.0,
+            -25.5,
+            -32.2,
+            -32.5
+          ],
+          [
+            "Break",
+            40.0,
+            56.0,
+            -30.2,
+            -31.8,
+            -25.6
+          ],
+          [
+            "Release",
+            56.0,
+            88.0,
+            -21.4,
+            -17.1,
+            -22.0
+          ],
+          [
+            "Return",
+            88.0,
+            96.0,
+            -28.2,
+            -26.5,
+            -32.3
+          ]
+        ],
+        "loopStartSec": 4.137937,
+        "loopEndSec": 49.655187,
+        "sourceFrames": 2383449,
+        "decodedFramesFfmpeg": 2383449,
+        "rawSeamPeakJump": 0.0027675,
+        "processedSeamPeakJump": 0.0001545,
+        "last25msDbfs": -38.04,
+        "first25msDbfs": -57.58,
+        "lastBeatDbfs": -32.35,
+        "firstBeatDbfs": -21.84
+      }
     },
     {
       "key": "battle_overworld@2",
@@ -738,11 +3098,12 @@
         "bpm": 132,
         "gain": 0.506991,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
-        "loopEndFrame": 2465455,
+        "loopStartFrame": 152727,
+        "loopEndFrame": 2312727,
         "duration": 51.36364583333334,
         "channels": 2,
-        "revision": "034701230845"
+        "revision": "034701230845",
+        "seamMs": 12
       },
       "sourceSha256": "ebdf6d7f9aa048f8e8ebd14715b1a00422a298e2493b838d2b6d6eef4465645a",
       "encodedSha256": "03470123084572057870b5e5ef22ca54dfbe8bc1827201fc4afca3e2cfd81b9a",
@@ -752,7 +3113,94 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 2.821737119518275e-07,
       "runtimePeak": 0.20040104719519614,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "7",
+        "endBeat": "106",
+        "scoreEndBeat": "113",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "28",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "48",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "90",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "106",
+            "numerator": 7,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "8c42937334288b98b8ca2549d41006c42ddcc57d8df0cbac367fb5ce1df10f5b",
+        "decision": "First two seven-eighth bars sparse; active pulse enters beat7. Skip fading Return after Release.",
+        "sectionRmsDbfs": [
+          [
+            "A",
+            0.0,
+            28.0,
+            -25.3,
+            -30.1,
+            -23.2
+          ],
+          [
+            "B",
+            28.0,
+            48.0,
+            -22.9,
+            -20.5,
+            -24.3
+          ],
+          [
+            "Break",
+            48.0,
+            62.0,
+            -30.6,
+            -26.7,
+            -28.9
+          ],
+          [
+            "Release",
+            62.0,
+            106.0,
+            -21.5,
+            -19.1,
+            -21.4
+          ],
+          [
+            "Return",
+            106.0,
+            113.0,
+            -28.7,
+            -23.9,
+            -39.7
+          ]
+        ],
+        "loopStartSec": 3.181812,
+        "loopEndSec": 48.181812,
+        "sourceFrames": 2465455,
+        "decodedFramesFfmpeg": 2465455,
+        "rawSeamPeakJump": 0.0195148,
+        "processedSeamPeakJump": 0.0007603,
+        "last25msDbfs": -35.62,
+        "first25msDbfs": -13.88,
+        "lastBeatDbfs": -21.39,
+        "firstBeatDbfs": -21.45
+      }
     },
     {
       "key": "battle_overworld@3",
@@ -767,7 +3215,8 @@
         "loopEndFrame": 4742400,
         "duration": 98.8,
         "channels": 2,
-        "revision": "60f1082eee8b"
+        "revision": "60f1082eee8b",
+        "seamMs": 0
       },
       "sourceSha256": "8058ab2dcd5261b90283037855dfada209771f2de2fab231c1dca204b3aebe21",
       "encodedSha256": "60f1082eee8b1f4922df18e94f52d261490ed9f40ae3b75da85f90505a4ca915",
@@ -777,7 +3226,165 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0007240232080221176,
       "runtimePeak": 0.19280520513588192,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove",
+        "startBeat": "0",
+        "endBeat": "247",
+        "scoreEndBeat": "247",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "32",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "46",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "78",
+            "numerator": 9,
+            "denominator": 8
+          },
+          {
+            "at": "87",
+            "numerator": 4,
+            "denominator": 4
+          },
+          {
+            "at": "119",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "147",
+            "numerator": 9,
+            "denominator": 8
+          },
+          {
+            "at": "183",
+            "numerator": 4,
+            "denominator": 4
+          }
+        ],
+        "scoreArrangementSha256": "62f8447a96c1068ec274a2b5aa89fdf0356947057ff26f3e88351039ed8d6be4",
+        "decision": "Micro collage starts immediately at active level; keep entire existing 247-beat arrangement.",
+        "sectionRmsDbfs": [
+          [
+            "Micro collage 0",
+            0.0,
+            16.0,
+            -22.7,
+            -21.3,
+            -23.0
+          ],
+          [
+            "Micro collage 16",
+            16.0,
+            32.0,
+            -22.9,
+            -22.3,
+            -23.2
+          ],
+          [
+            "Micro collage 32",
+            32.0,
+            46.0,
+            -21.7,
+            -21.0,
+            -22.6
+          ],
+          [
+            "Micro collage 46",
+            46.0,
+            62.0,
+            -22.3,
+            -22.0,
+            -21.9
+          ],
+          [
+            "Micro collage 62",
+            62.0,
+            78.0,
+            -21.9,
+            -21.4,
+            -22.1
+          ],
+          [
+            "Micro collage 78",
+            78.0,
+            87.0,
+            -21.5,
+            -21.0,
+            -22.1
+          ],
+          [
+            "Running collage sustained",
+            87.0,
+            119.0,
+            -22.4,
+            -21.4,
+            -22.5
+          ],
+          [
+            "Seven-beat crossing",
+            119.0,
+            147.0,
+            -21.9,
+            -21.3,
+            -22.6
+          ],
+          [
+            "Nine-beat fragmented collision",
+            147.0,
+            183.0,
+            -21.9,
+            -21.2,
+            -22.5
+          ],
+          [
+            "Reconstitution and return",
+            183.0,
+            215.0,
+            -21.7,
+            -20.7,
+            -21.9
+          ],
+          [
+            "Micro collage 87",
+            215.0,
+            231.0,
+            -21.6,
+            -20.5,
+            -21.8
+          ],
+          [
+            "Micro collage 103",
+            231.0,
+            247.0,
+            -21.3,
+            -21.0,
+            -21.9
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 98.8,
+        "sourceFrames": 4742400,
+        "decodedFramesFfmpeg": 4742400,
+        "rawSeamPeakJump": 0.0007241,
+        "processedSeamPeakJump": 0.0007241,
+        "last25msDbfs": -32.06,
+        "first25msDbfs": -14.99,
+        "lastBeatDbfs": -21.87,
+        "firstBeatDbfs": -21.33
+      }
     },
     {
       "key": "battle_overworld@4",
@@ -789,10 +3396,11 @@
         "gain": 0.54325,
         "sourceRate": 48000,
         "loopStartFrame": 0,
-        "loopEndFrame": 2802858,
+        "loopEndFrame": 2571429,
         "duration": 58.39297916666667,
         "channels": 2,
-        "revision": "66b2fe83f2a5"
+        "revision": "66b2fe83f2a5",
+        "seamMs": 12
       },
       "sourceSha256": "601bb6a1e130b9013fad91f97965c54887804d83d959d5005534501825b66b16",
       "encodedSha256": "66b2fe83f2a52ff2611363c71a571afaa438c36c97db7f5c76c3f30ff52158ca",
@@ -802,7 +3410,89 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0017909365706145763,
       "runtimePeak": 0.3637202481925488,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "instant-groove-trim-tail",
+        "startBeat": "0",
+        "endBeat": "100",
+        "scoreEndBeat": "109",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 6,
+            "denominator": 8
+          },
+          {
+            "at": "78",
+            "numerator": 5,
+            "denominator": 4
+          },
+          {
+            "at": "93",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "100",
+            "numerator": 6,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "e3b1ac6ff3f03d338dfd2fe529113997f017e1706f9f0234eeecfd346f7ec671",
+        "decision": "A opens with active theme, preserve immediate start; end at Release before quiet nine-beat Return.",
+        "sectionRmsDbfs": [
+          [
+            "A",
+            0.0,
+            24.0,
+            -25.9,
+            -28.5,
+            -25.8
+          ],
+          [
+            "B",
+            24.0,
+            48.0,
+            -25.2,
+            -26.2,
+            -30.2
+          ],
+          [
+            "Break",
+            48.0,
+            60.0,
+            -31.9,
+            -39.0,
+            -22.5
+          ],
+          [
+            "Release",
+            60.0,
+            100.0,
+            -21.5,
+            -19.8,
+            -24.1
+          ],
+          [
+            "Return",
+            100.0,
+            109.0,
+            -30.9,
+            -29.6,
+            -37.9
+          ]
+        ],
+        "loopStartSec": 0.0,
+        "loopEndSec": 53.571438,
+        "sourceFrames": 2802858,
+        "decodedFramesFfmpeg": 2802863,
+        "rawSeamPeakJump": 0.0682941,
+        "processedSeamPeakJump": 0.0,
+        "last25msDbfs": -22.9,
+        "first25msDbfs": -33.61,
+        "lastBeatDbfs": -24.15,
+        "firstBeatDbfs": -28.53
+      }
     },
     {
       "key": "elite_overworld",
@@ -813,11 +3503,12 @@
         "bpm": 144,
         "gain": 0.472607,
         "sourceRate": 48000,
-        "loopStartFrame": 0,
+        "loopStartFrame": 480000,
         "loopEndFrame": 2840000,
         "duration": 59.166666666666664,
         "channels": 2,
-        "revision": "914295e6a979"
+        "revision": "914295e6a979",
+        "seamMs": 12
       },
       "sourceSha256": "481c3d9bef573dd7d94d3e2e7bc8db14e50e24c1f26d52db43dc61aedde11e07",
       "encodedSha256": "914295e6a9790e58a8057cff82e39869b4ec42b26221e6361826bcb8a67d30f3",
@@ -827,7 +3518,83 @@
       "offlineBoundaryMax": 0,
       "seamDeviation": 0.0023840218782424927,
       "runtimePeak": 0.2154190297703743,
-      "decodedClips": 0
+      "decodedClips": 0,
+      "loopReview": {
+        "mode": "intro-once",
+        "startBeat": "24",
+        "endBeat": "142",
+        "scoreEndBeat": "142",
+        "meter": [
+          {
+            "at": "0",
+            "numerator": 6,
+            "denominator": 4
+          },
+          {
+            "at": "24",
+            "numerator": 10,
+            "denominator": 8
+          },
+          {
+            "at": "84",
+            "numerator": 7,
+            "denominator": 8
+          },
+          {
+            "at": "112",
+            "numerator": 10,
+            "denominator": 8
+          }
+        ],
+        "scoreArrangementSha256": "382716d1543d0f0f535c1c84ff093ac6e5fe107cb39cb02e04ba2f89fcedce2a",
+        "decision": "Six-four opening collision field only once; begin ten-eight active convulsion.",
+        "sectionRmsDbfs": [
+          [
+            "Six-four collision field",
+            0.0,
+            24.0,
+            -24.7,
+            -25.8,
+            -22.6
+          ],
+          [
+            "Ten-eight matter convulsion",
+            24.0,
+            84.0,
+            -21.4,
+            -19.8,
+            -22.8
+          ],
+          [
+            "Seven-eight fracture break",
+            84.0,
+            112.0,
+            -21.4,
+            -19.3,
+            -22.7
+          ],
+          [
+            "Ten-eight return",
+            112.0,
+            142.0,
+            -21.4,
+            -19.8,
+            -22.8
+          ]
+        ],
+        "loopStartSec": 10.0,
+        "loopEndSec": 59.166667,
+        "sourceFrames": 2840000,
+        "decodedFramesFfmpeg": 2840000,
+        "rawSeamPeakJump": 0.0072747,
+        "processedSeamPeakJump": 0.0021388,
+        "last25msDbfs": -31.62,
+        "first25msDbfs": -13.15,
+        "lastBeatDbfs": -22.82,
+        "firstBeatDbfs": -19.81
+      }
     }
-  ]
+  ],
+  "loopReviewVersion": "score-aligned-intro-once-v1",
+  "loopReviewNote": "D-final source/encoded/Edge proof hashes still attest original approved audio bytes & source-frame decode. New per-track loopReview records musically chosen score bar boundaries, local decoded audit and optional 12ms playback-only seam micro-splice; no MP3 replacement."
 }

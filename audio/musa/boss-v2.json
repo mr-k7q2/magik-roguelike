@@ -1,0 +1,137 @@
+{
+  "boss_cave": {
+    "sourceWavSHA256": "3d02042de4850a07d9d4528c0250aaad8fd4e3ee0d2c9aeb392f5662f104ff7e",
+    "encodedSHA256": "a8dd5591911d70a1b8599b91b7addecf6633c947b0bd4a39cfe44fbf46e29755",
+    "encodedBytes": 1529146,
+    "meter": "7/8",
+    "bars": 40,
+    "sourceBoundary": {
+      "rawSampleStep": 0.01513671875,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -21.665158814408013,
+      "last50msRmsDbfs": -29.62809098410905,
+      "peakDbfs": -2.105605907834411,
+      "decodedFrames": 2806364
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.012230737134814262,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -21.93026690682871,
+      "last50msRmsDbfs": -29.866909911632348,
+      "peakDbfs": -2.356463446724138,
+      "decodedFrames": 2806364
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -19.7,
+      "truePeakDbfs": -2.1
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -20.0,
+      "truePeakDbfs": -2.3
+    },
+    "loopReview": "Full musical bar count, exact sample-grid repeat, 12ms decoded seam; no source gain edits.",
+    "entry": {
+      "src": "audio/musa/cave-boss-v2-mix.mp3",
+      "name": "洞窟の通常ボス V2",
+      "bpm": 132,
+      "gain": 0.462,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2806364,
+      "duration": 63.636371882086166,
+      "channels": 2,
+      "revision": "a8dd5591911d",
+      "seamMs": 12
+    }
+  },
+  "boss_desert": {
+    "sourceWavSHA256": "432b725e9fdbfffd4f53b094d11d1ef8ced8dbfe33bebb4271b5afd7b7536cbb",
+    "encodedSHA256": "80e396a0e9ec8abd35e1024cd1b8fc6c512158f1f1fa674e943ef0f52f145a98",
+    "encodedBytes": 1465825,
+    "meter": "6/8",
+    "bars": 40,
+    "sourceBoundary": {
+      "rawSampleStep": 0.008697509765625,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -15.835396869847724,
+      "last50msRmsDbfs": -30.164364440591754,
+      "peakDbfs": -1.984512357222989,
+      "decodedFrames": 2690848
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.007519645616412163,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -16.101072884392146,
+      "last50msRmsDbfs": -30.45039996689431,
+      "peakDbfs": -2.2383539420121576,
+      "decodedFrames": 2690848
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -18.8,
+      "truePeakDbfs": -2.0
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -19.0,
+      "truePeakDbfs": -2.2
+    },
+    "loopReview": "Full musical bar count, exact sample-grid repeat, 12ms decoded seam; no source gain edits.",
+    "entry": {
+      "src": "audio/musa/desert-boss-v2-mix.mp3",
+      "name": "砂漠の通常ボス V2",
+      "bpm": 118,
+      "gain": 0.412,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2690848,
+      "duration": 61.01696145124716,
+      "channels": 2,
+      "revision": "80e396a0e9ec",
+      "seamMs": 12
+    }
+  },
+  "boss_glacier": {
+    "sourceWavSHA256": "f29657dc8974ea48c136e313a3c5e947d33df8c07e614d8c98b185538b9aacc2",
+    "encodedSHA256": "6ce90e11fd36ec17fcb3bc0a7a38d590a8a43b2bd5e80e2c56c630449516f7bf",
+    "encodedBytes": 1441375,
+    "meter": "4/4",
+    "bars": 32,
+    "sourceBoundary": {
+      "rawSampleStep": 0.010650634765625,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -17.585646361964496,
+      "last50msRmsDbfs": -35.4934881995027,
+      "peakDbfs": -1.5860639286621747,
+      "decodedFrames": 2646000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.009759425185620785,
+      "runtimeSampleStep": 0.0,
+      "first50msRmsDbfs": -17.85033259721333,
+      "last50msRmsDbfs": -35.740111823883865,
+      "peakDbfs": -1.8371061181708146,
+      "decodedFrames": 2646000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -19.0,
+      "truePeakDbfs": -1.6
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -19.3,
+      "truePeakDbfs": -1.8
+    },
+    "loopReview": "Full musical bar count, exact sample-grid repeat, 12ms decoded seam; no source gain edits.",
+    "entry": {
+      "src": "audio/musa/glacier-boss-v2-mix.mp3",
+      "name": "氷河の通常ボス V2",
+      "bpm": 128,
+      "gain": 0.427,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2646000,
+      "duration": 60.0,
+      "channels": 2,
+      "revision": "6ce90e11fd36",
+      "seamMs": 12
+    }
+  }
+}

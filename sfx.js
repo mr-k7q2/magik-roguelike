@@ -1,10 +1,10 @@
 'use strict';
-// 効果音。音のファイルは使わず、その場で波形を組み立てて鳴らす（軽い・著作権の心配がない）
+// 効果音。既存の合成音と、魔力注入専用のライセンス確認済み素材を使用。
 // SFX.play('名前', {n: コンボ数など}) で鳴る。SFX.on = false で止まる。
 (() => {
   let ac = null, out = null, sm = null, liveLimiter = null, VOL = .8; /* sm: こまかい音（撃つ・当てる…）の通り道。大きな音のとき少しだけ下げて、大事な音を聞かせる */
   const SMALL = new Set(['shoot', 'hit', 'crit', 'wall', 'kill', 'chain', 'coin', 'pick', 'click', 'step', 'rx', 'burst', 'pop', 'tel']), DUCK = new Set(['mikiri', 'backstab', 'sp_go', 'bomb', 'brk', 'boss', 'descend2', 'descend3', 'elite', 'punish', 'dodge', 'confirm', 'lunge', 'ultimate', 'hurt']);
-  let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .38, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1};
+  let ac0 = null; const out0 = () => out; const last = {}, GAP = {growl: 1, wobble: 1, shoot: .05, hit: .03, wall: .07, kill: .04, coin: .06, click: .04, chain: .06, crumble: .09, trap: .18, rx: .08, burst: .05, pop: .05, thorn: .2, step: .1, gulp: .2, steal: .3, roll: .12, danger: 1.2, vanish: .4, tel: .22, lunge: .18, opening: .25, punish: .3, dodge: .5, confirm: .4, beat: .38, armorhit: .25, deflect: .14, appear: .5, regen: 2, backstab: .4, mikiri: 1, clank: .1, payoff_impact:.32, payoff_roll:.035, payoff_lock:.16, payoff_tick:.12, payoff_combo:.28, payoff_payout:.35, payoff_final:.8,cascade:.20,rebound_hit:.18,retaliation:.35,limit_end:.5};
   let voices = []; // 同時に鳴る数を数える（多すぎると耳が痛く、重くなる）
   const PENTA = [0, 2, 4, 7, 9]; // コンボで上がっていく音階（どこで止まっても気持ちよく聞こえる）
   const note = n => 440 * 2 ** ((n - 69) / 12), step = i => 72 + PENTA[i % 5] + 12 * Math.floor(i / 5);
@@ -76,6 +76,22 @@
     chain: (a, o, t, m) => { tone(a, o, t, 1900, .04, {type: 'square', v: .02 * m, q: 2500}); tone(a, o, t + .03, 2300, .04, {type: 'square', v: .018 * m, q: 2500}); },
   };
   const layer = (a, o, t, p) => { const f = p && EL[p.el]; if (!f) return; const m = p.evo ? 1.4 : 1; f(a, o, t + .004, m); if (p.evo) tone(a, o, t + .03, note(108), .08, {type: 'sine', v: .02}); }; /* 進化した玉は、上に小さなきらめき */
+  // CC0の短いUI素材。ゲーム開始時の追加通信が不要で、オンライン/オフラインレンダーとも同じPCMを使う。
+  const workshopBuffers = new WeakMap();
+  function workshopSample(a,o,t,k,volume,rate=1){
+    const asset=window.KENNEY_WORKSHOP_PCM?.[k];
+    if(!asset||typeof atob!=='function')return false;
+    try{
+      let cache=workshopBuffers.get(a);if(!cache){cache={};workshopBuffers.set(a,cache);}
+      if(!cache[k]){
+        const raw=atob(asset.pcm), n=raw.length>>>1,b=a.createBuffer(1,n,asset.rate),d=b.getChannelData(0);
+        for(let i=0;i<n;i++){const x=raw.charCodeAt(i*2)|(raw.charCodeAt(i*2+1)<<8);d[i]=((x<<16)>>16)/32768;}
+        cache[k]=b;
+      }
+      const s=a.createBufferSource(),g=a.createGain();s.buffer=cache[k];s.playbackRate.value=rate;
+      g.gain.value=volume;s.connect(g);g.connect(o);s.start(t);return true;
+    }catch(_){return false;}
+  }
   const S = {
     // エリートとボス: 防がれた（にぶい）／はじかれた（ガラス）／あらわれる気配／再生の合図／背中を突いた／見切った（いちばん気持ちいい）
     armorhit: (a, o, t) => { tone(a, o, t, 240, .09, {type: 'square', v: .05, to: 160, q: 900}); noise(a, o, t, .05, {v: .07, f: 1800}); },
@@ -117,6 +133,99 @@
     descend2: (a, o, t) => { noise(a,o,t,.8,{v:.21,f:1700,to:240,type:'bandpass',Q:.8}); tone(a,o,t,240,.66,{type:'triangle',v:.13,to:100,at:.12}); tone(a,o,t+.34,105,.55,{type:'sine',v:.23,to:46,at:.03}); },
     descend3: (a, o, t) => { noise(a,o,t,.95,{v:.25,f:2200,to:170,type:'bandpass',Q:1.1}); tone(a,o,t,290,.9,{type:'triangle',v:.12,to:76,at:.12}); tone(a,o,t+.14,192,.8,{type:'triangle',v:.08,to:58,at:.1}); tone(a,o,t+.43,135,.56,{type:'sine',v:.28,to:40,at:.025}); noise(a,o,t+.43,.48,{v:.13,f:750,to:100}); },
     elite: (a, o, t) => { tone(a, o, t, 98, .6, {type: 'sawtooth', v: .1, q: 600, at: .04}); tone(a, o, t + .12, 146.8, .5, {type: 'triangle', v: .14}); },
+    // 報酬の確定した一段だけに同期する。数値の毎桁では鳴らさない。
+    // 低い衝撃 → 陶器の刻み → 明るい連鎖 → 報酬の着地。音圧でなく瞬間の落差を作る。
+    // Combat reward sounds follow actual successful effects rather than firing every frame.
+    cascade: (a,o,t,p) => {
+      const k=Math.max(2,Math.min(6,Number(p.n)||2));
+      // Two to four quick alternating ceramic pops, last one brighter and heavier.
+      const count=Math.min(4,k);
+      for(let i=0;i<count;i++){
+        const z=t+i*.044,f=620+i*155+(k-2)*32;
+        noise(a,o,z,.035,{v:.14,f:1900+i*260,type:'bandpass',Q:1.2});
+        tone(a,o,z,f,.105,{type:'triangle',v:.14+i*.022,to:f*1.08,at:.002});
+      }
+      tone(a,o,t+.044*(count-1),175,.17,{type:'sine',v:.13,to:96,at:.003});
+    },
+    rebound_hit: (a,o,t,p) => {
+      const k=Math.max(1,Math.min(8,Number(p.n)||1)),f=480+Math.min(600,k*65);
+      // A successful rebound is a hard ping, not another coin chime.
+      noise(a,o,t,.035,{v:.13,f:2600,type:'bandpass',Q:2});
+      tone(a,o,t,f,.10,{type:'triangle',v:.14+k*.006,to:f*1.19});
+      tone(a,o,t+.026,f*1.86,.09,{type:'sine',v:.065});
+    },
+    retaliation: (a,o,t) => {
+      tone(a,o,t,180,.15,{type:'sine',v:.18,to:100});
+      noise(a,o,t,.085,{v:.17,f:1450,to:3500,type:'bandpass',Q:1.25});
+      tone(a,o,t+.018,860,.14,{type:'triangle',v:.14,to:1240,at:.003});
+      tone(a,o,t+.05,1720,.095,{type:'sine',v:.065});
+    },
+    limit_end: (a,o,t) => {
+      // Gentle downward settling, not a punishing failure buzzer.
+      tone(a,o,t,660,.19,{type:'triangle',v:.10,to:440,at:.009});
+      tone(a,o,t+.045,330,.24,{type:'sine',v:.11,to:220,at:.01});
+      noise(a,o,t,.09,{v:.055,f:1600,to:500,type:'bandpass',Q:1});
+    },
+    payoff_impact: (a,o,t) => {
+      tone(a,o,t,155,.21,{type:'sine',v:.33,to:72,at:.003});
+      tone(a,o,t,347,.16,{type:'triangle',v:.17,to:148,at:.003});
+      noise(a,o,t,.063,{v:.27,f:2400,to:900,type:'bandpass',Q:.9});
+      tone(a,o,t+.012,880,.065,{type:'sine',v:.09,to:560});
+    },
+    // Rapid ceramic/electronic reel chatter, designed to be light under the melody.
+    payoff_roll: (a,o,t,p) => {
+      const i=Math.max(0,Math.floor(Number(p.n)||0)),ns=[74,76,78,81,83,81,78,76],f=note(ns[i%ns.length]+(i>=16?12:0));
+      tone(a,o,t,f,.046,{type:'triangle',v:.092,at:.002});
+      tone(a,o,t,f*2.01,.032,{type:'sine',v:.035,at:.002});
+      noise(a,o,t,.019,{v:.042,f:3200+(i%4)*270,type:'bandpass',Q:2});
+    },
+    // Three increasingly satisfying lock hits. Shared D-major tonal center with the existing victory fanfare.
+    payoff_lock: (a,o,t,p) => {
+      const k=Math.max(0,Math.min(2,Math.floor(Number(p.n)||0))),f=note([62,66,69][k]),g=1+k*.10,d=.46+k*.04;
+      // A broad resonant, brass-like "deeenn", not a short coin click.
+      tone(a,o,t,f/2,d,{type:'sine',v:.29*g,to:f/2*.94,at:.008});
+      tone(a,o,t,f,d,{type:'triangle',v:.27*g,at:.014});
+      tone(a,o,t+.006,f*1.003,d-.025,{type:'sawtooth',v:.105*g,q:1450,at:.025});
+      tone(a,o,t+.011,f*1.5,d-.06,{type:'triangle',v:.095*g,at:.022});
+      tone(a,o,t,f*2,.34,{type:'triangle',v:.13*g,at:.008});
+      tone(a,o,t+.025,f*2.997,.29,{type:'sine',v:.068*g,at:.018});
+      tone(a,o,t+.045,f*.999,d+.10,{type:'sine',v:.065*g,at:.028});
+      noise(a,o,t,.096,{v:.14*g,f:1800+k*350,to:690,type:'bandpass',Q:1.0});
+    },
+    payoff_tick: (a,o,t,p) => {
+      const k=Math.max(0,Math.min(2,Number(p.n)||0)),f=[620,740,988][k];
+      tone(a,o,t,f,.09,{type:'triangle',v:.22,at:.002,to:f*1.17});
+      tone(a,o,t,f*2.04,.072,{type:'sine',v:.075,at:.002});
+      noise(a,o,t,.038,{v:.11,f:1950+k*420,type:'bandpass',Q:1.45});
+    },
+    payoff_combo: (a,o,t,p) => {
+      const lv=Math.max(0,Math.min(3,Math.floor(Number(p.n)||0)));
+      // Three ceramic chimes. Moderate pitches remain audible on small speakers.
+      [740,988,1175].forEach((f,i)=>{
+        const z=t+i*.052;
+        tone(a,o,z,f*(1+lv*.025),.15,{type:'triangle',v:.15+i*.026,at:.003});
+        tone(a,o,z,f*2.08,.08,{type:'sine',v:.038,at:.002});
+        noise(a,o,z,.024,{v:.055,f:2700+i*300,type:'bandpass',Q:2});
+      });
+      tone(a,o,t+.102,294,.16,{type:'sine',v:.12,to:196,at:.004});
+    },
+    payoff_payout: (a,o,t) => {
+      tone(a,o,t,173,.27,{type:'sine',v:.30,to:82,at:.003});
+      tone(a,o,t,392,.21,{type:'triangle',v:.18,to:220,at:.003});
+      noise(a,o,t,.074,{v:.24,f:2800,to:1150,type:'bandpass',Q:1.2});
+      // Brief, not a second fanfare. Chimes complete the real acquisition.
+      [587,880,1175].forEach((f,i)=>tone(a,o,t+.025+i*.019,f,.24-i*.02,{type:i===0?'triangle':'sine',v:.16-i*.025,at:.003}));
+      tone(a,o,t+.075,1760,.16,{type:'sine',v:.055,at:.003});
+      noise(a,o,t+.055,.19,{v:.075,f:4200,to:2500,type:'bandpass',Q:1.2});
+    },
+    payoff_final: (a,o,t) => {
+      tone(a,o,t,184,.37,{type:'sine',v:.34,to:84,at:.003});
+      tone(a,o,t,440,.29,{type:'triangle',v:.20,to:196,at:.004});
+      noise(a,o,t,.10,{v:.24,f:2700,to:700,type:'bandpass',Q:1.0});
+      [587,740,1175,1480].forEach((f,i)=>tone(a,o,t+.018+i*.018,f,.36+i*.025,{type:i<2?'triangle':'sine',v:.14-i*.012,at:.005}));
+      tone(a,o,t+.10,2093,.39,{type:'sine',v:.048,at:.007});
+      noise(a,o,t+.065,.31,{v:.09,f:3600,to:1600,type:'bandpass',Q:1.2});
+    },
     win: (a, o, t) => { arp(a, o, t, [72, 76, 79], .09, .2, {type: 'square', v: .06, q: 3000}); tone(a, o, t + .27, note(84), .6, {type: 'square', v: .07, q: 3000}); tone(a, o, t + .27, note(76), .6, {type: 'triangle', v: .12}); },
     lose: (a, o, t) => arp(a, o, t, [67, 63, 60, 55], .16, .32, {type: 'triangle', v: .26}),
     clear: (a, o, t) => { // ファンファーレと喧嘩しない、短い金色の光とトロフィーのきらめき（Dの和音）
@@ -131,6 +240,12 @@
     click: (a, o, t) => tone(a, o, t, 880, .06, {type: 'triangle', v: .16, to: 1320}),
     pick: (a, o, t, p) => { const r = p.n || 0; arp(a, o, t, [79, 84, 88, 91, 96].slice(0, 2 + r), .05, .22, {type: 'triangle', v: .13}); if (r >= 3) noise(a, o, t + .1, .4, {v: .06, f: 8000, type: 'highpass'}); },
     reveal: (a, o, t, p) => tone(a, o, t, note(84 + (p.n || 0) * 3), .16, {type: 'sine', v: .07}),
+    // 魔力定着のみ新素材。その他の既存効果音は変更しない。
+    infuse_bank: (a,o,t) => {
+      tone(a,o,t,118,.32,{type:'sine',v:.18,to:77,at:.008});
+      if(!workshopSample(a,o,t+.015,'bank',.26,.92))tone(a,o,t+.015,245,.15,{type:'triangle',v:.13});
+      arp(a,o,t+.09,[72,76,79,84],.06,.30,{type:'triangle',v:.13});
+    },
     fuse: (a, o, t) => { tone(a, o, t, 220, .5, {type: 'sawtooth', v: .15, to: 880, q: 2200}); arp(a, o, t + .45, [84, 88, 91, 96], .06, .35, {type: 'triangle', v: .24}); },
     chest: (a, o, t) => { noise(a, o, t, .12, {v: .12, f: 700}); arp(a, o, t + .1, [79, 83, 86, 91, 95], .05, .3, {type: 'sine', v: .12}); },
     // ---- 2026-12-26 追加。前兆（ためる・暗い）と解放（はじける・明るい）の差をつける ----
@@ -165,7 +280,7 @@
     ach: (a, o, t) => { arp(a, o, t, [84, 88], .08, .3, {type: 'sine', v: .13}); tone(a, o, t + .16, note(91), .5, {type: 'triangle', v: .1}); },
   };
   const play = (k, p = {}) => {
-    if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'descend2', 'descend3', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
+    if (SFX.log) SFX.log(k); if (!SFX.on || !S[k]) return; const a = ctx(); if (!a || a.state !== 'running') return; const now = a.currentTime; if (last[k] && now - last[k] < (GAP[k] || .02)) return; voices = voices.filter(v => now - v < .12); if (voices.length > 14 && !['boss', 'descend2', 'descend3', 'elite', 'brk', 'sp_warn', 'sp_go', 'win', 'lose', 'clear', 'jackpot', 'hurt', 'curse','payoff_impact','payoff_roll','payoff_lock','payoff_tick','payoff_combo','payoff_payout','payoff_final','cascade','retaliation','limit_end'].includes(k)) return; /* 0.12秒に14こまで。大事な音は落とさない */ voices.push(now); last[k] = now; SFX.n++; if (SFX.heard) SFX.heard(k);
     if (DUCK.has(k) && sm) { const g = sm.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.min(g.value, 1), now); g.linearRampToValueAtTime(.4, now + .03); g.linearRampToValueAtTime(1, now + .45); } /* 大事な音の0.45秒だけ、こまかい音を下げる */
     try { S[k](a, SMALL.has(k) ? sm : out, now + .005, p); } catch (e) { /* 鳴らせないときは黙る */ }
   };
@@ -174,7 +289,7 @@
   for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, true); // 指で触るときは、指を離したときでないと音を起こせない
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (SFX.on) ac.resume(); });
   // 音の見本を1本のwavにする（確認用）。list = [[名前, 秒, {n}], ...]
-  async function render(list){ const L = list.reduce((s, x) => Math.max(s, x[1] + 1.4), 0), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(1, Math.ceil(44100 * L), 44100), o = a.createGain(); o.gain.value = .8; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; o.connect(c); c.connect(lim(a)); for (const [k, t, p] of list) S[k](a, o, t, p || {}); return (await a.startRendering()).getChannelData(0); }
+  async function render(list,options={}){ const L = list.reduce((s, x) => Math.max(s, x[1] + 1.4), 0), A = window.OfflineAudioContext || window.webkitOfflineAudioContext, a = new A(1, Math.ceil(44100 * L), 44100), o = a.createGain(); o.gain.value = .8*(options.volume??1); const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; if(options.raw)o.connect(a.destination);else{o.connect(c);c.connect(lim(a));} for (const [k, t, p] of list) S[k](a, o, t, p || {}); return (await a.startRendering()).getChannelData(0); }
   const vol = v => { VOL = Math.max(0, Math.min(1, +v || 0)); if (out) out.gain.value = .8 * VOL; }; // 効果音の音量（0〜1）
   // Separate BGM and SE volume chains meet here only for the final peak safety ceiling.
   const mixDestination=a=>a===ac&&liveLimiter?liveLimiter:a.destination;

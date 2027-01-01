@@ -1,9 +1,13 @@
-@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=4') format('woff'),url('font/nevra-script.ttf?v=4') format('truetype');font-display:block;unicode-range:U+E100-E11F}
+@font-face{font-family:'LittleHexesClay';src:url('font/little-hexes-clay-v6-b.woff') format('woff');font-display:swap;font-weight:100 900;font-style:normal}
+/* Ordinary contours first; old clay glyphs cover the remainder. */
+@font-face{font-family:'LittleHexesClay';src:url('font/ordinary-noto-subset.woff?v=48d19287b6') format('woff');font-display:swap;font-style:normal;font-weight:100 900;unicode-range:U+20-7E,U+B7,U+D7,U+E6-E7,U+F8,U+251,U+261,U+3B8,U+3C7,U+2013-2014,U+2022,U+2026,U+2039-203A,U+2160-2162,U+2192-2193,U+21C4,U+2212,U+221E,U+2460-2461,U+25A0,U+25B6,U+2605,U+2713,U+3000-3002,U+3005,U+3008-3009,U+300C-300D,U+3010-3011,U+301C,U+3041-3096,U+30A1-30FC,U+4E00-4E01,U+4E03,U+4E07-4E0B,U+4E0D-4E0E,U+4E16,U+4E18,U+4E21,U+4E26,U+4E2D,U+4E38,U+4E3B,U+4E45,U+4E57,U+4E71,U+4E7E,U+4E80,U+4E86,U+4E88-4E89,U+4E8B-4E8C,U+4E92,U+4E94-4E95,U+4EA1,U+4EA4,U+4EBA,U+4ECA,U+4ED4-4ED6,U+4ED8,U+4EE3-4EE5,U+4EEE,U+4EF0,U+4EF2,U+4EF6,U+4EFB,U+4F0F-4F11,U+4F1A,U+4F1D,U+4F2F,U+4F38,U+4F3C,U+4F47,U+4F4D-4F4F,U+4F53,U+4F55,U+4F59,U+4F5C,U+4F7F,U+4F8B,U+4F9B,U+4FA1,U+4FBF,U+4FC2,U+4FCA,U+4FDD,U+4FE1,U+4FEE,U+4FFA,U+500B,U+500D,U+5012,U+5019,U+501F,U+5024,U+504F,U+505C,U+5065,U+5074,U+5076,U+508D,U+5098-5099,U+50B7,U+50BE,U+50CD,U+50CF,U+50E7,U+5100,U+5104,U+511F,U+512A,U+5143,U+5145-5146,U+5148-5149,U+514B,U+5165,U+5168,U+516B-516D,U+5171,U+5175,U+5177,U+5185-5186,U+518D,U+5192,U+5199,U+51A0,U+51AC,U+51B6-51B7,U+51CD,U+51DB,U+51DD,U+51E6,U+51FA,U+5203,U+5206-5207,U+5217,U+521D,U+5224-5225,U+5229,U+5230,U+5236,U+5238,U+523B,U+5247,U+524A,U+524D,U+525B,U+5263,U+5265,U+5272,U+5275,U+5287,U+529B,U+529F-52A0,U+52A9,U+52AB,U+52B9,U+52C7,U+52D5,U+52D8-52D9,U+52DD,U+52E2,U+5302,U+5305,U+5316-5317,U+533A-533B,U+5341,U+5343,U+534A,U+5353,U+5358,U+535A,U+5360,U+5370-5371,U+5373-5375,U+539A,U+539F,U+53BB,U+53C2,U+53CA-53CE,U+53D6-53D7,U+53E3-53E5,U+53EC,U+53EF-53F0,U+53F3,U+53F7-53F8,U+5404,U+5408,U+540C-540D,U+5410-5411,U+541B,U+541E,U+5420,U+5426,U+542B,U+5438-5439,U+544A,U+5451,U+5468,U+546A,U+5473,U+547C-547D,U+5486,U+548C,U+54B2,U+54C1,U+54E1,U+54EE,U+5507,U+5531,U+5546,U+554F,U+5589,U+559A,U+55B0,U+5606,U+5642,U+565B,U+5668,U+5674,U+56DA-56DB,U+56DE,U+56E0,U+56E3,U+56F2-56F3,U+56FA,U+56FD,U+570F,U+5712,U+571F,U+5727-5728,U+5730,U+5747,U+5751,U+5769,U+5782,U+578B,U+57A2,U+57CB,U+57CE,U+57DF,U+57F7,U+57FA,U+5802,U+5815,U+581D,U+5831,U+5834,U+584A,U+5854,U+585E,U+5869,U+586B,U+5883,U+5893,U+5897,U+58A8,U+58C1,U+58C7,U+58CA,U+58EB,U+58F0,U+58F2,U+58FA,U+5909,U+590F,U+5915-5916,U+591A,U+591C,U+5922,U+5927,U+5929-592B,U+592E,U+5931,U+5947,U+594F,U+5951,U+5954,U+5965,U+596A,U+5973,U+597D,U+5996,U+5999,U+59A8,U+59CB,U+59EB,U+59FF,U+5A01,U+5A92,U+5AC1,U+5ACC,U+5B22,U+5B50,U+5B57-5B58,U+5B63-5B64,U+5B66,U+5B6B,U+5B75,U+5B87-5B89,U+5B8C,U+5B98-5B9A,U+5B9C-5B9D,U+5B9F,U+5BA2,U+5BA4,U+5BAE,U+5BB3-5BB4,U+5BB6,U+5BB9,U+5BBF,U+5BC2,U+5BC4,U+5BC6,U+5BDD,U+5BDF,U+5BE7,U+5BE9,U+5BF8,U+5BFE-5BFF,U+5C01-5C02,U+5C04,U+5C0A-5C0B,U+5C0E-5C0F,U+5C11,U+5C3B,U+5C3D-5C3E,U+5C40,U+5C45,U+5C48,U+5C4A-5C4B,U+5C51,U+5C55,U+5C5E,U+5C64,U+5C71,U+5C90,U+5CA9,U+5D29,U+5D4C,U+5D50,U+5DDD,U+5DE1,U+5DE3,U+5DE5-5DE6,U+5DE8,U+5DEE,U+5DF1,U+5DFB,U+5DFE,U+5E02-5E03,U+5E06,U+5E2B,U+5E2D,U+5E2F-5E30,U+5E33,U+5E38,U+5E3D,U+5E45,U+5E55,U+5E72-5E74,U+5E78-5E79,U+5E7B-5E7C,U+5E7E,U+5E83,U+5E87,U+5E8A,U+5E8F,U+5E95,U+5E97,U+5EA6-5EA7,U+5EAD,U+5ECA,U+5EF6,U+5EFA,U+5F01,U+5F0F,U+5F13-5F15,U+5F26-5F27,U+5F31,U+5F35,U+5F37,U+5F3E,U+5F53,U+5F57,U+5F59,U+5F62,U+5F6B,U+5F71,U+5F79,U+5F7C,U+5F80-5F81,U+5F85,U+5F8B-5F8C,U+5F90,U+5F93,U+5F97,U+5FA1,U+5FA9-5FAA,U+5FB4,U+5FC3,U+5FC5,U+5FD8,U+5FDC,U+5FEB,U+5FF5,U+6012,U+6016,U+601D,U+6025,U+6027,U+6050,U+6069,U+606F,U+6075,U+609F,U+60A3,U+60AA,U+60C5,U+60D1,U+60F3,U+610F,U+611B,U+611F,U+614B,U+6162,U+61A9,U+61B6,U+61D0,U+6210-6211,U+6226,U+622F,U+6234,U+6238,U+623B,U+623F-6240,U+6247,U+6249,U+624B,U+6253,U+6255,U+6271,U+627F-6280,U+6295,U+6297-6298,U+629C,U+629E,U+62AB,U+62B1,U+62BC-62BD,U+62C5,U+62CD,U+62D7-62D8,U+62DB,U+62E1,U+62F6,U+62FE,U+6301,U+6307,U+6311,U+6319,U+631F,U+6328,U+632F,U+6355,U+6367-6368,U+638C,U+6398,U+639B,U+639F,U+63A1-63A2,U+63A5,U+63B4,U+63BB,U+63C3,U+63CF,U+63DB,U+63E1,U+63F4,U+63FA,U+643A,U+6469,U+6483,U+6492,U+64AD-64AE,U+64CD,U+64E6,U+64EC,U+64F2,U+652F,U+6539,U+653B,U+653E,U+6545,U+654F,U+6551,U+6557,U+6559,U+6563,U+6570,U+6574-6575,U+6587,U+6589,U+6599,U+659C,U+65A5,U+65A7,U+65AC-65AD,U+65B0,U+65B9,U+65BD,U+65C5,U+65CB,U+65CF,U+65E2,U+65E5,U+65E9,U+6607,U+660E,U+6613-6614,U+661F-6620,U+6625,U+663C,U+6642,U+6652,U+6669,U+666E-666F,U+6674,U+6676,U+6696-6697,U+66AE,U+66B4,U+66C7,U+66DC,U+66F2,U+66F4,U+66F8,U+66FF-6700,U+6708-6709,U+670D,U+671B,U+671D,U+671F,U+6728,U+672A-672D,U+673A,U+673D,U+6750-6751,U+6756,U+675F,U+6761,U+6765,U+676D,U+676F,U+677F,U+6797,U+679A,U+679C-679D,U+67A0,U+67AF,U+67B6-67B7,U+67C4,U+67D3-67D4,U+67F1,U+6838-6839,U+683C,U+6843,U+6848,U+68A2,U+68B0,U+68C4,U+68D8,U+68EE,U+68F2,U+68FA,U+6905,U+690D,U+6955,U+6975,U+697C-697D,U+6982,U+69CB-69CD,U+69D8,U+6A19,U+6A21,U+6A2A,U+6A39,U+6A3D,U+6A59,U+6A5F,U+6ABB,U+6B04,U+6B20-6B21,U+6B32,U+6B4C,U+6B62-6B64,U+6B66,U+6B69-6B6A,U+6B6F,U+6B73-6B74,U+6B7B,U+6B8A-6B8B,U+6B96,U+6BB5,U+6BBA-6BBB,U+6BBF,U+6BCD-6BCE,U+6BD2,U+6BD4,U+6BDB,U+6C11,U+6C17,U+6C34,U+6C37-6C38,U+6C42,U+6C50,U+6C70,U+6C7A,U+6C88,U+6C8C,U+6CA1,U+6CB3,U+6CB9,U+6CBB,U+6CBF,U+6CC1,U+6CC9,U+6CD5,U+6CE1-6CE3,U+6CE8,U+6CF3,U+6D1E,U+6D3B,U+6D3E,U+6D41,U+6D6A,U+6D6E,U+6D77-6D78,U+6D88,U+6D99,U+6D9B,U+6DB2,U+6DB8,U+6DBC,U+6DD8,U+6DE1,U+6DF1,U+6DF5,U+6DF7,U+6E08-6E09,U+6E1B,U+6E21,U+6E26,U+6E29,U+6E2C,U+6E3E,U+6E56,U+6E6F,U+6E7E-6E80,U+6E90,U+6E96,U+6E9C-6E9D,U+6EB6,U+6EC5,U+6ED1,U+6ED3,U+6EF4,U+6F02,U+6F0F,U+6F14,U+6F20,U+6F5C,U+6F6E,U+6FC0,U+6FE1,U+7015,U+706B,U+706F-7070,U+707C-707D,U+7089,U+708E,U+70AD,U+70B8-70B9,U+7109,U+711A,U+7121,U+7126,U+7136,U+713C,U+7159,U+7164,U+7167,U+716E,U+718A,U+71B1,U+71BE,U+71C3,U+71ED,U+7206,U+722A,U+7235-7236,U+7247-7248,U+7259,U+7262,U+7269,U+7279,U+72AC,U+72B6,U+72C2,U+72D9,U+72E9,U+72EC-72ED,U+72FC,U+731B,U+731F,U+732B,U+732E,U+7344,U+7363,U+7372,U+7387,U+7389,U+738B,U+73CA,U+73CD,U+73FE,U+7403,U+7406,U+745A,U+74A7,U+74B0,U+74F6,U+7518,U+751F,U+7523,U+7528,U+7531,U+7537,U+753A-753B,U+754C,U+7559,U+7565,U+756A,U+7570,U+7591,U+75BE,U+75C5,U+75D5,U+75E9,U+7642,U+7652,U+767A-767B,U+767D-767E,U+7684,U+7686,U+76AE,U+76BA,U+76BF,U+76D7,U+76DB,U+76E4,U+76EE,U+76F2,U+76F4,U+76F8,U+76FE,U+7701,U+771F-7720,U+773C,U+7740,U+77AC,U+77B3,U+77BC,U+77DB,U+77E2,U+77E5,U+77ED,U+77F3,U+7802,U+7814-7815,U+7825-7826,U+7834,U+785D,U+786B-786C,U+7891,U+78BA,U+78C1,U+78E8,U+790E,U+793A,U+793C,U+793E,U+7948,U+7956,U+795D-795E,U+7960,U+796D,U+7981,U+798D,U+798F,U+79C1,U+79D1-79D2,U+79D8,U+79E4,U+79F0,U+79FB,U+7A00,U+7A0B,U+7A0E,U+7A2E,U+7A3D,U+7A4D,U+7A4F,U+7A74,U+7A7A,U+7A81,U+7A93,U+7A9F,U+7AAA,U+7ACB,U+7ADC,U+7AE0,U+7AEF,U+7AF6,U+7B11,U+7B1B,U+7B26,U+7B2C,U+7B46,U+7B49,U+7B4B,U+7B52,U+7B54,U+7B97,U+7BA1,U+7BB1,U+7BC0,U+7BC4,U+7C3F,U+7C60,U+7C89,U+7C92,U+7C98,U+7CBE,U+7CF8,U+7CFB,U+7D04-7D05,U+7D0B,U+7D0D,U+7D10,U+7D19,U+7D20,U+7D22,U+7D2B,U+7D2F-7D30,U+7D42,U+7D44,U+7D4C,U+7D50,U+7D5E,U+7D61,U+7D71,U+7D75-7D76,U+7D99-7D9A,U+7DAD,U+7DB2,U+7DCF,U+7DD1-7DD2,U+7DDA,U+7DE0,U+7DE8-7DE9,U+7DF4,U+7E01,U+7E04,U+7E1B,U+7E26,U+7E2B,U+7E2E,U+7E3E,U+7E41,U+7E4A-7E4B,U+7E54,U+7E6D,U+7E70,U+7F60,U+7F6E,U+7F85,U+7F8A,U+7FA4,U+7FBD,U+7FC5,U+7FD2,U+7FE0,U+7FFB-7FFC,U+8001,U+8003,U+8005,U+8010,U+8015,U+8033,U+8056,U+805E,U+8074,U+8077,U+808C,U+80A2,U+80A9,U+80B2,U+80CC,U+80CE,U+80DE,U+80F4,U+80F8,U+80FD,U+8107-8108,U+811A,U+8131,U+8150,U+8155,U+8170,U+8179,U+819A,U+819C,U+81A0,U+81A8,U+81D3,U+81E3,U+81E8,U+81EA,U+81F4,U+820C,U+8210,U+8217,U+821E-821F,U+822A,U+822C,U+8239,U+8266,U+8272,U+8276,U+82AF,U+82B1,U+82B8,U+82BB,U+82BD,U+82D4,U+82D7,U+82E5-82E6,U+82F1,U+8302,U+830E,U+8328,U+8336,U+8349,U+8377,U+83CC,U+83D3,U+83EF,U+843D,U+8449,U+846C,U+8490,U+84B8,U+84C4,U+84CB,U+84EE,U+8513,U+8535,U+857E,U+8584,U+8599,U+85AC,U+85FB,U+8607,U+865A,U+866B,U+8679,U+86C7,U+86DB,U+86FE,U+8702,U+8718,U+871C,U+874B,U+8755,U+8776,U+878D,U+87BA,U+87F9,U+880D,U+8840,U+884C,U+8853,U+8857,U+885B,U+885D,U+8863,U+8868,U+888B,U+88AB,U+88C2,U+88C5,U+88CF,U+88DC,U+88E1,U+88FD,U+8907,U+892A,U+8972,U+8981,U+8986-8987,U+898B,U+898F,U+8996-8997,U+899A,U+89A7,U+89AA,U+89B3,U+89D2,U+89E3,U+89E6,U+8A00,U+8A08,U+8A0E,U+8A17-8A18,U+8A2A,U+8A2D,U+8A31,U+8A33,U+8A3A,U+8A3C,U+8A5E,U+8A60,U+8A66,U+8A70-8A73,U+8A87,U+8A8C-8A8D,U+8A93,U+8A98,U+8A9E,U+8AAC-8AAD,U+8AB0,U+8ABF,U+8AC7,U+8AD6,U+8AE6,U+8AF8,U+8AFE,U+8B0E,U+8B58,U+8B5C,U+8B66,U+8B70,U+8B72,U+8B77,U+8C37,U+8C4A,U+8C61,U+8C6A,U+8C9D,U+8CA0-8CA1,U+8CA7-8CA8,U+8CAB,U+8CAF-8CB0,U+8CB7-8CB8,U+8CBB-8CBC,U+8CD1,U+8CE2,U+8CEA,U+8CFC,U+8D04,U+8D08,U+8D64,U+8D70,U+8D74,U+8D77,U+8D85,U+8D8A,U+8DB3,U+8DDD,U+8DE1,U+8DEF,U+8DF3,U+8E0A,U+8E0F,U+8E74,U+8E8D,U+8EAB,U+8ECA,U+8ECC-8ECD,U+8ED2,U+8EDF,U+8EE2,U+8EFD,U+8F09,U+8F1D,U+8F2A,U+8F9E,U+8FBA,U+8FBC,U+8FBF,U+8FCE,U+8FD1,U+8FD4,U+8FEB,U+8FF0,U+8FF7,U+8FFD,U+9000-9001,U+9003,U+9006,U+900F,U+9014,U+9019-901A,U+901F-9020,U+9023,U+9032,U+9038,U+9045,U+904A-904B,U+904E,U+9053-9055,U+9060,U+9069,U+9077-9078,U+907A,U+907F,U+9084,U+90E8,U+90ED,U+90F7,U+90FD,U+914D,U+9152,U+916C,U+9192,U+91CD,U+91CF,U+91D1,U+91DC-91DD,U+91E3,U+9234,U+9244,U+9271,U+9280,U+92CF,U+92ED,U+9306,U+932C,U+932F,U+9332,U+935B,U+9375,U+938C,U+9396,U+939A,U+93A7,U+93AE,U+93E1,U+9418,U+9451,U+9577,U+9580,U+9583,U+9589,U+958B,U+9593,U+95A2,U+95C7,U+95D8,U+9632,U+963B,U+964D,U+9650,U+9662-9664,U+9670,U+967A,U+967D,U+9686,U+968A,U+968E-968F,U+9694-9695,U+9699,U+969B-969C,U+96A0,U+96A3,U+96C6,U+96D1,U+96DB,U+96E2-96E3,U+96E8,U+96EA-96EB,U+96F2,U+96F6-96F7,U+96FB,U+9707,U+970A,U+971C,U+9727,U+9732,U+9752,U+9759,U+975E,U+9762,U+976D,U+9774,U+9798,U+97AD,U+97F3,U+97FB,U+97FF,U+9801-9803,U+9806,U+9810-9811,U+9818,U+982C-982D,U+983B-983C,U+984D-984E,U+9854,U+9858,U+985E,U+98A8,U+98DB,U+98DF,U+98E2,U+98F2,U+98FC,U+98FE,U+9957,U+9996,U+9999,U+99B4,U+99C6,U+9A0E,U+9A13,U+9A30,U+9AA8,U+9AB8,U+9AD8,U+9B3C,U+9B42,U+9B54,U+9B5A,U+9C57,U+9CE5,U+9CF4,U+9E7F,U+9EC4,U+9ECE,U+9ED2,U+9ED9,U+9F13,U+9F3B,U+FF01,U+FF08-FF09,U+FF0B,U+FF0F,U+FF1A,U+FF1F,U+FF3B,U+FF3D,U+FF5C,U+FF5E}
+
+@font-face{font-family:'Nevra';src:url('font/nevra-script.woff?v=5') format('woff'),url('font/nevra-script.ttf?v=5') format('truetype');font-display:block;unicode-range:U+E100-E11F}
 .nev{font-family:'Nevra',sans-serif;letter-spacing:0;font-weight:normal}
 :root{--ink:#3a2418;--soft:#7a5a44;--cream:#f9ecd9;--paper:#fff6e8;--line:#c9a27c;--red:#c8462f;--gold:#eab13a;--sh:0 4px 0 #b98d66;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;height:100%;overflow:hidden;background:#f6e5cf;overscroll-behavior:none}
-body{font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Rounded Mplus 1c","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;font-weight:700;color:var(--ink);user-select:none;-webkit-user-select:none;line-height:1.45}
+body{font-family:"LittleHexesClay","Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Rounded Mplus 1c","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;font-weight:700;color:var(--ink);user-select:none;-webkit-user-select:none;line-height:1.45}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:disabled{cursor:default}
 img{display:block;-webkit-user-drag:none;pointer-events:none}[hidden]{display:none!important}
 button:focus-visible{outline:4px solid #4a90d8;outline-offset:2px}
@@ -54,7 +58,7 @@ h1,h2,p{text-wrap:pretty}
 .stat{border:0;background:none;padding:0;text-align:left}.items{display:flex;flex-direction:column;gap:8px}.item{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:14px;padding:7px 12px}.item img{width:38px;height:38px;object-fit:contain}.item small{display:block;color:var(--soft)}.nums{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:14px}.nums span{display:flex;justify-content:space-between;border-bottom:2px dotted var(--line)}
 /* マップ */
 .mapwrap{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--mb)}.maphead{background:var(--cream);border-bottom:4px solid var(--line);padding:calc(8px + var(--sat)) 12px 8px;display:flex;flex-direction:column;gap:6px;z-index:2}.maphead .top h1{font-size:19px}.mapscroll{flex:1;overflow-y:auto;overflow-x:hidden}.board{position:relative;width:min(100%,560px);margin:0 auto}.board .isle{position:absolute;left:0;width:100%}.board svg{position:absolute;inset:0;width:100%;height:100%}
-.nd{position:absolute;width:15%;max-width:72px;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:none;padding:0;border-radius:50%}.nd i{position:absolute;inset:8%;border-radius:50%;background:#9a6f48;color:#fff;font:900 11px/1.1 system-ui;display:flex;align-items:center;justify-content:center;z-index:-1}.nd img{width:100%;filter:drop-shadow(0 4px 2px rgba(20,10,5,.55))}.nd.boss{width:27%;max-width:130px}.nd.off img{filter:drop-shadow(0 3px 2px rgba(20,10,5,.5)) saturate(.75) brightness(.86)}.nd.gone{opacity:.45}.nd.can{animation:pulse 1.1s ease-in-out infinite;z-index:3}.nd.can::before{content:"";position:absolute;inset:-9%;border-radius:50%;border:4px solid #fff8d8;box-shadow:0 0 14px 5px #ffe27a}.nd.was::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(40,22,12,.45)}@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.13)}}
+.nd{position:absolute;width:15%;max-width:72px;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:none;padding:0;border-radius:50%}.nd i{position:absolute;inset:8%;border-radius:50%;background:#9a6f48;color:#fff;font:900 11px/1.1 "LittleHexesClay",system-ui;display:flex;align-items:center;justify-content:center;z-index:-1}.nd img{width:100%;filter:drop-shadow(0 4px 2px rgba(20,10,5,.55))}.nd.boss{width:27%;max-width:130px}.nd.off img{filter:drop-shadow(0 3px 2px rgba(20,10,5,.5)) saturate(.75) brightness(.86)}.nd.gone{opacity:.45}.nd.can{animation:pulse 1.1s ease-in-out infinite;z-index:3}.nd.can::before{content:"";position:absolute;inset:-9%;border-radius:50%;border:4px solid #fff8d8;box-shadow:0 0 14px 5px #ffe27a}.nd.was::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(40,22,12,.45)}@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.13)}}
 .me{position:absolute;width:15%;max-width:74px;transform:translate(-50%,-88%);z-index:4;pointer-events:none;filter:drop-shadow(0 4px 2px rgba(20,10,5,.5))}.me img{width:100%}
 .legend{display:flex;justify-content:space-around;background:var(--cream);border-top:4px solid var(--line);padding:6px 4px calc(6px + var(--sab));font-size:11px;text-align:center}.legend img{width:30px;margin:0 auto}
 /* 玉・合成 */
@@ -540,7 +544,7 @@ button:active:not(:disabled){scale:1.06 .88}button.boing{animation:boing .32s}.n
 .grand-opening{position:relative;display:flex;flex-direction:column;gap:10px;isolation:isolate;padding:clamp(8px,1.6vh,18px) 0 0}
 .grand-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0}
 .grand-kicker{font-size:clamp(10px,3.1vw,14px);letter-spacing:.18em;color:#8d5931;line-height:1.25;animation:grandLetter .4s .12s backwards}
-.grand-clear .plate{width:min(510px,100%);margin:0;animation:grandPlate .65s .08s cubic-bezier(.23,.86,.33,1.13) backwards}
+.grand-clear .plate{width:min(510px,100%);aspect-ratio:640 / 284;margin:0;animation:grandPlate .65s .08s cubic-bezier(.23,.86,.33,1.13) backwards}.grand-clear .plate>img{display:block;width:100%;height:100%;object-fit:contain}
 .grand-clear .plate h1{position:absolute;inset:36% 12% 16%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:950;font-size:clamp(18px,5.3vw,32px);line-height:1.12;text-shadow:0 1px 0 #fff8dc;color:#4e2919}
 .grand-clear .plate h1 strong{font-size:clamp(20px,6.2vw,38px);color:#8b401e;text-shadow:0 1px 0 #fff4d3;white-space:nowrap}
 .grand-verdict{margin:0;font-size:clamp(13px,3.6vw,17px);line-height:1.35;color:#654026}
@@ -654,10 +658,10 @@ body:has(#screen .title) #devBtn{top:calc(8px + var(--sat));left:auto;right:8px;
 @media(min-width:640px){.cards:has(>.card:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 /* Mirror glyphs occupy a distinct PUA block; their outlines are already reflected. */
-@font-face{font-family:MirrorNevra;src:url('font/mirror-nevra.woff?v=1') format('woff'),url('font/mirror-nevra.ttf?v=1') format('truetype');font-display:block;unicode-range:U+E140-E15F}
+@font-face{font-family:MirrorNevra;src:url('font/mirror-nevra.woff?v=2') format('woff'),url('font/mirror-nevra.ttf?v=2') format('truetype');font-display:block;unicode-range:U+E140-E15F}
 .mirror-glyph,#bossName.mirror-glyph{font-family:MirrorNevra,system-ui,sans-serif;font-weight:normal;letter-spacing:0}
 .dx .mirror-glyph{line-height:1.4}.lang-example .mirror-glyph{font-size:21px;line-height:1.4}
-.enemy-script-select,.enemy-script-select option{font-family:OutsideScript,Nevra,MirrorNevra,system-ui,sans-serif}
+.enemy-script-select,.enemy-script-select option{font-family:OutsideScript,Nevra,MirrorNevra,LittleHexesClay,system-ui,sans-serif}
 .mirror-language-sample{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 
 /* Optional second health gauge for the normal Outer finale. */
@@ -1241,13 +1245,16 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 /* Walkable third-layer clearing, not a selection grid. Portals are positioned
    directly on the original combat-floor clay artwork. */
 .rare-field-page{gap:9px}
-.rare-gate-field{position:relative;width:min(100%,480px);height:clamp(330px,69dvh,610px);margin:0 auto;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;outline:0;border:2px solid #776254;border-radius:14px;background-color:#332c29;background-image:var(--rare-floor);background-position:center;background-size:cover;box-shadow:inset 0 0 34px #1f1811a0,var(--clay-panel)}
+.rare-gate-field{position:relative;width:min(100%,480px);height:clamp(330px,69dvh,610px);margin:0 auto;overflow:clip;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;outline:0;border:2px solid #776254;border-radius:14px;background-color:#332c29;box-shadow:inset 0 0 34px #1f1811a0,var(--clay-panel)}
+.rare-gate-world{position:absolute;left:0;top:0;background-color:#332c29;background-image:var(--rare-floor);background-position:center;background-size:100% 100%;will-change:transform;isolation:isolate}
 .rare-gate-field:focus-visible{outline:2px solid #f3dd9d;outline-offset:2px}
-.rare-field-door{position:absolute;transform:translate(-50%,-100%);width:clamp(80px,32%,145px);height:clamp(91px,34vw,154px);padding:0;background:none;border:0;border-radius:0;box-shadow:none;z-index:2;touch-action:manipulation;cursor:pointer}
-.rare-field-door .rare-field-arch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px #21160d99);pointer-events:none}
-.rare-field-door.near .rare-field-arch{filter:drop-shadow(0 0 6px #ffe59b) drop-shadow(0 4px 4px #21160d88)}
+.rare-field-building{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+.rare-field-building.occluding .rare-field-arch{opacity:.30}
+.rare-field-door{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);width:90px;height:76px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;touch-action:manipulation;cursor:pointer;pointer-events:auto}
+.rare-field-building .rare-field-arch{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 8px 5px #21160d99);pointer-events:none}
+.rare-field-building:has(.rare-field-door.near) .rare-field-arch{filter:drop-shadow(0 0 5px #ffe59b) drop-shadow(0 8px 5px #21160d88)}
 .rare-field-door:focus-visible{outline:2px solid #f6dc94;outline-offset:2px}
-.rare-field-player{position:absolute;transform:translate(-50%,-100%);width:clamp(34px,13%,58px);height:clamp(48px,19%,80px);z-index:5;pointer-events:none}
+.rare-field-player{position:absolute;transform:translate(-50%,-100%);width:52px;height:72px;pointer-events:none}
 .rare-field-player>i{position:absolute;left:15%;right:15%;bottom:0;height:13%;border-radius:50%;background:#1c16138c;filter:blur(2px)}
 .rare-field-hero{position:absolute;bottom:3%;left:0;width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 3px 2px #21160d8e)}
 .rare-field-player.moving .rare-field-hero{animation:rare-field-bob .26s ease-in-out infinite alternate}
@@ -1255,9 +1262,163 @@ body .set input[type=range]:focus-visible{outline:3px solid #4a90d8;outline-offs
 .rare-field-action{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}
 .rare-field-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .rare-field-action .btn{min-height:48px}
-.rare-field-action .btn:disabled{opacity:.55}
+.rare-field-action .btn:disabled{visibility:hidden}
 @media(max-width:370px){.rare-gate-field{height:clamp(300px,67dvh,490px)}}
 @media(prefers-reduced-motion:reduce){.rare-field-player.moving .rare-field-hero{animation:none}}
 
 /* The shop already restores a precise clicked shelf; native anchoring must not fight it. */
 #screen:has(.rare-key-shelf){overflow-anchor:none}
+
+
+/* Mentor's four memories: a small album of full-size, individually captioned
+   illustrations. No mismatched thumbnails or forced cropping. */
+.mentor-memories{min-width:0;display:flex;flex-direction:column;gap:9px;text-align:left}
+.mentor-memory-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mentor-memory-select .mentor-memory-button{width:100%;min-width:0;min-height:44px;margin:0;padding:6px 4px;line-height:1.22;font-size:clamp(12px,3.7vw,15px);border-radius:11px 13px 12px 14px;border-width:2px;overflow-wrap:anywhere}
+body .mentor-memory-select .mentor-memory-button[aria-pressed=true]{color:#fff7e9;background:#604d61;background-image:var(--clay-grain);border-color:#ac8b95;box-shadow:inset 0 2px 5px #38243c66,0 2px 0 #806576}
+.mentor-memory-figure{min-width:0;margin:0;overflow:hidden;border:2px solid #a58a82;border-radius:16px;background:#4f4058;box-shadow:0 3px 0 #aa8a76;display:flex;flex-direction:column}
+body .mentor-memory-figure .mentor-memory-art{height:auto;min-width:0;min-height:0;border-radius:0;box-shadow:none;background:#54465d;background-image:var(--clay-grain),radial-gradient(ellipse at 50% 45%,#b19aa8,#54465d);padding:6px}
+body .mentor-memory-art img{display:block;width:auto;height:auto;max-width:100%;max-height:clamp(155px,33dvh,290px);object-fit:contain;animation:none}
+body .mentor-memory-figure[data-view=landscape] .mentor-memory-art{padding:0;background:#302739}
+body .mentor-memory-figure[data-view=landscape] .mentor-memory-art img{width:100%;max-height:min(34dvh,290px)}
+.mentor-memory-figure figcaption{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;color:#fff5e6;background:#4a3b50;background-image:var(--clay-grain);line-height:1.25}
+.mentor-memory-figure figcaption strong{font-size:14px;overflow-wrap:anywhere;min-width:0}
+.mentor-memory-figure figcaption span{font-size:11px;letter-spacing:.13em;color:#ead4bd;white-space:nowrap;flex:none}
+.mentor-memory-copy{min-width:0;text-align:left}
+body .mentor-memory-copy .mentor-memory-diary{padding:10px 12px;margin:0 0 5px;border-left-color:#9d7e9b;background-color:#f0dfd5;line-height:1.6}
+body .mentor-memory-copy .mentor-memory-diary>b{color:#735b76;font-size:12px;font-weight:900}
+.mentor-memory-copy .mentor-memory-diary>p{font-size:14px;line-height:1.62;margin:4px 0 0}
+.mentor-memory-copy>.detail-slot{display:flex;justify-content:flex-end}
+.mentor-memory-copy>.detail-slot>.detail-trigger{font-size:12px;min-height:44px}
+.box:has(.mentor-memories){gap:8px}
+.box:has(.mentor-memories) .dex-past-tabs{margin:0;gap:7px}
+.box:has(.mentor-memories) .dex-past-tabs>.btn{min-height:44px;padding:6px;font-size:14px}
+@media (orientation:landscape){body .mentor-memory-figure[data-view=portrait] .mentor-memory-art img{max-height:clamp(105px,42dvh,230px)}}
+
+
+/* Early setup: separate Back and Home, both clay round buttons. Header
+   shrinks only its title; minimum touch width stays 44px on narrow phones. */
+.setup-top{gap:7px;min-width:0}
+.setup-top>h1{flex:1;min-width:0;font-size:clamp(16px,5vw,22px);line-height:1.22;overflow-wrap:anywhere}
+.setup-top>.setup-nav{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.setup-top>.setup-nav>.round{width:44px;height:44px;flex:0 0 44px}
+
+/* Victory: fast, touch-safe, tactile reward beats. The text is always real;
+   animations are an overlay and never delay selecting rewards or navigation. */
+.victory-payoff{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:6px;padding:9px;margin:0;color:#57331e;border:2px solid #c59968;background:var(--clay-grain),linear-gradient(155deg,#fff4d9,#e8bc82);border-radius:20px;box-shadow:inset 0 2px 5px #fff9ec,0 3px 0 #aa794b;overflow:hidden}
+.payoff-heading{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;z-index:1}.payoff-heading img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 3px 2px #8d4e2777)}.payoff-heading h2{margin:0;font-size:clamp(21px,6vw,30px);font-weight:1000;color:#8b3d23;text-shadow:0 1px #fff4ce,0 2px #d7ae72}.payoff-heading>b{font-size:12px;color:#fff7db;background:var(--clay-grain),#7d864f;padding:4px 9px;border:1px solid #616e3c;border-radius:20px;box-shadow:0 2px #525e32}
+.payoff-grid{display:flex;gap:5px;z-index:1;align-items:stretch}.payoff-number{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;background:var(--clay-grain),linear-gradient(#725039,#513324);border:1px solid #ac794f;border-radius:13px;box-shadow:inset 0 2px 6px #3e2719,0 2px 0 #cca06a;color:#ffeabb}.payoff-number>span{font-size:clamp(10px,3vw,13px);font-weight:850;white-space:nowrap}.payoff-number strong{font-size:clamp(14px,4.4vw,24px);line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;text-align:center;color:#fff1ae;text-shadow:0 1px #2e160e}.payoff-number strong small{font-size:9px;letter-spacing:0;margin-left:2px}.payoff-number em{font-size:10px;color:#fff3b8;font-style:normal;text-align:center}.payoff-best{background:var(--clay-grain),linear-gradient(#94682d,#6f3f20);border-color:#e4ae58;box-shadow:inset 0 1px 4px #fce9a371,0 2px #ad8041}
+.payoff-payout{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;min-height:38px;border:1px solid #bd8b4f;border-radius:14px;background:var(--clay-grain),linear-gradient(115deg,#d5a254,#fff1b9,#e3b771);color:#68401e;box-shadow:inset 0 1px 5px #fff7db,0 2px #ad7945;z-index:1;text-align:center;padding:3px 5px}.payoff-payout b{font-size:clamp(12px,3.4vw,16px);display:flex;align-items:center;gap:4px}.payoff-payout img{width:25px;height:25px;object-fit:contain}.payoff-payout strong{font-size:24px;font-variant-numeric:tabular-nums;line-height:1;color:#8c411a;text-shadow:0 1px #fff8ca}.payoff-payout strong small,.payoff-payout>span{font-size:12px;font-weight:800}.payoff-skip{position:relative;z-index:2;align-self:center;font:inherit;font-size:11px;font-weight:800;color:#704e30;background:none;border:0;padding:6px 10px;min-height:30px}.payoff-skip[hidden]{visibility:hidden;display:block}
+.payoff-vfx{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}.payoff-particle{position:absolute;top:12%;left:50%;width:22px;height:22px;object-fit:contain;opacity:0;filter:drop-shadow(0 2px 1px #7b4a2c77)}.payoff-particle.p0{--px:-105px;--py:4px;--pr:-45deg}.payoff-particle.p1{--px:-65px;--py:80px;--pr:23deg}.payoff-particle.p2{--px:-125px;--py:52px;--pr:55deg}.payoff-particle.p3{--px:108px;--py:4px;--pr:41deg}.payoff-particle.p4{--px:72px;--py:90px;--pr:-21deg}.payoff-particle.p5{--px:125px;--py:50px;--pr:-53deg}
+.payoff-animate .payoff-heading img{animation:payoffPop .38s cubic-bezier(.2,.65,.25,1) both}.payoff-animate .payoff-number,.payoff-animate .payoff-payout{animation:payoffPop .38s var(--payoff-delay) cubic-bezier(.2,.65,.25,1) both}.payoff-animate .payoff-particle{animation:payoffScatter .8s .08s ease-out both}.payoff-animate .p1,.payoff-animate .p4{animation-delay:.84s;top:56%}
+@keyframes payoffPop{0%{transform:scale(.96);opacity:.65}45%{transform:scale(1.055);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes payoffScatter{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}16%{opacity:1}58%{transform:translate(calc(-50% + var(--px)),var(--py)) rotate(var(--pr)) scale(1.1);opacity:1}100%{transform:translate(calc(-50% + var(--px)),calc(var(--py) + 28px)) rotate(var(--pr)) scale(.75);opacity:0}}
+/* Put the payoff on the opening screen, not below a long animated interlude. */
+.grand-clear .grand-opening{gap:7px;padding-top:3px}.grand-clear .victory-party{height:clamp(205px,32dvh,310px)}.grand-clear .grand-sequence .grand-reveal,.grand-clear .grand-sequence .grand-lights{display:none}.grand-clear .grand-sequence .victory-party .sun{animation:none;opacity:.52}.grand-clear .grand-sequence .victory-halo{animation:grandHalo .5s ease-out 1 both}.grand-clear .grand-sequence .grand-trophy{animation:grandTrophy .48s .06s cubic-bezier(.2,.82,.19,1.2) backwards}.grand-clear .grand-sequence .grand-trophy img{animation:none}.grand-clear .grand-sequence .party-member{animation:grandCast .45s calc(var(--delay) * .45) cubic-bezier(.17,.82,.24,1.12) backwards}.grand-clear .grand-sequence .victory-party .victory-hero{animation:grandHeroIn .5s .15s backwards,grandHop .65s .7s 1 ease-in-out}.grand-clear .grand-sequence .grand-stars i{animation:grandStar .32s calc(var(--i)*.04s) 3 alternate ease-in-out both}.grand-clear .grand-heading .plate,.grand-clear .grand-kicker{animation-duration:.22s;animation-delay:0s}.grand-clear .payoff-grand{padding:6px}.grand-clear .payoff-grand .payoff-payout{min-height:32px}.grand-clear .grand-details-btn,.grand-clear .grand-skip-btn{font-size:12px;padding:5px 10px;min-height:32px}
+@media(max-height:740px) and (orientation:portrait){.grand-clear .victory-party{height:clamp(175px,29dvh,230px)}.grand-clear .grand-opening{gap:5px}.grand-clear .grand-heading .plate{width:min(510px,100%,259px);max-height:115px}.grand-clear .grand-heading .plate>img{max-height:115px;width:100%;object-fit:contain}}
+@media(min-width:680px) and (max-height:540px){.grand-clear .victory-party{grid-row:1 / span 3;height:clamp(225px,70dvh,320px)}.grand-clear .payoff-grand{grid-column:1}.grand-clear .grand-actions{grid-row:3}}
+.soft .victory-payoff *,.payoff-settled *{animation:none!important}.payoff-settled .payoff-vfx{display:none}
+@media(prefers-reduced-motion:reduce){.victory-payoff *{animation:none!important}.payoff-vfx{display:none}}
+.payoff-trophy-burst{position:absolute;width:68%;height:100%;object-fit:contain;left:16%;bottom:-12%;opacity:0;pointer-events:none}.payoff-animate .payoff-trophy-burst{animation:payoffLaurel .62s 1.18s ease-out both}
+@keyframes payoffLaurel{0%{transform:scale(.72);opacity:0}35%{opacity:.86;transform:scale(1.05)}100%{opacity:0;transform:scale(1.13)}}
+.grand-clear .grand-skip-btn[hidden]{display:block;visibility:hidden}
+.payoff-impact-frame{position:absolute;width:120px;height:120px;top:-35px;left:calc(50% - 60px);object-fit:contain;opacity:0;pointer-events:none}.payoff-animate .payoff-impact-frame{animation:payoffCel .09s linear both}.payoff-animate .payoff-impact-frame.f1{animation-delay:.09s}.payoff-animate .payoff-impact-frame.f2{animation-delay:.18s;animation-duration:.13s}.payoff-animate .payoff-impact-frame.f3{animation-delay:.31s;animation-duration:.17s}@keyframes payoffCel{0%,90%{opacity:.83}100%{opacity:0}}
+
+/* Numeric reels remain stable; each exact stopping point briefly locks with a clay stamp. */
+.payoff-animate .payoff-number.payoff-rolling strong,.payoff-animate .payoff-payout.payoff-rolling strong{color:#fff5c5;text-shadow:0 0 6px #ffa833,0 1px #2e160e}.payoff-animate .payoff-number.payoff-lock strong,.payoff-animate .payoff-payout.payoff-lock strong{animation:payoffLock .25s cubic-bezier(.2,.86,.24,1.2) both}@keyframes payoffLock{0%{transform:scale(.9)}34%{transform:scale(1.14);filter:brightness(1.3)}100%{transform:scale(1);filter:none}}
+
+/* The final three locks provide the complete course-clear cadence. */
+.grand-clear .payoff-animate .payoff-trophy-burst{animation-delay:1.34s}
+/* Anime.js drives only this optional tactile stamp; CSS is still the fallback.
+   Transforms never take layout space and are removed when the presentation ends. */
+.payoff-animate .payoff-number.payoff-anime-lock strong,.payoff-animate .payoff-payout.payoff-anime-lock strong{animation:none}
+/* 工房の魔力注入：既存の粘土UIに合わせ、成功率と確定値を数字で明示。 */
+.temper-offer,.temper-pot,.temper-risk{margin:.65rem 0;padding:.75rem .85rem;border-radius:1rem;background:rgba(62,35,23,.14);border:1px solid rgba(185,116,58,.42)}
+.temper-offer .ih{margin:.1rem 0}.temper-offer .say{margin:.3rem 0}.temper-pot{text-align:center;background:linear-gradient(155deg,rgba(131,69,31,.23),rgba(54,27,27,.18))}.temper-pot .balls{justify-content:center;margin:.45rem auto}.temper-stage{font-size:.82rem;opacity:.85}.temper-gain{display:block;font-size:1.65rem;color:#f8c66a;text-shadow:0 2px 2px #5d3924}.temper-pot small,.temper-risk small{display:block;margin:.25rem 0}.temper-risk{background:rgba(97,28,24,.13)}.temper-risk p{font-size:.8rem;margin:.4rem 0 0}.temper-meter{height:.62rem;background:#8d493e;border-radius:.5rem;overflow:hidden;margin:.4rem 0;border:1px solid rgba(59,33,26,.3)}.temper-meter span{display:block;height:100%;background:#8fc58a;border-radius:.5rem 0 0 .5rem}.temper-select .ball.inspect-locked{opacity:.62}
+.temper-pot .balls{grid-template-columns:minmax(0,1fr);max-width:8rem}
+
+/* 瀕死時の逆転状況だけHPの横に収める。敵の予兆や回避ボタンを覆わない。 */
+#comebackStatus{position:absolute;top:85%;left:6%;right:6%;text-align:center;font-weight:900;font-size:clamp(10px,2.7vw,13px);line-height:1;white-space:nowrap;color:#ffe4b0;text-shadow:0 1px 2px #281112,0 0 3px #281112;pointer-events:none}
+#comebackStatus.powered{color:#fff3ad}.land #comebackStatus{top:79%}
+
+/* Approved clay logo, composed in the open sky rather than positioned by pixels.
+   Taller phones have more vertical space; shorter phones reserve more room for the rift. */
+@media(orientation:portrait){
+  .title.rit.scene-c .sky{left:16.5%;right:auto;top:calc(2.3vh + var(--sat))}
+  .title.rit .logo.logoF img{width:min(47vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2));aspect-ratio:1512/1040}
+}
+@media(orientation:portrait) and (max-aspect-ratio:1/2){
+  .title.rit.scene-c .sky{left:18.5%;top:calc(2.5vh + var(--sat))}
+  .title.rit .logo.logoF img{width:min(49vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2))}
+}
+@media(orientation:landscape){
+  .title.rit.scene-c .sky{left:22%;top:calc(3vh + var(--sat))}
+  .title.rit .logo.logoF img{width:min(29vw,50vh,360px);aspect-ratio:1512/1040}
+}
+/* Tablet-like portrait: the wider crop reveals the rift closer to the centre. */
+@media(orientation:portrait) and (min-aspect-ratio:2/3){
+  .title.rit.scene-c .sky{left:17.5%;top:calc(2.7vh + var(--sat))}
+  .title.rit .logo.logoF img{width:min(42vw,320px,calc((100cqh - .505*var(--h) - var(--sat)) * 1.2))}
+}
+
+/* Clay finish for nontext UI: preserve input and layout, give real object depth. */
+body .board svg .clay-route line{filter:none}
+body .board svg .clay-route{filter:drop-shadow(0 1.7px 1px #432b1c66)}
+body .nd.can::before{
+  border-color:#f9e5ac;
+  box-shadow:inset 0 2px 2px #fff7d8c9,inset 0 -2px 2px #a17d3f7a,0 2px 1px #89623485,0 5px 5px #40261952,0 0 10px #ffe49b77;
+}
+body .temper-offer,body .temper-pot,body .temper-risk{
+  border-color:#b78c65;background-color:#e3c49b;background-image:var(--clay-surface);box-shadow:var(--clay-panel);
+}
+body .temper-pot{background-color:#e2bd93;background-image:var(--clay-grain),radial-gradient(ellipse at 35% 15%,#f1dabaaa,transparent 78%);box-shadow:var(--clay-press)}
+body .temper-risk{background-color:#e4c3ad}
+body .temper-meter{background-color:#a55e50;background-image:var(--clay-dark);box-shadow:var(--clay-press)}
+body .temper-meter span{background-color:#90b97a;background-image:var(--clay-surface);box-shadow:inset 0 1px 2px #e9ffcd99,inset 0 -1px 2px #577c5670;border-radius:999px}
+body .dots s{background-image:radial-gradient(ellipse at 27% 23%,#fff7dd99,transparent 51%),radial-gradient(ellipse at 65% 85%,#3e231a55,transparent 60%);box-shadow:inset 0 1px 1px #fff1c950,0 1px 1px #34241e70}
+body .record-cell,body .record-best>div{background-color:#ead0b0;background-image:var(--clay-surface);box-shadow:var(--clay-panel);border-radius:13px 12px 14px 11px}
+body .save-slot,body .dx.no,body .ball.none{background-image:var(--clay-surface)}
+body .dx.no,body .ball.none{box-shadow:var(--clay-press)}
+body .card.r2,body .good.r2{border-color:#a276b7}
+body .card.r3,body .good.r3{border-color:#d5a547}
+body .card.r4{border-color:#8aa34e}
+body #btnRoll img{filter:drop-shadow(0 2px 2px #273d415a)}
+body .set select,body .dv select,body .dex-course-picker select,body .meta-filters select,body .lab-fields select{
+  appearance:none;padding-right:29px;background-image:url('assets/clay-chevron.svg'),var(--clay-surface);background-repeat:no-repeat,repeat,repeat;background-size:19px 19px,auto,auto;background-position:right 7px center,center,center;
+}
+#screen::-webkit-scrollbar-thumb,#modal .box::-webkit-scrollbar-thumb,.mapscroll::-webkit-scrollbar-thumb,.detail-body::-webkit-scrollbar-thumb{background:#b38a66;border:1px solid #935f3d;border-radius:8px;box-shadow:inset 1px 1px 2px #f7d8ac8a}
+
+/* Intermediate-layer blessing: full portrait art with three readable
+   choices, independently scrolling on compact landscape displays. */
+.hero-blessing-page{min-height:calc(100dvh - 32px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px;color:#f8e9dc;background:#211b31 url("assets/hero_blessing_realm.webp?v=9885d217c7") center center/cover no-repeat;border-radius:10px}
+.hero-blessing-page h1{margin:0;color:#fff1db;font-size:clamp(22px,6vw,34px);text-shadow:0 2px 4px #26182c}
+.hero-blessing-page .say{margin:0;color:#fff3e6}
+.hero-blessing-art{width:min(88%,380px);height:clamp(120px,40dvh,360px);display:flex;justify-content:center;align-items:center;background:transparent}
+.hero-blessing-ghost{width:100%;height:100%;object-fit:contain;opacity:.65;filter:drop-shadow(0 0 10px #efd2ff50)}
+.hero-blessing-choices{width:min(100%,460px);display:grid;gap:8px}
+.hero-blessing-choice{color:#39291c;width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;min-height:60px;padding:7px 14px}
+.hero-blessing-choice img{width:44px;height:44px;object-fit:contain;flex-shrink:0}
+.hero-blessing-choice span{display:grid;gap:3px}.hero-blessing-choice b{font-size:1em}.hero-blessing-choice small{font-size:.84em;color:#5c4935}
+.hero-blessing-page>small{opacity:.86}
+@media(orientation:landscape){.hero-blessing-page{min-height:calc(100dvh - 32px);display:grid;grid-template-columns:minmax(120px,.9fr) minmax(220px,1fr);grid-template-rows:auto auto auto 1fr auto;gap:8px;padding:12px}.hero-blessing-page h1{grid-column:1/-1}.hero-blessing-art{grid-column:1;grid-row:2/6;width:100%;height:clamp(120px,65dvh,400px)}.hero-blessing-page .say,.hero-blessing-choices,.hero-blessing-page>small{grid-column:2}.hero-blessing-choices{align-self:center;margin:auto}}
+
+/* 普通字形のクレイ表現: 小さい文字は輪郭を保つ。 */
+body{font-weight:400;}
+button,input,select,textarea{font-family:inherit;font-weight:400;}
+h1,h2,h3,.btn,.nm,.card .nm,.dx b{font-weight:400;text-shadow:0 -0.035em 0 rgba(255,235,205,.32),0 .035em .018em rgba(65,33,19,.42),0 .07em .055em rgba(62,32,20,.16);}
+.card .ds,.tg,.detail-trigger,.orb-affinity-badge{text-shadow:none;font-weight:400;}
+
+/* Soft handmade light, not hard geometric rays, on the final celebration. */
+.victory-party .sun,.grand-clear .victory-party .sun{
+ background:radial-gradient(ellipse at 49% 39%,#fff7d9e8 0%,#ffe8a26d 24%,#f8bc5940 43%,transparent 68%),
+ radial-gradient(ellipse at 31% 54%,#ffeab470 2%,#f8ca6a35 29%,transparent 60%),
+ radial-gradient(ellipse at 67% 46%,#fff0c66b 0%,#ffc96322 32%,transparent 65%);
+}
+/* Dark, tactile material without changing the approved curse scene or card layout. */
+.hex-curse-page{background-image:var(--clay-grain),linear-gradient(155deg,#3a272e,#231b23 62%,#35232c)}
+.hex-choice{background-image:var(--clay-grain),radial-gradient(ellipse at 31% 4%,#fff0d899,transparent 66%);box-shadow:inset 0 2px 2px #fff2d880,0 4px 0 #78566b}
+.hex-choice:active{box-shadow:inset 0 2px 2px #fff2d880,0 2px 0 #78566b}
+/* Only tutorial pagination is in-flow; orb attribute dots keep their overlay. */
+#modal .box>.dots{position:static;justify-content:center;gap:7px;margin:0 auto;flex:none}
+/* Feather the individual moving spotlights too; no triangle clipping. */
+.grand-lights i{clip-path:none;background:radial-gradient(ellipse at 50% 24%,#fff9d88a 0%,#ffdf7836 35%,transparent 72%)}

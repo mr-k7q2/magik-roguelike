@@ -1,0 +1,38 @@
+{
+  "candidateAccepted": "2027-01-01 (ユーザー試聴承認)",
+  "sourceWavSHA256": "dff3ff5cb25dbfa20e41cb14a04a3c1f613e1369e33dae7e82a674b393a218fd",
+  "encodedSHA256": "f0ddaeeecbfd630c0adc0606c44ac4879b7fe76e082743db081e3b89d0bc385b",
+  "encodedBytes": 1281505,
+  "meter": "4/4",
+  "bars": 24,
+  "sourceBoundary": {
+    "rawSampleStep": 0.03070068359375,
+    "runtimeSampleStep": 0.0,
+    "first50msRmsDbfs": -12.322532425711666,
+    "last50msRmsDbfs": -27.055138811229597,
+    "peakDbfs": -3.490602831191106,
+    "decodedFrames": 2352000
+  },
+  "decodedBoundary": {
+    "rawSampleStep": 0.02695446088910103,
+    "runtimeSampleStep": 0.0,
+    "first50msRmsDbfs": -12.590425135334263,
+    "last50msRmsDbfs": -27.284334487007456,
+    "peakDbfs": -3.776030824365007,
+    "decodedFrames": 2352000
+  },
+  "loopReview": "最終A7♭9から冒頭Dm9へ解決。2小節のベース・交差打音を含めて全体をループする。PCM境界のみ既存12ms処理。",
+  "entry": {
+    "src": "audio/musa/shop-v3-acoustic-mix.mp3",
+    "name": "ショップ V3",
+    "bpm": 108,
+    "gain": 0.55,
+    "sourceRate": 44100,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2352000,
+    "duration": 53.333333333333336,
+    "channels": 2,
+    "revision": "f0ddaeeecbfd",
+    "seamMs": 12
+  }
+}

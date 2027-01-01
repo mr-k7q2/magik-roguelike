@@ -13,7 +13,7 @@ const RIT = (() => {
   const INTEGRATED_RIFT = !!(window.D?.ASSET_REVISIONS?.ground_bg_nevra_tall && window.D?.ASSET_REVISIONS?.ground_bg_nevra_wide);
   const ART = {
     tall: {gate: INTEGRATED_RIFT ? [.735,.223] : [.80, .215], gw: .40, gmaxH: .30, kw: .60, kh: .40, depth: [[.539, .74], [.770, 1], [.801, 1.14]], mr: .42, groups: {blue: [.26, .801], trio: [.67, .770], pair: [.54, .539]}},
-    wide: {gate: INTEGRATED_RIFT ? [.754,.238] : [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.51, .72], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.64, .51]}},
+    wide: {gate: INTEGRATED_RIFT ? [.754,.238] : [.81, .225], gw: .18, gmaxH: .40, kw: .37, kh: .66, depth: [[.64, .58], [.78, 1], [.86, 1.16]], mr: .42, groups: {blue: [.19, .86], trio: [.47, .78], pair: [.65, .64]}},
   };
   /* 各組は同じ原画キャンバスと足のアンカー。既存の奥行きと飛び込み時刻を維持する。
      画像名は新しい版の専用ディレクトリで解決（更新前のブラウザキャッシュを使わない）。
@@ -81,7 +81,10 @@ const RIT = (() => {
     // a short landscape screen that padding incorrectly lifted the pair into
     // the sky above the ruined-city terrace even though neither touched the menu.
     const rightPx={blue:200,pair:280,trio:360};
-    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [x, y0]]) => {
+    const groups = Object.fromEntries(Object.entries(b.groups).map(([id, [anchorX, y0]]) => {
+      // A taller landscape keeps the menu below the terrace, leaving extra
+      // space on its right side; a short landscape preserves the menu gap.
+      const x = !portrait && id === "pair" && floorMax >= y0 + .02 ? .69 : anchorX;
       const right=x+rightPx[id]*k0*depthAt(b,y0)/w;
       const y = portrait ? y0 * groundFit : right > floorX ? Math.min(y0, floorMax) : y0;
       return [id, [x, y, k0 * depthAt(b, y/groundFit)]];

@@ -1,0 +1,552 @@
+{
+  "title": {
+    "sourceWavSHA256": "761623d5992a44b2c9d9e84c7d2115b66e1bea5f0415dc06f47a1e4b5a25fd43",
+    "encodedSHA256": "61b9a734718fb8ce69c7f1242ba6b52c56041003c2f6f92c434c5f2bee99f6d6",
+    "encodedBytes": 1773652,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.024017333984375,
+      "first50msRmsDbfs": -12.08140754699707,
+      "last50msRmsDbfs": -37.55804443359375,
+      "peakDbfs": -3.0011115074157715,
+      "decodedFrames": 3256616
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.02126934938132763,
+      "first50msRmsDbfs": -12.347784042358398,
+      "last50msRmsDbfs": -37.81199264526367,
+      "peakDbfs": -3.285050630569458,
+      "decodedFrames": 3256616
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -21.9,
+      "truePeakDbfs": -3.0
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -22.2,
+      "truePeakDbfs": -3.3
+    },
+    "loopReview": "Independent 16-beat title prelude plays only on the first pass; body repeats via sample-grid",
+    "entry": {
+      "src": "audio/musa/title-v8-relative-mix.mp3",
+      "name": "タイトル V8",
+      "bpm": 78,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 542769,
+      "loopEndFrame": 3256616,
+      "duration": 73.84616780045351,
+      "channels": 2,
+      "revision": "61b9a734718f",
+      "seamMs": 12
+    }
+  },
+  "rest": {
+    "sourceWavSHA256": "76206cef19565748321c7cc64e5d66d42969778a102f8e43ea3fd61dbbf46f76",
+    "encodedSHA256": "401f7c7bba7a20df9c89585683c2c72ed7ec36a46658a5746bd4346c0f03e2f5",
+    "encodedBytes": 1193107,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.001068115234375,
+      "first50msRmsDbfs": -15.559823989868164,
+      "last50msRmsDbfs": -55.07917022705078,
+      "peakDbfs": -4.719310283660889,
+      "decodedFrames": 2189794
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.0013435982400551438,
+      "first50msRmsDbfs": -15.824577331542969,
+      "last50msRmsDbfs": -55.33994674682617,
+      "peakDbfs": -4.9710001945495605,
+      "decodedFrames": 2189794
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -22.2,
+      "truePeakDbfs": -4.7
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -22.5,
+      "truePeakDbfs": -5.0
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/rest-v5-natural-mix.mp3",
+      "name": "休憩 V5",
+      "bpm": 58,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2189794,
+      "duration": 49.655192743764175,
+      "channels": 2,
+      "revision": "401f7c7bba7a",
+      "seamMs": 12
+    }
+  },
+  "over": {
+    "sourceWavSHA256": "8dc765eaad13eb6e27acc410f9ca0672f089e4117ecf1d234b02568fc4a00f26",
+    "encodedSHA256": "88b5c86d4072232c1947e93083560bbefd2cb84d4851ad8482b11c01abc0577e",
+    "encodedBytes": 241414,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 3.0517578125e-05,
+      "first50msRmsDbfs": -19.192163467407227,
+      "last50msRmsDbfs": -240.0,
+      "peakDbfs": -4.283189296722412,
+      "decodedFrames": 441000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.00015993820852600038,
+      "first50msRmsDbfs": -19.45560646057129,
+      "last50msRmsDbfs": -240.0,
+      "peakDbfs": -4.554814338684082,
+      "decodedFrames": 441000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -20.4,
+      "truePeakDbfs": -4.3
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -20.7,
+      "truePeakDbfs": -4.6
+    },
+    "loopReview": "one-shot; no loop",
+    "entry": {
+      "src": "audio/musa/defeat-v7-relative-mix.mp3",
+      "name": "敗北 V7",
+      "bpm": 72,
+      "gain": 0.501187,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 441000,
+      "duration": 10.0,
+      "channels": 2,
+      "revision": "88b5c86d4072",
+      "seamMs": 0,
+      "oneShot": true
+    }
+  },
+  "victory_a": {
+    "sourceWavSHA256": "801c5e32846a10d510e170ffd372805abbe147017fabeae2fa30d43fdda7ecc1",
+    "encodedSHA256": "b6fbe640e51b64c3a7c097b8a2963e353b4ea75a9c1d9323f40333d367ef9720",
+    "encodedBytes": 78410,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.0006103515625,
+      "first50msRmsDbfs": -13.76736068725586,
+      "last50msRmsDbfs": -65.6302490234375,
+      "peakDbfs": -1.7427383661270142,
+      "decodedFrames": 141120
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.0005292200949043036,
+      "first50msRmsDbfs": -14.031495094299316,
+      "last50msRmsDbfs": -65.89635467529297,
+      "peakDbfs": -2.032724618911743,
+      "decodedFrames": 141120
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -21.4,
+      "truePeakDbfs": -1.7
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -21.6,
+      "truePeakDbfs": -2.0
+    },
+    "loopReview": "one-shot; no loop",
+    "entry": {
+      "src": "audio/musa/victory-a-v8.mp3",
+      "name": "通常勝利 A V8",
+      "bpm": 150,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 141120,
+      "duration": 3.2,
+      "channels": 2,
+      "revision": "b6fbe640e51b",
+      "seamMs": 0,
+      "oneShot": true
+    }
+  },
+  "victory_b": {
+    "sourceWavSHA256": "868f68f19a9986344bdc50eb0e7a30f2b5abaeb53c05108b9007902ddefda04e",
+    "encodedSHA256": "d50456728b79e64983cda70aa44371e81cc82b3180c90c128568650216f40cfc",
+    "encodedBytes": 78410,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.000579833984375,
+      "first50msRmsDbfs": -13.753324508666992,
+      "last50msRmsDbfs": -65.62935638427734,
+      "peakDbfs": -1.5527195930480957,
+      "decodedFrames": 141120
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.0005784330423921347,
+      "first50msRmsDbfs": -14.02043342590332,
+      "last50msRmsDbfs": -65.89596557617188,
+      "peakDbfs": -1.844050407409668,
+      "decodedFrames": 141120
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -21.3,
+      "truePeakDbfs": -1.6
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -21.6,
+      "truePeakDbfs": -1.8
+    },
+    "loopReview": "one-shot; no loop",
+    "entry": {
+      "src": "audio/musa/victory-b-v8.mp3",
+      "name": "通常勝利 B V8",
+      "bpm": 150,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 141120,
+      "duration": 3.2,
+      "channels": 2,
+      "revision": "d50456728b79",
+      "seamMs": 0,
+      "oneShot": true
+    }
+  },
+  "victory_elite": {
+    "sourceWavSHA256": "167cea3b872b274ce79e6c04964895e9c443bc71a2a51545e5aa33ca635a93b2",
+    "encodedSHA256": "c7a4a68601af8236f7c1087db7ba9ae5754648563839baeab9a0378d18f469af",
+    "encodedBytes": 116653,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.000335693359375,
+      "first50msRmsDbfs": -15.406542778015137,
+      "last50msRmsDbfs": -66.73804473876953,
+      "peakDbfs": -1.8526074886322021,
+      "decodedFrames": 211680
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.0003036517300643027,
+      "first50msRmsDbfs": -15.6719970703125,
+      "last50msRmsDbfs": -66.99297332763672,
+      "peakDbfs": -2.1335103511810303,
+      "decodedFrames": 211680
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -22.8,
+      "truePeakDbfs": -1.8
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -23.1,
+      "truePeakDbfs": -2.1
+    },
+    "loopReview": "one-shot; no loop",
+    "entry": {
+      "src": "audio/musa/victory-elite-v8.mp3",
+      "name": "エリート勝利 V8",
+      "bpm": 150,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 211680,
+      "duration": 4.8,
+      "channels": 2,
+      "revision": "c7a4a68601af",
+      "seamMs": 0,
+      "oneShot": true
+    }
+  },
+  "boss_volcano": {
+    "sourceWavSHA256": "c62bf580084b3e3993bc881cb8f97316271c2a71075f0899662e6e7f7ade3097",
+    "encodedSHA256": "8282987f7423f2e8c333b5f4094929698f6d2b1d6f8c216c158b06727dcb23ea",
+    "encodedBytes": 1478364,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.03631591796875,
+      "first50msRmsDbfs": -15.7240571975708,
+      "last50msRmsDbfs": -29.30402946472168,
+      "peakDbfs": -1.778122901916504,
+      "decodedFrames": 2713847
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.032805249094963074,
+      "first50msRmsDbfs": -15.985990524291992,
+      "last50msRmsDbfs": -29.585647583007812,
+      "peakDbfs": -2.032698631286621,
+      "decodedFrames": 2713847
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -17.1,
+      "truePeakDbfs": -1.8
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -17.3,
+      "truePeakDbfs": -2.0
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/volcano-boss-v2-mix.mp3",
+      "name": "火山の通常ボス V2",
+      "bpm": 156,
+      "gain": 0.338844,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2713847,
+      "duration": 61.538480725623586,
+      "channels": 2,
+      "revision": "8282987f7423",
+      "seamMs": 12
+    }
+  },
+  "boss_space": {
+    "sourceWavSHA256": "2af042fe35d300576ad88ee7019e3730b4f70bf643d52a8bd99db1702bd8da9d",
+    "encodedSHA256": "91f1b9fd5964889a25889947e785e36640cb31952aa3e8a55079d743ac31fbe9",
+    "encodedBytes": 1558612,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.015350341796875,
+      "first50msRmsDbfs": -16.542898178100586,
+      "last50msRmsDbfs": -28.240442276000977,
+      "peakDbfs": -2.2582688331604004,
+      "decodedFrames": 2860541
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.015885965898633003,
+      "first50msRmsDbfs": -16.79033660888672,
+      "last50msRmsDbfs": -28.5854434967041,
+      "peakDbfs": -2.496713638305664,
+      "decodedFrames": 2860541
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -18.5,
+      "truePeakDbfs": -2.3
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -18.8,
+      "truePeakDbfs": -2.5
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/space-boss-v2-mix.mp3",
+      "name": "宇宙の通常ボス V2",
+      "bpm": 148,
+      "gain": 0.402717,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2860541,
+      "duration": 64.86487528344671,
+      "channels": 2,
+      "revision": "91f1b9fd5964",
+      "seamMs": 12
+    }
+  },
+  "boss_mirror": {
+    "sourceWavSHA256": "66576009b1d4a749a6719195b519ed8e7778357c57644d2f5878cce7235204cb",
+    "encodedSHA256": "517b2dc5ddce6d17fceb9837d5feca3ea408dfd273c5fea372bedb6d12a8f5b0",
+    "encodedBytes": 1601871,
+    "meter": "5/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.019378662109375,
+      "first50msRmsDbfs": -17.58564567565918,
+      "last50msRmsDbfs": -29.394453048706055,
+      "peakDbfs": -1.9029510021209717,
+      "decodedFrames": 2940000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.017315536737442017,
+      "first50msRmsDbfs": -17.850332260131836,
+      "last50msRmsDbfs": -29.820556640625,
+      "peakDbfs": -2.2462611198425293,
+      "decodedFrames": 2940000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -18.8,
+      "truePeakDbfs": -1.9
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -19.0,
+      "truePeakDbfs": -2.2
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/mirror-boss-v2-mix.mp3",
+      "name": "鏡の通常ボス V2",
+      "bpm": 144,
+      "gain": 0.412098,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2940000,
+      "duration": 66.66666666666667,
+      "channels": 2,
+      "revision": "517b2dc5ddce",
+      "seamMs": 12
+    }
+  },
+  "boss_overworld": {
+    "sourceWavSHA256": "fea4286b9ccbccc5bc5a46898fcf61f965328a6dfa7db7a22b55f7b1ebf57605",
+    "encodedSHA256": "7b85e103bc7e17106862b73732c9af8fcf9cb9d90edb0cac240d8f008c215ef1",
+    "encodedBytes": 1566136,
+    "meter": "5/4→7/8→4/4→5/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.00323486328125,
+      "first50msRmsDbfs": -14.394418716430664,
+      "last50msRmsDbfs": -41.21689224243164,
+      "peakDbfs": -1.2923200130462646,
+      "decodedFrames": 2874367
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.002967296401038766,
+      "first50msRmsDbfs": -14.659400939941406,
+      "last50msRmsDbfs": -41.48014831542969,
+      "peakDbfs": -1.610318899154663,
+      "decodedFrames": 2874367
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -19.8,
+      "truePeakDbfs": -1.3
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -20.1,
+      "truePeakDbfs": -1.6
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/overworld-boss-v2-mix.mp3",
+      "name": "オーバーワールドの通常ボス V2",
+      "bpm": 114,
+      "gain": 0.467735,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2874367,
+      "duration": 65.17839002267574,
+      "channels": 2,
+      "revision": "7b85e103bc7e",
+      "seamMs": 12
+    }
+  },
+  "boss_forest@1": {
+    "sourceWavSHA256": "85fb526f4ccba388966d086b764c349d36eb7418c1b3b97a3734d14cf5a3f325",
+    "encodedSHA256": "048fdbb5d77ff16afcc8aadeb422aa320216a1081f63eb0285c4d41f3990bca6",
+    "encodedBytes": 1441375,
+    "meter": "6/8",
+    "sourceBoundary": {
+      "rawSampleStep": 0.015838623046875,
+      "first50msRmsDbfs": -22.214937210083008,
+      "last50msRmsDbfs": -36.30684280395508,
+      "peakDbfs": -1.5988003015518188,
+      "decodedFrames": 2646000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.014772072434425354,
+      "first50msRmsDbfs": -22.472190856933594,
+      "last50msRmsDbfs": -36.5710334777832,
+      "peakDbfs": -1.822509765625,
+      "decodedFrames": 2646000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -21.7,
+      "truePeakDbfs": -1.6
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -21.9,
+      "truePeakDbfs": -1.8
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/forest-boss-1-v2.mp3",
+      "name": "森の通常ボス 1 V2",
+      "bpm": 96,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2646000,
+      "duration": 60.0,
+      "channels": 2,
+      "revision": "048fdbb5d77f",
+      "seamMs": 12
+    }
+  },
+  "boss_forest@2": {
+    "sourceWavSHA256": "ae05e73c18961d39ac81d6fbd979dff319d2b29c400b19409335f03517bfb1d7",
+    "encodedSHA256": "086671eed4a4f468fb982332474420d8b956d7d1d206a271c99688a6372d4902",
+    "encodedBytes": 1647011,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.034576416015625,
+      "first50msRmsDbfs": -23.205062866210938,
+      "last50msRmsDbfs": -32.371097564697266,
+      "peakDbfs": -1.9356824159622192,
+      "decodedFrames": 3024000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.03003809228539467,
+      "first50msRmsDbfs": -23.51290512084961,
+      "last50msRmsDbfs": -32.63019943237305,
+      "peakDbfs": -2.1717755794525146,
+      "decodedFrames": 3024000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -20.9,
+      "truePeakDbfs": -1.9
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -21.1,
+      "truePeakDbfs": -2.2
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/forest-boss-2-v2.mp3",
+      "name": "森の通常ボス 2 V2",
+      "bpm": 126,
+      "gain": 0.524807,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3024000,
+      "duration": 68.57142857142857,
+      "channels": 2,
+      "revision": "086671eed4a4",
+      "seamMs": 12
+    }
+  },
+  "boss_forest@3": {
+    "sourceWavSHA256": "bb74d8a21249e2531e2e92998617488988aac79c9497bcaa2c7ff85b43685531",
+    "encodedSHA256": "f8aef51784e10ff3a1c774e9ea8be90559967d2a3ee5722eac25cbd49d080a62",
+    "encodedBytes": 2561714,
+    "meter": "4/4",
+    "sourceBoundary": {
+      "rawSampleStep": 0.0064697265625,
+      "first50msRmsDbfs": -23.20561981201172,
+      "last50msRmsDbfs": -32.3276252746582,
+      "peakDbfs": -1.854248046875,
+      "decodedFrames": 4704000
+    },
+    "decodedBoundary": {
+      "rawSampleStep": 0.008064405992627144,
+      "first50msRmsDbfs": -23.483386993408203,
+      "last50msRmsDbfs": -32.589202880859375,
+      "peakDbfs": -2.0800724029541016,
+      "decodedFrames": 4704000
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -19.7,
+      "truePeakDbfs": -1.8
+    },
+    "encodedLoudness": {
+      "integratedLUFS": -20.0,
+      "truePeakDbfs": -2.1
+    },
+    "loopReview": "Complete musical form loop; retained whole approved composition; playback smooths 12ms boundary",
+    "entry": {
+      "src": "audio/musa/forest-boss-3-v2.mp3",
+      "name": "森の通常ボス 3 V2",
+      "bpm": 144,
+      "gain": 0.462381,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 4704000,
+      "duration": 106.66666666666667,
+      "channels": 2,
+      "revision": "f8aef51784e1",
+      "seamMs": 12
+    }
+  }
+}

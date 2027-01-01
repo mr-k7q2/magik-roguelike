@@ -1,0 +1,534 @@
+[
+  {
+    "file": "story-independent-intro.wav",
+    "sourceWavSha256": "505263bea4d6d28b5d10649dbc8c114a42c994359392bd03320caaae9898dbd5",
+    "sourceWavSampleRate": 44100,
+    "sourceWavSamples": 4233600,
+    "sourceWavIntroSamples": 604800,
+    "samples": 4608000,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "da0b89f3599ca987981bfee9c1234ef54fab36eefad7f180c605b786dcd5e060",
+    "slug": "rare_storykeeper-v29",
+    "approvedAudition": "V29",
+    "displayName": "木彫りの語り部",
+    "gameBossId": "l3_storykeeper",
+    "independentIntro": true,
+    "duration": 96.0,
+    "loopStartSeconds": 13.714291666666666,
+    "loopEndSeconds": 96.0,
+    "boundaryJumpBefore": -39.6865123780685,
+    "boundaryJumpAfter": -92.67676046686933,
+    "loopStart50msRMS": -59.54832668188219,
+    "loopEnd50msRMS": -22.039032679290283,
+    "wavPeakDbfs": -3.063900804617526,
+    "loopStartFrame": 658286,
+    "loopEndFrame": 4608000,
+    "bpm": 140,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "introBars": 8,
+    "bodyBars": 48,
+    "phase": 1,
+    "asset": "rare_storykeeper",
+    "encoded": {
+      "ogg": {
+        "sha256": "ca4a3128f9f799f3e80a64b116ec4c9dc4b6dbf06b7e5b7bde0c41c682149761",
+        "bytes": 1732253,
+        "boundarySampleStep": 0.014970257179811597,
+        "runtimeCorrectedBoundarySampleStep": 2.9827235266566277e-05,
+        "preLoopStart50msRmsDb": -59.56481691075484,
+        "preLoopEnd50msRmsDb": -22.13822088667524,
+        "peakDbfs": -3.164343147693869,
+        "decodedFrames": 4608004,
+        "integratedLUFS": -18.4,
+        "truePeakDbfs": -3.2
+      },
+      "m4a": {
+        "sha256": "1a2e98eee667165cbd0b1d58fe52f335220bc17dec80b2107e6e56cff0e97106",
+        "bytes": 2333923,
+        "boundarySampleStep": 0.010764106875285506,
+        "runtimeCorrectedBoundarySampleStep": 5.7405384723097086e-05,
+        "preLoopStart50msRmsDb": -59.592699802914694,
+        "preLoopEnd50msRmsDb": -22.066976295978805,
+        "peakDbfs": -3.100305035174078,
+        "decodedFrames": 4608000,
+        "integratedLUFS": -18.4,
+        "truePeakDbfs": -3.1
+      }
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -18.4,
+      "truePeakDbfs": -3.1
+    },
+    "codecGuardFrames": 4,
+    "playbackRelativeGain": 0.891,
+    "playbackRelativeDb": -1.0024459192625041
+  },
+  {
+    "file": "knight-independent-intro.wav",
+    "sourceWavSha256": "bb25a0d73c9cf3e7921f79d1f1cd873a972d4f0112fffefaa1b635101fb89051",
+    "sourceWavSampleRate": 44100,
+    "sourceWavSamples": 3708263,
+    "sourceWavIntroSamples": 309022,
+    "samples": 4036205,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "cb1fb926d7cfdff16373973d226a0c9da8996cd1a9c5bb21a7819c66d508b381",
+    "slug": "tower-knight-independent-intro-v25",
+    "approvedAudition": "V25",
+    "displayName": "塔に喰われた剣士",
+    "gameBossId": "l3_towerknight",
+    "independentIntro": true,
+    "duration": 84.08760416666667,
+    "loopStartSeconds": 7.007291666666666,
+    "loopEndSeconds": 84.08760416666667,
+    "boundaryJumpBefore": -14.798795543781026,
+    "boundaryJumpAfter": -50.68719203317498,
+    "loopStart50msRMS": -23.276793179043654,
+    "loopEnd50msRMS": -17.343804019451323,
+    "wavPeakDbfs": -1.4453982797121663,
+    "loopStartFrame": 336350,
+    "loopEndFrame": 4036205,
+    "bpm": 137,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "introBars": 4,
+    "bodyBars": 44,
+    "phase": 1,
+    "asset": "rare_towerknight",
+    "encoded": {
+      "ogg": {
+        "sha256": "a7d790139b8c431c1416d9051ba5e42af5277a0401f7d079b544d30e711b9331",
+        "bytes": 1873303,
+        "boundarySampleStep": 0.17943661846220493,
+        "runtimeCorrectedBoundarySampleStep": 0.0028855446726083755,
+        "preLoopStart50msRmsDb": -23.212673737111636,
+        "preLoopEnd50msRmsDb": -17.301188595390272,
+        "peakDbfs": -1.467993993904596,
+        "decodedFrames": 4036205,
+        "integratedLUFS": -15.2,
+        "truePeakDbfs": -1.5
+      },
+      "m4a": {
+        "sha256": "ea9f105efbb87c50cc78675c8631202738ae8e17b5fd642e55ce30c208b8e5e2",
+        "bytes": 2076512,
+        "boundarySampleStep": 0.15599570609629154,
+        "runtimeCorrectedBoundarySampleStep": 0.003307897597551346,
+        "preLoopStart50msRmsDb": -23.291938250574038,
+        "preLoopEnd50msRmsDb": -17.400891312239054,
+        "peakDbfs": -1.5590101770272318,
+        "decodedFrames": 4036608,
+        "integratedLUFS": -15.3,
+        "truePeakDbfs": -1.6
+      }
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -15.2,
+      "truePeakDbfs": -1.4
+    },
+    "playbackRelativeGain": 0.617,
+    "playbackRelativeDb": -4.194296719335167
+  },
+  {
+    "file": "exile-independent-intro-final.wav",
+    "sourceWavSha256": "5ef5c0437a8cd72410dac9e4f972da6be0aada685499e4921a18085c1b1c05f9",
+    "sourceWavSampleRate": 44100,
+    "sourceWavSamples": 3763200,
+    "sourceWavIntroSamples": 313600,
+    "samples": 4096000,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "6c1361c73dd3803e54d4d3c1c41fb2b6b203cb497283611a37c80988a7125793",
+    "slug": "rare_exile-v24",
+    "approvedAudition": "V24",
+    "displayName": "首なしの亡命者",
+    "gameBossId": "l3_exile",
+    "independentIntro": true,
+    "duration": 85.33333333333333,
+    "loopStartSeconds": 7.111104166666666,
+    "loopEndSeconds": 85.33333333333333,
+    "boundaryJumpBefore": -22.011829405019412,
+    "boundaryJumpAfter": -62.10372328818539,
+    "loopStart50msRMS": -42.915824136575864,
+    "loopEnd50msRMS": -19.54228330086718,
+    "wavPeakDbfs": -1.7021716222987495,
+    "loopStartFrame": 341333,
+    "loopEndFrame": 4096000,
+    "bpm": 135,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "introBars": 4,
+    "bodyBars": 44,
+    "phase": 1,
+    "asset": "rare_exile",
+    "encoded": {
+      "ogg": {
+        "sha256": "1263b542c432f67379e675f58a7f297df4c4db552058b939ec34a7b52b71a1d3",
+        "bytes": 1809252,
+        "boundarySampleStep": 0.0765956211835146,
+        "runtimeCorrectedBoundarySampleStep": 0.0007041660137474537,
+        "preLoopStart50msRmsDb": -42.885289369868346,
+        "preLoopEnd50msRmsDb": -19.561387098060976,
+        "peakDbfs": -1.669304765394561,
+        "decodedFrames": 4096004,
+        "integratedLUFS": -17.9,
+        "truePeakDbfs": -1.7
+      },
+      "m4a": {
+        "sha256": "558ebe6ffe5b5b941dc8af87b99ebdf5515b50824eedf517990bfc3b8dd1b9dc",
+        "bytes": 2093489,
+        "boundarySampleStep": 0.07735879812389612,
+        "runtimeCorrectedBoundarySampleStep": 0.0008227238431572914,
+        "preLoopStart50msRmsDb": -42.93726585919741,
+        "preLoopEnd50msRmsDb": -19.585330959776364,
+        "peakDbfs": -1.7091463132477034,
+        "decodedFrames": 4097024,
+        "integratedLUFS": -18.0,
+        "truePeakDbfs": -1.7
+      }
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -18.0,
+      "truePeakDbfs": -1.7
+    },
+    "codecGuardFrames": {
+      "ogg": 4,
+      "m4a": 96
+    },
+    "playbackRelativeGain": 0.846,
+    "playbackRelativeDb": -1.4525927392195295
+  },
+  {
+    "file": "hunter-v37-body-downbeat.wav",
+    "sourceWavSha256": "cf5625d1da2d8be1c0475f11f1b82308d0dbea545a3e8f99ed3089cc204d1baa",
+    "sourceWavSampleRate": 44100,
+    "sourceWavSamples": 5129669,
+    "sourceWavIntroSamples": 324663,
+    "samples": 5583313,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "6bc21914b2fba6d83857afff62c69bf8da8991d42a014b655bb43555cb3673d2",
+    "slug": "rare_nighthunter-v37",
+    "approvedAudition": "V37",
+    "displayName": "永夜の狩人",
+    "gameBossId": "l3_nighthunter",
+    "independentIntro": true,
+    "duration": 116.31902083333334,
+    "loopStartSeconds": 7.361979166666667,
+    "loopEndSeconds": 116.31902083333334,
+    "boundaryJumpBefore": -52.18829629059404,
+    "boundaryJumpAfter": -63.55002654758156,
+    "loopStart50msRMS": -46.18299003259236,
+    "loopEnd50msRMS": -37.50097372814784,
+    "wavPeakDbfs": -2.5326352958690896,
+    "loopStartFrame": 353375,
+    "loopEndFrame": 5583313,
+    "bpm": 163,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "introBars": 5,
+    "bodyBars": 74,
+    "phase": 1,
+    "asset": "rare_nighthunter",
+    "encoded": {
+      "ogg": {
+        "sha256": "f7cfd976b4e4c470ba01eaf0a2b9d501dccaa04df034e728d8af3d174057a59f",
+        "bytes": 2450823,
+        "boundarySampleStep": 0.0024622047785669565,
+        "runtimeCorrectedBoundarySampleStep": 0.000661974074319005,
+        "preLoopStart50msRmsDb": -46.148045951265416,
+        "preLoopEnd50msRmsDb": -37.48784972623194,
+        "peakDbfs": -2.366204122095651,
+        "decodedFrames": 5583317,
+        "integratedLUFS": -17.4,
+        "truePeakDbfs": -2.3
+      },
+      "m4a": {
+        "sha256": "b45535ad328f1cfee818c796b431ca3c3ef838a83118d12f29271e1aaa4a0c83",
+        "bytes": 2969751,
+        "boundarySampleStep": 0.0020238514989614487,
+        "runtimeCorrectedBoundarySampleStep": 0.0008352827280759811,
+        "preLoopStart50msRmsDb": -46.304421308546615,
+        "preLoopEnd50msRmsDb": -37.55366847753673,
+        "peakDbfs": -2.4204925070837113,
+        "decodedFrames": 5583872,
+        "integratedLUFS": -17.4,
+        "truePeakDbfs": -2.4
+      }
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -17.4,
+      "truePeakDbfs": -2.5
+    },
+    "codecGuardFrames": 4,
+    "playbackRelativeGain": 0.794,
+    "playbackRelativeDb": -2.0035899514580744
+  },
+  {
+    "file": "rare-exile-v5-phase-2.flac",
+    "samples": 2724325,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "13c9a5277f641063ac283277a1f636cb1d6978fe1e272374a8d85d8d28ecd2f6",
+    "slug": "rare-exile-v5-phase-2",
+    "displayName": "首なしの亡命者",
+    "gameBossId": "l3_exile",
+    "introPCMIdentical": false,
+    "phaseStartsWithoutIntro": true,
+    "bpm": 148,
+    "duration": 56.756770833333334,
+    "loopStartSeconds": 0.0,
+    "loopEndSeconds": 56.756770833333334,
+    "boundaryJumpBefore": -44.97088440037571,
+    "boundaryJumpAfter": -240.0,
+    "loopStart50msRMS": -19.194576414845383,
+    "loopEnd50msRMS": -30.088084857070342,
+    "wavPeakDbfs": -5.597836019350078,
+    "mp3PeakDbfs": -5.603422939175886,
+    "mp3Frames": 2724325,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2724325,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 7,
+        "denominator": 8
+      }
+    ],
+    "bodyBars": 40,
+    "phase": 2,
+    "asset": "rare_exile_life2",
+    "encoded": {
+      "ogg": {
+        "sha256": "7933a7bbf5b262adb1533d3d85d9b028900f580b2485cebe8831d476b2e1826c",
+        "bytes": 927494,
+        "decodedFrames": 2724325,
+        "peakDbfs": -5.65,
+        "boundarySampleStep": 0.00106311
+      },
+      "m4a": {
+        "sha256": "75d524edc09ffc0f87b26c33aeb3052922aff6d954627de3cf08a1036d710b5a",
+        "bytes": 1400181,
+        "decodedFrames": 2724864,
+        "peakDbfs": -5.56,
+        "boundarySampleStep": 0.00096506
+      }
+    }
+  },
+  {
+    "file": "rare-exile-v5-phase-3.flac",
+    "samples": 2584616,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "00f6c26540400fd43cee7008785d089fff134a9da82fe385bd4d6657f3978dd3",
+    "slug": "rare-exile-v5-phase-3",
+    "displayName": "首なしの亡命者",
+    "gameBossId": "l3_exile",
+    "introPCMIdentical": false,
+    "phaseStartsWithoutIntro": true,
+    "bpm": 156,
+    "duration": 53.84616666666667,
+    "loopStartSeconds": 0.0,
+    "loopEndSeconds": 53.84616666666667,
+    "boundaryJumpBefore": -40.63647281192945,
+    "boundaryJumpAfter": -240.0,
+    "loopStart50msRMS": -19.60265225427918,
+    "loopEnd50msRMS": -28.576793838167095,
+    "wavPeakDbfs": -4.343175192249084,
+    "mp3PeakDbfs": -4.354138887179618,
+    "mp3Frames": 2584616,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2584616,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 7,
+        "denominator": 8
+      }
+    ],
+    "bodyBars": 40,
+    "phase": 3,
+    "asset": "rare_exile_life3",
+    "encoded": {
+      "ogg": {
+        "sha256": "ba5b61cdbc5cbb2accd5d686863adf702c71c1dc1290e8d0231c02afe8e54d7b",
+        "bytes": 881852,
+        "decodedFrames": 2584616,
+        "peakDbfs": -4.294,
+        "boundarySampleStep": 0.00172892
+      },
+      "m4a": {
+        "sha256": "cbbf61cddc9cf3c948399ec1647609f74db06c8adb926aa875af8025db80ae04",
+        "bytes": 1325871,
+        "decodedFrames": 2585600,
+        "peakDbfs": -4.345,
+        "boundarySampleStep": 0.00017993
+      }
+    }
+  },
+  {
+    "file": "rare-hunter-v5-phase-2.flac",
+    "samples": 2775904,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "42cc0c634ab02b203b2310fe617af35d28c5296101a2c61fe12bd81b6a50a22b",
+    "slug": "rare-hunter-v5-phase-2",
+    "displayName": "永夜の狩人",
+    "gameBossId": "l3_nighthunter",
+    "introPCMIdentical": false,
+    "phaseStartsWithoutIntro": true,
+    "bpm": 166,
+    "duration": 57.83133333333333,
+    "loopStartSeconds": 0.0,
+    "loopEndSeconds": 57.83133333333333,
+    "boundaryJumpBefore": -40.924067444039316,
+    "boundaryJumpAfter": -240.0,
+    "loopStart50msRMS": -16.60338686282818,
+    "loopEnd50msRMS": -30.55091520303756,
+    "wavPeakDbfs": -6.118019849719617,
+    "mp3PeakDbfs": -6.2789673607060354,
+    "mp3Frames": 2775904,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2775904,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "bodyBars": 40,
+    "phase": 2,
+    "asset": "rare_nighthunter_life2",
+    "encoded": {
+      "ogg": {
+        "sha256": "4dd0728ee2c1c2263608a1055b91c42f5a085c86c7bf842e2210552c1260dad7",
+        "bytes": 983176,
+        "decodedFrames": 2775904,
+        "peakDbfs": -6.119,
+        "boundarySampleStep": 0.0016297
+      },
+      "m4a": {
+        "sha256": "31f0708210c093a4e2fd603c5aa2be8a5a84c94bee49517cba8393f1709085ad",
+        "bytes": 1434045,
+        "decodedFrames": 2776064,
+        "peakDbfs": -6.122,
+        "boundarySampleStep": 0.01647485
+      }
+    }
+  },
+  {
+    "file": "rare-hunter-v5-phase-3.flac",
+    "samples": 2679070,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "ca1f512b96bd9e738b9ceb7101a8f92f1abb45d906ec278f83ae2ba0e5098d3c",
+    "slug": "rare-hunter-v5-phase-3",
+    "displayName": "永夜の狩人",
+    "gameBossId": "l3_nighthunter",
+    "introPCMIdentical": false,
+    "phaseStartsWithoutIntro": true,
+    "bpm": 172,
+    "duration": 55.81395833333333,
+    "loopStartSeconds": 0.0,
+    "loopEndSeconds": 55.81395833333333,
+    "boundaryJumpBefore": -47.970568655507236,
+    "boundaryJumpAfter": -240.0,
+    "loopStart50msRMS": -17.94700738915992,
+    "loopEnd50msRMS": -27.9796809674432,
+    "wavPeakDbfs": -7.5831333110382,
+    "mp3PeakDbfs": -7.538034401557706,
+    "mp3Frames": 2679070,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2679070,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "bodyBars": 40,
+    "phase": 3,
+    "asset": "rare_nighthunter_life3",
+    "encoded": {
+      "ogg": {
+        "sha256": "ea1594b7d17b9c7dbb7a074174ae179ed64f051858c659ead0c5b436ee7ac7d7",
+        "bytes": 951928,
+        "decodedFrames": 2679070,
+        "peakDbfs": -7.458,
+        "boundarySampleStep": 0.005687
+      },
+      "m4a": {
+        "sha256": "97a788cb70e8f5b67c7b207c41b7c3197f0e19161375d2e53278d5569df31e65",
+        "bytes": 1375282,
+        "decodedFrames": 2679808,
+        "peakDbfs": -7.656,
+        "boundarySampleStep": 0.00069021
+      }
+    }
+  },
+  {
+    "file": "rare-hunter-v5-phase-4.flac",
+    "samples": 2560000,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "d300b0dfb960c91de5c0d8a5d179f92366da2f7b75fac1137738351f4ed314f4",
+    "slug": "rare-hunter-v5-phase-4",
+    "displayName": "永夜の狩人",
+    "gameBossId": "l3_nighthunter",
+    "introPCMIdentical": false,
+    "phaseStartsWithoutIntro": true,
+    "bpm": 180,
+    "duration": 53.333333333333336,
+    "loopStartSeconds": 0.0,
+    "loopEndSeconds": 53.333333333333336,
+    "boundaryJumpBefore": -43.599840685406676,
+    "boundaryJumpAfter": -240.0,
+    "loopStart50msRMS": -17.9722183161443,
+    "loopEnd50msRMS": -27.72875884774697,
+    "wavPeakDbfs": -7.342202854856943,
+    "mp3PeakDbfs": -7.277592526341834,
+    "mp3Frames": 2560000,
+    "loopStartFrame": 0,
+    "loopEndFrame": 2560000,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "bodyBars": 40,
+    "phase": 4,
+    "asset": "rare_nighthunter_life4",
+    "encoded": {
+      "ogg": {
+        "sha256": "e63c5afaec835ab2886b7557cbcc20e6069f95dff4f81310b4c7e8bef6f8dc55",
+        "bytes": 889858,
+        "decodedFrames": 2560000,
+        "peakDbfs": -7.387,
+        "boundarySampleStep": 0.00640739
+      },
+      "m4a": {
+        "sha256": "92f7dc6c9248fa074194d9a69c03da1a35598ee7b299862ee35d01dbe09cdfbd",
+        "bytes": 1304362,
+        "decodedFrames": 2560000,
+        "peakDbfs": -7.334,
+        "boundarySampleStep": 0.00116153
+      }
+    }
+  }
+]

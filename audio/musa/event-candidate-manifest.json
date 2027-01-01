@@ -1,0 +1,38 @@
+{
+  "event": {
+    "candidateAccepted": "2027-01-01 16:49 JST (event) / 16:48 JST (ambient)",
+    "sourceWavSHA256": "469abd842f6d4e5a3a05f71e69b389c277f63cd15069452fa1229aea1b6fa7ea",
+    "encodedSHA256": "a3c9fdc52d1bcb230a63200f13dc57003a6d81d2829c9a367fde0165136ac9e4",
+    "entry": {
+      "src": "audio/musa/event-v3.mp3",
+      "name": "イベント V3",
+      "bpm": 116,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 1459863,
+      "duration": 33.103469387755105,
+      "channels": 2,
+      "revision": "a3c9fdc52d1b",
+      "seamMs": 12
+    }
+  },
+  "event_amb": {
+    "candidateAccepted": "2027-01-01 16:49 JST (event) / 16:48 JST (ambient)",
+    "sourceWavSHA256": "174764ed4e5c2fcd9f87baa1e2b28a32e0e6b47e978692de9cab2306600f40eb",
+    "encodedSHA256": "83a52b6a680f27c1d4b4eb8de9ad67b2f88e9058aa73d9439988938e21652c87",
+    "entry": {
+      "src": "audio/musa/event-ambient-v2.mp3",
+      "name": "環境イベント V2",
+      "bpm": 61,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 2082099,
+      "duration": 47.21312925170068,
+      "channels": 2,
+      "revision": "83a52b6a680f",
+      "seamMs": 0
+    }
+  }
+}
