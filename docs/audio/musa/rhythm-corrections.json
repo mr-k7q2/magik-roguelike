@@ -1,0 +1,218 @@
+{
+  "battle_overworld@1": {
+    "oldEntry": {
+      "src": "audio/musa/overworld-1-v7-acoustic-answers.mp3",
+      "name": "Little Hexes overworld-1-v6-loop-drone / acoustic performance front",
+      "bpm": 116,
+      "gain": 0.527837,
+      "sourceRate": 48000,
+      "loopStartFrame": 198621,
+      "loopEndFrame": 2383449,
+      "duration": 49.6551875,
+      "channels": 2,
+      "revision": "6161e04f37f2",
+      "seamMs": 12
+    },
+    "entry": {
+      "src": "audio/musa/overworld-1-v7-acoustic-answers-straight-synth.mp3",
+      "name": "Little Hexes overworld-1-v6-loop-drone / acoustic performance front",
+      "bpm": 116,
+      "gain": 0.527837,
+      "sourceRate": 48000,
+      "loopStartFrame": 198621,
+      "loopEndFrame": 2383449,
+      "duration": 49.6551875,
+      "channels": 2,
+      "revision": "9863f3c9db55",
+      "seamMs": 12
+    },
+    "sourceWavSHA256": "b35731bb308736abd9d6eb80d65b418f38f1680253a63b5833fb703206a2732e",
+    "encodedSHA256": "9863f3c9db5505a02891da7c8a0d718c5c1fca39e91a72e2906c60539c5e7864",
+    "encodedBytes": 1192940,
+    "sourceFrames": 2383449,
+    "correctedNoteStarts": 26,
+    "decodedQA": {
+      "boundarySampleStep": 0.010797086521051824,
+      "runtimeCorrectedBoundarySampleStep": 0.00012136061559431255,
+      "preLoopStart50msRmsDb": -55.798393758564856,
+      "preLoopEnd50msRmsDb": -38.430276513396116,
+      "peakDbfs": -5.876239082527484,
+      "decodedFrames": 2383449
+    },
+    "loudness": {
+      "integratedLUFS": -21.7,
+      "truePeakDbfs": -5.4
+    }
+  },
+  "battle_overworld@2": {
+    "oldEntry": {
+      "src": "audio/musa/overworld-2-v6-acoustic-front.mp3",
+      "name": "Little Hexes overworld-2-v5-contemporary / body and acoustic mix",
+      "bpm": 132,
+      "gain": 0.506991,
+      "sourceRate": 48000,
+      "loopStartFrame": 152727,
+      "loopEndFrame": 2312727,
+      "duration": 51.36364583333334,
+      "channels": 2,
+      "revision": "034701230845",
+      "seamMs": 12
+    },
+    "entry": {
+      "src": "audio/musa/overworld-2-v6-acoustic-front-straight-synth.mp3",
+      "name": "Little Hexes overworld-2-v5-contemporary / body and acoustic mix",
+      "bpm": 132,
+      "gain": 0.506991,
+      "sourceRate": 48000,
+      "loopStartFrame": 152727,
+      "loopEndFrame": 2312727,
+      "duration": 51.36364583333334,
+      "channels": 2,
+      "revision": "a1c1d774c973",
+      "seamMs": 12
+    },
+    "sourceWavSHA256": "a38d3ba2812c67a17afcacbba9e32d7186df7cdbc1971144b9f4ad83ac6cab97",
+    "encodedSHA256": "a1c1d774c973cb58037e2e386ccb2a4ec5387235daaeeab8ac12c7f672d96fa9",
+    "encodedBytes": 1234412,
+    "sourceFrames": 2465455,
+    "correctedNoteStarts": 114,
+    "decodedQA": {
+      "boundarySampleStep": 0.023283695802092552,
+      "runtimeCorrectedBoundarySampleStep": 0.001566711813211441,
+      "preLoopStart50msRmsDb": -49.18175278394535,
+      "preLoopEnd50msRmsDb": -31.012672191137028,
+      "peakDbfs": -7.290372775507374,
+      "decodedFrames": 2465455
+    },
+    "loudness": {
+      "integratedLUFS": -21.5,
+      "truePeakDbfs": -7.2
+    }
+  },
+  "battle_ruins@1": {
+    "oldEntry": {
+      "src": "audio/musa/underwater-l1-v2.wav",
+      "name": "Sea Ruins – underwater-l1-v2",
+      "bpm": 84,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3780000,
+      "duration": 85.71428571428571,
+      "channels": 2,
+      "revision": "b277d75ee88b",
+      "seamMs": 8
+    },
+    "entry": {
+      "src": "audio/musa/underwater-l1-v3-straight-synth.wav",
+      "name": "Sea Ruins – underwater-l1-v2",
+      "bpm": 84,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3780000,
+      "duration": 85.71428571428571,
+      "channels": 2,
+      "revision": "a9a31d14bf55",
+      "seamMs": 8
+    },
+    "sourceWavSHA256": "a9a31d14bf553632297b6f593190c7a53a9dea6320b3a2cbd2d8b850d9b76081",
+    "encodedSHA256": "a9a31d14bf553632297b6f593190c7a53a9dea6320b3a2cbd2d8b850d9b76081",
+    "encodedBytes": 15120044,
+    "sourceFrames": 3780000,
+    "correctedNoteStarts": 45,
+    "decodedQA": {
+      "decodedFrames": 3780000,
+      "peakDbfs": -4.143688201904297,
+      "boundarySampleStep": 0.016357421875
+    },
+    "loudness": {
+      "integratedLUFS": -22.4,
+      "truePeakDbfs": -4.1
+    }
+  },
+  "battle_ruins@2": {
+    "oldEntry": {
+      "src": "audio/musa/underwater-l2-v3.wav",
+      "name": "Sea Ruins – underwater-l2-v3",
+      "bpm": 128,
+      "gain": 0.4,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3307500,
+      "duration": 75.0,
+      "channels": 2,
+      "revision": "7518b9f1a0ad",
+      "seamMs": 8
+    },
+    "entry": {
+      "src": "audio/musa/underwater-l2-v4-straight-synth.wav",
+      "name": "Sea Ruins – underwater-l2-v3",
+      "bpm": 128,
+      "gain": 0.4,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3307500,
+      "duration": 75.0,
+      "channels": 2,
+      "revision": "c13f5f7821b8",
+      "seamMs": 8
+    },
+    "sourceWavSHA256": "c13f5f7821b871796539bbddfb86dfa5b2ec2fb3d7221b0bab255a8b8e2910dc",
+    "encodedSHA256": "c13f5f7821b871796539bbddfb86dfa5b2ec2fb3d7221b0bab255a8b8e2910dc",
+    "encodedBytes": 13230044,
+    "sourceFrames": 3307500,
+    "correctedNoteStarts": 304,
+    "decodedQA": {
+      "decodedFrames": 3307500,
+      "peakDbfs": -3.542259931564331,
+      "boundarySampleStep": 0.0107421875
+    },
+    "loudness": {
+      "integratedLUFS": -19.0,
+      "truePeakDbfs": -3.5
+    }
+  },
+  "elite_ruins": {
+    "oldEntry": {
+      "src": "audio/musa/underwater-elite-v2.wav",
+      "name": "Sea Ruins – underwater-elite-v2",
+      "bpm": 154,
+      "gain": 0.38,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3127091,
+      "duration": 70.90909297052154,
+      "channels": 2,
+      "revision": "804ca614b6b2",
+      "seamMs": 8
+    },
+    "entry": {
+      "src": "audio/musa/underwater-elite-v3-straight-synth.wav",
+      "name": "Sea Ruins – underwater-elite-v2",
+      "bpm": 154,
+      "gain": 0.38,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3127091,
+      "duration": 70.90909297052154,
+      "channels": 2,
+      "revision": "f012e081bd5e",
+      "seamMs": 8
+    },
+    "sourceWavSHA256": "f012e081bd5e8f0e2253a57bb80021701540093e8d19193bf4da9dc5ef95d490",
+    "encodedSHA256": "f012e081bd5e8f0e2253a57bb80021701540093e8d19193bf4da9dc5ef95d490",
+    "encodedBytes": 12508408,
+    "sourceFrames": 3127091,
+    "correctedNoteStarts": 150,
+    "decodedQA": {
+      "decodedFrames": 3127091,
+      "peakDbfs": -3.089939594268799,
+      "boundarySampleStep": 0.02093505859375
+    },
+    "loudness": {
+      "integratedLUFS": -18.7,
+      "truePeakDbfs": -3.1
+    }
+  }
+}

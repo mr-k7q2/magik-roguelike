@@ -1,0 +1,97 @@
+{
+  "battle_ruins@1": {
+    "entry": {
+      "src": "audio/musa/underwater-l1-v2.wav",
+      "name": "Sea Ruins – underwater-l1-v2",
+      "bpm": 84,
+      "gain": 0.55,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3780000,
+      "duration": 85.71428571428571,
+      "channels": 2,
+      "revision": "b277d75ee88b",
+      "seamMs": 8
+    },
+    "meter": "6/8",
+    "sourceWavSha256": "b277d75ee88bc6fff58ff37104ec5cc8014104a4a6cad38c93898dfc763c1da2",
+    "sourceBytes": 15120044,
+    "sourceLUFS": -22.4
+  },
+  "battle_ruins@2": {
+    "entry": {
+      "src": "audio/musa/underwater-l2-v3.wav",
+      "name": "Sea Ruins – underwater-l2-v3",
+      "bpm": 128,
+      "gain": 0.4,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3307500,
+      "duration": 75.0,
+      "channels": 2,
+      "revision": "7518b9f1a0ad",
+      "seamMs": 8
+    },
+    "meter": "4/4",
+    "sourceWavSha256": "7518b9f1a0adefb6a65f343d4e36a00346753eb91d11a539a3a97a02e6d234fd",
+    "sourceBytes": 13230044,
+    "sourceLUFS": -19.0
+  },
+  "battle_ruins@3": {
+    "entry": {
+      "src": "audio/musa/underwater-l3-v2.wav",
+      "name": "Sea Ruins – underwater-l3-v2",
+      "bpm": 145,
+      "gain": 0.4,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 4014621,
+      "duration": 91.03448979591836,
+      "channels": 2,
+      "revision": "d6213dab2101",
+      "seamMs": 8
+    },
+    "meter": "5/4",
+    "sourceWavSha256": "d6213dab2101f5e75a7e74804e323bc718449a0c630c172876b20dc8b95cec4b",
+    "sourceBytes": 16058528,
+    "sourceLUFS": -19.0
+  },
+  "elite_ruins": {
+    "entry": {
+      "src": "audio/musa/underwater-elite-v2.wav",
+      "name": "Sea Ruins – underwater-elite-v2",
+      "bpm": 154,
+      "gain": 0.38,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3127091,
+      "duration": 70.90909297052154,
+      "channels": 2,
+      "revision": "804ca614b6b2",
+      "seamMs": 8
+    },
+    "meter": "7/8",
+    "sourceWavSha256": "804ca614b6b28fb5c28def8217b735643d678485f049cc7520bf67498a49b76f",
+    "sourceBytes": 12508408,
+    "sourceLUFS": -18.7
+  },
+  "boss_ruins": {
+    "entry": {
+      "src": "audio/musa/underwater-boss-v2.wav",
+      "name": "Sea Ruins – underwater-boss-v2",
+      "bpm": 138,
+      "gain": 0.52,
+      "sourceRate": 44100,
+      "loopStartFrame": 0,
+      "loopEndFrame": 3796435,
+      "duration": 86.08696145124716,
+      "channels": 2,
+      "revision": "e2174869c8b0",
+      "seamMs": 8
+    },
+    "meter": "9/8",
+    "sourceWavSha256": "e2174869c8b0a04a9f270823f6058660c4fce9d4ef590dcacd74b7046f528b52",
+    "sourceBytes": 15185784,
+    "sourceLUFS": -21.9
+  }
+}

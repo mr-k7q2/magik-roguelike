@@ -1,0 +1,19 @@
+{
+  "approved": "2027-01-01 16:32 JST",
+  "sourceWavSHA256": "bc1d2795b40d9557080c6ccc0c3218841d93fac9083d095af0d5bd4d5571c677",
+  "encodedSHA256": "f1e03a5f609ea62b413d9260d74ddf4cfd95c1ff67efcac48c4624a30ffcc29a",
+  "entry": {
+    "src": "audio/musa/victory-course-v7.mp3",
+    "name": "コース完走 V7",
+    "bpm": 138.8889,
+    "gain": 0.55,
+    "sourceRate": 44100,
+    "loopStartFrame": 0,
+    "loopEndFrame": 685844,
+    "duration": 15.552018140589569,
+    "channels": 2,
+    "revision": "f1e03a5f609e",
+    "seamMs": 0,
+    "oneShot": true
+  }
+}

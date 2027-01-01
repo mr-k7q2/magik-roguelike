@@ -1,0 +1,74 @@
+[
+  {
+    "file": "hunter-straight-synth.wav",
+    "sourceWavSha256": "6e7181346bcd941365f151eb1d7039a3e084c709103cf000344187f8c9a1ca5c",
+    "sourceWavSampleRate": 44100,
+    "sourceWavSamples": 5129669,
+    "sourceWavIntroSamples": 324663,
+    "samples": 5583313,
+    "sampleRate": 48000,
+    "pcmSha256S32le": "2ee0c3219b269601d197276b089b75792e6a4439c7b695b29398b449c2996afa",
+    "slug": "rare_nighthunter-v38",
+    "approvedAudition": "V38",
+    "displayName": "永夜の狩人",
+    "gameBossId": "l3_nighthunter",
+    "independentIntro": true,
+    "duration": 116.31902083333334,
+    "loopStartSeconds": 7.361979166666667,
+    "loopEndSeconds": 116.31902083333334,
+    "boundaryJumpBefore": -48.44115501565903,
+    "boundaryJumpAfter": -60.13439422885323,
+    "loopStart50msRMS": -46.94118133055372,
+    "loopEnd50msRMS": -37.36960153341868,
+    "wavPeakDbfs": -2.5062275651995707,
+    "loopStartFrame": 353375,
+    "loopEndFrame": 5583313,
+    "bpm": 163,
+    "meter": [
+      {
+        "at": "0",
+        "numerator": 4,
+        "denominator": 4
+      }
+    ],
+    "introBars": 5,
+    "bodyBars": 74,
+    "phase": 1,
+    "asset": "rare_nighthunter",
+    "encoded": {
+      "ogg": {
+        "sha256": "c6eabc7ec9a3edb74c576b54f13faeaab2a40d326d3f5394561aaf50a52e0bdd",
+        "bytes": 2450613,
+        "boundarySampleStep": 0.005524561391212046,
+        "runtimeCorrectedBoundarySampleStep": 0.0008541158167645335,
+        "preLoopStart50msRmsDb": -46.90490382667976,
+        "preLoopEnd50msRmsDb": -37.316864888611164,
+        "peakDbfs": -2.460952548193683,
+        "decodedFrames": 5583317,
+        "integratedLUFS": -17.4,
+        "truePeakDbfs": -2.4
+      },
+      "m4a": {
+        "sha256": "4cee387e991f3a9488eb8e419f0cb486e8490a46c6b97c2b625dd16fac2c0e6e",
+        "bytes": 2976241,
+        "boundarySampleStep": 0.004090817645192146,
+        "runtimeCorrectedBoundarySampleStep": 0.0009451378136873245,
+        "preLoopStart50msRmsDb": -46.95250834463245,
+        "preLoopEnd50msRmsDb": -37.48979291577397,
+        "peakDbfs": -2.584410726901743,
+        "decodedFrames": 5583872,
+        "integratedLUFS": -17.5,
+        "truePeakDbfs": -2.6
+      }
+    },
+    "sourceLoudness": {
+      "integratedLUFS": -17.4,
+      "truePeakDbfs": -2.5
+    },
+    "codecGuardFrames": 4,
+    "playbackRelativeGain": 0.794,
+    "playbackRelativeDb": -2.0035899514580744,
+    "runtimeAsset": "rare_nighthunter_v38",
+    "correctedNoteStarts": 206
+  }
+]

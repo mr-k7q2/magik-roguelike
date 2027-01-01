@@ -402,10 +402,11 @@
     if (O.hit && (big || F.last) && i === 0 && (b8 % 4 === 0 || F.last)) K[O.hit](t, F.last ? 1 : .8); // 区切りの大太鼓
     if (O.riff && (big || sec === 'B') && S.groups) { for (const g of S.groups) if (g === i) K[O.riff](t, ch.r + 24 + (i === S.groups[S.groups.length - 1] ? 7 : 0), dt * 1.5, .9); } // 3層目: 拍のまとまりの頭に歪んだリフ
   }
-  /* 長い形式（2026-12-27 春さん・ti-yo の案。開発メニューで切り替え）: 導入8→A8→B8（4度上へ移る）→ブレイク6→サビ16（前半は元の調、後半は全音上で1オクターブ上）→休み8 の52小節でくり返す。
+  /* 長い形式（2026-12-27 春さん・ti-yo の案。開発メニューで切り替え）: 導入8→A8→B8（4度上へ移る）→ブレイク6→サビ16（前半は元の調、後半は全音上で1オクターブ上）→休み8のあと導入を飛ばしてAからくり返す（初回のみ54小節）。
      音量を上げるだけでサビにしない: サビはメロディを前に出し、高い応答を足し、ドラムを少し引く。ブレイクはドラムとベースを抜いて余白を守る。調が変わるのは区切りの小節の頭だけ */
   const FORM = [['intro', 8, 0], ['A', 8, 0], ['B', 8, 5], ['break', 6, 0], ['chorus', 8, 0], ['chorus', 8, 2], ['rest', 8, 0]], FLEN = FORM.reduce((a, f) => a + f[1], 0);
-  function formAt(bar){ let b = bar % FLEN; for (const [s, len, tr] of FORM) { if (b < len) return {s, k: b + (s === 'chorus' && tr ? 8 : 0), bi: b, len, tr, last: b === len - 1}; b -= len; } return {s: 'A', k: 0, bi: 0, len: 8, tr: 0}; }
+  const formLogicalBar=bar=>bar<FLEN?Math.max(0,bar):FORM[0][1]+(bar-FLEN)%(FLEN-FORM[0][1]);
+  function formAt(bar){ let b = formLogicalBar(bar); for (const [s, len, tr] of FORM) { if (b < len) return {s, k: b + (s === 'chorus' && tr ? 8 : 0), bi: b, len, tr, last: b === len - 1}; b -= len; } return {s: 'A', k: 0, bi: 0, len: 8, tr: 0}; }
   const shift = (ch, tr) => ch && {...ch, r: ch.r + tr, v: ch.v.map(x => x + tr)};
   function brkForm(S, K, c, ch, F){ const {i, n, t, dt, b8} = c; // ブレイク: 和音を長くのばし、主題の切れはしだけ。最後の小節は予兆（スネアの連打とふくらむ音）
     if (i === 0) { K.pad(t, ch.v, dt * n, 1.3); if (K.rhodes && F.bi % 2 === 0) K.rhodes(t, ch.v, dt * n * 1.6, .8); if (K.swell && F.bi === F.len - 2) K.swell(t, dt * n * 2, [ch.v[0], ch.v[2] || ch.v[0]], .7); }
@@ -470,7 +471,7 @@
     bass: '808', hard: true, clap: true, stab: [3, 7, 11, 14], cluster: true, lead: 'pitchy', tension: true, lens: [16, 16, 16, 12], stabT: 'supersaw', keysT: 'organHold', perc: [['taiko', 'X.......X.....x.'], ['cowbell', '..x...x....x..x.']],
     mel: [[[0, 76, 2], [2, 77, 2], [4, 76, 4], [8, 71, 4], [12, 70, 4]], [[0, 79, 2], [2, 77, 2], [4, 76, 6], [12, 75, 4]], [[0, 88, 2], [2, 89, 2], [4, 88, 4], [8, 83, 4], [12, 82, 4]], []],
     color: (K, c) => { if (c.i === 0 && c.b8 % 2 === 1) K.swell(c.t + c.dt * 10, c.dt * 6, [c.ch.v[0] + 1, c.ch.v[2] + 1], .8); }};
-  SONG.battle_space = {name: '宇宙の戦闘', n: 16, step: 60 / 79 / 4, // 拍子の薄いアンビエント・フュージョン。長いパッドとまばらに揺らぐ宇宙音
+  SONG.battle_space = {name: '混沌宇宙の戦闘', n: 16, step: 60 / 79 / 4, // 拍子の薄いアンビエント・フュージョン。長いパッドとまばらに揺らぐ宇宙音
     prog: prog(['Fmaj7s11', 'Abmaj9', 'Dbmaj7s11', 'Emaj9', 'Fmaj7s11', 'Amaj9', 'Dbmaj7s11', 'B13'], 58),
     nodrum: true, calmKick: true, pad: true, keys: 'none', bass: 'sub', subV: .3, gain: 1.7, b808: false, lead: 'whistle', perc: [['dustTick', 'x...x..x.x..x...']], melFirst: true, lens: [16, 16, 16, 20],
     B: [[[0, 0, 10], [12, 7, 4]], [[0, 0, 8], [10, 12, 6]]],
@@ -532,7 +533,8 @@
   const OW_METERS=[[14,14,18,14,20,14,18,12],[14,18,14,20,14,22,18,12],[18,14,22,14,20,18,22,12]];
   const OW_BPM=[102,142,166], OW_GAIN=[3.25,2.43,1.98];
   const OW_SECTIONS=[['intro',4],['A',8],['B',8],['break',6],['chorus',12],['rest',6],['coda',4]];
-  const owSection=b=>{const cycle=Math.floor(b/48);let x=b%48;for(const [s,n] of OW_SECTIONS){if(x<n)return {s,bi:x,len:n,last:x===n-1,cycle};x-=n;}};
+  const owLogicalBar=b=>b<48?Math.max(0,b):4+(b-48)%44;
+  const owSection=b=>{const cycle=b<48?0:1+Math.floor((b-48)/44);let x=owLogicalBar(b);for(const [s,n] of OW_SECTIONS){if(x<n)return {s,bi:x,len:n,last:x===n-1,cycle};x-=n;}};
   const OW_PROG=prog(['EbmM9','Amaj7s11','Fm11','B7alt','Dmaj7s11','AmM9','Gbmaj7s11','E7b9'],54);
   // 生物とデジタルの境界が壊れる第3層の対旋律。分数ステップの破片・不規則な左右の応答。
   function owChaos(K,c,F,accents){
@@ -745,8 +747,9 @@
   const floorOf = S => S.ow ? {...S,floor:Math.max(1,Math.min(3,MUS.floor||1)),step:60/OW_BPM[Math.max(0,Math.min(2,(MUS.floor||1)-1))]/4/(S.boss?1.10:1),gain:OW_GAIN[Math.max(0,Math.min(2,(MUS.floor||1)-1))]*(S.boss?1.035:1),lens:OW_METERS[Math.max(0,Math.min(2,(MUS.floor||1)-1))]} : MUS.form && ORCH[S.id] ? {...S, step: S.step / ORCH[S.id][Math.max(0, Math.min(2, (MUS.floor || 1) - 1))].tf} : S; // 層ごとの速さ
   // ---- 再生のしくみ。小節の長さ（拍子）がかわっても、コマを順に進める
   function cursor(S){ return {p: 0, bar: 0, i: 0, n: S.lens && (S.boss||S.ow) ? S.lens[0] : S.n}; }
+  const logicalBar=(S,b)=>S.ow?owLogicalBar(b):MUS.form&&!S.boss&&S.mel?formLogicalBar(b):b;
   function stepOnce(S, K, cur, t, R, heat){
-    const P = S.prog ? S.prog.length : 4, b8 = cur.bar % P, cyc = Math.floor(cur.bar / P), dt = S.step;
+    const P = S.prog ? S.prog.length : 4, b8 = logicalBar(S,cur.bar) % P, cyc = Math.floor(cur.bar / P), dt = S.step;
     const tt = t + (S.swing && cur.i % 2 ? S.swing * dt : 0);
     S.play(K, {p: cur.p, bar: cur.bar, i: cur.i, n: cur.n, floor:S.floor||1,boss:!!S.boss,b8, cyc, t: tt, dt, R, heat, ch: S.prog ? S.prog[b8] : null, nx: S.prog ? S.prog[(b8 + 1) % P] : null});
     if (isCombat(S) && !S.ow && heat > 0 && S.prog) {
@@ -759,7 +762,7 @@
         if (heat>=3 && i===n-3 && cur.bar%2===1) K.taiko(tt,.52);
       }
     }
-    cur.p++; cur.i++; if (cur.i >= cur.n){ cur.i = 0; cur.bar++; cur.n = S.lens && (S.boss||S.ow) ? S.lens[cur.bar % S.lens.length] : S.n; }
+    cur.p++; cur.i++; if (cur.i >= cur.n){ cur.i = 0; cur.bar++; cur.n = S.lens && (S.boss||S.ow) ? S.lens[logicalBar(S,cur.bar) % S.lens.length] : S.n; }
     return cur.bar >= (S.once || Infinity);
   }
   let clk = null, ac = null, master = null, timer = null, cur = null, vol = .6, heat = 0, gain = 1;
@@ -787,7 +790,7 @@
   }
   // 確かめ用: 鳴らさずに、どの楽器がいつどの音を出すかを書き出す（音符のデータで、和音とのぶつかりを調べる）
   function trace(id, bars, h = 0){
-    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d, v, q, vel, enabled) => { if (name === 'glitch' && enabled === false) return; const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), ...(name.startsWith('ow')?{velocity:v,pan:q||0,meter:c.n,exactT:t,exactD:d}:{}), ...(LOW_DRUM.has(name) ? {velocity: x} : (LOW_BASS.has(name) || name === 'riseSub') ? {velocity: v} : {}), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? c.bar % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[c.bar % S.prog.length] : null}); }});
+    const S = floorOf(SONG[id]), ev = [], R = rng(7), c = cursor(S), K = new Proxy({}, {get: (_, name) => (t, x, d, v, q, vel, enabled) => { if (name === 'glitch' && enabled === false) return; const notes = Array.isArray(x) ? x : typeof x === 'number' ? [x] : []; ev.push({k: name, t: +t.toFixed(4), ...(name.startsWith('ow')?{velocity:v,pan:q||0,meter:c.n,exactT:t,exactD:d}:{}), ...(LOW_DRUM.has(name) ? {velocity: x} : (LOW_BASS.has(name) || name === 'riseSub') ? {velocity: v} : {}), notes, d: typeof d === 'number' ? +d.toFixed(4) : 0, bar: c.bar, b8: S.prog ? logicalBar(S,c.bar) % S.prog.length : 0, i: c.i, ch: S.prog ? S.prog[logicalBar(S,c.bar) % S.prog.length] : null}); }});
     for (let t = 0; c.bar < bars; t += S.step) stepOnce(S, K, c, t, R, h);
     return ev;
   }
@@ -802,7 +805,7 @@
   // when the actual recorded source is running it replaces, rather than layers over, it.
   const clampFloor=n=>Math.max(1,Math.min(3,Math.floor(+n||1)));
   const oldRoute=(co,layer,node)=>{
-    const id=node==='elite'&&co!=='overworld'?'elite':(node==='boss'?'boss_':'battle_')+co;
+    const id=node==='elite'&&co==='ruins'?'battle_ruins':node==='elite'&&co!=='overworld'?'elite':(node==='boss'?'boss_':'battle_')+co;
     return {id,floor:clampFloor(layer),fallback:id,recorded:false};
   };
   function legacy(id,floor){
@@ -813,30 +816,31 @@
   function fallback(id,floor){
     const selected=MUS.floor;
     MUS.floor=clampFloor(floor);
-    try{start(id);}finally{MUS.floor=selected;}
+    try{if(id==='battle_ruins'||id==='boss_ruins'){stopSynth(true);MUS.cur=null;}else start(id);}finally{MUS.floor=selected;}
   }
   function stop(now=false){
     transportGeneration++;recordedRequest=null;
     // Mute is immediate. Scene changes retain the old synth's original fade.
     R()?.stop?.(now||!musicOn);stopSynth(now||!musicOn);notifyTransport('idle');
   }
-  function play(id,{floor=MUS.floor,fallbackId=legacy(id,floor)}={}){
+  function play(id,{floor=MUS.floor,fallbackId=legacy(id,floor),onNaturalEnd,onUnavailable}={}){
     if(!musicOn){stop(true);return;}
     if(typeof id!=='string')return;
-    const r=R(), key=r?.keyFor(id,floor);
-    if(r?.resolve(id,floor)){
+    const r=R(), key=r?.keyFor(id,floor),entry=r?.resolve(id,floor);
+    if(entry){
       if(recordedRequest?.key===key&&(r.active===key||r.pending===key))return;
       const token=++transportGeneration;
       recordedRequest={key,token,id,floor,fallbackId};notifyTransport('loading',id,floor,key);
       // Do not let a synth from a different scene survive while loading a recording.
       // If the loader succeeds the ready callback fades this temporary fallback.
-      fallback(fallbackId,floor);
+      if(entry.scene)stopSynth(true);else fallback(fallbackId,floor);
       const valid=()=>recordedRequest?.token===token&&token===transportGeneration&&musicOn&&r.enabled;
       const accepted=r.play(id,floor,{
         onReady:()=>{if(!valid())return;stopSynth(true);MUS.cur=id;MUS.heard?.(id,floor);notifyTransport('recorded',id,floor,key);},
-        onFail:()=>{if(!valid())return;recordedRequest=null;fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}
+        onFail:()=>{if(!valid())return;recordedRequest=null;if(onUnavailable){notifyTransport('idle');onUnavailable();}else{fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}},
+        onEnd:()=>{if(!valid())return;recordedRequest=null;MUS.cur=null;notifyTransport('idle');onNaturalEnd?.();}
       });
-      if(!accepted&&valid()){recordedRequest=null;fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}
+      if(!accepted&&valid()){recordedRequest=null;if(onUnavailable){notifyTransport('idle');onUnavailable();}else{fallback(fallbackId,floor);notifyTransport('fallback',id,floor,key);}}
       return;
     }
     transportGeneration++;recordedRequest=null;r?.stop?.(false);fallback(fallbackId,floor);notifyTransport('legacy',id,floor);
@@ -845,7 +849,9 @@
   function names(){
     const out={...BASE_NAMES};
     const eliteTitles={forest:'七つの根',cave:'地底の五歩',desert:'蛇の舞',glacier:'氷の亀裂',volcano:'揺らぐ炉',space:'壊れた軌道',mirror:'五重の鏡像',overworld:'交錯する世界'};
-    for(const k of availableKeys())if(k.startsWith('elite_'))out[k]=(eliteTitles[k.slice(6)]||'強敵の調べ')+'（'+({forest:'森',cave:'洞窟',desert:'砂漠',glacier:'氷河',volcano:'火山',space:'宇宙',mirror:'鏡',overworld:'オーバーワールド'}[k.slice(6)]||'')+'）';
+    if(availableKeys().some(k=>k.startsWith('battle_ruins@')))out.battle_ruins='海底都市の戦闘';
+    for(const k of availableKeys())if(k.startsWith('victory_'))out[k]=R().entry(k).name;
+    for(const k of availableKeys())if(k.startsWith('elite_'))out[k]=(eliteTitles[k.slice(6)]||'強敵の調べ')+'（'+({forest:'森',cave:'洞窟',desert:'砂漠',glacier:'氷河',volcano:'火山',ruins:'海底都市',space:'混沌宇宙',mirror:'鏡',overworld:'オーバーワールド'}[k.slice(6)]||'')+'）';
     return out;
   }
   function titles(){
@@ -853,7 +859,7 @@
     for(const k of availableKeys()){
       const [id,layer]=k.split('@');if(!layer)continue;
       if(!out[id]||out[id]===TITLES[id])out[id]=[...(TITLES[id]||[])];
-      out[id][+layer-1]=TITLES[id]?.[+layer-1]||'世界の終着点';
+      out[id][+layer-1]=id==='boss_forest'?R().entry(k).name:TITLES[id]?.[+layer-1]||R()?.entry(k)?.name||'世界の終着点';
     }
     return out;
   }
