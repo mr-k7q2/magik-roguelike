@@ -17,7 +17,7 @@ if (/[?&]dev=1(&|$)/.test(location.search) && /^https?:$/.test(location.protocol
 <meta name="description" content="跳ねる魔法玉で戦うローグライク">
 <title>リトルヘックス LITTLE HEXES</title>
 <meta name="claude:search" content="A cute clay-figure wizard roguelike game in Japanese. The player picks one of six courses, chooses a route on a branching map with battles, rests, chests, events and shops, and fires bouncing magic balls in a top-down arena. Balls level up and fuse into new ones, with a boss at the end. Similar to Slay the Spire maps with Ball x Pit style weapons.">
-<link id="gameIcon" rel="icon" href="assets/icon-192.png?v=0.37.3"><link id="gameAppleIcon" rel="apple-touch-icon" href="assets/icon-180.png?v=0.37.3"><link id="gameManifest" rel="manifest" href="manifest.webmanifest?v=0.37.3">
+<link id="gameIcon" rel="icon" href="assets/icon-192.png?v=0.37.4"><link id="gameAppleIcon" rel="apple-touch-icon" href="assets/icon-180.png?v=0.37.4"><link id="gameManifest" rel="manifest" href="manifest.webmanifest?v=0.37.4">
 <meta id="gameAppTitle" name="apple-mobile-web-app-title" content="リトルヘックス">
 <!-- Match the platform-generated splash until the first game screen is built. -->
 <style id="gameBootStyle">
@@ -28,13 +28,13 @@ html[data-app-boot="dev"],html[data-app-boot="dev"] body,html[data-app-boot="dev
 if (/[?&]dev=1(&|$)/.test(location.search)) {
   document.documentElement.setAttribute("data-app-boot","dev");
   document.getElementById("gameThemeColor").content = "#ddcfbf";
-  document.getElementById("gameIcon").href = "assets/icon-dev-192.png?v=0.37.3";
-  document.getElementById("gameAppleIcon").href = "assets/icon-dev-180.png?v=0.37.3";
-  document.getElementById("gameManifest").href = "manifest-dev.webmanifest?v=0.37.3";
+  document.getElementById("gameIcon").href = "assets/icon-dev-192.png?v=0.37.4";
+  document.getElementById("gameAppleIcon").href = "assets/icon-dev-180.png?v=0.37.4";
+  document.getElementById("gameManifest").href = "manifest-dev.webmanifest?v=0.37.4";
   document.getElementById("gameAppTitle").content = "リトルヘックス DEV";
 }
 </script>
-<link rel="stylesheet" href="style.css?v=0.37.3-font-48d19287b6">
+<link rel="stylesheet" href="style.css?v=0.37.4-font-48d19287b6">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -53,7 +53,7 @@ if (/[?&]dev=1(&|$)/.test(location.search)) {
 <div id="modal" hidden></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
-<script src="data.js?v=0.37.3"></script><script src="core.js?v=0.37.3"></script><script src="fx.js?v=0.37.3"></script><script src="vendor/kenney-workshop-pcm.js"></script><script src="sfx.js?v=0.37.3"></script><script src="recorded_bgm.js?v=0.37.3-rhythm1"></script><script src="music.js?v=0.37.3"></script><script src="rare_bgm.js?v=0.37.3-rhythm1"></script><script src="adapt.js?v=0.37.3"></script><script src="chant.js?v=0.37.3"></script><script src="fluid_fx.js?v=0.37.3"></script><script src="battle.js?v=0.37.3"></script><script src="ritual.js?v=0.37.3"></script><script src="vendor/anime-5.1.0.umd.min.js"></script><script src="ui.js?v=0.37.3"></script>
+<script src="data.js?v=0.37.4"></script><script src="core.js?v=0.37.4"></script><script src="fx.js?v=0.37.4"></script><script src="vendor/kenney-workshop-pcm.js"></script><script src="sfx.js?v=0.37.4"></script><script src="recorded_bgm.js?v=0.37.4-title9"></script><script src="music.js?v=0.37.4"></script><script src="rare_bgm.js?v=0.37.4-rhythm1"></script><script src="adapt.js?v=0.37.4"></script><script src="chant.js?v=0.37.4"></script><script src="fluid_fx.js?v=0.37.4"></script><script src="battle.js?v=0.37.4"></script><script src="ritual.js?v=0.37.4"></script><script src="vendor/anime-5.1.0.umd.min.js"></script><script src="ui.js?v=0.37.4"></script>
 <script id="gameBootDone">
 // ui.js synchronously renders the first title or resume page; restore the original in-game palette only then.
 if (document.getElementById("screen").firstElementChild) {
