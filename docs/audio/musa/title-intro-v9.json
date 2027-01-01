@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "src": "audio/musa/title-v9-short-intro.mp3",
+    "name": "タイトル V9",
+    "bpm": 78,
+    "gain": 0.55,
+    "sourceRate": 44100,
+    "loopStartFrame": 101769,
+    "loopEndFrame": 2815616,
+    "duration": 63.846167800453514,
+    "channels": 2,
+    "revision": "9214683a62f4",
+    "seamMs": 12
+  },
+  "oldEntry": {
+    "src": "audio/musa/title-v8-relative-mix.mp3",
+    "name": "タイトル V8",
+    "bpm": 78,
+    "gain": 0.55,
+    "sourceRate": 44100,
+    "loopStartFrame": 542769,
+    "loopEndFrame": 3256616,
+    "duration": 73.84616780045351,
+    "channels": 2,
+    "revision": "61b9a734718f",
+    "seamMs": 12
+  },
+  "sourceWavSHA256": "b0029dad231796cfd11cdd41d7beb93db33387431fdfa212350d179667dcd638",
+  "originalWavSHA256": "761623d5992a44b2c9d9e84c7d2115b66e1bea5f0415dc06f47a1e4b5a25fd43",
+  "encodedSHA256": "9214683a62f455ac885230b106b43f27a8359dbd637a9ae85eef0603f868098d",
+  "encodedBytes": 1534162,
+  "meter": "4/4",
+  "cutFrames": 441000,
+  "firstFadeFrames": 176,
+  "unchangedBodyFrames": 2713847,
+  "bodyPcmSHA256": "00e14a53a2abc7f4bb0d783a0fa46a8b535a9d2c127b79c9534f0c2acd34c226",
+  "sourceBoundary": {
+    "decodedFrames": 2815616,
+    "peakDbfs": -3.0011115074157715,
+    "rawSampleStep": 0.024017333984375,
+    "runtimeBoundarySampleStep": 0.00244140625,
+    "first50msRmsDbfs": -21.161678314208984,
+    "last50msRmsDbfs": -37.55804443359375,
+    "integratedLUFS": -21.8,
+    "truePeakDbfs": -3.0
+  },
+  "decodedBoundary": {
+    "decodedFrames": 2815616,
+    "peakDbfs": -3.276289701461792,
+    "rawSampleStep": 0.020085666328668594,
+    "runtimeBoundarySampleStep": 0.002199891139753163,
+    "first50msRmsDbfs": -21.450881958007812,
+    "last50msRmsDbfs": -37.83404541015625,
+    "integratedLUFS": -22.1,
+    "truePeakDbfs": -3.3
+  },
+  "sourceLoudness": {
+    "integratedLUFS": -21.8,
+    "truePeakDbfs": -3.0
+  },
+  "encodedLoudness": {
+    "integratedLUFS": -22.1,
+    "truePeakDbfs": -3.3
+  },
+  "loopReview": "One-time three-beat prelude; body PCM exactly preserved, 13 beats removed at head. No edit to body.",
+  "alternateCodecChecks": {
+    "ogg": {
+      "decodedFrames": 2815616,
+      "peakDbfs": -2.8233540058135986,
+      "rawSampleStep": 0.020839743316173553,
+      "runtimeBoundarySampleStep": 0.002474020002409816,
+      "first50msRmsDbfs": -21.151897430419922,
+      "last50msRmsDbfs": -37.534523010253906,
+      "integratedLUFS": -21.8,
+      "truePeakDbfs": -2.8
+    },
+    "m4a": {
+      "decodedFrames": 2816000,
+      "peakDbfs": -2.946084499359131,
+      "rawSampleStep": 0.021758398041129112,
+      "runtimeBoundarySampleStep": 0.002046609530225396,
+      "first50msRmsDbfs": -21.1586971282959,
+      "last50msRmsDbfs": -37.58384704589844,
+      "integratedLUFS": -21.8,
+      "truePeakDbfs": -2.9
+    }
+  }
+}

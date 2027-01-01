@@ -1008,6 +1008,8 @@
   else if(s){if(s.visibilityPaused){s.visibilityPaused=false;resume();}else if(!s.paused){if(s===pending){if(s.mode==='decode')timer(s,LIMITS.decodeMs,toStream);else if(s.mode!=='awaitGesture')timer(s,LIMITS.streamMs,fail);}if(s.mode==='media'&&s.el?.paused)streamPlay(s);wake(s);}}
  });
  if(typeof addEventListener==='function')for(const k of ['pointerdown','pointerup','touchend','click','keydown'])addEventListener(k,()=>{const s=active||pending;if(s&&!s.paused)wake(s);},true);
- configure({...CATALOG,...RHYTHM_CORRECTIONS});
+ // Short title entrance, original V8 stored unchanged in CATALOG.
+ const TITLE_INTRO_CORRECTION={"src":"audio/musa/title-v9-short-intro.mp3","name":"タイトル V9","bpm":78,"gain":0.55,"sourceRate":44100,"loopStartFrame":101769,"loopEndFrame":2815616,"duration":63.846167800453514,"channels":2,"revision":"9214683a62f4","seamMs":12};
+ configure({...CATALOG,...RHYTHM_CORRECTIONS,title:TITLE_INTRO_CORRECTION});
  window.RECORDEDBGM={configure,route,resolve,play,stop,pause,resume,setVol,clock,keyFor,keys:()=>[...entries.keys()],entry:key=>entries.get(key),limits:LIMITS,get memory(){return memory();},get decoding(){return decodeInFlight;},get mode(){return active?.mode||pending?.mode||null;},get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled)stop(true);},get active(){return active?.key||null;},get pending(){return pending?.key||null;}};
 })();

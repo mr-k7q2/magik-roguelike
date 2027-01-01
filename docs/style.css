@@ -1422,3 +1422,12 @@ h1,h2,h3,.btn,.nm,.card .nm,.dx b{font-weight:400;text-shadow:0 -0.035em 0 rgba(
 #modal .box>.dots{position:static;justify-content:center;gap:7px;margin:0 auto;flex:none}
 /* Feather the individual moving spotlights too; no triangle clipping. */
 .grand-lights i{clip-path:none;background:radial-gradient(ellipse at 50% 24%,#fff9d88a 0%,#ffdf7836 35%,transparent 72%)}
+
+/* The two late-stage cards were cut against dark pixels at their image edges.
+   Reuse the clean clay silhouette, slightly inset, without touching their artwork. */
+img.c[src*="card_ruins.webp"],img.c[src*="card_space.webp"]{
+  -webkit-mask:url('assets/card_volcano.webp?v=1ce0fef152') center/98% 98% no-repeat;
+  mask:url('assets/card_volcano.webp?v=1ce0fef152') center/98% 98% no-repeat;
+}
+/* The mirror joins the eight regular course cards. The Overworld remains a separate full-width choice. */
+.course.mirror{grid-column:auto;width:100%;margin:0}
